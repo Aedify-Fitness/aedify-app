@@ -1,5 +1,12 @@
 # Aedify — Changelog
 
+## 2026-11-06 — Home integration follow-up complete
+
+- Replaced hardcoded Home analytics placeholders with local plateau and calendar-week volume summaries using the existing Stats providers. Home now opens shared bodyweight entry and the existing progress-capture route.
+- Added safe asynchronous/retry states, unit-stable weight entry, always-visible measurement units and larger-text shortcut sizing. The previous closure missed this Home wiring; [follow-up evidence](home-feature-wiring.md) records the correction, scope and files.
+- Verification: format checked 915 files, analysis clean, **2,021/2,021 host tests passed**, zero failures/skips; focused Home/Stats/router gate 67/67. Synthetic light/dark 320px/2×-text previews reviewed. The connected iOS debug app hot-restarted successfully and reported no runtime errors. Native adapters and physical checks were not rerun for this Dart/UI change.
+- No schema/package/native/AI changes. M7 remains unstarted; the user's live/physical verification holds remain in effect.
+
 ## 2026-11-06 — Remove gap-closure helper files
 
 - Removed the three Python helpers and three newly added YAML issue templates at the user's request. Removed their CI step and updated governance guidance, traceability attribution and the closure file inventory.

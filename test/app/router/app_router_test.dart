@@ -4,6 +4,7 @@ import 'package:aedify/app/bootstrap/app_bootstrap.dart';
 import 'package:aedify/app/bootstrap/controllers/bootstrap_controller.dart';
 import 'package:aedify/app/feature_flags/feature_flags.dart';
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/analytics/presentation/analytics_screen.dart';
 import 'package:aedify/app/guard/guard_state.dart';
 import 'package:aedify/app/router/app_router.dart';
 import 'package:aedify/app/router/bottom_nav_shell.dart';
@@ -29,8 +30,8 @@ void main() {
       testDatabase = AppDatabase(NativeDatabase.memory());
     });
 
-    tearDown(() {
-      testDatabase.close();
+    tearDown(() async {
+      await testDatabase.close();
     });
 
     /// Builds the app inside a ProviderScope with overrides and returns
@@ -119,6 +120,61 @@ void main() {
         expect(sessions, hasLength(1));
         expect(sessions.single.source, 'standalone');
         expect(sessions.single.status, 'in_progress');
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('Home volume card opens the real Stats branch', (tester) async {
+      final router = await pumpApp(
+        tester: tester,
+        onboarding: OnboardingStatus.complete,
+        ai: AiAvailability.available,
+        draft: DraftGuard.clear,
+      );
+      await tester.pumpAndSettle();
+      final card = find.byKey(const Key('home_volume_signal'));
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.analytics().path,
+      );
+      expect(find.byType(AnalyticsScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      // Close the live query store before unmounting its listeners; Drift's
+      // delayed stream-cache eviction otherwise outlives this widget fixture.
+      await testDatabase.close();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    });
+
+    testWidgets(
+      'Home Progress Photo still respects the production feature guard',
+      (tester) async {
+        final router = await pumpApp(
+          tester: tester,
+          onboarding: OnboardingStatus.complete,
+          ai: AiAvailability.available,
+          draft: DraftGuard.clear,
+          flags: const FeatureFlags(progressMediaEnabled: false),
+        );
+        await tester.pumpAndSettle();
+        final tile = find.byKey(const Key('home_progress_photo_action'));
+        await tester.scrollUntilVisible(
+          tile,
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(tile);
+        await tester.pumpAndSettle();
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        expect(
+          router.routerDelegate.currentConfiguration.last.matchedLocation,
+          AppRoutes.progressDisabled().path,
+        );
         expect(tester.takeException(), isNull);
       },
     );

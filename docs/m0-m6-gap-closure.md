@@ -15,6 +15,10 @@ To rerun the connected gap test, use `flutter test integration_test/m0_m6_gap_cl
 | M0 governance | Verify/create milestone labels and a linked project board; source index, ready/done criteria, fixture policy, PR checklist and requirements traceability. | Created and verified the private linked board, M0–M14 labels, all 129 canonical tickets, six closure cards and two explicit holds. All 137 cards have milestone/workstream/change-control fields; future and held work is Todo. |
 | Tracking consistency | Consolidate current status and separate completed implementation from user-held verification. | Current tracker and historical evidence reconciled; the two user-held verification scopes remain explicit. |
 
+## Home follow-up
+
+The user's subsequent screenshots exposed four Home entries missed by this review: plateau/volume placeholders and disabled bodyweight/photo shortcuts. All four are now wired and verified; scope, file inventory and final results are recorded in [Home feature wiring](home-feature-wiring.md). The earlier closure evidence below applies to its original reviewed scope.
+
 ## Explicit holds
 
 - M2 live Firebase first-sync verification and M3 successful real-key BYOK verification: on hold by user instruction. Do not collect keys or attempt live calls as part of this task.

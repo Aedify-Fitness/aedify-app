@@ -1,5 +1,9 @@
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/app/theme/app_theme.dart';
+import 'package:aedify/features/analytics/application/analytics_providers.dart';
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
+import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/features/home/presentation/home_screen.dart';
 import 'package:aedify/features/profile/application/profile_controller.dart';
@@ -52,6 +56,15 @@ class _HomeTestFixtures {
   }) {
     return ProviderScope(
       overrides: [
+        AnalyticsViewProviders.unitsProvider.overrideWithValue(
+          const AsyncData(PreferredUnit.metric),
+        ),
+        AnalyticsProviders.completedWorkingSetsProvider.overrideWith(
+          (ref, query) => Stream.value([]),
+        ),
+        PlateauProviders.evaluationsProvider.overrideWith(
+          (ref) => Stream.value([]),
+        ),
         AppProviders.profileControllerProvider.overrideWith(
           () => _FixedProfileController(const ProfileState(isLoading: false)),
         ),
@@ -598,12 +611,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final volumeCard = tester.widget<Container>(
-        find.byKey(const Key('home_volume_signal')),
+      final volumeCard = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byKey(const Key('home_volume_signal')),
+              matching: find.byType(Material),
+            )
+            .first,
       );
-      final decoration = volumeCard.decoration! as BoxDecoration;
       expect(
-        decoration.color,
+        volumeCard.color,
         AppTheme.darkTheme.colorScheme.surfaceContainerLow,
       );
     });

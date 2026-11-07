@@ -12,6 +12,7 @@ abstract final class AnalyticsStrings {
       'Your recorded measurements, in your saved units.';
   static const noMeasurements = 'Record a measurement to start your trend.';
   static const recordMeasurement = 'Record measurement';
+  static const recordedNow = 'Recorded now.';
   static const measuredToday =
       'Recorded now. Leave measurements you did not take empty.';
   static const adherence = 'Programme adherence';

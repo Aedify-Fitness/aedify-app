@@ -179,8 +179,6 @@ class AppStrings {
   static const readyForSession = "Ready for your best session yet?";
   static const dayStreak = 'Day Streak';
   static const plateauAlert = 'Plateau Alert';
-  static const plateauComingSoon = 'Plateau detection is coming soon.';
-  static const volumeTrackingComingSoon = 'Volume tracking is coming soon.';
   static const scheduledToday = 'Scheduled Today';
   static const viewDetails = 'View Details';
   static const activeProgramLabel = 'Active Program';

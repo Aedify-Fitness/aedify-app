@@ -3,10 +3,10 @@ import 'package:aedify/features/analytics/application/analytics_insights_provide
 import 'package:aedify/features/analytics/data/analytics_csv_destination.dart';
 import 'package:aedify/features/analytics/domain/analytics_insights.dart';
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
-import 'package:aedify/features/analytics/domain/analytics_query_failure.dart';
 import 'package:aedify/features/analytics/presentation/analytics_format.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_components.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_trend_chart.dart';
+import 'package:aedify/features/analytics/presentation/widgets/analytics_measurement_dialog.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
@@ -110,7 +110,7 @@ class _AnalyticsInsightsPanelState
                 key: const ValueKey('analytics_record_measurement'),
                 onPressed: () => showDialog<void>(
                   context: context,
-                  builder: (_) => _MeasurementDialog(unit: widget.unit),
+                  builder: (_) => AnalyticsMeasurementDialog(unit: widget.unit),
                 ),
                 child: const Text(AnalyticsStrings.recordMeasurement),
               ),
@@ -203,119 +203,4 @@ class _AnalyticsInsightsPanelState
       ],
     );
   }
-}
-
-class _MeasurementDialog extends ConsumerStatefulWidget {
-  const _MeasurementDialog({required this.unit});
-  final PreferredUnit unit;
-  @override
-  ConsumerState<_MeasurementDialog> createState() => _MeasurementDialogState();
-}
-
-class _MeasurementDialogState extends ConsumerState<_MeasurementDialog> {
-  final _fields = {
-    for (final metric in BodyMetric.values) metric: TextEditingController(),
-  };
-  bool _busy = false;
-  String? _error;
-  @override
-  void dispose() {
-    for (final text in _fields.values) {
-      text.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final values = <BodyMetric, double>{};
-    for (final entry in _fields.entries) {
-      if (entry.value.text.trim().isEmpty) continue;
-      final parsed = double.tryParse(entry.value.text.trim());
-      final canonical = parsed == null
-          ? null
-          : entry.key.isPercent
-          ? parsed
-          : entry.key.isWeight
-          ? widget.unit.toCanonicalWeight(parsed)
-          : widget.unit.toCanonicalHeight(parsed);
-      if (canonical == null ||
-          !canonical.isFinite ||
-          canonical <= 0 ||
-          (entry.key.isPercent && canonical > 100)) {
-        setState(() => _error = AppErrorStrings.analyticsMeasurementInvalid);
-        return;
-      }
-      values[entry.key] = canonical;
-    }
-    if (values.isEmpty) {
-      setState(() => _error = AppErrorStrings.analyticsMeasurementInvalid);
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref
-          .read(AnalyticsInsightsProviders.controller.notifier)
-          .record(values);
-      if (mounted) context.pop();
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = error == AnalyticsQueryFailure.invalidMeasurement
-              ? AppErrorStrings.analyticsMeasurementInvalid
-              : AppErrorStrings.analyticsMeasurementFailed;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_busy,
-    child: AlertDialog(
-      scrollable: true,
-      title: const Text(AnalyticsStrings.recordMeasurement),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(AnalyticsStrings.measuredToday),
-          AppWhiteSpace.hMd,
-          for (final metric in BodyMetric.values) ...[
-            TextField(
-              key: ValueKey('measurement_${metric.name}'),
-              controller: _fields[metric],
-              enabled: !_busy,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                labelText:
-                    '${AnalyticsStrings.metric(metric)} (${metric.isPercent
-                        ? AnalyticsStrings.percentUnit
-                        : metric.isWeight
-                        ? widget.unit.weightUnit
-                        : widget.unit.heightUnit})',
-              ),
-            ),
-            AppWhiteSpace.hSm,
-          ],
-          if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => context.pop(),
-          child: const Text(AppStrings.cancel),
-        ),
-        FilledButton(
-          key: const ValueKey('measurement_save'),
-          onPressed: _busy ? null : _save,
-          child: const Text(AppStrings.save),
-        ),
-      ],
-    ),
-  );
 }

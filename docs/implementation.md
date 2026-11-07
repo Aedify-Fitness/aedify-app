@@ -4,19 +4,25 @@
 
 | Field             | Value                                                                                                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Current milestone | **M0–M6 reviewed gaps closed (2026-11-06), excluding the explicit verification holds below.** M6 remains approved; M7 remains unstarted. |
-| Implemented | Measurement history/charts and ten-field entry, transactional profile/onboarding weight history, programme adherence, reviewed/sanitized native analytics CSV export, Android activity compatibility and M0 governance/traceability. Existing M0–M6 feature behavior remains accepted. |
-| Verification | Schema generation passed; format checked 910 files; analysis clean; **2,009/2,009 host tests passed**, zero failures/skips (1m56s). New gap journey, existing connected M6 media flow and foundation fixtures passed on both native simulators. Android CSV system save/readback and Health registration passed. |
+| Current milestone | **Home integration follow-up complete (2026-11-06).** Four missed Home entries are now connected to their existing features; M6 remains approved; M7 remains unstarted. |
+| Implemented | Home now shows live plateau/weekly-volume summaries and opens bodyweight entry plus progress capture. Measurement history/charts and ten-field entry, transactional profile/onboarding weight history, programme adherence, reviewed/sanitized native analytics CSV export, Android activity compatibility and M0 governance/traceability. Existing M0–M6 feature behavior remains accepted. |
+| Verification | Format checked 915 files; analysis clean; **2,021/2,021 host tests passed**, zero failures/skips (2m28s), including 12 new Home/routing regressions. Focused gate 67/67; synthetic light/dark 320px/2×-text previews reviewed. The connected iOS debug app hot-restarted successfully with no reported runtime errors. Native adapter checks were not repeated for this Dart/UI follow-up; prior native evidence remains linked below. |
 | Storage/platforms | Schema v21 adds nullable manual body-fat/neck measurements and preserves existing history. Package versions are unchanged. Android uses FlutterFragmentActivity for installed-plugin compatibility. |
-| Next ticket | **Do not start M7.** M2/M3 live Firebase/real-key BYOK verification and M6 physical-device verification remain on hold by user instruction. No other reviewed closure item remains open. |
+| Next ticket | **Do not start M7.** M2/M3 live Firebase/real-key BYOK verification and M6 physical-device verification remain on hold by user instruction. The four screenshot-reported Home items are closed. |
 | Governance | Private linked [implementation board](https://github.com/orgs/Aedify-Fitness/projects/1): 129 canonical tickets + 6 closure cards + 2 holds; 67 Done, 70 Todo, 0 In Progress. M0–M14 labels and 231 requirement occurrences are tracked. |
-| Evidence | [M0–M6 gap closure](m0-m6-gap-closure.md), [governance and verification snapshot](governance/index.md), [M6 connected acceptance](m6-acceptance.md), [privacy exclusions](m6-privacy-exclusions.md), [deletion/recovery](m6-deletion.md). |
+| Evidence | [Home follow-up](home-feature-wiring.md), [M0–M6 gap closure](m0-m6-gap-closure.md), [governance and verification snapshot](governance/index.md), [M6 connected acceptance](m6-acceptance.md), [privacy exclusions](m6-privacy-exclusions.md), [deletion/recovery](m6-deletion.md). |
 
 ## M1–M4 closure review — 2026-10-25
 
 Historical summary: the October review fixed its identified implementation gaps. M1 native storage, M2 fixture-based sync/offline, M3 native onboarding/BYOK/UI and M4 native offline acceptance passed on both platforms. Live checks were unpassed/unrun during the then-confirmed outage and lack of test keys; M5 was still planned at that time. M5/M6 have since been accepted, and the user held M2/M3 live verification on 2026-11-06. See [M1–M4 closure evidence](m1-m4-gap-closure.md) and the current status above.
 
 ## Completed Work
+
+### 2026-11-06 — Home integration follow-up complete
+
+- Connected the Home plateau/volume cards to existing Stats/detector providers and enabled bodyweight entry plus the named progress-capture route. Removed obsolete Home placeholder copy and extracted the existing measurement editor for reuse.
+- Added safe loading/empty/error/retry states, unit-stable canonical weight entry and content-sized shortcuts that support larger text. No schema/dependency/native/AI changes; M7 remains unstarted.
+- Verification: format checked 915 files, analysis clean, **2,021/2,021 full host tests passed**, zero failures/skips; focused Home/Stats/router gate 67/67. Synthetic 320px/2×-text light/dark previews reviewed. The connected iOS debug app hot-restarted successfully with no reported runtime errors; native adapter/device acceptance was not rerun for this Dart/UI change. [Behavior, scope and file inventory](home-feature-wiring.md). M2/M3 live checks and M6 physical-device checks remain held.
 
 ### 2026-11-06 — Helper/template cleanup requested by user
 
