@@ -34,6 +34,9 @@ void main() {
       final network = _AcceptanceNetworkStatus();
       ProviderContainer create() => ProviderContainer(
         overrides: [
+          AppProviders.useBundledExerciseDatasetProvider.overrideWithValue(
+            false,
+          ),
           AppProviders.appDatabaseProvider.overrideWithValue(db),
           AppProviders.localFileStoreProvider.overrideWithValue(
             LocalFileStore(basePath: root.path),

@@ -4,19 +4,26 @@
 
 | Field             | Value                                                                                                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Current milestone | **Home integration follow-up complete (2026-11-06).** Four missed Home entries are now connected to their existing features; M6 remains approved; M7 remains unstarted. |
-| Implemented | Home now shows live plateau/weekly-volume summaries and opens bodyweight entry plus progress capture. Measurement history/charts and ten-field entry, transactional profile/onboarding weight history, programme adherence, reviewed/sanitized native analytics CSV export, Android activity compatibility and M0 governance/traceability. Existing M0–M6 feature behavior remains accepted. |
-| Verification | Format checked 915 files; analysis clean; **2,021/2,021 host tests passed**, zero failures/skips (2m28s), including 12 new Home/routing regressions. Focused gate 67/67; synthetic light/dark 320px/2×-text previews reviewed. The connected iOS debug app hot-restarted successfully with no reported runtime errors. Native adapter checks were not repeated for this Dart/UI follow-up; prior native evidence remains linked below. |
-| Storage/platforms | Schema v21 adds nullable manual body-fat/neck measurements and preserves existing history. Package versions are unchanged. Android uses FlutterFragmentActivity for installed-plugin compatibility. |
+| Current milestone | **Temporary bundled exercise-library override complete (2026-11-07).** User authorized using the supplied catalogue while Firebase Storage setup is deferred. M6 remains approved; M7 remains unstarted. |
+| Implemented | Temporary source selection loads the supplied 1,902-record catalogue through existing schema/checksum validation and Drift import; the normal iOS app confirms 1,902 saved source exercises. Home now shows live plateau/weekly-volume summaries and opens bodyweight entry plus progress capture. Measurement history/charts and ten-field entry, transactional profile/onboarding weight history, programme adherence, reviewed/sanitized native analytics CSV export, Android activity compatibility and M0 governance/traceability. Existing M0–M6 feature behavior remains accepted. |
+| Verification | Format checked 920 files; analysis clean; **2,033/2,033 host tests passed**, zero failures/skips (2m30s); focused dataset gate 87/87. Offline bundled import/search/detail/favourite/reopen passed on iOS/Android (4s/6s), with Firebase providers unused. Both normal app entrypoints restored/rebuilt; iOS catalogue metadata confirms 1,902 records, synced, version 2026.05.10+1. |
+| Storage/platforms | Temporary bundled catalogue schema v1/version 2026.05.10+1; Firebase source retained behind a build flag. Database schema v21 adds nullable manual body-fat/neck measurements and preserves existing history. Package versions are unchanged. Android uses FlutterFragmentActivity for installed-plugin compatibility. |
 | Next ticket | **Do not start M7.** M2/M3 live Firebase/real-key BYOK verification and M6 physical-device verification remain on hold by user instruction. The four screenshot-reported Home items are closed. |
 | Governance | Private linked [implementation board](https://github.com/orgs/Aedify-Fitness/projects/1): 129 canonical tickets + 6 closure cards + 2 holds; 67 Done, 70 Todo, 0 In Progress. M0–M14 labels and 231 requirement occurrences are tracked. |
-| Evidence | [Home follow-up](home-feature-wiring.md), [M0–M6 gap closure](m0-m6-gap-closure.md), [governance and verification snapshot](governance/index.md), [M6 connected acceptance](m6-acceptance.md), [privacy exclusions](m6-privacy-exclusions.md), [deletion/recovery](m6-deletion.md). |
+| Evidence | [Bundled catalogue and restoration flag](bundled-exercise-library.md), [Home follow-up](home-feature-wiring.md), [M0–M6 gap closure](m0-m6-gap-closure.md), [governance and verification snapshot](governance/index.md), [M6 connected acceptance](m6-acceptance.md), [privacy exclusions](m6-privacy-exclusions.md), [deletion/recovery](m6-deletion.md). |
 
 ## M1–M4 closure review — 2026-10-25
 
 Historical summary: the October review fixed its identified implementation gaps. M1 native storage, M2 fixture-based sync/offline, M3 native onboarding/BYOK/UI and M4 native offline acceptance passed on both platforms. Live checks were unpassed/unrun during the then-confirmed outage and lack of test keys; M5 was still planned at that time. M5/M6 have since been accepted, and the user held M2/M3 live verification on 2026-11-06. See [M1–M4 closure evidence](m1-m4-gap-closure.md) and the current status above.
 
 ## Completed Work
+
+### 2026-11-07 — Temporary bundled exercise library complete
+
+- User requested using the supplied local files while Firebase Storage payment/setup is deferred. Bundled both JSON files unchanged, added a reversible source flag and kept the existing parser, transactional importer, stable IDs and Firebase implementation.
+- Bundled loading bypasses Firebase Auth/Storage and connectivity gating; initial UI copy describes loading included exercises. Existing general Firebase Core/bootstrap behavior is unchanged. Video URLs remain remote.
+- Verification: format checked 920 files, analysis clean, **2,033/2,033 host tests passed**, zero failures/skips; focused dataset gate 87/87. Native offline import/search/detail/favourite/reopen passed on iOS/Android (4s/6s). Normal app entrypoints restored/rebuilt; actual iOS metadata confirms 1,902 synced records/version 2026.05.10+1. The headless test emulator was closed. [Scope, files and restoration flag](bundled-exercise-library.md).
+- No schema/package-version change. M2/M3 live and M6 physical checks remain held; M7 remains unstarted.
 
 ### 2026-11-06 — Home integration follow-up complete
 

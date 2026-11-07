@@ -17,11 +17,17 @@ class _FixedStateNotifier extends ExerciseDatasetSyncController {
   Future<ExerciseDatasetSyncState> build() async => _state;
 }
 
-Widget wrapWithProvider(ExerciseDatasetSyncState state) {
+Widget wrapWithProvider(
+  ExerciseDatasetSyncState state, {
+  bool bundled = false,
+}) {
   return MaterialApp(
     home: Scaffold(
       body: ProviderScope(
         overrides: [
+          AppProviders.useBundledExerciseDatasetProvider.overrideWithValue(
+            bundled,
+          ),
           AppProviders.exerciseDatasetSyncControllerProvider.overrideWith(
             () => _FixedStateNotifier(state),
           ),
@@ -34,6 +40,27 @@ Widget wrapWithProvider(ExerciseDatasetSyncState state) {
 
 void main() {
   group('ExerciseDatasetSyncBanner', () {
+    testWidgets(
+      'included catalogue offers local loading instead of a download',
+      (tester) async {
+        await tester.pumpWidget(
+          wrapWithProvider(
+            const ExerciseDatasetSyncState.neverSynced(),
+            bundled: true,
+          ),
+        );
+        await tester.pump();
+        expect(
+          find.text(AppStrings.exerciseLibraryLoadIncluded),
+          findsOneWidget,
+        );
+        expect(
+          find.text(AppStrings.exerciseLibraryIncludedHint),
+          findsOneWidget,
+        );
+        expect(find.text(AppStrings.download), findsNothing);
+      },
+    );
     testWidgets('shows nothing when synced and online', (tester) async {
       await tester.pumpWidget(
         wrapWithProvider(

@@ -1,5 +1,11 @@
 # Aedify — Changelog
 
+## 2026-11-07 — Temporary bundled exercise library complete
+
+- Added the user's supplied 1,902-record catalogue and matching manifest as unchanged Flutter assets while Firebase Storage setup is deferred. The temporary default uses bundled data; a build flag retains access to the original Firebase source.
+- Reused strict schema/checksum validation and transactional Drift import. Added offline-first source selection, local-load copy and regression/native acceptance coverage, including explicit Firebase selection in the original Firebase acceptance fixtures.
+- Verification: format checked 920 files, analysis clean, **2,033/2,033 host tests passed**, zero failures/skips; focused dataset gate 87/87. Offline native acceptance passed on iOS/Android (4s/6s), normal app entrypoints restored/rebuilt and actual iOS metadata confirms 1,902 synced catalogue records. [Scope, files and restoration instructions](bundled-exercise-library.md). M7 remains unstarted and existing live/physical checks remain held.
+
 ## 2026-11-06 — Home integration follow-up complete
 
 - Replaced hardcoded Home analytics placeholders with local plateau and calendar-week volume summaries using the existing Stats providers. Home now opens shared bodyweight entry and the existing progress-capture route.

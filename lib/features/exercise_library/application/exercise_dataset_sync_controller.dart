@@ -29,7 +29,11 @@ class ExerciseDatasetSyncController
       libraryVersion: meta.libraryVersion,
       schemaVersion: meta.schemaVersion,
       exerciseCount: meta.exerciseCount,
-      isOffline: !ref.read(AppProviders.networkStatusProvider).isOnline,
+      isOffline:
+          ref
+              .read(AppProviders.exerciseDatasetDownloadServiceProvider)
+              .requiresNetwork &&
+          !ref.read(AppProviders.networkStatusProvider).isOnline,
     );
   }
 
@@ -85,14 +89,15 @@ class ExerciseDatasetSyncController
   Future<void> _runSync() async {
     _logger.info('_runSync — start');
     final dao = ref.read(AppProviders.libraryMetaDaoProvider);
-    final networkStatus = ref.read(AppProviders.networkStatusProvider);
     final downloadService = ref.read(
       AppProviders.exerciseDatasetDownloadServiceProvider,
     );
     final parser = const ExerciseDatasetParser();
     final importer = ref.read(AppProviders.exerciseLibraryImporterProvider);
 
-    final isOnline = await networkStatus.check();
+    final isOnline =
+        !downloadService.requiresNetwork ||
+        await ref.read(AppProviders.networkStatusProvider).check();
     if (!isOnline) {
       _logger.info('_runSync — offline, checking local meta');
       final meta = await dao.getLibraryMeta();

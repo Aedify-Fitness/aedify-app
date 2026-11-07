@@ -71,6 +71,8 @@ class AppErrorStrings {
       'Enter 1–10 reps and an RPE from 6 to 10.';
   static const datasetUpdateRequired =
       'Update Aedify to use this exercise dataset.';
+  static const bundledExerciseLibraryUnavailable =
+      'Could not load the included exercise library. Try again or update the app.';
   static const draftProgrammeRequiresPublishing =
       'Publish the programme before activating it.';
 

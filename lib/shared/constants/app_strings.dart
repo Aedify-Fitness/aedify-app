@@ -996,6 +996,9 @@ class AppStrings {
   static const checkingForUpdates = 'Checking for updates...';
   static const downloadingUpdate = 'Downloading...';
   static const importingExercises = 'Importing exercises...';
+  static const exerciseLibraryLoadIncluded = 'Load exercises';
+  static const exerciseLibraryIncludedHint =
+      'Load the exercises included with the app. No internet connection is needed.';
 
   // Programme builder presentation
   static const programmeCreateTitle = 'New Programme';
