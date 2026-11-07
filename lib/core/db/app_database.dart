@@ -1,40 +1,41 @@
 import 'dart:io';
+import 'package:aedify/core/db/tables/plateau_flags.dart';
+import 'package:aedify/core/db/tables/program_training_blocks.dart';
+import 'package:aedify/core/db/tables/progress_media_tables.dart';
+import 'package:aedify/shared/constants/db_constants.dart';
+import 'package:aedify/shared/domain/profile_strength_lift.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:aedify/shared/constants/db_constants.dart';
-import 'package:aedify/core/db/tables/plateau_flags.dart';
-import 'package:aedify/core/db/tables/progress_media_tables.dart';
-import 'tables/schema_meta.dart';
-import 'tables/exercises.dart';
-import 'tables/local_file_records.dart';
-import 'tables/schema_migrations_log.dart';
-import 'tables/library_meta.dart';
-import 'tables/exercise_videos.dart';
-import 'tables/exercise_audio_cache.dart';
-import 'tables/user_profile.dart';
-import 'tables/strength_anchors.dart';
-import 'tables/body_measurements.dart';
-import 'tables/app_settings.dart';
 import 'tables/ai_model_capabilities.dart';
 import 'tables/ai_provider_configs.dart';
-import 'tables/programs.dart';
-import 'tables/program_workout_templates.dart';
-import 'tables/program_template_exercises.dart';
-import 'tables/program_template_exercise_sets.dart';
-import 'tables/program_weeks.dart';
-import 'package:aedify/core/db/tables/program_training_blocks.dart';
-import 'tables/program_workouts.dart';
-import 'tables/program_exercises.dart';
+import 'tables/app_settings.dart';
+import 'tables/body_measurements.dart';
+import 'tables/exercise_audio_cache.dart';
+import 'tables/exercise_videos.dart';
+import 'tables/exercises.dart';
+import 'tables/library_meta.dart';
+import 'tables/local_file_records.dart';
 import 'tables/program_exercise_sets.dart';
-import 'tables/saved_workouts.dart';
-import 'tables/saved_workout_exercises.dart';
-import 'tables/saved_workout_exercise_sets.dart';
-import 'tables/workout_sessions.dart';
-import 'tables/workout_session_exercises.dart';
-import 'tables/set_logs.dart';
+import 'tables/program_exercises.dart';
 import 'tables/program_revisions.dart';
+import 'tables/program_template_exercise_sets.dart';
+import 'tables/program_template_exercises.dart';
+import 'tables/program_weeks.dart';
+import 'tables/program_workout_templates.dart';
+import 'tables/program_workouts.dart';
+import 'tables/programs.dart';
+import 'tables/saved_workout_exercise_sets.dart';
+import 'tables/saved_workout_exercises.dart';
+import 'tables/saved_workouts.dart';
+import 'tables/schema_meta.dart';
+import 'tables/schema_migrations_log.dart';
+import 'tables/set_logs.dart';
+import 'tables/strength_anchors.dart';
+import 'tables/user_profile.dart';
+import 'tables/workout_session_exercises.dart';
+import 'tables/workout_sessions.dart';
 
 part 'app_database.g.dart';
 
@@ -81,7 +82,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? AppDatabase._openConnection());
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -89,7 +90,7 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
       await _createProgressMediaIndexes();
       await _seedSchemaMeta(m);
-      await _logMigration(m, fromVersion: 0, toVersion: 21);
+      await _logMigration(m, fromVersion: 0, toVersion: 22);
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -243,6 +244,17 @@ class AppDatabase extends _$AppDatabase {
         }
         if (!columns.contains('neck_cm')) {
           await m.addColumn(bodyMeasurements, bodyMeasurements.neckCm);
+        }
+      }
+      if (from < 22) {
+        for (final lift in ProfileStrengthLift.values) {
+          await customStatement(
+            'UPDATE strength_anchors SET exercise_id = ? '
+            'WHERE id = ? AND exercise_id = ? '
+            "AND anchor_type = 'known_1rm' AND source = 'user_entered' "
+            'AND source_set_log_id IS NULL',
+            [lift.exerciseId, lift.anchorId, lift.legacyExerciseId],
+          );
         }
       }
       if (from < to) {

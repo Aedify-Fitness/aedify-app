@@ -1,3 +1,6 @@
+import 'package:aedify/features/analytics/domain/strength_baseline.dart';
+import 'package:aedify/features/analytics/presentation/widgets/analytics_trend_chart.dart';
+import 'package:aedify/features/analytics/application/strength_baseline_providers.dart';
 import 'dart:async';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/analytics/analytics_strings.dart';
@@ -46,6 +49,8 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     List<AnalyticsSetLog>? evidence,
+    List<StrengthBaseline> baselines = const [],
+    Object? baselineFailure,
     bool dark = false,
     double scale = 1,
     double width = 390,
@@ -61,6 +66,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final container = ProviderContainer(
       overrides: [
+        StrengthBaselineProviders.baselines.overrideWith(
+          (ref) => baselineFailure == null
+              ? Stream.value(baselines)
+              : Stream.error(baselineFailure),
+        ),
         AnalyticsViewProviders.unitsProvider.overrideWithValue(AsyncData(unit)),
         AnalyticsInsightsProviders.data.overrideWith(
           (_, _) async => AnalyticsInsights(measurements: [], adherence: []),
@@ -155,6 +165,94 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  for (final dark in [false, true]) {
+    for (final unit in PreferredUnit.values) {
+      testWidgets(
+        'profile-only maxes open actual exercise trends, dark=$dark unit=$unit',
+        (tester) async {
+          final baselines = [
+            StrengthBaseline(
+              exerciseId: 4,
+              exerciseName: 'Barbell Bench Press',
+              weightKg: 80,
+              recordedAt: now,
+            ),
+            StrengthBaseline(
+              exerciseId: 8,
+              exerciseName: 'Barbell Squat',
+              weightKg: 120,
+              recordedAt: now,
+            ),
+            StrengthBaseline(
+              exerciseId: 39,
+              exerciseName: 'Barbell Deadlift',
+              weightKg: 140,
+              recordedAt: now,
+            ),
+          ];
+          await pump(
+            tester,
+            evidence: [],
+            baselines: baselines,
+            unit: unit,
+            dark: dark,
+            width: 320,
+            scale: 2,
+          );
+          expect(find.text(AnalyticsStrings.startingStrength), findsOneWidget);
+          for (final baseline in baselines) {
+            final link = find.byKey(
+              ValueKey('strength_baseline_${baseline.exerciseId}'),
+            );
+            await tester.ensureVisible(link);
+            await tester.pumpAndSettle();
+            await tester.tap(link);
+            await tester.pumpAndSettle();
+            expect(find.text(baseline.exerciseName), findsWidgets);
+            final chartFinder = find.byWidgetPredicate(
+              (widget) =>
+                  widget is AnalyticsTrendChart &&
+                  widget.title == AnalyticsStrings.strengthHistory,
+            );
+            await reveal(tester, chartFinder);
+            expect(chartFinder, findsOneWidget);
+            final chart = tester.widget<AnalyticsTrendChart>(chartFinder);
+            expect(chart.points.single.value, baseline.weightKg);
+            expect(chart.points.single.isUserEnteredMax, isTrue);
+            expect(chart.unit, unit);
+            expect(chart.hint, AnalyticsStrings.strengthBaselineHint);
+            expect(
+              find.text(AnalyticsStrings.startingMaxRecorded),
+              findsOneWidget,
+            );
+            expect(find.text(AnalyticsStrings.sparseData), findsNothing);
+            expect(tester.takeException(), isNull);
+            final context = tester.element(
+              find.byType(AnalyticsExerciseHistoryScreen),
+            );
+            GoRouter.of(context).pop();
+            await tester.pumpAndSettle();
+          }
+        },
+      );
+    }
+  }
+  testWidgets(
+    'baseline failures are safe and offer retry without hiding training analytics',
+    (tester) async {
+      await pump(
+        tester,
+        evidence: [],
+        baselineFailure: StateError('PRIVATE_MAX_SENTINEL'),
+      );
+      expect(find.text(AppErrorStrings.analyticsLoadFailed), findsOneWidget);
+      expect(find.textContaining('PRIVATE_MAX_SENTINEL'), findsNothing);
+      expect(find.text(AppStrings.retry), findsOneWidget);
+      await tester.tap(find.text(AppStrings.retry));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('empty dashboard guides into local workout entry', (
     tester,
   ) async {

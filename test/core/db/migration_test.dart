@@ -63,7 +63,7 @@ void main() {
         );
         expect(
           (await upgraded.select(upgraded.schemaMigrationsLog).get()).any(
-            (m) => m.fromVersion == 20 && m.toVersion == 21,
+            (m) => m.fromVersion == 20 && m.toVersion == 22,
           ),
           isTrue,
         );
@@ -158,7 +158,7 @@ void main() {
         final logs = await upgraded.select(upgraded.schemaMigrationsLog).get();
         expect(
           logs
-              .where((log) => log.fromVersion == 19 && log.toVersion == 21)
+              .where((log) => log.fromVersion == 19 && log.toVersion == 22)
               .length,
           1,
         );
@@ -274,11 +274,11 @@ void main() {
         expect(
           (await upgraded.customSelect('PRAGMA user_version').getSingle())
               .read<int>('user_version'),
-          21,
+          22,
         );
         final logs = await upgraded.select(upgraded.schemaMigrationsLog).get();
         expect(
-          logs.any((log) => log.fromVersion == 7 && log.toVersion == 21),
+          logs.any((log) => log.fromVersion == 7 && log.toVersion == 22),
           isTrue,
         );
       },
@@ -332,7 +332,7 @@ void main() {
           await upgraded.select(upgraded.workoutSessionExercises).get(),
           isEmpty,
         );
-        expect(upgraded.schemaVersion, 21);
+        expect(upgraded.schemaVersion, 22);
       },
     );
 
@@ -450,7 +450,7 @@ void main() {
       );
       final logs = await upgraded.select(upgraded.schemaMigrationsLog).get();
       expect(
-        logs.any((entry) => entry.fromVersion == 14 && entry.toVersion == 21),
+        logs.any((entry) => entry.fromVersion == 14 && entry.toVersion == 22),
         isTrue,
       );
       await upgraded.close();
@@ -479,7 +479,7 @@ void main() {
       final logRows = await db.select(db.schemaMigrationsLog).get();
       expect(logRows, isNotEmpty);
       expect(logRows.first.fromVersion, equals(0));
-      expect(logRows.first.toVersion, equals(21));
+      expect(logRows.first.toVersion, equals(22));
 
       db.close();
     });

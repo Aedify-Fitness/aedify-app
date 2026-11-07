@@ -1,3 +1,4 @@
+import 'package:aedify/features/analytics/application/strength_baseline_providers.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/analytics/application/analytics_providers.dart';
 import 'package:aedify/features/analytics/application/analytics_insights_providers.dart';
@@ -84,6 +85,7 @@ abstract final class AnalyticsViewProviders {
 
   /// Refreshes only this feature's current read state and recoverable failures.
   static void refresh(WidgetRef ref, {int? exerciseId}) {
+    ref.invalidate(StrengthBaselineProviders.baselines);
     ref.invalidate(AnalyticsInsightsProviders.data);
     ref.invalidate(
       AnalyticsProviders.completedWorkingSetsProvider(

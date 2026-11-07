@@ -166,7 +166,7 @@ class _AnalyticsTrendChartState extends State<AnalyticsTrendChart> {
                           getTooltipItems: (spots) => [
                             for (final spot in spots)
                               LineTooltipItem(
-                                '${AnalyticsFormat.shortDate(_points[spot.spotIndex].date)}\n${AnalyticsFormat.number(spot.y)} $unitLabel',
+                                '${AnalyticsFormat.shortDate(_points[spot.spotIndex].date)}\n${AnalyticsFormat.number(spot.y)} $unitLabel${_points[spot.spotIndex].isUserEnteredMax ? '\n${AnalyticsStrings.userEnteredMax}' : ''}',
                                 AnalyticsStyles.label(context),
                               ),
                           ],
@@ -217,7 +217,9 @@ class _AnalyticsTrendChartState extends State<AnalyticsTrendChart> {
             if (_spots.length == 1) ...[
               AppWhiteSpace.hSm,
               Text(
-                AnalyticsStrings.sparseData,
+                _points.single.isUserEnteredMax
+                    ? AnalyticsStrings.startingMaxRecorded
+                    : AnalyticsStrings.sparseData,
                 style: AnalyticsStyles.small(context),
               ),
             ],
@@ -245,7 +247,7 @@ class _AnalyticsTrendChartState extends State<AnalyticsTrendChart> {
                           style: AnalyticsStyles.small(context),
                         ),
                         Text(
-                          _value(point.value),
+                          '${_value(point.value)}${point.isUserEnteredMax ? ' · ${AnalyticsStrings.userEnteredMax}' : ''}',
                           style: AnalyticsStyles.body(context),
                         ),
                       ],

@@ -1,5 +1,11 @@
 # Aedify — Changelog
 
+## 2026-11-07 — Profile max-lift analytics links
+
+- Linked optional bench/squat/deadlift maxes to Barbell Bench Press (4), Barbell Squat (8) and Barbell Deadlift (39). Schema v22 corrects the three legacy placeholder links while preserving saved values and dates.
+- Added Starting strength cards and exercise-specific dated/chart-labeled user-entered baselines, including before a first workout. Shared profile/onboarding writes preserve dates on unchanged saves; clearing a max removes its baseline. Workout metrics and PR/plateau evidence continue to use actual logged sets.
+- Verification: format checked 930 files, analysis clean, **2,048/2,048 host tests passed**, zero failures/skips (1m27s). Isolated offline migration/navigation acceptance passed on iOS/Android (13s/15s), zero Dart HTTP attempts; synthetic captures reviewed. Both normal app entrypoints restored/rebuilt; the owned headless emulator was closed. [Scope, files and evidence](profile-strength-baselines.md). No package/dataset/native configuration change. M7 remains unstarted and existing verification holds remain in effect.
+
 ## 2026-11-07 — Temporary bundled exercise library complete
 
 - Added the user's supplied 1,902-record catalogue and matching manifest as unchanged Flutter assets while Firebase Storage setup is deferred. The temporary default uses bundled data; a build flag retains access to the original Firebase source.

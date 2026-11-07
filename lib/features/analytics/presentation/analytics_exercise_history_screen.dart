@@ -1,3 +1,7 @@
+import 'package:aedify/features/analytics/application/strength_baseline_providers.dart';
+import 'package:aedify/features/analytics/application/strength_baseline_trend.dart';
+import 'package:aedify/features/analytics/presentation/widgets/strength_baseline_panel.dart';
+import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
 import 'package:aedify/features/analytics/analytics_strings.dart';
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
@@ -51,9 +55,17 @@ class _AnalyticsExerciseHistoryScreenState
     );
     final units = ref.watch(AnalyticsViewProviders.unitsProvider);
     final view = data.asData?.value;
+    final baseline = ref
+        .watch(StrengthBaselineProviders.baselines)
+        .asData
+        ?.value
+        .where((b) => b.exerciseId == id)
+        .firstOrNull;
+    final now = ref.watch(PlateauProviders.clockProvider)();
     final children = <Widget>[
       AnalyticsHeader(
         title:
+            baseline?.exerciseName ??
             view?.exerciseNames[id] ??
             WorkoutHistoryStrings.exerciseReference(id),
         subtitle: AnalyticsStrings.localWorkingSets,
@@ -79,11 +91,21 @@ class _AnalyticsExerciseHistoryScreenState
     } else {
       final unit = units.requireValue;
       children.addAll([
+        StrengthBaselinePanel(unit: unit, exerciseId: id),
         AnalyticsTrendChart(
-          title: AnalyticsStrings.estimatedStrength,
-          hint: AnalyticsStrings.estimatedStrengthHint,
+          title: baseline == null
+              ? AnalyticsStrings.estimatedStrength
+              : AnalyticsStrings.strengthHistory,
+          hint: baseline == null
+              ? AnalyticsStrings.estimatedStrengthHint
+              : AnalyticsStrings.strengthBaselineHint,
           emptyMessage: AnalyticsStrings.noStrengthEstimate,
-          points: view.strengthTrend,
+          points: StrengthBaselineTrend.merge(
+            view.strengthTrend,
+            baseline,
+            range: _range,
+            now: now,
+          ),
           unit: unit,
         ),
         AnalyticsTrendChart(

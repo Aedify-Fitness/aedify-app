@@ -127,7 +127,7 @@ void main() {
       () async {
         await db.readiness();
         await db.customStatement(
-          "CREATE TEMP TRIGGER fail_onboarding_anchor BEFORE INSERT ON strength_anchors WHEN NEW.exercise_id = 5 BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END",
+          "CREATE TEMP TRIGGER fail_onboarding_anchor BEFORE INSERT ON strength_anchors WHEN NEW.exercise_id = 8 BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END",
         );
         await expectLater(
           repository.completeOnboarding(makeDraft()),

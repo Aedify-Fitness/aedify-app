@@ -4,6 +4,16 @@ import 'package:aedify/shared/constants/app_strings.dart';
 
 /// Product copy for the local analytics screens and accessible chart data.
 abstract final class AnalyticsStrings {
+  static const startingStrength = 'Starting strength';
+  static const startingStrengthHint =
+      'Your optional profile max lifts, linked to their exercises. These entries do not count as logged workouts or personal records.';
+  static const userEnteredMax = 'User-entered 1RM';
+  static const startingMaxRecorded =
+      'Starting max recorded. Log a workout to build your trend.';
+  static const viewStrengthHistory = 'View strength history';
+  static const strengthHistory = 'Strength history';
+  static const strengthBaselineHint =
+      'Includes your user-entered 1RM on its recorded date. Other points estimate 1RM from completed working sets. Older entries appear under All time.';
   static const measurements = 'Body measurements';
   static const neck = 'Neck';
   static const bodyFat = 'Body fat';

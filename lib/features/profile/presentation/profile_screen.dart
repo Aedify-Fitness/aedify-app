@@ -566,7 +566,12 @@ class _MeasurementsSection extends StatelessWidget {
                 rawValue: value,
                 preferredUnit: draft.preferredUnits,
               );
-              controller.updateDraft(draft.copyWith(bench1RmKg: parsed));
+              controller.updateDraft(
+                draft.copyWith(
+                  bench1RmKg: parsed,
+                  clearBench1RmKg: parsed == null,
+                ),
+              );
             },
           ),
           AppWhiteSpace.hMd,
@@ -583,7 +588,12 @@ class _MeasurementsSection extends StatelessWidget {
                 rawValue: value,
                 preferredUnit: draft.preferredUnits,
               );
-              controller.updateDraft(draft.copyWith(squat1RmKg: parsed));
+              controller.updateDraft(
+                draft.copyWith(
+                  squat1RmKg: parsed,
+                  clearSquat1RmKg: parsed == null,
+                ),
+              );
             },
           ),
           AppWhiteSpace.hMd,
@@ -600,7 +610,12 @@ class _MeasurementsSection extends StatelessWidget {
                 rawValue: value,
                 preferredUnit: draft.preferredUnits,
               );
-              controller.updateDraft(draft.copyWith(deadlift1RmKg: parsed));
+              controller.updateDraft(
+                draft.copyWith(
+                  deadlift1RmKg: parsed,
+                  clearDeadlift1RmKg: parsed == null,
+                ),
+              );
             },
           ),
         ],

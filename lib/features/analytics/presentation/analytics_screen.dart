@@ -1,3 +1,4 @@
+import 'package:aedify/features/analytics/presentation/widgets/strength_baseline_panel.dart';
 import 'package:aedify/features/analytics/analytics_strings.dart';
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
@@ -62,6 +63,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     } else {
       final view = data.requireValue;
       final unit = units.requireValue;
+      children.add(StrengthBaselinePanel(unit: unit, onExercise: _exercise));
       if (view.workingSets == 0) {
         children.add(
           AnalyticsMessage(
