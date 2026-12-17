@@ -1,5 +1,10 @@
 # Aedify — Changelog
 
+## 2026-12-17 — Progress reminder test clock repair
+
+- Updated M6 progress reminder scheduler tests to use future notification dates and pinned the deletion reminder test to one fixture clock. Made deletion fixture cleanup tolerate an already removed temporary directory.
+- Verification: `dart format .` (930 files, 0 changed on final run), `flutter analyze` (no issues), and full `flutter test` (2,049 passed). Production behavior is unchanged.
+
 ## 2026-12-17 — Home workout streak
 
 - Home now derives its streak badge from completed workout history, counting distinct consecutive local calendar days through today or yesterday. A focused widget test covers duplicate sessions and a gap.

@@ -1,5 +1,10 @@
 # Aedify — Implementation Status
 
+## 2026-12-17 — M6 progress reminder test repair
+
+- Fixed three date-sensitive progress media tests: scheduler fixtures now request future notifications, and the deletion test uses a single pinned clock for its expected reminder date. Fixture cleanup handles an already removed temporary directory.
+- Final verification: formatting clean, analysis clean, full host suite 2,049/2,049 passed. No production code or product status changed.
+
 ## 2026-12-17 — Home workout streak
 
 - Completed the Home streak badge using the existing completed workout history controller. It counts one workout day per local calendar date and keeps the streak visible when the last workout was yesterday.
