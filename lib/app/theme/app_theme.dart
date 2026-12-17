@@ -306,7 +306,10 @@ class AppTheme {
         elevation: 0,
         modalElevation: 0,
         dragHandleColor: semantic.line,
-        dragHandleSize: const Size(AppSizing.handleWidth, AppSizing.handleHeight),
+        dragHandleSize: const Size(
+          AppSizing.handleWidth,
+          AppSizing.handleHeight,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(AppRadius.sheet),

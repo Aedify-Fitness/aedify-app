@@ -16,6 +16,7 @@ import 'package:aedify/features/programmes/presentation/programme_calendar_scree
 import 'package:aedify/features/programmes/presentation/programmes_screen.dart';
 import 'package:aedify/features/programmes/presentation/workout_detail_screen.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,8 +43,29 @@ void main() {
       required AiAvailability ai,
       required DraftGuard draft,
       FeatureFlags flags = FeatureFlags.defaultFlags,
+      bool withHistory = false,
     }) async {
       GoRouter? router;
+      if (withHistory) {
+        // One completed session moves Home past its first-run layout.
+        final completedAt = DateTime(2026, 11, 1, 12);
+        await tester.runAsync(
+          () => testDatabase
+              .into(testDatabase.workoutSessions)
+              .insert(
+                WorkoutSessionsCompanion.insert(
+                  id: 'history-session',
+                  source: 'standalone',
+                  name: 'Workout',
+                  startedAt: completedAt.subtract(const Duration(hours: 1)),
+                  completedAt: Value(completedAt),
+                  status: 'completed',
+                  createdAt: completedAt,
+                  updatedAt: completedAt,
+                ),
+              ),
+        );
+      }
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -89,7 +111,7 @@ void main() {
     });
 
     testWidgets(
-      'Home Manual log starts a persisted standalone session through the real router',
+      'first-run Just log a workout starts a persisted standalone session',
       (tester) async {
         final router = await pumpApp(
           tester: tester,
@@ -98,7 +120,7 @@ void main() {
           draft: DraftGuard.clear,
         );
         await tester.pumpAndSettle();
-        final manualLog = find.byKey(const Key('home_manual_log_action'));
+        final manualLog = find.byKey(const Key('home_just_log_workout_button'));
         await tester.scrollUntilVisible(
           manualLog,
           300,
@@ -130,6 +152,7 @@ void main() {
         onboarding: OnboardingStatus.complete,
         ai: AiAvailability.available,
         draft: DraftGuard.clear,
+        withHistory: true,
       );
       await tester.pumpAndSettle();
       final card = find.byKey(const Key('home_volume_signal'));
@@ -159,6 +182,7 @@ void main() {
           ai: AiAvailability.available,
           draft: DraftGuard.clear,
           flags: const FeatureFlags(progressMediaEnabled: false),
+          withHistory: true,
         );
         await tester.pumpAndSettle();
         final tile = find.byKey(const Key('home_progress_photo_action'));

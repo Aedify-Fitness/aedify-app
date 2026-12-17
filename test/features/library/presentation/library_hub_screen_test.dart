@@ -318,7 +318,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AppBar), findsNothing);
-    expect(find.text(AppStrings.navLibrary).hitTestable(), findsOneWidget);
+    // The screen title, plus the always-visible docked tab label.
+    expect(find.text(AppStrings.navLibrary).hitTestable(), findsNWidgets(2));
+    expect(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('bottom_navigation_bar')),
+            matching: find.text(AppStrings.navLibrary),
+          )
+          .hitTestable(),
+      findsOneWidget,
+    );
     expect(
       find.byKey(_LibraryFixtures.createAction).hitTestable(),
       findsOneWidget,
@@ -336,7 +346,7 @@ void main() {
     expect(find.byKey(const ValueKey('create_action_fab')), findsNothing);
 
     await _LibraryFixtures.switchTo(tester, _LibraryFixtures.workoutsTab);
-    expect(find.text(AppStrings.navLibrary).hitTestable(), findsOneWidget);
+    expect(find.text(AppStrings.navLibrary).hitTestable(), findsNWidgets(2));
     expect(
       find.byKey(_LibraryFixtures.createAction).hitTestable(),
       findsOneWidget,
@@ -691,7 +701,7 @@ void main() {
           label: 'Exercise 12',
         );
         final navigation = find.byKey(
-          const ValueKey('bottom_navigation_glass_surface'),
+          const ValueKey('bottom_navigation_surface'),
         );
         expect(
           tester.getRect(find.text('Exercise 12')).bottom,

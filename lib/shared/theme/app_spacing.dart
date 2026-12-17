@@ -72,31 +72,18 @@ class AppSpacing {
 }
 
 abstract final class AppBottomNavigationTokens {
-  static const double height = AppSpacing.xxxl;
-  static const double selectedIndicatorEdgeInset = 6;
-  static const double selectedIndicatorHeight =
-      height - (selectedIndicatorEdgeInset * 2);
-  static const double horizontalMargin = AppSpacing.marginMobile;
-  static const double bottomMargin = AppSpacing.marginMobile;
-  static const double contentBreathingSpace = AppSpacing.marginMobile;
-  static const double blurSigma = 20;
-  static const double borderWidth = 1;
-  static const double shadowOpacity = 0.08;
-  static const double borderOpacity = 0.32;
-  static const double lightSurfaceOpacity = 0.3;
-  static const double darkSurfaceOpacity = 0.3;
-  static const double highContrastSurfaceOpacity = 0.96;
-  static const double baseContentClearance =
-      height + bottomMargin + contentBreathingSpace;
+  /// Docked bar height above the safe area: 8 px top padding, the 32 px
+  /// pill, a 4 px gap, the 16 px label, and 8 px bottom padding.
+  static const double height = 68;
+  static const double labelGap = AppSpacing.xs;
+  static const double borderWidth = AppSizing.divider;
 
-  static double surfaceOpacity(BuildContext context) {
-    if (MediaQuery.highContrastOf(context)) {
-      return highContrastSurfaceOpacity;
-    }
-    return Theme.brightnessOf(context) == Brightness.dark
-        ? darkSurfaceOpacity
-        : lightSurfaceOpacity;
-  }
+  /// Space between the last item of a scrolling tab and the docked bar.
+  static const double contentBreathingSpace = AppSpacing.md;
+
+  /// The bar is docked, so tab bodies end above it: only breathing space is
+  /// needed below content.
+  static const double baseContentClearance = contentBreathingSpace;
 }
 
 abstract final class AppProgrammeBuilderTokens {

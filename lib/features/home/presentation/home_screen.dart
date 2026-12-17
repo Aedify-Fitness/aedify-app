@@ -1,10 +1,10 @@
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/home/application/home_overview.dart';
+import 'package:aedify/features/home/application/home_providers.dart';
 import 'package:aedify/features/home/home_strings.dart';
 import 'package:aedify/features/home/presentation/home_training_signals.dart';
 import 'package:aedify/features/home/presentation/widgets/home_hero_surfaces.dart';
 import 'package:aedify/features/home/presentation/widgets/home_overview_cards.dart';
-import 'package:aedify/features/progress_media/application/progress_media_providers.dart';
 import 'package:aedify/features/programmes/domain/programme_list_item.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -210,7 +210,7 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Watches progress check-ins only while the first-run checklist is shown.
+/// Reads the baseline check-in only while the first-run checklist is shown.
 class _FirstRunChecklist extends ConsumerWidget {
   const _FirstRunChecklist({required this.profileDone});
 
@@ -218,12 +218,17 @@ class _FirstRunChecklist extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final checkIns = ref.watch(ProgressMediaProviders.timelineProvider);
+    final checkIn = ref.watch(HomeProviders.hasBaselineCheckInProvider);
     return HomeFirstWeekChecklist(
       profileDone: profileDone,
       programmeDone: false,
       workoutDone: false,
-      checkInDone: checkIns.asData?.value.isNotEmpty ?? false,
+      checkInDone: checkIn.asData?.value ?? false,
+      onProfile: () => context.pushNamed(AppRoutes.profile().name),
+      onProgramme: () => StatefulNavigationShell.of(context).goBranch(2),
+      onWorkout: () =>
+          context.pushNamed(AppRoutes.workoutRunnerStandalone().name),
+      onCheckIn: () => context.pushNamed(AppRoutes.progressCapture().name),
     );
   }
 }

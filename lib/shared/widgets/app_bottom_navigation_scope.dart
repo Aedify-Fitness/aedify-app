@@ -1,7 +1,7 @@
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// Marks content rendered beneath Aedify's floating bottom navigation overlay.
+/// Marks tab content rendered above Aedify's docked bottom navigation bar.
 class AppBottomNavigationScope extends InheritedWidget {
   const AppBottomNavigationScope({
     super.key,
@@ -18,20 +18,12 @@ class AppBottomNavigationScope extends InheritedWidget {
     final scope = context
         .dependOnInheritedWidgetOfExactType<AppBottomNavigationScope>();
     return scope != null
-        ? AppBottomNavigationTokens.baseContentClearance +
-              scope.bottomViewPadding
+        ? AppBottomNavigationTokens.baseContentClearance
         : fallback;
   }
 
-  static double floatingActionButtonLift(BuildContext context) {
-    final scope = context
-        .dependOnInheritedWidgetOfExactType<AppBottomNavigationScope>();
-    return scope != null
-        ? AppBottomNavigationTokens.height +
-              AppBottomNavigationTokens.bottomMargin +
-              scope.bottomViewPadding
-        : 0;
-  }
+  /// The docked bar sits below the tab body, so FABs need no extra lift.
+  static double floatingActionButtonLift(BuildContext context) => 0;
 
   static double contentClearanceWithFloatingActionButton(
     BuildContext context, {
@@ -41,7 +33,6 @@ class AppBottomNavigationScope extends InheritedWidget {
         .dependOnInheritedWidgetOfExactType<AppBottomNavigationScope>();
     return scope != null
         ? AppBottomNavigationTokens.baseContentClearance +
-              scope.bottomViewPadding +
               AppSizing.cardBadge +
               AppSpacing.md
         : fallback;
@@ -53,7 +44,7 @@ class AppBottomNavigationScope extends InheritedWidget {
   }
 }
 
-/// Insets centered shell content so the glass overlay does not cover it.
+/// Adds breathing space between centered shell content and the docked bar.
 class AppBottomNavigationContentInset extends StatelessWidget {
   const AppBottomNavigationContentInset({
     super.key,

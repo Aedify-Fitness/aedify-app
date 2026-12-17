@@ -379,8 +379,16 @@ class HomeFirstWeekChecklist extends StatelessWidget {
     required this.programmeDone,
     required this.workoutDone,
     required this.checkInDone,
+    this.onProfile,
+    this.onProgramme,
+    this.onWorkout,
+    this.onCheckIn,
   });
 
+  final VoidCallback? onProfile;
+  final VoidCallback? onProgramme;
+  final VoidCallback? onWorkout;
+  final VoidCallback? onCheckIn;
   final bool profileDone;
   final bool programmeDone;
   final bool workoutDone;
@@ -389,10 +397,10 @@ class HomeFirstWeekChecklist extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
-      (HomeStrings.setUpProfile, profileDone),
-      (HomeStrings.chooseProgram, programmeDone),
-      (HomeStrings.logFirstWorkout, workoutDone),
-      (HomeStrings.baselineCheckIn, checkInDone),
+      (HomeStrings.setUpProfile, profileDone, onProfile),
+      (HomeStrings.chooseProgram, programmeDone, onProgramme),
+      (HomeStrings.logFirstWorkout, workoutDone, onWorkout),
+      (HomeStrings.baselineCheckIn, checkInDone, onCheckIn),
     ];
     return HomeCard(
       key: const Key('home_first_week_checklist'),
@@ -405,9 +413,9 @@ class HomeFirstWeekChecklist extends StatelessWidget {
               color: context.colorScheme.onSurface,
             ),
           ),
-          for (final (label, done) in items) ...[
-            AppWhiteSpace.hControlGap,
-            _ChecklistRow(label: label, done: done),
+          for (final (label, done, onTap) in items) ...[
+            AppWhiteSpace.hXs,
+            _ChecklistRow(label: label, done: done, onTap: done ? null : onTap),
           ],
         ],
       ),
@@ -416,57 +424,68 @@ class HomeFirstWeekChecklist extends StatelessWidget {
 }
 
 class _ChecklistRow extends StatelessWidget {
-  const _ChecklistRow({required this.label, required this.done});
+  const _ChecklistRow({required this.label, required this.done, this.onTap});
 
   final String label;
   final bool done;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final semantic = context.semanticColors;
     return Semantics(
+      button: onTap != null,
       label:
           '$label, ${done ? HomeStrings.completed : HomeStrings.notCompleted}',
       child: ExcludeSemantics(
-        child: Row(
-          children: [
-            Container(
-              width: AppSizing.homeChecklistMarkSize,
-              height: AppSizing.homeChecklistMarkSize,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: done ? semantic.blueText : Colors.transparent,
-                shape: BoxShape.circle,
-                border: done
-                    ? null
-                    : Border.all(
-                        color: semantic.line,
-                        width: AppSizing.homeChecklistMarkBorder,
-                      ),
-              ),
-              child: done
-                  ? SvgPicture.asset(
-                      OutlinedSvgAssets.check,
-                      width: AppSizing.iconXs,
-                      height: AppSizing.iconXs,
-                      colorFilter: ColorFilter.mode(
-                        scheme.surfaceContainerLowest,
-                        BlendMode.srcIn,
-                      ),
-                    )
-                  : null,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.input),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppSizing.minTouchTarget,
             ),
-            AppWhiteSpace.wControlGap,
-            Expanded(
-              child: Text(
-                label,
-                style: AppTextStyles.bodyMd.copyWith(
-                  color: done ? scheme.onSurfaceVariant : scheme.onSurface,
+            child: Row(
+              children: [
+                Container(
+                  width: AppSizing.homeChecklistMarkSize,
+                  height: AppSizing.homeChecklistMarkSize,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: done ? semantic.blueText : Colors.transparent,
+                    shape: BoxShape.circle,
+                    border: done
+                        ? null
+                        : Border.all(
+                            color: semantic.line,
+                            width: AppSizing.homeChecklistMarkBorder,
+                          ),
+                  ),
+                  child: done
+                      ? SvgPicture.asset(
+                          OutlinedSvgAssets.check,
+                          width: AppSizing.iconXs,
+                          height: AppSizing.iconXs,
+                          colorFilter: ColorFilter.mode(
+                            scheme.surfaceContainerLowest,
+                            BlendMode.srcIn,
+                          ),
+                        )
+                      : null,
                 ),
-              ),
+                AppWhiteSpace.wControlGap,
+                Expanded(
+                  child: Text(
+                    label,
+                    style: AppTextStyles.bodyMd.copyWith(
+                      color: done ? scheme.onSurfaceVariant : scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

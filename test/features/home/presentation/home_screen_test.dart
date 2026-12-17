@@ -4,7 +4,7 @@ import 'package:aedify/features/analytics/application/analytics_providers.dart';
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
 import 'package:aedify/features/home/home_strings.dart';
-import 'package:aedify/features/progress_media/application/progress_media_providers.dart';
+import 'package:aedify/features/home/application/home_providers.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/features/home/presentation/home_screen.dart';
@@ -85,8 +85,8 @@ class _HomeTestFixtures {
         PlateauProviders.evaluationsProvider.overrideWith(
           (ref) => Stream.value([]),
         ),
-        ProgressMediaProviders.timelineProvider.overrideWith(
-          (ref) => Stream.value(const []),
+        HomeProviders.hasBaselineCheckInProvider.overrideWith(
+          (ref) async => false,
         ),
         AppProviders.profileControllerProvider.overrideWith(
           () => _FixedProfileController(const ProfileState(isLoading: false)),
