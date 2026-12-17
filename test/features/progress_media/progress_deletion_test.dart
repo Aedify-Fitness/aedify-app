@@ -119,12 +119,14 @@ void main() {
   test(
     'baseline fallback and latest-date reminder reset are committed together',
     () async {
+      final reminderNow = DateTime.utc(2026, 11, 5, 12);
+      f.deletionNow = reminderNow;
       final first = await f.save(capturedAt: DateTime.utc(2026, 10, 1, 12));
       final middle = await f.save(capturedAt: DateTime.utc(2026, 10, 15, 12));
       final latest = await f.save(capturedAt: DateTime.utc(2026, 11, 1, 12));
       await ProgressReminderRepository(
         f.db,
-      ).choose(ProgressReminderCadence.monthly, f.clock);
+      ).choose(ProgressReminderCadence.monthly, reminderNow);
       await f.deletion.deleteSession(first);
       expect((await f.repository.getBaselineSession())!.id, middle);
       await f.deletion.deleteSession(latest);
@@ -430,6 +432,7 @@ class _DeletionFixture {
   late final _DeletionFiles files;
   final active = <String>{};
   final clock = DateTime.now().toUtc();
+  DateTime? deletionNow;
   static Future<_DeletionFixture> create() async {
     final root = await Directory.systemTemp.createTemp('m6_delete_');
     return _DeletionFixture(root, File(p.join(root.path, 'fixture.sqlite')));
@@ -443,9 +446,11 @@ class _DeletionFixture {
   ProgressMediaDeletionService get deletion => ProgressMediaDeletionService(
     database: db,
     files: files,
-    now: () => DateTime.utc(2026, 11, 5, 12).isBefore(clock)
-        ? clock
-        : DateTime.utc(2026, 11, 5, 12),
+    now: () =>
+        deletionNow ??
+        (DateTime.utc(2026, 11, 5, 12).isBefore(clock)
+            ? clock
+            : DateTime.utc(2026, 11, 5, 12)),
     activeDrafts: () => active,
   );
   Future<String> save({
@@ -551,7 +556,9 @@ class _DeletionFixture {
 
   Future<void> dispose() async {
     await db.close();
-    await root.delete(recursive: true);
+    if (await root.exists()) {
+      await root.delete(recursive: true);
+    }
   }
 }
 

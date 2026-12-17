@@ -94,7 +94,7 @@ void main() {
         final scheduler = LocalProgressReminderScheduler();
         addTearDown(scheduler.dispose);
         await scheduler.initialize();
-        final date = DateTime.utc(2026, 12, 1, 12);
+        final date = DateTime.now().toUtc().add(const Duration(days: 1));
         await scheduler.replace([
           date,
           date.add(const Duration(days: 14)),
@@ -133,7 +133,7 @@ void main() {
       final scheduler = LocalProgressReminderScheduler();
       addTearDown(scheduler.dispose);
       await scheduler.initialize();
-      final date = DateTime.utc(2026, 12, 1);
+      final date = DateTime.now().toUtc().add(const Duration(days: 1));
       pending = [
         {
           'id': 61000,
@@ -157,7 +157,7 @@ void main() {
       addTearDown(scheduler.dispose);
       await scheduler.initialize();
       rejectSchedule = true;
-      final date = DateTime.utc(2026, 12, 1);
+      final date = DateTime.now().toUtc().add(const Duration(days: 1));
       await expectLater(
         scheduler.replace([date], date),
         throwsA(ProgressReminderFailure.platform),
