@@ -1,5 +1,10 @@
 # Aedify — Implementation Status
 
+## 2026-12-17 — Home workout streak
+
+- Completed the Home streak badge using the existing completed workout history controller. It counts one workout day per local calendar date and keeps the streak visible when the last workout was yesterday.
+- Added a Home widget regression test for duplicate sessions, consecutive days, and a gap. Formatting, analysis, and all 7 focused Home screen tests passed. Full suite was not run for this focused change.
+
 ## Current Status
 
 | Field             | Value                                                                                                                                                                                                                          |

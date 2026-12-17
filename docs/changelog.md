@@ -1,5 +1,10 @@
 # Aedify — Changelog
 
+## 2026-12-17 — Home workout streak
+
+- Home now derives its streak badge from completed workout history, counting distinct consecutive local calendar days through today or yesterday. A focused widget test covers duplicate sessions and a gap.
+- Verification: `dart format .` (930 files, 0 changed), `flutter analyze` (no issues), and `flutter test test/features/home/presentation/home_screen_test.dart` (7 passed). Full test suite not run for this focused change.
+
 ## 2026-11-07 — Profile max-lift analytics links
 
 - Linked optional bench/squat/deadlift maxes to Barbell Bench Press (4), Barbell Squat (8) and Barbell Deadlift (39). Schema v22 corrects the three legacy placeholder links while preserving saved values and dates.

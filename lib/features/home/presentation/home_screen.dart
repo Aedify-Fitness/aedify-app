@@ -300,8 +300,26 @@ class _StreakBadge extends ConsumerWidget {
   }
 
   int _computeStreak(WidgetRef ref) {
-    // TODO: M5 - compute the real streak from completed workout history.
-    return 0;
+    final history = ref.watch(AppProviders.workoutHistoryControllerProvider);
+    final items = history.asData?.value.items;
+    if (items == null || items.isEmpty) return 0;
+
+    final completedDays = items.map((item) {
+      final local = item.completedAt.toLocal();
+      return DateTime.utc(local.year, local.month, local.day);
+    }).toSet();
+    final now = DateTime.now();
+    var day = DateTime.utc(now.year, now.month, now.day);
+    if (!completedDays.contains(day)) {
+      day = day.subtract(const Duration(days: 1));
+    }
+
+    var streak = 0;
+    while (completedDays.contains(day)) {
+      streak++;
+      day = day.subtract(const Duration(days: 1));
+    }
+    return streak;
   }
 }
 
