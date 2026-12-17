@@ -1,7 +1,14 @@
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/app/theme/app_theme.dart';
+import 'package:aedify/features/analytics/application/analytics_providers.dart';
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
+import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/features/home/presentation/home_screen.dart';
+import 'package:aedify/features/lift_log/application/workout_history_controller.dart';
+import 'package:aedify/features/lift_log/application/workout_history_state.dart';
+import 'package:aedify/features/lift_log/domain/workout_history_list_item.dart';
 import 'package:aedify/features/profile/application/profile_controller.dart';
 import 'package:aedify/features/programmes/application/programme_library_controller.dart';
 import 'package:aedify/features/programmes/application/programme_library_state.dart';
@@ -10,6 +17,7 @@ import 'package:aedify/features/programmes/domain/programme_aggregate.dart';
 import 'package:aedify/features/programmes/domain/programme_list_item.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/program_status.dart';
+import 'package:aedify/shared/domain/session_source.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/widgets/app_bottom_navigation_scope.dart';
 import 'package:flutter/material.dart';
@@ -35,6 +43,15 @@ class _FixedProgrammeLibraryController extends ProgrammeLibraryController {
   Future<ProgrammeLibraryState> build() async => value;
 }
 
+class _FixedWorkoutHistoryController extends WorkoutHistoryController {
+  _FixedWorkoutHistoryController(this.value);
+
+  final WorkoutHistoryState value;
+
+  @override
+  Future<WorkoutHistoryState> build() async => value;
+}
+
 class _HomeTestFixtures {
   _HomeTestFixtures._();
 
@@ -47,16 +64,32 @@ class _HomeTestFixtures {
 
   static Widget app({
     required ProgrammeLibraryState programmeState,
+    WorkoutHistoryState workoutHistory = const WorkoutHistoryState(
+      items: [],
+      isLoading: false,
+    ),
     ProgrammeSync? sync,
     ThemeData? theme,
   }) {
     return ProviderScope(
       overrides: [
+        AnalyticsViewProviders.unitsProvider.overrideWithValue(
+          const AsyncData(PreferredUnit.metric),
+        ),
+        AnalyticsProviders.completedWorkingSetsProvider.overrideWith(
+          (ref, query) => Stream.value([]),
+        ),
+        PlateauProviders.evaluationsProvider.overrideWith(
+          (ref) => Stream.value([]),
+        ),
         AppProviders.profileControllerProvider.overrideWith(
           () => _FixedProfileController(const ProfileState(isLoading: false)),
         ),
         AppProviders.programmeLibraryControllerProvider.overrideWith(
           () => _FixedProgrammeLibraryController(programmeState),
+        ),
+        AppProviders.workoutHistoryControllerProvider.overrideWith(
+          () => _FixedWorkoutHistoryController(workoutHistory),
         ),
         AppProviders.activeWorkoutSessionProvider.overrideWith(
           (ref) async => null,
@@ -192,6 +225,42 @@ class _HomeTestFixtures {
 
 void main() {
   group('HomeScreen', () {
+    testWidgets('counts distinct consecutive workout days through yesterday', (
+      tester,
+    ) async {
+      _HomeTestFixtures.useFixedMobileSurface(tester);
+      final today = DateTime.now();
+      final days = [1, 1, 2, 4];
+      final items = [
+        for (var index = 0; index < days.length; index++)
+          WorkoutHistoryListItem(
+            sessionId: 'session-$index',
+            name: 'Workout',
+            source: SessionSource.standalone,
+            completedAt: DateTime(
+              today.year,
+              today.month,
+              today.day - days[index],
+              12,
+            ),
+            durationSeconds: null,
+            exerciseCount: 1,
+          ),
+      ];
+      await tester.pumpWidget(
+        _HomeTestFixtures.app(
+          programmeState: const ProgrammeLibraryState(
+            items: [],
+            isLoading: false,
+          ),
+          workoutHistory: WorkoutHistoryState(items: items, isLoading: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 ${AppStrings.dayStreak}'), findsOneWidget);
+    });
+
     testWidgets('guides the user when no programme is active', (tester) async {
       _HomeTestFixtures.useFixedMobileSurface(tester);
       await tester.pumpWidget(
@@ -598,12 +667,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final volumeCard = tester.widget<Container>(
-        find.byKey(const Key('home_volume_signal')),
+      final volumeCard = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byKey(const Key('home_volume_signal')),
+              matching: find.byType(Material),
+            )
+            .first,
       );
-      final decoration = volumeCard.decoration! as BoxDecoration;
       expect(
-        decoration.color,
+        volumeCard.color,
         AppTheme.darkTheme.colorScheme.surfaceContainerLow,
       );
     });

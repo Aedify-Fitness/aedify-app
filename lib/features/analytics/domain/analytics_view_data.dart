@@ -5,7 +5,12 @@ enum AnalyticsRange { fourWeeks, twelveWeeks, allTime }
 
 /// Canonical metric chart points, converted only in presentation.
 class AnalyticsChartPoint {
-  const AnalyticsChartPoint(this.date, this.value);
+  const AnalyticsChartPoint(
+    this.date,
+    this.value, {
+    this.isUserEnteredMax = false,
+  });
+  final bool isUserEnteredMax;
   final DateTime date;
   final double value;
 }

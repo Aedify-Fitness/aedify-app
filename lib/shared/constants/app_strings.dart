@@ -1,4 +1,166 @@
 class AppStrings {
+  static const progressStorage = 'Progress storage';
+  static const progressStorageHint =
+      'Saved media stays on this device. Storage totals include registered originals and derived files.';
+  static const progressDeleteItem = 'Delete media';
+  static const progressDeleteSession = 'Delete check-in';
+  static const progressDeleteAll = 'Delete all progress media';
+  static const progressDeleteItemConfirm =
+      'Delete this media and its thumbnails or extracted frames from this device? If it is the last media in this check-in, its notes and measurements will also be removed. This cannot be undone.';
+  static const progressDeleteSessionConfirm =
+      'Delete this check-in, its photos, video, thumbnails, notes and measurements from this device? This cannot be undone.';
+  static const progressDeleteAllConfirm =
+      'Delete every saved progress check-in and its media, notes, measurements and reminder settings from this device? This cannot be undone.';
+  static const progressDeleted = 'Progress media deleted.';
+  static const progressDeletedPending =
+      'Progress media removed from view. File cleanup is still pending.';
+  static const progressSessionUnavailable =
+      'This check-in is no longer available.';
+  static const progressBackToTimeline = 'Back to check-ins';
+  static const progressRetryCleanup = 'Retry cleanup';
+  static String progressStorageSummary(int count, String size) => count == 1
+      ? '1 saved check-in · $size'
+      : '$count saved check-ins · $size';
+  static String progressPendingSummary(int count, String size) => count == 1
+      ? '1 file awaiting cleanup · $size'
+      : '$count files awaiting cleanup · $size';
+  static String progressSizeMiB(String size) => '$size MiB';
+
+  static const progressReminderTitle = 'Check-in reminders';
+  static const progressReminderPrompt =
+      'When would you like your next check-in?';
+  static const progressReminderHint =
+      'Keep a rhythm that suits you. Reminders stay on this device.';
+  static const progressReminderTwoWeeks = 'Every 2 weeks';
+  static const progressReminderMonthly = 'Monthly';
+  static const progressReminderThreeMonths = 'Every 3 months';
+  static const progressReminderNoSession =
+      'Save your first progress check-in to set a reminder.';
+  static const progressReminderOff = 'Reminders are off.';
+  static const progressReminderAppDisabled =
+      'Reminders are paused. Enable Notifications in Settings and save your settings to resume.';
+  static const progressReminderPermission =
+      'Notifications are blocked. Allow Aedify notifications in device settings, then retry.';
+  static const progressReminderUnsupported =
+      'Local reminders are unavailable on this device.';
+  static const progressReminderEnable = 'Allow notifications and apply';
+  static const progressReminderApply = 'Apply reminder';
+  static const progressReminderTake = 'Take progress media';
+  static const progressReminderSnooze = 'Snooze 1 day';
+  static const progressReminderSkip = 'Skip this reminder';
+  static const progressReminderNotification = 'Time for a check-in.';
+  static String progressReminderNext(String date) => 'Next check-in: $date';
+
+  static const progressTimeline = 'Your check-ins';
+  static const progressNewSession = 'New check-in';
+  static const progressEmpty = 'A little perspective, over time.';
+  static const progressEmptyHint =
+      'Save your first photo or video check-in to start your private timeline.';
+  static const progressNoMatches = 'No check-ins match these filters.';
+  static const progressLocal = 'Photos, videos and notes stay on this device.';
+  static const progressCompare = 'Compare check-ins';
+  static const progressCompareHint =
+      'Choose two different check-ins. Match the same view and similar lighting for a useful comparison.';
+  static const progressBaselineLatest = 'Baseline vs latest';
+  static const progressPreviousLatest = 'Previous vs latest';
+  static const progressAnyTwo = 'Any two check-ins';
+  static const progressBaseline = 'Baseline';
+  static const progressSetBaseline = 'Use as baseline';
+  static const progressBaselineSaved = 'Baseline updated.';
+  static const progressCompareNeedsTwo =
+      'Save another check-in to compare your progress.';
+  static const progressNoPair =
+      'This selection needs two different check-ins. Choose another comparison mode or two check-ins.';
+  static const progressNoMatchingPose =
+      'These check-ins have no matching photo views. You can still view each check-in separately.';
+  static const progressFirstSession = 'First check-in';
+  static const progressSecondSession = 'Second check-in';
+  static const progressPhotos = 'Photos';
+  static const progressMixed = 'Photos and video';
+  static const progressPose = 'View';
+  static const progressMediaType = 'Media type';
+  static String progressDateRangeLabel(String first, String second) =>
+      '$first – $second';
+  static const progressDateRange = 'Date range';
+  static const progressIncomplete = 'Partial photo set';
+  static const progressComplete = 'Four-view photo set';
+  static const progressEditNotes = 'Edit notes';
+  static const refresh = 'Refresh';
+  static const progressSavedVideoMuted = 'Playback starts muted.';
+  static const progressPlayVideo = 'Play video';
+  static const progressMeasurementSnapshot = 'Measurements at check-in';
+  static const progressWaist = 'Waist';
+  static const progressHips = 'Hips';
+  static const progressLeftArm = 'Left arm';
+  static const progressRightArm = 'Right arm';
+  static const progressLeftThigh = 'Left thigh';
+  static const progressRightThigh = 'Right thigh';
+  static String progressSessionLabel(String date, String time, String type) =>
+      '$date · $time · $type';
+  static String progressMeasurement(String label, String value, String unit) =>
+      '$label: $value $unit';
+
+  static const progressVideoTitle = 'All-sides video';
+  static const progressVideoHint =
+      'Turn slowly to capture every side. Save a video on its own or with your photos.';
+  static const progressVideoLimits =
+      'Up to 100 MiB. Choose a 30- or 60-second limit before recording or importing.';
+  static const progressVideoSource = 'Choose a video source';
+  static const progressVideoAdd = 'Add video';
+  static const progressVideoReplace = 'Replace video';
+  static const progressVideoRemove = 'Remove video';
+  static const progressVideoRecovered = 'A video was recovered';
+  static const progressVideoRecoveredHint =
+      'Confirm its original source, then review the preview before saving.';
+  static const progressVideoRecoveredSource = 'Where did this video come from?';
+  static const progressVideoReview = 'Review recovered video';
+  static const progressVideoMuted =
+      'Preview starts muted. Review it before saving.';
+  static const progressVideoThumbnailMissing =
+      'Thumbnail unavailable. You can still preview and save the video.';
+  static const progressVideoPreparing = 'Preparing video preview…';
+  static const progressMediaSave = 'Save progress media';
+  static const progressMediaDiscard = 'Discard this progress media?';
+  static String progressVideoLimitLabel(int seconds) => '$seconds-second limit';
+  static String progressVideoDuration(int seconds) => '$seconds seconds';
+  static const progressPhotoTitle = 'Progress photos';
+  static const progressPhotoIntroduction = 'Your progress, in perspective.';
+  static const progressPhotoDescription =
+      'Capture the same views over time. Your media stays on this device.';
+  static const progressPhotoGuidance =
+      'Use similar lighting, clothing, camera distance and time of day.';
+  static const progressPhotoPartialHint =
+      'Four views are recommended. You can save a partial set.';
+  static const progressPhotoBaselineHint =
+      'Your first saved session becomes your baseline.';
+  static const progressPhotoLeft = 'Left side';
+  static const progressPhotoRight = 'Right side';
+  static const progressPhotoAdd = 'Add photo';
+  static const progressPhotoReplace = 'Replace photo';
+  static const progressPhotoRemove = 'Remove photo';
+  static const progressPhotoCamera = 'Camera';
+  static const progressPhotoGallery = 'Photo library';
+  static const progressPhotoSource = 'Choose a photo source';
+  static const progressPhotoDetails = 'Session details';
+  static const progressPhotoSave = 'Save progress photos';
+  static const progressPhotoSaved = 'Saved on this device';
+  static const progressPhotoSavedHint =
+      'Your progress media and session details are saved privately.';
+  static const progressPhotoCancelled =
+      'No media selected. Your draft is unchanged.';
+  static const progressPhotoDiscard = 'Discard these progress photos?';
+  static const progressPhotoDiscardHint =
+      'The unsaved media and session details will be removed from this draft.';
+  static const progressPhotoWorking = 'Please wait…';
+  static const progressPhotoRecovered = 'A photo was recovered';
+  static const progressPhotoRecoveredHint =
+      'Choose its view and original source before saving.';
+  static const progressPhotoRecoveredSource = 'Where did this photo come from?';
+  static const progressPhotoPreviewUnavailable = 'Preview unavailable';
+  static String progressPhotoCount(int count) => '$count of 4 views';
+  static String progressPhotoAction(String action, String pose) =>
+      '$action: $pose';
+  static String progressPhotoWeight(String unit) => 'Bodyweight ($unit)';
   AppStrings._();
 
   static String onboardingStepLabel(int currentStep, int totalSteps) =>
@@ -17,8 +179,6 @@ class AppStrings {
   static const readyForSession = "Ready for your best session yet?";
   static const dayStreak = 'Day Streak';
   static const plateauAlert = 'Plateau Alert';
-  static const plateauComingSoon = 'Plateau detection is coming soon.';
-  static const volumeTrackingComingSoon = 'Volume tracking is coming soon.';
   static const scheduledToday = 'Scheduled Today';
   static const viewDetails = 'View Details';
   static const activeProgramLabel = 'Active Program';
@@ -836,6 +996,9 @@ class AppStrings {
   static const checkingForUpdates = 'Checking for updates...';
   static const downloadingUpdate = 'Downloading...';
   static const importingExercises = 'Importing exercises...';
+  static const exerciseLibraryLoadIncluded = 'Load exercises';
+  static const exerciseLibraryIncludedHint =
+      'Load the exercises included with the app. No internet connection is needed.';
 
   // Programme builder presentation
   static const programmeCreateTitle = 'New Programme';

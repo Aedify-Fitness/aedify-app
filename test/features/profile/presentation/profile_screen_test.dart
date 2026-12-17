@@ -296,6 +296,46 @@ void main() {
     expect(find.text(AppStrings.dateOfBirth), findsOneWidget);
   });
 
+  testWidgets('clearing each optional max removes its draft value', (
+    tester,
+  ) async {
+    final repo = _FakeProfileRepository();
+    await repo.saveProfile(
+      const ProfileEditDraft(
+        experienceLevel: ExperienceLevel.intermediate,
+        bench1RmKg: 80,
+        squat1RmKg: 120,
+        deadlift1RmKg: 140,
+      ),
+    );
+    await tester.pumpWidget(createTestApp(repo));
+    await tester.pumpAndSettle();
+    for (final value in ['80.0', '120.0', '140.0']) {
+      final field = find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.controller?.text == value,
+      );
+      await tester.scrollUntilVisible(
+        field,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(field, '');
+      await tester.pumpAndSettle();
+    }
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ProfileScreen)),
+    );
+    final draft = container
+        .read(AppProviders.profileControllerProvider)
+        .requireValue
+        .draft!;
+    expect([
+      draft.bench1RmKg,
+      draft.squat1RmKg,
+      draft.deadlift1RmKg,
+    ], everyElement(isNull));
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('renders max lifts section when profile loaded', (tester) async {
     final repo = _FakeProfileRepository();
     await repo.saveProfile(

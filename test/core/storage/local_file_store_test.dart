@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:typed_data';
+import 'package:aedify/core/logging/app_logger.dart';
 import 'package:aedify/core/storage/local_file_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -19,6 +21,184 @@ void main() {
   });
 
   group('LocalFileStore', () {
+    test(
+      'bounded streams preserve existing targets and remove partial files on overflow',
+      () async {
+        await store.writeManagedBytes(
+          'temp/target.mp4',
+          Uint8List.fromList([9]),
+        );
+        await expectLater(
+          store.writeManagedStream(
+            'temp/target.mp4',
+            Stream.fromIterable([
+              [1, 2],
+              [3, 4],
+            ]),
+            maxBytes: 3,
+          ),
+          throwsA(ManagedFileFailure.sizeLimit),
+        );
+        expect(await store.readManagedBytes('temp/target.mp4'), [9]);
+        final files = await tempDir
+            .list(recursive: true)
+            .where((file) => file is File)
+            .toList();
+        expect(files.length, 1);
+      },
+    );
+
+    test('managed file copies enforce source size and sandbox paths', () async {
+      await store.writeManagedBytes(
+        'temp/source.mp4',
+        Uint8List.fromList([1, 2]),
+      );
+      await store.copyManagedFile(
+        'temp/source.mp4',
+        'media/video.mp4',
+        maxBytes: 2,
+      );
+      expect(await store.readManagedBytes('media/video.mp4'), [1, 2]);
+      await expectLater(
+        store.copyManagedFile(
+          'temp/source.mp4',
+          'media/video.mp4',
+          maxBytes: 1,
+        ),
+        throwsA(ManagedFileFailure.sizeLimit),
+      );
+      expect(await store.readManagedBytes('media/video.mp4'), [1, 2]);
+      await expectLater(
+        store.copyManagedFile('../outside.mp4', 'media/video.mp4', maxBytes: 2),
+        throwsFormatException,
+      );
+    });
+
+    test(
+      'managed bytes write, replace, read and delete only sandbox files',
+      () async {
+        final bytes = Uint8List.fromList([1, 2, 3]);
+        final path = p.join(
+          'temp',
+          'progress_photo_drafts',
+          'synthetic',
+          'photo.png',
+        );
+        await store.writeManagedBytes(path, bytes);
+        expect(await store.readManagedBytes(path), bytes);
+        await store.writeManagedBytes(path, Uint8List.fromList([4]));
+        expect(await store.readManagedBytes(path), [4]);
+        await store.deleteManagedRelativeFile(path);
+        expect(await store.statManagedFile(path), isNull);
+        await expectLater(
+          store.writeManagedBytes('../outside.png', bytes),
+          throwsFormatException,
+        );
+        await expectLater(
+          store.readManagedBytes('../outside.png'),
+          throwsFormatException,
+        );
+        await expectLater(
+          store.deleteManagedRelativeFile('../outside.png'),
+          throwsFormatException,
+        );
+      },
+    );
+
+    test(
+      'managed writes reject linked parents without changing linked file',
+      () async {
+        final original = File(p.join(tempDir.path, 'photo.png'));
+        await original.writeAsBytes([5]);
+        await Link(p.join(tempDir.path, 'linked')).create(tempDir.path);
+        await expectLater(
+          store.writeManagedBytes(
+            p.join('linked', 'photo.png'),
+            Uint8List.fromList([9]),
+          ),
+          throwsFormatException,
+        );
+        expect(await original.readAsBytes(), [5]);
+      },
+    );
+
+    test(
+      'progress directories never expose paths or identifiers in logs',
+      () async {
+        final events = <String>[];
+        final privateStore = LocalFileStore(
+          basePath: tempDir.path,
+          logger: AppLogger(
+            sink:
+                (message, {required name, required level, error, stackTrace}) {
+                  events.add(message);
+                },
+          ),
+        );
+        await privateStore.progressSessionOriginalsDir(
+          'private-session-sentinel',
+        );
+        await privateStore.progressSessionThumbnailsDir(
+          'private-session-sentinel',
+        );
+        await privateStore.progressSessionFramesDir('private-session-sentinel');
+        expect(events, isNotEmpty);
+        for (final event in events) {
+          expect(event, isNot(contains(tempDir.path)));
+          expect(event, isNot(contains('private-session-sentinel')));
+          expect(event, isNot(contains('media/progress')));
+        }
+      },
+    );
+
+    test(
+      'managed stat returns only sandbox file metadata and handles missing files',
+      () async {
+        final file = await store.fileAt(FileCategory.media, 'synthetic.jpg');
+        await file.writeAsBytes([1, 2, 3]);
+        final relativePath = await store.toRelativePath(file.path);
+        expect((await store.statManagedFile(relativePath))!.size, 3);
+        expect(
+          await store.statManagedFile(p.join('media', 'missing.jpg')),
+          isNull,
+        );
+        expect(await store.statManagedFile('media'), isNull);
+      },
+    );
+
+    test(
+      'managed stat rejects absolute paths and traversal outside sandbox',
+      () async {
+        await expectLater(
+          store.statManagedFile('/private/fixture.jpg'),
+          throwsFormatException,
+        );
+        await expectLater(
+          store.statManagedFile('../fixture.jpg'),
+          throwsFormatException,
+        );
+        await expectLater(store.statManagedFile('.'), throwsFormatException);
+      },
+    );
+
+    test(
+      'managed stat rejects linked directories and dangling links',
+      () async {
+        await Link(p.join(tempDir.path, 'linked')).create(tempDir.path);
+        await expectLater(
+          store.statManagedFile(p.join('linked', 'fixture.jpg')),
+          throwsFormatException,
+        );
+        await Link(
+          p.join(tempDir.path, 'dangling'),
+        ).create(p.join(tempDir.path, 'absent'));
+        await expectLater(
+          store.statManagedFile('dangling'),
+          throwsFormatException,
+        );
+      },
+    );
+
     test('categoryDir creates and returns directory', () async {
       final dir = await store.categoryDir(FileCategory.media);
       expect(await dir.exists(), isTrue);

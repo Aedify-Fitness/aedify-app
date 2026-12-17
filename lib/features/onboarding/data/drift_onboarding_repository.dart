@@ -1,30 +1,32 @@
 import 'dart:convert';
-
-import 'package:aedify/core/logging/app_logger.dart';
-import 'package:drift/drift.dart';
 import 'package:aedify/core/db/app_database.dart';
+import 'package:aedify/core/db/body_measurement_recorder.dart';
 import 'package:aedify/core/db/daos/strength_anchor_dao.dart';
 import 'package:aedify/core/db/daos/user_profile_dao.dart';
+import 'package:aedify/core/db/profile_strength_anchor_writer.dart';
+import 'package:aedify/core/logging/app_logger.dart';
 import 'package:aedify/features/onboarding/application/onboarding_state.dart';
 import 'package:aedify/features/onboarding/data/onboarding_repository.dart';
-import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/shared/domain/enum_codec.dart';
+import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/shared/domain/experience_level.dart';
 import 'package:aedify/shared/domain/goal_tag.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/shared/domain/profile_strength_lift.dart';
 import 'package:aedify/shared/domain/sex.dart';
-import 'package:aedify/shared/domain/strength_anchor_source.dart';
-import 'package:aedify/shared/domain/strength_anchor_type.dart';
 import 'package:aedify/shared/domain/training_day.dart';
+import 'package:drift/drift.dart';
 
 class DriftOnboardingRepository implements OnboardingRepository {
   DriftOnboardingRepository({required AppDatabase database})
-    : _dao = UserProfileDao(database),
+    : _database = database,
+      _dao = UserProfileDao(database),
       _strengthAnchorDao = StrengthAnchorDao(database);
 
   static final _logger = AppLogger(name: 'DriftOnboardingRepository');
 
   final UserProfileDao _dao;
+  final AppDatabase _database;
   final StrengthAnchorDao _strengthAnchorDao;
 
   @override
@@ -37,7 +39,21 @@ class DriftOnboardingRepository implements OnboardingRepository {
   Future<OnboardingDraft?> loadOnboardingDraft() async {
     final profile = await _dao.getProfile();
     if (profile == null) return null;
-    return _profileToDraft(profile);
+    final anchors = await _strengthAnchorDao.getAllAnchors();
+    return _profileToDraft(profile).copyWith(
+      bench1RmKg: ProfileStrengthAnchorWriter.weight(
+        anchors,
+        ProfileStrengthLift.bench,
+      ),
+      squat1RmKg: ProfileStrengthAnchorWriter.weight(
+        anchors,
+        ProfileStrengthLift.squat,
+      ),
+      deadlift1RmKg: ProfileStrengthAnchorWriter.weight(
+        anchors,
+        ProfileStrengthLift.deadlift,
+      ),
+    );
   }
 
   @override
@@ -83,40 +99,26 @@ class DriftOnboardingRepository implements OnboardingRepository {
     _logger.info('complete');
     final now = DateTime.now();
     await _dao.transaction(() async {
+      final wasCompleted =
+          (await _dao.getProfile())?.onboardingCompleted ?? false;
       await saveOnboardingDraft(draft);
 
-      final existingAnchors = await _strengthAnchorDao.getAllAnchors();
-      for (final entry in _oneRmEntries(draft)) {
-        final existingAnchor = existingAnchors
-            .where((a) => a.id == entry.id)
-            .firstOrNull;
-        await _strengthAnchorDao.upsertAnchor(
-          StrengthAnchorsCompanion(
-            id: Value(entry.id),
-            exerciseId: Value(entry.exerciseId),
-            anchorType: Value(StrengthAnchorType.known1rm.dbValue),
-            weightKg: Value(entry.weightKg),
-            source: Value(StrengthAnchorSource.userEntered.dbValue),
-            loggedAt: Value(entry.weightKg != null ? now : null),
-            createdAt: Value(existingAnchor?.createdAt ?? now),
-            updatedAt: Value(now),
-          ),
+      await ProfileStrengthAnchorWriter.save(_strengthAnchorDao, {
+        ProfileStrengthLift.bench: draft.bench1RmKg,
+        ProfileStrengthLift.squat: draft.squat1RmKg,
+        ProfileStrengthLift.deadlift: draft.deadlift1RmKg,
+      }, now);
+
+      if (!wasCompleted) {
+        await BodyMeasurementRecorder.record(
+          _database,
+          draft.bodyweightKg,
+          now,
         );
       }
-
       await _dao.markOnboardingCompleted(completedAt: now);
     });
   }
-
-  List<_OneRmEntry> _oneRmEntries(OnboardingDraft draft) => [
-    _OneRmEntry(id: 'known_1rm_1', exerciseId: 1, weightKg: draft.bench1RmKg),
-    _OneRmEntry(id: 'known_1rm_5', exerciseId: 5, weightKg: draft.squat1RmKg),
-    _OneRmEntry(
-      id: 'known_1rm_6',
-      exerciseId: 6,
-      weightKg: draft.deadlift1RmKg,
-    ),
-  ];
 
   @override
   Future<void> clearOnboardingDraft() async {
@@ -204,16 +206,4 @@ class DriftOnboardingRepository implements OnboardingRepository {
       return [];
     }
   }
-}
-
-class _OneRmEntry {
-  const _OneRmEntry({
-    required this.id,
-    required this.exerciseId,
-    required this.weightKg,
-  });
-
-  final String id;
-  final int exerciseId;
-  final double? weightKg;
 }

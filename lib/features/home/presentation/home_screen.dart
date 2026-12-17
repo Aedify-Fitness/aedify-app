@@ -2,6 +2,8 @@ import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/programmes/domain/programme_list_item.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_session_view_data.dart';
 import 'package:aedify/shared/components/app_badge.dart';
+import 'package:aedify/features/home/presentation/home_training_signals.dart';
+import 'package:aedify/features/home/presentation/home_bodyweight_dialog.dart';
 import 'package:aedify/shared/components/app_empty_state.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -155,7 +157,7 @@ class HomeScreen extends ConsumerWidget {
           children: [
             _GreetingHeader(name: displayName),
             AppWhiteSpace.hXl,
-            const _TrainingSignalsSection(),
+            const HomeTrainingSignals(),
             AppWhiteSpace.hXl,
             if (activeProgramme != null && sync != null) ...[
               _ActiveProgrammePanel(
@@ -298,182 +300,26 @@ class _StreakBadge extends ConsumerWidget {
   }
 
   int _computeStreak(WidgetRef ref) {
-    // TODO: M5 - compute the real streak from completed workout history.
-    return 0;
-  }
-}
+    final history = ref.watch(AppProviders.workoutHistoryControllerProvider);
+    final items = history.asData?.value.items;
+    if (items == null || items.isEmpty) return 0;
 
-class _TrainingSignalsSection extends StatelessWidget {
-  const _TrainingSignalsSection();
+    final completedDays = items.map((item) {
+      final local = item.completedAt.toLocal();
+      return DateTime.utc(local.year, local.month, local.day);
+    }).toSet();
+    final now = DateTime.now();
+    var day = DateTime.utc(now.year, now.month, now.day);
+    if (!completedDays.contains(day)) {
+      day = day.subtract(const Duration(days: 1));
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [_PlateauSignalCard(), AppWhiteSpace.hXl, _VolumeSignalCard()],
-    );
-  }
-}
-
-class _PlateauSignalCard extends StatelessWidget {
-  const _PlateauSignalCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('home_plateau_signal'),
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: context.colorScheme.errorContainer.withValues(alpha: 0.3),
-        border: Border.all(
-          color: context.colorScheme.error.withValues(alpha: 0.2),
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: [
-          BoxShadow(
-            color: context.colorScheme.shadow.withValues(alpha: 0.04),
-            blurRadius: AppSpacing.md,
-            offset: const Offset(0, AppSpacing.xs),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: AppSizing.homeAlertIconTile,
-                height: AppSizing.homeAlertIconTile,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: context.colorScheme.errorContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.defaultRadius),
-                ),
-                child: SvgPicture.asset(
-                  OutlinedSvgAssets.arrowRight,
-                  width: AppSizing.iconMd,
-                  height: AppSizing.iconMd,
-                  colorFilter: ColorFilter.mode(
-                    context.colorScheme.onErrorContainer,
-                    BlendMode.srcIn,
-                  ),
-                ),
-              ),
-              AppWhiteSpace.wControlGap,
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: Text(
-                    AppStrings.plateauAlert,
-                    style: AppTextStyles.labelMd.copyWith(
-                      color: context.colorScheme.onErrorContainer,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-              AppBadge(
-                label: AppStrings.comingSoon,
-                backgroundColor: context.colorScheme.errorContainer,
-                foregroundColor: context.colorScheme.onErrorContainer,
-                borderRadius: AppRadius.full,
-              ),
-            ],
-          ),
-          AppWhiteSpace.hControlGap,
-          Padding(
-            padding: const EdgeInsets.only(
-              left: AppSizing.homeAlertIconTile + AppSpacing.controlGap,
-            ),
-            child: Text(
-              AppStrings.plateauComingSoon,
-              style: AppTextStyles.bodyMd.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VolumeSignalCard extends StatelessWidget {
-  const _VolumeSignalCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = context.theme.brightness == Brightness.dark;
-    return Container(
-      key: const Key('home_volume_signal'),
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: isDark
-            ? context.colorScheme.surfaceContainerLow
-            : context.colorScheme.surfaceContainerLowest,
-        border: Border.all(color: context.colorScheme.surfaceContainerLow),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: [
-          BoxShadow(
-            color: context.colorScheme.shadow.withValues(alpha: 0.04),
-            blurRadius: AppSpacing.md,
-            offset: const Offset(0, AppSpacing.xs),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  AppStrings.volumeThisWeek,
-                  style: AppTextStyles.labelMd.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                AppWhiteSpace.hXs,
-                Text(
-                  AppStrings.comingSoon,
-                  style: AppTextStyles.headlineMd.copyWith(
-                    color: context.colorScheme.onSurface,
-                  ),
-                ),
-                AppWhiteSpace.hXs,
-                Text(
-                  AppStrings.volumeTrackingComingSoon,
-                  style: AppTextStyles.labelSm.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          AppWhiteSpace.wMd,
-          Container(
-            width: AppSizing.homeMetricIconSize,
-            height: AppSizing.homeMetricIconSize,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: context.colorScheme.surfaceContainerLow,
-              shape: BoxShape.circle,
-            ),
-            child: SvgPicture.asset(
-              OutlinedSvgAssets.materialAnalytics,
-              width: AppSizing.iconMd,
-              height: AppSizing.iconMd,
-              colorFilter: ColorFilter.mode(
-                context.colorScheme.secondary,
-                BlendMode.srcIn,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    var streak = 0;
+    while (completedDays.contains(day)) {
+      streak++;
+      day = day.subtract(const Duration(days: 1));
+    }
+    return streak;
   }
 }
 
@@ -1157,24 +1003,35 @@ class _QuickActionGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final tileWidth = (constraints.maxWidth - AppSpacing.md) / _columnCount;
+        final textScaler = MediaQuery.textScalerOf(context);
+        final fontSize = AppTextStyles.labelMd.fontSize!;
+        final columns = textScaler.scale(fontSize) > fontSize
+            ? 1
+            : _columnCount;
+        final tileWidth =
+            (constraints.maxWidth - AppSpacing.md * (columns - 1)) / columns;
+        final minimumHeight = columns == 1
+            ? AppSizing.homeQuickActionIconSize
+            : tileWidth;
         return Wrap(
           key: const Key('home_quick_actions'),
           spacing: AppSpacing.md,
           runSpacing: AppSpacing.md,
           children: [
-            SizedBox.square(
-              dimension: tileWidth,
-              child: const _ActionTile(
-                key: Key('home_generate_workout_action'),
+            SizedBox(
+              width: tileWidth,
+              child: _ActionTile(
+                key: const Key('home_generate_workout_action'),
+                minimumHeight: minimumHeight,
                 icon: OutlinedSvgAssets.sparkles,
                 label: AppStrings.generateWorkout,
               ),
             ),
-            SizedBox.square(
-              dimension: tileWidth,
+            SizedBox(
+              width: tileWidth,
               child: _ActionTile(
                 key: const Key('home_manual_log_action'),
+                minimumHeight: minimumHeight,
                 icon: OutlinedSvgAssets.materialEditNote,
                 label: AppStrings.manualLog,
                 onTap: () {
@@ -1182,20 +1039,28 @@ class _QuickActionGrid extends StatelessWidget {
                 },
               ),
             ),
-            SizedBox.square(
-              dimension: tileWidth,
-              child: const _ActionTile(
-                key: Key('home_log_bodyweight_action'),
+            SizedBox(
+              width: tileWidth,
+              child: _ActionTile(
+                key: const Key('home_log_bodyweight_action'),
+                minimumHeight: minimumHeight,
                 icon: OutlinedSvgAssets.scale,
                 label: AppStrings.logBodyweight,
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => const HomeBodyweightDialog(),
+                ),
               ),
             ),
-            SizedBox.square(
-              dimension: tileWidth,
-              child: const _ActionTile(
-                key: Key('home_progress_photo_action'),
+            SizedBox(
+              width: tileWidth,
+              child: _ActionTile(
+                key: const Key('home_progress_photo_action'),
+                minimumHeight: minimumHeight,
                 icon: OutlinedSvgAssets.camera,
                 label: AppStrings.progressPhoto,
+                onTap: () =>
+                    context.pushNamed(AppRoutes.progressCapture().name),
               ),
             ),
           ],
@@ -1210,11 +1075,13 @@ class _ActionTile extends StatelessWidget {
     super.key,
     required this.icon,
     required this.label,
+    required this.minimumHeight,
     this.onTap,
   });
 
   final String icon;
   final String label;
+  final double minimumHeight;
   final VoidCallback? onTap;
 
   @override
@@ -1228,6 +1095,7 @@ class _ActionTile extends StatelessWidget {
       button: true,
       enabled: isEnabled,
       child: Container(
+        constraints: BoxConstraints(minHeight: minimumHeight),
         decoration: BoxDecoration(
           color: isDark
               ? context.colorScheme.surfaceContainerLow
@@ -1251,6 +1119,7 @@ class _ActionTile extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
@@ -1272,13 +1141,10 @@ class _ActionTile extends StatelessWidget {
                     ),
                   ),
                   AppWhiteSpace.hControlGap,
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.labelMd.copyWith(color: foreground),
-                    ),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.labelMd.copyWith(color: foreground),
                   ),
                 ],
               ),

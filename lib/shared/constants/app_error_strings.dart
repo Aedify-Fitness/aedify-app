@@ -1,5 +1,64 @@
 class AppErrorStrings {
+  static const analyticsMeasurementInvalid =
+      'Enter at least one positive measurement using numbers only.';
+  static const analyticsMeasurementFailed =
+      'Could not save this measurement. Try again.';
+  static const analyticsExportFailed =
+      'Could not save the analytics CSV. Try again.';
+  static const analyticsExportTooLarge =
+      'This export is too large. Choose a shorter date range.';
   AppErrorStrings._();
+  static const progressDeletionFailed =
+      'Could not complete progress-media deletion. Refresh and try again.';
+  static const progressCleanupPending =
+      'Some progress-media cleanup remains unfinished. Retry cleanup to finish removing files.';
+  static const progressCleanupFailed =
+      'Could not finish progress-media cleanup. Try again.';
+
+  static const progressReminderStorage =
+      'Could not save reminder settings. Your media is still saved. Try again.';
+  static const progressReminderPlatform =
+      'Could not update local reminders. Try again to apply your saved choice.';
+
+  static const progressSavedPreview =
+      'This preview could not be opened. Retry or view another check-in.';
+  static const progressSavedVideo =
+      'This video could not be played. Retry or view another check-in.';
+  static const progressSavedMissing =
+      'The original file is missing. Your check-in details are still saved on this device.';
+
+  static const progressVideoMicrophone =
+      'Microphone access is blocked. Allow it in device settings to record, or import a video without audio.';
+  static const progressVideoUnsupported =
+      'This video source or format is unavailable. Choose a supported MP4 or MOV video.';
+  static const progressVideoInvalid =
+      'This file could not be opened as a video. Choose another MP4 or MOV file.';
+  static const progressVideoTooLong =
+      'This video exceeds the selected time limit. Choose a shorter video or increase the limit.';
+  static const progressVideoTooLarge =
+      'Choose a video no larger than 100 MiB. On Android 8.0, use 16 megapixels or less.';
+  static const progressVideoPreview =
+      'Could not play this video. Retry the preview or replace the video before saving.';
+  static const progressPhotoPermission =
+      'Camera or photo access is blocked. Allow access in your device settings, or choose another source.';
+  static const progressPhotoUnsupported =
+      'This photo source is unavailable on this device. Try the photo library.';
+  static const progressPhotoInvalid =
+      'This file could not be opened as a photo. Choose a JPEG, PNG, WebP or supported HEIC photo.';
+  static const progressPhotoTooLarge =
+      'Choose a photo smaller than 20 MB and 64 megapixels.';
+  static const progressPhotoCleanup =
+      'Could not remove the temporary photo. Try again before leaving.';
+  static const progressPhotoBodyweight =
+      'Enter a positive bodyweight, or leave it empty.';
+  static const progressMediaInvalid =
+      'Check the progress media and measurements before saving.';
+  static const progressMediaMissing =
+      'This progress media is no longer available. Choose the file again.';
+  static const progressMediaConflict =
+      'This progress session or file is already saved. Refresh and try again.';
+  static const progressMediaUnavailable =
+      'Could not access progress media. Try again.';
   static const analyticsLoadFailed =
       'Could not load your training trends. Try again.';
   static const plateauLoadFailed =
@@ -12,6 +71,8 @@ class AppErrorStrings {
       'Enter 1–10 reps and an RPE from 6 to 10.';
   static const datasetUpdateRequired =
       'Update Aedify to use this exercise dataset.';
+  static const bundledExerciseLibraryUnavailable =
+      'Could not load the included exercise library. Try again or update the app.';
   static const draftProgrammeRequiresPublishing =
       'Publish the programme before activating it.';
 

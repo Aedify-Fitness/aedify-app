@@ -1,21 +1,125 @@
 # Aedify — Implementation Status
 
+## 2026-12-17 — Home workout streak
+
+- Completed the Home streak badge using the existing completed workout history controller. It counts one workout day per local calendar date and keeps the streak visible when the last workout was yesterday.
+- Added a Home widget regression test for duplicate sessions, consecutive days, and a gap. Formatting, analysis, and all 7 focused Home screen tests passed. Full suite was not run for this focused change.
+
 ## Current Status
 
 | Field             | Value                                                                                                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Current milestone | **M5 — Analytics, PRs and Plateau Base Logic: V1-M5-007 complete (2026-11-04), awaiting user review.** M4 remains closed; M6 is not started. |
-| Implemented       | Six deterministic analytics fixtures, integrity/privacy gates and extended native app-job/correction/reopen/deletion acceptance. Fixed Crashlytics log metadata bypassing the diagnostic allowlist. [Gate and coverage boundaries](m5-acceptance.md). |
-| Verification      | Format checked 843 files; analysis clean; **1,816 tests passed**, zero failures/skips. Focused diagnostics/acceptance 70/70; final strengthened fixtures 15/15. Both native flows passed on iOS/Android; previews reviewed and normal app entrypoints restored/launched. |
-| Storage/platforms | Schema v19 adds local plateau flags; v7-to-v19 and v18-to-v19 migration/source-preservation/restart fixtures pass. Restart an existing app to apply v19. Native requirements remain iOS 15+ and Android API 26 / Android 8.0+. |
-| Next ticket       | **Stop after M5-007 for user review.** M6 has not started and requires explicit go-ahead. |
-| Evidence          | [M5 acceptance fixtures, gate and verification](m5-acceptance.md); prior M5 policies remain linked below. Existing live Firebase/BYOK acceptance boundaries remain separate.                                                   |
+| Current milestone | **Profile max-lift analytics integration complete (2026-11-07).** Optional values now link to their actual catalogue exercises and appear as user-entered starting points. M6 remains approved; M7 remains unstarted. |
+| Implemented | Canonical bench/squat/deadlift links, schema-v22 data correction, reactive Starting strength cards, dated exercise-chart baselines and reliable clear/date-preserving profile saves. Temporary source selection loads the supplied 1,902-record catalogue through existing schema/checksum validation and Drift import; the normal iOS app confirms 1,902 saved source exercises. Home now shows live plateau/weekly-volume summaries and opens bodyweight entry plus progress capture. Measurement history/charts and ten-field entry, transactional profile/onboarding weight history, programme adherence, reviewed/sanitized native analytics CSV export, Android activity compatibility and M0 governance/traceability. Existing M0–M6 feature behavior remains accepted. |
+| Verification | Format checked 930 files; analysis clean; **2,048/2,048 host tests passed**, zero failures/skips (1m27s). Offline profile save→v21 migration/reopen→all three exercise analytics links passed on iOS/Android (13s/15s), zero Dart HTTP attempts; synthetic captures reviewed. Both normal app entrypoints restored/rebuilt; actual iOS metadata confirms schema v22 and 1,902 catalogue rows. |
+| Storage/platforms | Temporary bundled catalogue schema v1/version 2026.05.10+1; Firebase source retained behind a build flag. Database schema v22 corrects the three legacy profile strength-anchor exercise links and preserves values/dates; v21 manual measurement fields remain intact. Package versions are unchanged. Android uses FlutterFragmentActivity for installed-plugin compatibility. |
+| Next ticket | **Do not start M7.** M2/M3 live Firebase/real-key BYOK verification and M6 physical-device verification remain on hold by user instruction. The four screenshot-reported Home items are closed. |
+| Governance | Private linked [implementation board](https://github.com/orgs/Aedify-Fitness/projects/1): 129 canonical tickets + 6 closure cards + 2 holds; 67 Done, 70 Todo, 0 In Progress. M0–M14 labels and 231 requirement occurrences are tracked. |
+| Evidence | [Profile max-lift analytics](profile-strength-baselines.md), [Bundled catalogue and restoration flag](bundled-exercise-library.md), [Home follow-up](home-feature-wiring.md), [M0–M6 gap closure](m0-m6-gap-closure.md), [governance and verification snapshot](governance/index.md), [M6 connected acceptance](m6-acceptance.md), [privacy exclusions](m6-privacy-exclusions.md), [deletion/recovery](m6-deletion.md). |
+
+## 2026-11-07 — Profile max-lift analytics follow-up
+
+- Implemented user-requested links from the three optional profile/onboarding 1RMs to actual catalogue exercises 4/8/39, with a bounded v21→v22 data migration and stable row IDs.
+- Stats opens each exercise from a Starting strength card even with no logged workouts. Exercise strength trends include the dated user-entered max and preserve distinct provenance; no workout counts, volume, PR or plateau evidence is fabricated.
+- Unchanged maxes retain their saved dates, clearing fields removes baseline values, and completed onboarding reloads those values. [Behavior, limitations and files](profile-strength-baselines.md).
+- Format checked 930 files, analysis clean; **2,048/2,048 full host tests passed**, zero failures/skips. Native offline acceptance passed on iOS/Android (13s/15s), zero Dart HTTP attempts; captures reviewed. Both normal entrypoints restored/rebuilt; M2/M3 live and M6 physical-device checks remain held. M7 is unstarted.
 
 ## M1–M4 closure review — 2026-10-25
 
-All implementation gaps identified in this review are fixed. M1 native storage acceptance now passes on both platforms. M2 fixture-based sync/offline acceptance and M3 native onboarding/BYOK/UI acceptance pass on both platforms; live Firebase acceptance remains pending during the user-confirmed outage, and successful live BYOK checks need a configured test key. M4 native offline acceptance passes again on both platforms. M5 remains planned, not started. See [M1–M4 closure evidence](m1-m4-gap-closure.md) for exact boundaries and the changed-file inventory.
+Historical summary: the October review fixed its identified implementation gaps. M1 native storage, M2 fixture-based sync/offline, M3 native onboarding/BYOK/UI and M4 native offline acceptance passed on both platforms. Live checks were unpassed/unrun during the then-confirmed outage and lack of test keys; M5 was still planned at that time. M5/M6 have since been accepted, and the user held M2/M3 live verification on 2026-11-06. See [M1–M4 closure evidence](m1-m4-gap-closure.md) and the current status above.
 
 ## Completed Work
+
+### 2026-11-07 — Temporary bundled exercise library complete
+
+- User requested using the supplied local files while Firebase Storage payment/setup is deferred. Bundled both JSON files unchanged, added a reversible source flag and kept the existing parser, transactional importer, stable IDs and Firebase implementation.
+- Bundled loading bypasses Firebase Auth/Storage and connectivity gating; initial UI copy describes loading included exercises. Existing general Firebase Core/bootstrap behavior is unchanged. Video URLs remain remote.
+- Verification: format checked 920 files, analysis clean, **2,033/2,033 host tests passed**, zero failures/skips; focused dataset gate 87/87. Native offline import/search/detail/favourite/reopen passed on iOS/Android (4s/6s). Normal app entrypoints restored/rebuilt; actual iOS metadata confirms 1,902 synced records/version 2026.05.10+1. The headless test emulator was closed. [Scope, files and restoration flag](bundled-exercise-library.md).
+- No schema/package-version change. M2/M3 live and M6 physical checks remain held; M7 remains unstarted.
+
+### 2026-11-06 — Home integration follow-up complete
+
+- Connected the Home plateau/volume cards to existing Stats/detector providers and enabled bodyweight entry plus the named progress-capture route. Removed obsolete Home placeholder copy and extracted the existing measurement editor for reuse.
+- Added safe loading/empty/error/retry states, unit-stable canonical weight entry and content-sized shortcuts that support larger text. No schema/dependency/native/AI changes; M7 remains unstarted.
+- Verification: format checked 915 files, analysis clean, **2,021/2,021 full host tests passed**, zero failures/skips; focused Home/Stats/router gate 67/67. Synthetic 320px/2×-text light/dark previews reviewed. The connected iOS debug app hot-restarted successfully with no reported runtime errors; native adapter/device acceptance was not rerun for this Dart/UI change. [Behavior, scope and file inventory](home-feature-wiring.md). M2/M3 live checks and M6 physical-device checks remain held.
+
+### 2026-11-06 — Helper/template cleanup requested by user
+
+- Removed the three gap-closure Python helpers and three new YAML issue templates, their CI invocation and active documentation references. Governance and traceability are maintained from the locked sources; the existing Foundation workflow, PR checklist, GitHub board and evidence snapshots remain.
+- Verification: `dart format .`, remaining workflow YAML parsing, local documentation links, removed-file/reference checks and `git diff --check` passed. App analysis/tests were not repeated because this cleanup changes no Flutter/native behavior; the last complete app gate remains 2,009 passing tests.
+- M2/M3 live verification and M6 physical-device verification remain held. M7 remains unstarted.
+
+### 2026-11-06 — M0–M6 remaining-gap closure complete
+
+- Closed the reviewed measurement-chart, adherence, analytics-CSV, Android plugin compatibility, governance and tracking gaps. Schema v21 adds manual body-fat/neck fields; profile/onboarding history writes are transactional and do not invent past measurements. CSV requires review, exports an allowlisted canonical DTO and uses native document destinations.
+- Created the private linked implementation board, M0–M14 labels, source/dependency/workstream/change-control metadata, templates, ready/done/fixture rules and 231-occurrence requirements traceability. All 129 locked tickets are represented; future/held work remains Todo. No source commit/push, repository issue creation or person assignment was performed.
+- Verification: generation passed; format checked 910 files; analysis clean; **2,009/2,009 host tests passed**, zero failures/skips. New gap, existing M6 and foundation native acceptance passed on iOS/Android; Android saved CSV was read back and removed. Light/dark previews reviewed, exact synthetic app artifacts removed, normal entrypoints restored. One initial stale migration-version assertion was corrected before the passing full gates.
+- **M2/M3 live verification and M6 physical-device verification remain held by user instruction. M7 is not started.** [Scope, evidence, file inventory and holds](m0-m6-gap-closure.md).
+
+### 2026-11-06 — M6 completion approved
+
+- User confirmed M6 is complete and explicitly instructed not to start M7. All eight M6 tickets are accepted; milestone work is stopped.
+- Updated this tracker, changelog and acceptance status. Existing automated evidence and manual/future-feature verification boundaries are preserved. Documentation-only update; `git diff --check` verified, tests not rerun.
+
+### 2026-11-06 — V1-M6-008 acceptance smoke implementation
+
+- User approved continuing after ticket 007. Added one connected native journey using the existing screens/controllers/services, isolated file-backed schema-v20 database, real file/video/notification adapters, synthetic media selection and a test permission seam. No product/schema/dependency/native setup changes.
+- Covers save-before-persist/cancel, four-pose and mixed sessions, reminder gate/cadences/reset, same-pose comparisons, note/baseline edits, native playback, durable reopen/missing-file state, delete confirmation/cancel, failed unlink/reopen/retry, all-media cleanup/orphans and private diagnostic/notification captures with blocked Dart HTTP.
+- Verification: native acceptance passed on iOS/Android (45s/47s), zero Dart HTTP attempts; light/dark comparison and pending-cleanup captures reviewed, generated device captures removed, normal entrypoints restored/launched. Format checked 897 files; analysis clean; **1,984/1,984 host tests passed** in 2m30s, zero failures/skips. One new integration journey passed separately on both platforms. Broader negative/widget coverage remains in tickets 001–007. Physical-device milestone acceptance and future export/AI integration boundaries remain explicit. [Acceptance map and files](m6-acceptance.md). **Pause after 008; M7 is not started.**
+
+### 2026-11-06 — V1-M6-007 privacy exclusion implementation
+
+- User approved continuing after ticket 006. Added progress-media sentinels across diagnostic sinks, synthetic multipart HTTP success/error and existing local repository/file workflows, including SQL failure and missing-file recovery. No new persistence, dependency or schema changes.
+- Fixed reproduced diagnostic leaks through HTTP paths, arbitrary stacks, private metadata keys and nested values under allowlisted keys. Fully redacted basenames; recognized media field families and made unknown field classifications private by default. Safe static error codes/types remain useful; raw stack detail is deliberately removed.
+- Verification: format checked 896 files; analysis clean; **1,984/1,984 full tests passed**, zero failures/skips (14 new regressions), with concurrency 2. Initial focused gate passed 99/99 before the final control case; the full run includes all final cases. Actual export/AI integration remains a required future milestone gate because its serializers/providers do not exist yet. Native/UI/media-codec checks were not repeated for this Dart-only change. [Scope, files and verification limits](m6-privacy-exclusions.md). **Pause after 007; 008 is not started.**
+
+### 2026-11-05 — V1-M6-006 deletion and cleanup
+
+- User approved continuing after ticket 005. Added explicit item/session/all-saved-media confirmations, storage totals/pending cleanup/retry and removed-session recovery navigation. Confirmation stays bound to its original target even if underlying UI data changes.
+- Reused schema-v20 deletion markers for a durable queue: atomic logical hide/private-metadata/snapshot removal and baseline/reminder changes precede filesystem work; descendants purge before parents, and failed unlink/metadata purge survives restart. Startup/resume recovery stays retryable without blocking entry.
+- Added strict sandbox/registry ownership checks, conservative 24-hour UUID-orphan/partial cleanup with active-draft protection, reader/player invalidation and preview eviction. Unknown or unrelated files remain protected. No dependency/schema/native changes.
+- Verification: format checked 895 files; analysis clean; **1,970/1,970 full tests passed**, zero failures/skips (23 new regressions), with lower concurrency; dedicated deletion/UI 21/21. An initial workout-test timeout during concurrent builds was rechecked unchanged (59/59) before the passing full gate. Native synthetic playback/deletion/failure/reopen/all-media flows passed on iOS/Android with zero Dart HTTP attempts; light/dark captures reviewed. Normal entrypoints restored/launched; an Android Health plugin registration error in unchanged activity code is recorded separately. Physical accessibility/gestures/storage-pressure checks remain manual. [Evidence and inventory](m6-deletion.md). **Pause after 006; 007 is not started.**
+
+
+### 2026-11-05 — V1-M6-005 progress reminders
+
+- User approved continuing after ticket 004. Added cadence controls after first committed check-in and under Progress/Settings → Notifications. Off/denied permission never schedules; explicit enable alone requests permission. Global notifications/feature disable pause queues while preserving durable choices.
+- Added calendar/DST-safe two-week/monthly/quarterly windows, transactional new-check-in reset, serial reconciliation, identical native queue reuse, safe rollback/retry and foreground Take/Snooze/Skip actions. A readiness-gated app job reacts to committed settings/media changes and resumes without a Progress screen open.
+- Reused schema v20, promoted the existing timezone dependency without version changes, and configured the selected notification plugin on iOS/Android. Notification copy/tokens exclude media metadata and private notes; cancellation is restricted to twelve feature IDs.
+- Verification: format checked 886 files, analysis clean, **1,947/1,947 full tests passed**, zero failures/skips (34 new cases); reminder-focused 32/32 and separate New York DST check passed. Native pending queue/UI/reset/off/reopen smoke passed on iOS/Android with zero Dart HTTP attempts; light/dark captures reviewed; normal apps restored/launched on both platforms. Regular OS permission dialogs, native action taps, reboot/lock-screen delivery and device battery/focus behavior remain manual checks. [Evidence and inventory](m6-reminders.md). **Pause after 005; 006 is not started.**
+
+
+### 2026-11-05 — V1-M6-004 gallery and comparison
+
+- User approved continuing after ticket 003. Progress opens a timeline with local media-type/pose/inclusive-date filters; capture moves to its own named route. Session details show pose-labelled photos, thumbnail/playback video, saved-unit snapshots and editable notes/baseline actions.
+- Same-pose baseline/latest, previous/latest and any-two comparisons preserve missing-file states and never substitute other angles. Stable covers/labels follow pose order; video playback is explicit, muted and lifecycle-owned. New routes inherit Progress feature and draft guards. No schema/dependency/native changes or AI frame extraction.
+- Verification: format checked 876 files; analysis clean; full suite **1,913/1,913 passed**, zero failures/skips (26 new cases), including all three screens at 320px/2× text in light/dark. Final synthetic native gallery/manual comparison/notes/baseline/missing-file/video/reopen smoke passed on iOS/Android with zero Dart HTTP attempts. Captures reviewed; normal apps restored/launched on both platforms. Physical-device accessibility/gestures and OS permission/codec coverage remain separate. [Evidence and inventory](m6-gallery.md). **Pause after 004; 005 is not started.**
+
+
+### 2026-11-05 — V1-M6-003 video capture/import
+
+- User approved continuing after ticket 002. Added camera/library video selection with configurable 30/60-second limits, a 100 MiB cap, all-sides labels, metadata/thumbnail inspection and muted local review using video_player/Chewie.
+- Native AVFoundation/MediaMetadataRetriever adapters read verified app-owned files, return only duration/dimensions/a bounded PNG, reject unsafe inputs and expose fixed error codes. No third-party package or schema change; iOS usage descriptions cover video/audio.
+- Extended the existing draft controller/store for video-only and mixed-session atomic saves, preview-readiness gates, late-error retry, recovery source review and cleanup/compensation. File preparation and save use bounded streaming copies; no full-video Dart byte buffer or AI-frame extraction.
+- Verification: format checked 867 files, analysis clean and all **1,887 tests passed**, zero failures/skips (16 new regressions); focused checks 83/83. Synthetic native video/mixed save, play/pause/seek, muted startup, metadata/thumbnail, cap/remote-input rejection and reopen passed on both platforms with zero Dart HTTP attempts. Light/dark previews reviewed; normal app entrypoints restored/launched on both. Physical camera/permission dialogs and device-codec/API-26 fallback checks remain manual. [Evidence, exact boundaries and changed files](m6-videos.md). **Pause after 003; 004 is not started.**
+
+
+### 2026-11-05 — V1-M6-002 photo capture/import
+
+- User approved continuing after ticket 001. Added a Flutter image-picker adapter and source/pose-labelled photo review with partial/four-pose saves, replace/remove, cancellation, notes, canonical-unit bodyweight and save confirmation.
+- Generated bounded local PNG previews, kept unsaved originals/thumbnails in temporary app storage, compensated failed durable saves and added draft cleanup at startup. Android lost selection is retrieved at app entry and requires explicit pose/source assignment before save.
+- Reused schema v20/repository/provider boundaries. Added pinned image_picker 1.2.3, transitive locks, CocoaPods lock and iOS camera/photo-library descriptions; no broad Android media permission or microphone access.
+- Verification: formatting checked 859 files, analysis clean and all **1,871 host tests passed**, zero failures/skips (22 new cases). Focused checks 76/76; final error/retry UI cases passed all 20 photo tests. Synthetic offline native smoke passed on iOS/Android with zero HTTP attempts, previews reviewed and normal app entrypoints restored/launched on both. Physical camera/OS picker/real-device HEIC remain hands-on checks; no private photos were used. [Scope, evidence and changed files](m6-photos.md). **Pause after 002; 003 is not started.**
+
+
+### 2026-11-04 — M5 approval and V1-M6-001 storage foundation
+
+- User approved M5 and authorized M6 with a review pause after every ticket.
+- Schema v20 adds progress sessions, original/derived media metadata, immutable optional measurement snapshots and durable reminder state. Thumbnails/frames use the detailed data model's parent-linked media items; raw bytes stay in local files.
+- Added feature-owned repository/providers, structural validation, UUID-owned relative paths, atomic registrations/saves, first-session baseline, baseline changes, notes, timeline, same-pose queries, missing-file availability and registered storage usage.
+- Added safe sandbox stat handling, stopped file-store path logging and mapped storage/SQL errors to fixed codes. Save rollback retains caller-owned staging files for retry/cancel; capture and cleanup ownership are documented for later tickets.
+- Verification: Drift generation passed; `dart format .` checked 851 files, `flutter analyze` found no issues and all **1,849 tests passed**, zero failures/skips, including 33 new regression cases. Migration fixtures preserve prior rows through v20 and reopen. Native checks were not run for this data/application-only ticket. [Evidence and inventory](m6-storage.md). **Pause after ticket 001; ticket 002 is not started.**
+
 
 ### 2026-11-04 — V1-M5-007 analytics acceptance fixture suite
 
@@ -2452,8 +2556,8 @@ All implementation gaps identified in this review are fixed. M1 native storage a
 ## Planned Work
 
 - **All M3 tickets closed** — V1-M3-001 through V1-M3-009 complete.
-- M5 — Analytics, PRs, Plateau Base Logic
-- M6 — Progress Media Tracking
+- **M5 approved (2026-11-04).**
+- **M6 approved complete (2026-11-06).** All eight tickets accepted; physical-device verification is on hold by user instruction.
 - M7 — AI Infrastructure
 - M8 — AI Workout + Programme Generation
 - M9 — AI Trainer Chat + AI Update Flows

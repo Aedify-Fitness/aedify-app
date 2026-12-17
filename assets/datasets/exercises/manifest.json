@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "manifest_version": 1,
+  "dataset_version": "2026.05.10+1",
+  "generated_at": "2026-05-10T14:59:54.742Z",
+  "source": "musclewiki-api-v1",
+  "exercise_count": 1902,
+  "active": {
+    "path": "datasets/exercises/exercises.json",
+    "content_type": "application/json",
+    "size_bytes": 3877944,
+    "sha256": "dd10f774bdb60a28b799f98a2027a0807cfe545a9083397e96f5f41f611dcd53",
+    "schema_version": 1,
+    "minimum_supported_app_schema_version": 1
+  },
+  "history": [
+    {
+      "dataset_version": "2026.05.10+1",
+      "path": "datasets/exercises/exercises.json",
+      "sha256": "dd10f774bdb60a28b799f98a2027a0807cfe545a9083397e96f5f41f611dcd53",
+      "size_bytes": 3877944,
+      "exercise_count": 1902,
+      "generated_at": "2026-05-10T14:59:54.742Z"
+    }
+  ]
+}
