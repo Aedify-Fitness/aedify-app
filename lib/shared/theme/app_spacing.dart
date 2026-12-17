@@ -133,7 +133,67 @@ abstract final class AppExerciseConfigTokens {
   static const double labelTracking = 0.5;
 }
 
+/// Session-complete screen (Complete.dc.html).
+abstract final class AppSessionCompleteTokens {
+  static const double topPadding = 72;
+  static const double checkCircleSize = 88;
+  static const double checkIconSize = 44;
+  static const double sectionGap = AppSpacing.heroPadding;
+  static const double heroGap = AppSpacing.roomy;
+  static const double chipHeight = 30;
+  static const double chipIconSize = AppSizing.iconXs;
+  static const double overlineLetterSpacing = 1.04;
+  static const double tileRadius = 18;
+  static const double tilePaddingVertical = AppSpacing.roomy;
+  static const double tilePaddingHorizontal = AppSpacing.controlGap;
+  static const double cardRadius = AppSpacing.lg;
+  static const double cardPadding = 18;
+  static const double recordRowRadius = AppSpacing.md;
+  static const double doneHeight = AppSizing.homePrimaryActionHeight;
+  static const double shareHeight = AppSpacing.xxl;
+}
+
 abstract final class AppWorkoutRunnerTokens {
+  // v2 runner layout (Runner.dc.html).
+  static const double headerControlSize = AppSizing.minTouchTarget;
+  static const double headerTopGap = AppSpacing.sm;
+  static const double headerFinishPadding = AppSpacing.md;
+  static const double progressSegmentHeight = AppSpacing.xs;
+  static const double progressSegmentGap = AppSpacing.xs;
+  static const double cardRadius = AppSpacing.lg;
+  static const double cardVerticalPadding = 18;
+  static const double cardSectionGap = AppSpacing.roomy;
+  static const double restRingSize = AppSpacing.xxxl;
+  static const double restRingStroke = AppSpacing.snug;
+  static const double restRingTrackOpacity = 0.2;
+  static const double restCardLeadingPadding = AppSpacing.heroPadding;
+  static const double restLabelOpacity = 0.8;
+  static const double restTimeFontSize = 30;
+  static const double restTimeLineHeight = 34 / 30;
+  static const double restPillPadding = AppSpacing.controlGap;
+  static const double restInlineMinWidth = 300;
+  static const double gridSetWidth = 28;
+  static const double gridWeightWidth = 64;
+  static const double gridRepsWidth = 52;
+  static const double gridDurationWidth = 64;
+  static const double gridDistanceWidth = 60;
+  static const double gridRpeWidth = 48;
+  static const double gridCheckWidth = AppSizing.minTouchTarget;
+  static const double gridCellHeight = AppSizing.minTouchTarget;
+  static const double gridCellRadius = AppRadius.md;
+  static const double gridRowRadius = AppSpacing.roomy;
+  static const double gridGap = AppSpacing.snug;
+  static const double gridRowVerticalPadding = AppSpacing.xs;
+  static const double gridRowHorizontalPadding = AppSpacing.xxs;
+  static const double gridMinTargetWidth = 40;
+  static const double activeCellBorderWidth = AppSizing.strokeWidth;
+  static const double suggestionRadius = AppSpacing.md;
+  static const double suggestionUseHeight = 36;
+  static const double upNextRadius = 18;
+  static const double upNextTagSize = 36;
+  static const double upNextTagRadius = AppSpacing.compact;
+  static const double checkIconSize = AppSizing.iconSm;
+
   static const double controlSize = 48;
   static const double progressTrackHeight = 6;
   static const double tableSetWidth = 80;
@@ -297,6 +357,7 @@ class AppWhiteSpace {
   static const wControlGap = SizedBox(width: AppSpacing.controlGap);
   static const wSnug = SizedBox(width: AppSpacing.snug);
   static const wCompact = SizedBox(width: AppSpacing.compact);
+  static const wRoomy = SizedBox(width: AppSpacing.roomy);
   static const wMd = SizedBox(width: AppSpacing.md);
   static const wLg = SizedBox(width: AppSpacing.lg);
   static const wXl = SizedBox(width: AppSpacing.xl);

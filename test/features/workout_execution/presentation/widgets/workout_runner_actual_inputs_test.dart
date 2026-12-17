@@ -8,6 +8,7 @@ import 'package:aedify/features/workout_execution/presentation/widgets/workout_r
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
 import 'package:aedify/shared/domain/set_type.dart';
+import 'package:aedify/features/workout_execution/presentation/workout_runner_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -205,21 +206,21 @@ void main() {
           .map((text) => text.data)
           .toList();
       expect(headings, [
-        AppStrings.setNumberColumn,
-        AppStrings.targetColumn,
+        WorkoutRunnerStrings.setColumn,
+        WorkoutRunnerStrings.targetColumn,
         ...switch (type) {
           ExerciseLoggingType.repsWeight => [
-            AppStrings.kilogramsAbbreviation,
-            AppStrings.repsColumn,
+            WorkoutRunnerStrings.weightColumn,
+            WorkoutRunnerStrings.repsColumn,
           ],
-          ExerciseLoggingType.repsOnly => [AppStrings.repsColumn],
+          ExerciseLoggingType.repsOnly => [WorkoutRunnerStrings.repsColumn],
           ExerciseLoggingType.duration => [
-            AppStrings.durationColumn,
-            AppStrings.distanceColumn,
+            WorkoutRunnerStrings.durationColumn,
+            WorkoutRunnerStrings.distanceColumn,
           ],
         },
         AppStrings.rpe,
-        AppStrings.logColumn,
+        '',
       ]);
       expect(find.byType(ExpansionTile), findsNothing);
       expect(find.textContaining(AppStrings.rir), findsNothing);

@@ -16,6 +16,7 @@ import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/shared/theme/app_button_styles.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
+import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -171,98 +172,155 @@ class _WorkoutRunnerWeightSuggestionState
       data: (data) {
         if (!data.supported) return const SizedBox.shrink();
         final suggestion = data.suggestion;
+        final iris = context.semanticColors.iris;
+        final irisButton = TextButton.styleFrom(
+          foregroundColor: iris,
+          minimumSize: const Size(
+            AppSizing.minTouchTarget,
+            AppSizing.minTouchTarget,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          textStyle: AppTextStyles.labelSm.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        );
         return Container(
           key: const Key('runner_weight_suggestion'),
-          margin: const EdgeInsets.only(bottom: AppSpacing.md),
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
+            horizontal: AppSpacing.controlGap,
+            vertical: AppSpacing.controlGap,
           ),
           decoration: BoxDecoration(
-            color: context.colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            color: context.semanticColors.irisSoft,
+            borderRadius: BorderRadius.circular(
+              AppWorkoutRunnerTokens.suggestionRadius,
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (data.target != null)
-                Text(
-                  WeightSuggestionStrings.setTarget(
-                    widget.exercise.exerciseName,
-                    widget.set.setIndex,
-                    data.target!,
-                  ),
-                  style: WorkoutRunnerStyle.caption(context),
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                child: SvgPicture.asset(
+                  OutlinedSvgAssets.lightBulb,
+                  width: AppSizing.iconSm,
+                  height: AppSizing.iconSm,
+                  colorFilter: ColorFilter.mode(iris, BlendMode.srcIn),
                 ),
-              Text(
-                suggestion == null
-                    ? data.target == null
-                          ? WeightSuggestionStrings.enterTarget
-                          : WeightSuggestionStrings.noHistory
-                    : WeightSuggestionStrings.suggested(suggestion.weightKg),
-                style: suggestion == null
-                    ? WorkoutRunnerStyle.small(context)
-                    : WorkoutRunnerStyle.label(context),
               ),
-              if (suggestion != null && widget.set.actualWeightKg != null)
-                Text(
-                  WeightSuggestionStrings.existingWeight,
-                  style: WorkoutRunnerStyle.small(context),
-                ),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  if (suggestion != null)
-                    TextButton(
-                      key: const Key('runner_use_suggested_weight'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: WorkoutRunnerStyle.accent(context),
-                        textStyle: WorkoutRunnerStyle.label(context),
+              AppWhiteSpace.wControlGap,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      suggestion == null
+                          ? data.target == null
+                                ? WeightSuggestionStrings.enterTarget
+                                : WeightSuggestionStrings.noHistory
+                          : WeightSuggestionStrings.suggested(
+                              suggestion.weightKg,
+                            ),
+                      style: AppTextStyles.bodySm.copyWith(
+                        color: iris,
+                        fontWeight: FontWeight.w600,
                       ),
-                      onPressed:
-                          widget.enabled && widget.set.actualWeightKg == null
-                          ? () => widget.onUse(suggestion)
-                          : null,
-                      child: const Text(WeightSuggestionStrings.useWeight),
                     ),
-                  TextButton(
-                    key: const Key('runner_choose_weight_target'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: WorkoutRunnerStyle.accent(context),
-                      textStyle: WorkoutRunnerStyle.label(context),
-                    ),
-                    onPressed: widget.enabled
-                        ? () => _chooseTarget(data.target)
-                        : null,
-                    child: Text(
-                      data.target == null
-                          ? WeightSuggestionStrings.estimateWeight
-                          : WeightSuggestionStrings.changeTarget,
-                    ),
-                  ),
-                  if (suggestion != null)
-                    IconButton(
-                      key: const Key('runner_weight_suggestion_reason'),
-                      tooltip: WeightSuggestionStrings.why,
-                      onPressed: () => _explain(suggestion),
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size.square(
-                          AppWorkoutRunnerTokens.controlSize,
+                    if (data.target != null) ...[
+                      AppWhiteSpace.hXxs,
+                      Text(
+                        WeightSuggestionStrings.setTarget(
+                          widget.exercise.exerciseName,
+                          widget.set.setIndex,
+                          data.target!,
+                        ),
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: context.colorScheme.onSurface,
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
-                      icon: SvgPicture.asset(
-                        OutlinedSvgAssets.informationCircle,
-                        width: AppSizing.iconSm,
-                        height: AppSizing.iconSm,
-                        colorFilter: ColorFilter.mode(
-                          WorkoutRunnerStyle.accent(context),
-                          BlendMode.srcIn,
+                    ],
+                    if (suggestion != null &&
+                        widget.set.actualWeightKg != null) ...[
+                      AppWhiteSpace.hXxs,
+                      Text(
+                        WeightSuggestionStrings.existingWeight,
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
+                    ],
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TextButton(
+                          key: const Key('runner_choose_weight_target'),
+                          style: irisButton,
+                          onPressed: widget.enabled
+                              ? () => _chooseTarget(data.target)
+                              : null,
+                          child: Text(
+                            data.target == null
+                                ? WeightSuggestionStrings.estimateWeight
+                                : WeightSuggestionStrings.changeTarget,
+                          ),
+                        ),
+                        if (suggestion != null)
+                          IconButton(
+                            key: const Key('runner_weight_suggestion_reason'),
+                            tooltip: WeightSuggestionStrings.why,
+                            onPressed: () => _explain(suggestion),
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size.square(
+                                AppSizing.minTouchTarget,
+                              ),
+                            ),
+                            icon: SvgPicture.asset(
+                              OutlinedSvgAssets.informationCircle,
+                              width: AppSizing.iconSm,
+                              height: AppSizing.iconSm,
+                              colorFilter: ColorFilter.mode(
+                                iris,
+                                BlendMode.srcIn,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                ],
+                  ],
+                ),
               ),
+              if (suggestion != null) ...[
+                AppWhiteSpace.wSm,
+                FilledButton(
+                  key: const Key('runner_use_suggested_weight'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: iris,
+                    foregroundColor: context.colorScheme.surfaceContainerLowest,
+                    disabledBackgroundColor: context.semanticColors.surface2,
+                    disabledForegroundColor:
+                        context.colorScheme.onSurfaceVariant,
+                    minimumSize: const Size(
+                      AppSizing.minTouchTarget,
+                      AppWorkoutRunnerTokens.suggestionUseHeight,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.controlGap,
+                    ),
+                    shape: const StadiumBorder(),
+                    textStyle: AppTextStyles.labelSm.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: widget.enabled && widget.set.actualWeightKg == null
+                      ? () => widget.onUse(suggestion)
+                      : null,
+                  child: const Text(WeightSuggestionStrings.useWeight),
+                ),
+              ],
             ],
           ),
         );

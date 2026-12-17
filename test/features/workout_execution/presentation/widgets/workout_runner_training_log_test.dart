@@ -5,6 +5,7 @@ import 'package:aedify/features/workout_execution/domain/workout_runner_block.da
 import 'package:aedify/features/workout_execution/domain/workout_runner_exercise_item.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_item.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_training_log.dart';
+import 'package:aedify/features/workout_execution/presentation/workout_runner_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/set_intent.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
@@ -12,6 +13,7 @@ import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 class _LogFixtures {
   _LogFixtures._();
@@ -106,29 +108,46 @@ class _LogFixtures {
     Brightness brightness = Brightness.light,
     double textScale = 1,
   }) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => MediaQuery(
+            data: MediaQueryData(
+              size: tester.view.physicalSize / tester.view.devicePixelRatio,
+              textScaler: TextScaler.linear(textScale),
+              disableAnimations: true,
+            ),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
     await tester.pumpWidget(
-      MaterialApp(
+      MaterialApp.router(
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: brightness == Brightness.dark
             ? ThemeMode.dark
             : ThemeMode.light,
-        home: MediaQuery(
-          data: MediaQueryData(
-            size: tester.view.physicalSize / tester.view.devicePixelRatio,
-            textScaler: TextScaler.linear(textScale),
-            disableAnimations: true,
-          ),
-          child: Scaffold(
-            body: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: child,
-            ),
-          ),
-        ),
+        routerConfig: router,
       ),
     );
     await tester.pump();
+  }
+
+  /// Opens the exercise options sheet and picks [key].
+  static Future<void> option(WidgetTester tester, String key) async {
+    await tap(tester, 'workout_runner_exercise_options');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
   }
 
   static Future<void> tap(WidgetTester tester, String key) async {
@@ -234,21 +253,15 @@ void main() {
       );
       final active = find.byKey(const Key('workout_runner_set_row_active'));
       expect(
-        find.descendant(of: active, matching: find.textContaining('20.5 kg')),
+        find.descendant(of: active, matching: find.text('20.5 × 8–12')),
         findsOneWidget,
       );
-      expect(
-        find.descendant(of: active, matching: find.textContaining('8–12 Reps')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: active, matching: find.textContaining('RPE 8–9')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: active, matching: find.textContaining('Rest: 90s')),
-        findsOneWidget,
-      );
+      final meta = find.textContaining(WorkoutRunnerStrings.targetSummary(''));
+      expect(meta, findsOneWidget);
+      final metaText = tester.widget<Text>(meta).data!;
+      expect(metaText, contains('8–12'));
+      expect(metaText, contains('RPE 8–9'));
+      expect(metaText, contains(WorkoutRunnerStrings.restSummary('1:30')));
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('active_weight_field')))
@@ -379,42 +392,38 @@ void main() {
     expect(find.byKey(const Key('active_weight_field')), findsNothing);
   });
 
-  testWidgets(
-    '390px exposes scrollable columns, inline effort and live status',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await _LogFixtures.pump(
-        tester,
-        _LogHarness(initialBlock: _LogFixtures.single()),
-      );
-      expect(
-        find.byKey(const Key('workout_runner_table_columns')),
-        findsOneWidget,
-      );
-      for (final label in [
-        AppStrings.setNumberColumn,
-        AppStrings.targetColumn,
-        AppStrings.kilogramsAbbreviation,
-        AppStrings.repsColumn,
-        AppStrings.rpe,
-        AppStrings.logColumn,
-        AppStrings.runnerLive,
-      ]) {
-        expect(find.text(label), findsOneWidget);
-      }
-      final weight = find.byKey(const Key('active_weight_field'));
-      final reps = find.byKey(const Key('active_reps_field'));
-      expect(tester.getTopLeft(weight).dy, tester.getTopLeft(reps).dy);
-      expect(
-        tester.getSize(weight).height,
-        greaterThanOrEqualTo(AppWorkoutRunnerTokens.controlSize),
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('390px exposes the design grid columns and inline effort', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _LogFixtures.pump(
+      tester,
+      _LogHarness(initialBlock: _LogFixtures.single()),
+    );
+    expect(
+      find.byKey(const Key('workout_runner_table_columns')),
+      findsOneWidget,
+    );
+    for (final label in [
+      WorkoutRunnerStrings.setColumn,
+      WorkoutRunnerStrings.targetColumn,
+      WorkoutRunnerStrings.weightColumn,
+      WorkoutRunnerStrings.repsColumn,
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    final weight = find.byKey(const Key('active_weight_field'));
+    final reps = find.byKey(const Key('active_reps_field'));
+    expect(tester.getTopLeft(weight).dy, tester.getTopLeft(reps).dy);
+    expect(
+      tester.getSize(weight).height,
+      greaterThanOrEqualTo(AppSizing.minTouchTarget),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('groups asymmetric warm-up and working rounds in member order', (
     tester,
@@ -423,7 +432,7 @@ void main() {
       tester,
       _LogHarness(initialBlock: _LogFixtures.paired()),
     );
-    expect(find.text(AppStrings.superset), findsOneWidget);
+    expect(find.textContaining(AppStrings.superset), findsOneWidget);
     final ids = [
       'a-w0',
       'b-w0',
@@ -455,15 +464,22 @@ void main() {
     );
     expect(
       tester.getTopLeft(secondWarmup).dy,
-      lessThan(tester.getTopLeft(find.text('W2 (A)')).dy),
+      lessThan(
+        tester
+            .getTopLeft(find.byKey(const Key('workout_runner_set_row_a-w1')))
+            .dy,
+      ),
     );
-    expect(find.text('W2 (B)'), findsNothing);
     final finalWorking = find.byKey(
       const Key('workout_runner_superset_round_working_2'),
     );
     expect(
       tester.getTopLeft(finalWorking).dy,
-      lessThan(tester.getTopLeft(find.text('S3 (B)')).dy),
+      lessThan(
+        tester
+            .getTopLeft(find.byKey(const Key('workout_runner_set_row_b-s2')))
+            .dy,
+      ),
     );
     expect(
       find.text(AppStrings.runnerRound(1, AppStrings.warmupSet)),
@@ -519,22 +535,22 @@ void main() {
       expect(
         headings[0],
         containsAllInOrder([
-          AppStrings.kilogramsAbbreviation,
-          AppStrings.repsColumn,
-          AppStrings.rpe,
+          WorkoutRunnerStrings.weightColumn,
+          WorkoutRunnerStrings.repsColumn,
+          WorkoutRunnerStrings.rpeColumn,
         ]),
       );
-      expect(headings[1], isNot(contains(AppStrings.kilogramsAbbreviation)));
-      expect(headings[1], contains(AppStrings.repsColumn));
+      expect(headings[1], isNot(contains(WorkoutRunnerStrings.weightColumn)));
+      expect(headings[1], contains(WorkoutRunnerStrings.repsColumn));
       expect(
         headings[2],
         containsAllInOrder([
-          AppStrings.durationColumn,
-          AppStrings.distanceColumn,
-          AppStrings.rpe,
+          WorkoutRunnerStrings.durationColumn,
+          WorkoutRunnerStrings.distanceColumn,
+          WorkoutRunnerStrings.rpeColumn,
         ]),
       );
-      expect(headings[2], isNot(contains(AppStrings.repsColumn)));
+      expect(headings[2], isNot(contains(WorkoutRunnerStrings.repsColumn)));
       await _LogFixtures.tap(tester, 'workout_runner_set_type_bodyweight');
       expect(key.currentState!.updatedExercise, 'bodyweight');
       expect(key.currentState!.updated!.setType, SetType.warmup);
@@ -558,15 +574,15 @@ void main() {
         tester,
         _LogHarness(key: key, initialBlock: _LogFixtures.single()),
       );
-      await _LogFixtures.tap(tester, 'workout_runner_log_exercise_guide');
+      await _LogFixtures.option(tester, 'workout_runner_log_exercise_guide');
       await _LogFixtures.tap(tester, 'workout_runner_add_set');
-      await _LogFixtures.tap(tester, 'workout_runner_add_note');
+      await _LogFixtures.option(tester, 'workout_runner_add_note');
       expect(key.currentState!.opened, [1]);
       expect(key.currentState!.added, 1);
       expect(key.currentState!.noteCalls, [('member-1', 'active')]);
       await _LogFixtures.tap(tester, 'workout_runner_set_action_warmup');
       expect(key.currentState!.completedCalls, [('member-1', 'warmup', false)]);
-      await _LogFixtures.tap(tester, 'workout_runner_skip_set_warmup');
+      await _LogFixtures.option(tester, 'workout_runner_skip_set_warmup');
       expect(key.currentState!.skippedCalls.last, ('member-1', 'warmup', true));
       await _LogFixtures.tap(tester, 'workout_runner_skip_set_warmup');
       expect(key.currentState!.skippedCalls.last, (
@@ -655,7 +671,7 @@ void main() {
   });
 
   testWidgets(
-    'completion actions expose one checked button with a 48px target',
+    'completion actions expose one checked button with a 44px target',
     (tester) async {
       final semantics = tester.ensureSemantics();
       try {
@@ -677,7 +693,7 @@ void main() {
         );
         expect(
           tester.getSize(action).shortestSide,
-          greaterThanOrEqualTo(AppWorkoutRunnerTokens.controlSize),
+          greaterThanOrEqualTo(AppSizing.minTouchTarget),
         );
       } finally {
         semantics.dispose();
@@ -709,15 +725,15 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(
           tester.getSize(weight).height,
-          greaterThanOrEqualTo(AppWorkoutRunnerTokens.controlSize),
+          greaterThanOrEqualTo(AppSizing.minTouchTarget),
         );
         final action = find.byKey(const Key('workout_runner_set_action_a-w0'));
         await tester.ensureVisible(action);
         expect(
           tester.getSize(action).shortestSide,
-          greaterThanOrEqualTo(AppWorkoutRunnerTokens.controlSize),
+          greaterThanOrEqualTo(AppSizing.minTouchTarget),
         );
-        await _LogFixtures.tap(tester, 'workout_runner_add_note');
+        await _LogFixtures.option(tester, 'workout_runner_add_note');
         expect(tester.takeException(), isNull);
       },
     );

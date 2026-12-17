@@ -1,5 +1,14 @@
 # Aedify — Changelog
 
+## 2026-12-17 — Core screens v2: workout runner and session complete
+
+- Workout runner (`lib/features/workout_execution/presentation/`) re-laid out to the canvas: header with minimise button, centred title over the elapsed clock, Finish pill (moved from the bottom bar) and a per-exercise progress strip; inline ink rest card (64 px ring, +15s and Skip); one exercise card with a set grid (Set, Target, kg/Reps or Sec/m, RPE, check), per-row completion checks, warm-up "W" set numbers, an Iris weight-suggestion box and a dashed "+ Add set"; "Up next" list with superset letters. Form guide, substitute, note and skip-set moved into an exercise options sheet. When the grid has to scroll (narrow screen or large text), a full-width Log set button appears under it.
+- Removed from the runner: the −15s rest control, the bottom Log set/Finish bar, the inline media guide panel, the session progress bar and the next-block card. The design's "Previous" column shows the prescribed target instead, because no previous-performance read exists.
+- Session complete and finish-early screens now share `session_complete_layout.dart`: check hero with a "Saved to your history" chip, Duration/Volume/Sets (or Exercises) tiles, an Ember personal-records card from local PR history for this session, and a tappable exercise summary with Partial/Skipped badges. New `SessionCompleteSummary` domain helper. Volume is now converted to the preferred unit (previously raw kg labelled with the unit). The design's "How did it feel?" rating and note are not built (no storage for them), and the share button was dropped because it did nothing.
+- Tokens/strings: `AppWorkoutRunnerTokens` v2 entries, `AppSessionCompleteTokens`, `AppWhiteSpace.wRoomy`; new `SessionCompleteStrings`, expanded `WorkoutRunnerStrings`; weight-suggestion button label is now "Use".
+- Tests: runner header/rest, training-log, actual-inputs, weight-suggestion, superset flow, runner screen and completion-correction tests updated for the new layout; new `session_complete_summary_test.dart`.
+- Verification: `dart format .` (946 files, 0 changed), `flutter analyze` no issues, full host suite **2,075/2,075 passed**; light/dark runner, rest and completion previews reviewed. Not run: device/native builds.
+
 ## 2026-12-17 — Core screens v2: Home, first-run Home, docked navigation
 
 - Home (`lib/features/home/`) rebuilt to the canvas: greeting with brand mark and profile button; streak tile (count plus 7-day Ember bar) and weekly-volume tile (value plus change vs last week); ink hero for scheduled / rest / in-progress / no-programme states with a "Week N of M" pill; active-programme card with a 7-day strip (done / today / planned / rest) mapped from the programme's flat day index; plateau card (Ember alert or neutral); four-up quick actions with an Iris "Soon" badge. Shadows, glows and the programme progress bar were removed.

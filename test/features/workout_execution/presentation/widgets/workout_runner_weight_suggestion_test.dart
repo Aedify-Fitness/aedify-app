@@ -109,7 +109,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<TextButton>(
+            .widget<FilledButton>(
               find.byKey(const Key('runner_use_suggested_weight')),
             )
             .onPressed,

@@ -1,24 +1,27 @@
 import 'dart:math' as math;
 
-import 'package:aedify/shared/domain/set_effort.dart';
-
-import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_block.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_item.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_policy.dart';
-import 'package:aedify/features/workout_execution/presentation/workout_runner_strings.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_style.dart';
+import 'package:aedify/features/workout_execution/presentation/workout_runner_strings.dart';
+import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
-import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
+import 'package:aedify/shared/domain/set_effort.dart';
+import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
+import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
+import 'package:aedify/shared/widgets/dashed_border_painter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 
-/// A compact set table that adapts to larger text and narrow phones.
+/// The current exercise card: title, target, options, the set grid with
+/// per-row completion, an optional weight suggestion and "Add set".
 class WorkoutRunnerTrainingLog extends StatefulWidget {
   const WorkoutRunnerTrainingLog({
     super.key,
@@ -32,7 +35,10 @@ class WorkoutRunnerTrainingLog extends StatefulWidget {
     required this.onAddSet,
     required this.onAddNote,
     required this.onShowExercise,
+    this.title,
     this.onToggleSkipped,
+    this.onSubstitute,
+    this.suggestion,
   });
 
   final WorkoutRunnerBlock block;
@@ -46,6 +52,15 @@ class WorkoutRunnerTrainingLog extends StatefulWidget {
   final void Function(String, WorkoutRunnerSetItem) onAddNote;
   final ValueChanged<int> onShowExercise;
   final void Function(String, WorkoutRunnerSetItem, bool)? onToggleSkipped;
+
+  /// Card title; defaults to the block's exercise names.
+  final String? title;
+
+  /// Offered in the options sheet for single-exercise blocks.
+  final VoidCallback? onSubstitute;
+
+  /// Shown under the set grid (the weight-suggestion hint).
+  final Widget? suggestion;
 
   @override
   State<WorkoutRunnerTrainingLog> createState() =>
@@ -75,12 +90,64 @@ class _WorkoutRunnerTrainingLogState extends State<WorkoutRunnerTrainingLog> {
     }
   }
 
+  Future<void> _showOptions(WorkoutRunnerBlockSet? activeRow) async {
+    final block = widget.block;
+    final options = <_ExerciseOption>[
+      for (final member in block.members)
+        _ExerciseOption(
+          key: block.isSuperset
+              ? 'workout_runner_guide_${member.id}'
+              : 'workout_runner_log_exercise_guide',
+          asset: OutlinedSvgAssets.bookOpen,
+          label: block.isSuperset
+              ? '${WorkoutRunnerStrings.formGuide} · ${member.exerciseName}'
+              : WorkoutRunnerStrings.formGuide,
+          action: () => widget.onShowExercise(member.exerciseId),
+        ),
+      if (!block.isSuperset && widget.onSubstitute != null)
+        _ExerciseOption(
+          key: 'workout_runner_substitute',
+          asset: OutlinedSvgAssets.materialSwapHoriz,
+          label: WorkoutRunnerStrings.substituteExercise,
+          action: widget.onSubstitute!,
+        ),
+      if (activeRow != null)
+        _ExerciseOption(
+          key: 'workout_runner_add_note',
+          asset: OutlinedSvgAssets.pencilSquare,
+          label: WorkoutRunnerStrings.addNoteToSet,
+          action: () => widget.onAddNote(activeRow.exercise.id, activeRow.set),
+        ),
+      if (activeRow != null && widget.onToggleSkipped != null)
+        _ExerciseOption(
+          key: 'workout_runner_skip_set_${activeRow.set.id}',
+          asset: OutlinedSvgAssets.forward,
+          label: WorkoutRunnerStrings.skipCurrentSet,
+          action: () => widget.onToggleSkipped!(
+            activeRow.exercise.id,
+            activeRow.set,
+            true,
+          ),
+        ),
+    ];
+    final chosen = await showModalBottomSheet<_ExerciseOption>(
+      context: context,
+      backgroundColor: context.colorScheme.surfaceContainerLowest,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => _ExerciseOptionsSheet(options: options),
+    );
+    if (!mounted || chosen == null || !_enabled) return;
+    chosen.action();
+  }
+
   @override
   Widget build(BuildContext context) {
     final rows = _resolver.orderedSets(widget.block);
     final activeRow = rows
         .where((row) => row.set.id == widget.activeSet?.id)
         .firstOrNull;
+    final colors = context.colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final textScale = math.max(
@@ -88,11 +155,12 @@ class _WorkoutRunnerTrainingLogState extends State<WorkoutRunnerTrainingLog> {
           MediaQuery.textScalerOf(context).scale(AppFontSizes.md) /
               AppFontSizes.md,
         );
-        final stacked =
-            constraints.maxWidth < AppWorkoutRunnerTokens.tableBreakpoint ||
-            textScale > AppWorkoutRunnerTokens.largeTextBreakpoint;
+        final innerWidth = math.max(
+          0.0,
+          constraints.maxWidth - AppSpacing.md * 2 - AppSizing.divider * 2,
+        );
         final tableWidth = rows.fold<double>(
-          constraints.maxWidth,
+          innerWidth,
           (width, row) => math.max(
             width,
             _RunnerTableLayout.minimumWidth(
@@ -101,176 +169,102 @@ class _WorkoutRunnerTrainingLogState extends State<WorkoutRunnerTrainingLog> {
             ),
           ),
         );
-        final addSet = _RunnerTextAction(
-          key: const Key('workout_runner_add_set'),
-          label: widget.block.isSuperset
-              ? AppStrings.addSuperset
-              : AppStrings.addSet,
-          asset: OutlinedSvgAssets.plus,
-          onPressed: _enabled ? widget.onAddSet : null,
-        );
-        final addNote = _RunnerTextAction(
-          key: const Key('workout_runner_add_note'),
-          label: AppStrings.addNote,
-          asset: OutlinedSvgAssets.pencilSquare,
-          onPressed: _enabled && activeRow != null
-              ? () => widget.onAddNote(activeRow.exercise.id, activeRow.set)
-              : null,
-        );
-        return Material(
+        // When the grid scrolls sideways (narrow phones, large text) the row
+        // check can sit off-screen, so logging moves to a full-width button.
+        final overflowing = tableWidth > innerWidth + AppSizing.divider;
+        return Container(
           key: const Key('workout_runner_training_log'),
-          color: WorkoutRunnerStyle.panel(context),
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-            side: BorderSide(
-              color: context.colorScheme.outlineVariant.withValues(
-                alpha: AppWorkoutRunnerTokens.subtleBorderOpacity,
-              ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppWorkoutRunnerTokens.cardVerticalPadding,
+          ),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(
+              AppWorkoutRunnerTokens.cardRadius,
+            ),
+            border: Border.all(
+              color: context.semanticColors.line,
               width: AppSizing.divider,
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.controlGap,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          AppStrings.runnerTrainingLog,
-                          style: WorkoutRunnerStyle.heading(
-                            context,
-                          ).copyWith(fontSize: AppFontSizes.xl),
-                        ),
-                      ),
-                    ),
-                    if (widget.enabled && activeRow != null) ...[
-                      AppWhiteSpace.wSm,
-                      const _LiveIndicator(),
-                    ],
-                    if (!widget.block.isSuperset &&
-                        widget.block.members.isNotEmpty)
-                      IconButton(
-                        key: const Key('workout_runner_log_exercise_guide'),
-                        onPressed: _enabled
-                            ? () => widget.onShowExercise(
-                                widget.block.members.single.exerciseId,
-                              )
-                            : null,
-                        tooltip: AppStrings.exerciseGuide,
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size.square(
-                            AppWorkoutRunnerTokens.controlSize,
-                          ),
-                        ),
-                        icon: const _RunnerIcon(
-                          asset: OutlinedSvgAssets.informationCircle,
-                        ),
-                      ),
-                  ],
-                ),
+              _CardHeading(
+                title:
+                    widget.title ??
+                    widget.block.members
+                        .map((member) => member.exerciseName)
+                        .join(' + '),
+                meta: _RunnerSetFormatting.cardMeta(widget.block),
+                onOptions: _enabled ? () => _showOptions(activeRow) : null,
               ),
+              AppWhiteSpace.hRoomy,
               MediaQuery.removePadding(
                 context: context,
                 removeBottom: true,
-                child: Scrollbar(
+                child: SingleChildScrollView(
+                  key: const Key('workout_runner_table_scroll'),
                   controller: _tableScrollController,
-                  thumbVisibility: true,
-                  child: SingleChildScrollView(
-                    key: const Key('workout_runner_table_scroll'),
-                    controller: _tableScrollController,
-                    scrollDirection: Axis.horizontal,
-                    primary: false,
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: SizedBox(
-                      width: tableWidth,
-                      child: _RunnerTableRows(
-                        block: widget.block,
-                        activeSet: widget.activeSet,
-                        enabled: _enabled,
-                        canLogSet: widget.canLogSet,
-                        logging: _logging,
-                        textScale: textScale,
-                        onUpdateSet: widget.onUpdateSet,
-                        onToggleCompleted: widget.onToggleCompleted,
-                        onToggleSkipped: widget.onToggleSkipped,
-                        onLogSet: _logSet,
-                      ),
+                  scrollDirection: Axis.horizontal,
+                  primary: false,
+                  child: SizedBox(
+                    width: tableWidth,
+                    child: _RunnerTableRows(
+                      block: widget.block,
+                      activeSet: widget.activeSet,
+                      enabled: _enabled,
+                      canLogSet: widget.canLogSet,
+                      logging: _logging,
+                      textScale: textScale,
+                      keyActiveAction: !overflowing,
+                      onUpdateSet: widget.onUpdateSet,
+                      onToggleCompleted: widget.onToggleCompleted,
+                      onToggleSkipped: widget.onToggleSkipped,
+                      onLogSet: _logSet,
                     ),
                   ),
                 ),
               ),
+              if (overflowing && activeRow != null) ...[
+                AppWhiteSpace.hSm,
+                FilledButton(
+                  key: const ValueKey<String>('workout_runner_log_set'),
+                  onPressed: _enabled && widget.canLogSet ? _logSet : null,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(
+                      AppSizing.minTouchTarget,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        AppWorkoutRunnerTokens.gridRowRadius,
+                      ),
+                    ),
+                    textStyle: AppTextStyles.labelMd,
+                  ),
+                  child: const Text(
+                    AppStrings.logSet,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ],
               if (rows.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.md,
-                  ),
-                  child: Text(
-                    AppStrings.noSetsYet,
-                    style: WorkoutRunnerStyle.body(context),
-                  ),
+                Text(
+                  AppStrings.noSetsYet,
+                  style: WorkoutRunnerStyle.body(context),
                 ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.md,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (stacked)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [addSet, AppWhiteSpace.hSm, addNote],
-                      )
-                    else
-                      Row(
-                        children: [
-                          Expanded(child: addSet),
-                          AppWhiteSpace.wSm,
-                          Expanded(child: addNote),
-                        ],
-                      ),
-                    if (widget.onToggleSkipped != null &&
-                        activeRow != null) ...[
-                      AppWhiteSpace.hXs,
-                      TextButton(
-                        key: ValueKey(
-                          'workout_runner_skip_set_${activeRow.set.id}',
-                        ),
-                        onPressed: _enabled
-                            ? () => widget.onToggleSkipped!(
-                                activeRow.exercise.id,
-                                activeRow.set,
-                                true,
-                              )
-                            : null,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size.fromHeight(
-                            AppWorkoutRunnerTokens.controlSize,
-                          ),
-                          foregroundColor: WorkoutRunnerStyle.accent(context),
-                        ),
-                        child: Text(
-                          AppStrings.markSkipped,
-                          style: WorkoutRunnerStyle.label(context).copyWith(
-                            color: _enabled
-                                ? WorkoutRunnerStyle.accent(context)
-                                : context.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+              if (widget.suggestion != null) ...[
+                AppWhiteSpace.hRoomy,
+                widget.suggestion!,
+              ],
+              AppWhiteSpace.hRoomy,
+              _DashedAddButton(
+                key: const Key('workout_runner_add_set'),
+                label: widget.block.isSuperset
+                    ? WorkoutRunnerStrings.addSuperset
+                    : WorkoutRunnerStrings.addSet,
+                onPressed: _enabled ? widget.onAddSet : null,
               ),
             ],
           ),
@@ -280,44 +274,191 @@ class _WorkoutRunnerTrainingLogState extends State<WorkoutRunnerTrainingLog> {
   }
 }
 
-class _LiveIndicator extends StatelessWidget {
-  const _LiveIndicator();
+class _CardHeading extends StatelessWidget {
+  const _CardHeading({
+    required this.title,
+    required this.meta,
+    required this.onOptions,
+  });
+
+  final String title;
+  final String? meta;
+  final VoidCallback? onOptions;
 
   @override
-  Widget build(BuildContext context) => Container(
-    key: const Key('workout_runner_live_indicator'),
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.sm,
-      vertical: AppSpacing.xs,
-    ),
-    decoration: BoxDecoration(
-      color: WorkoutRunnerStyle.accent(
-        context,
-      ).withValues(alpha: AppWorkoutRunnerTokens.activeRowSurfaceOpacity),
-      borderRadius: BorderRadius.circular(AppRadius.full),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: AppSpacing.xs,
-          height: AppSpacing.xs,
-          decoration: BoxDecoration(
-            color: WorkoutRunnerStyle.accent(context),
-            shape: BoxShape.circle,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: AppTextStyles.headlineMd.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+              if (meta != null) ...[
+                AppWhiteSpace.hXs,
+                Text(
+                  meta!,
+                  style: AppTextStyles.bodySm.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        AppWhiteSpace.wXs,
-        Text(
-          AppStrings.runnerLive,
-          style: WorkoutRunnerStyle.caption(context).copyWith(
-            color: WorkoutRunnerStyle.accent(context),
-            fontWeight: FontWeight.w700,
+        AppWhiteSpace.wControlGap,
+        IconButton(
+          key: const Key('workout_runner_exercise_options'),
+          tooltip: WorkoutRunnerStrings.exerciseOptions,
+          onPressed: onOptions,
+          constraints: const BoxConstraints(
+            minWidth: AppWorkoutRunnerTokens.headerControlSize,
+            minHeight: AppWorkoutRunnerTokens.headerControlSize,
+          ),
+          style: IconButton.styleFrom(
+            backgroundColor: context.semanticColors.surface2,
+            disabledBackgroundColor: context.semanticColors.surface2,
+            shape: const CircleBorder(),
+          ),
+          icon: _RunnerIcon(
+            asset: OutlinedSvgAssets.ellipsisHorizontal,
+            color: onOptions == null
+                ? colors.onSurfaceVariant
+                : colors.onSurface,
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ExerciseOption {
+  const _ExerciseOption({
+    required this.key,
+    required this.asset,
+    required this.label,
+    required this.action,
+  });
+
+  final String key;
+  final String asset;
+  final String label;
+  final VoidCallback action;
+}
+
+class _ExerciseOptionsSheet extends StatelessWidget {
+  const _ExerciseOptionsSheet({required this.options});
+
+  final List<_ExerciseOption> options;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppWorkoutRunnerTokens.horizontalPadding,
+            ),
+            child: Text(
+              WorkoutRunnerStrings.exerciseOptions,
+              style: AppTextStyles.headlineMd.copyWith(
+                color: context.colorScheme.onSurface,
+              ),
+            ),
+          ),
+          AppWhiteSpace.hSm,
+          for (final option in options)
+            InkWell(
+              key: ValueKey<String>(option.key),
+              onTap: () => context.pop(option),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppSizing.actionHeight,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppWorkoutRunnerTokens.horizontalPadding,
+                    vertical: AppSpacing.controlGap,
+                  ),
+                  child: Row(
+                    children: [
+                      _RunnerIcon(
+                        asset: option.asset,
+                        color: context.colorScheme.onSurface,
+                      ),
+                      AppWhiteSpace.wMd,
+                      Expanded(
+                        child: Text(
+                          option.label,
+                          style: AppTextStyles.bodyMd.copyWith(
+                            color: context.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     ),
   );
+}
+
+class _DashedAddButton extends StatelessWidget {
+  const _DashedAddButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    return CustomPaint(
+      foregroundPainter: DashedBorderPainter(
+        color: context.semanticColors.line,
+        strokeWidth: AppSizing.divider,
+        dashWidth: AppSizing.homeDashLength,
+        gapWidth: AppSizing.homeDashGap,
+        borderRadius: AppWorkoutRunnerTokens.gridRowRadius,
+      ),
+      child: TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          foregroundColor: colors.onSurface,
+          disabledForegroundColor: colors.onSurfaceVariant,
+          minimumSize: const Size.fromHeight(AppSizing.minTouchTarget),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              AppWorkoutRunnerTokens.gridRowRadius,
+            ),
+          ),
+          textStyle: AppTextStyles.labelMd.copyWith(fontSize: AppFontSizes.sm),
+        ),
+        child: Text(label, textAlign: TextAlign.center),
+      ),
+    );
+  }
 }
 
 enum _RunnerColumn { set, target, weight, reps, duration, distance, rpe, log }
@@ -350,35 +491,46 @@ abstract final class _RunnerTableLayout {
   ];
 
   static double width(_RunnerColumn column) => switch (column) {
-    _RunnerColumn.set => AppWorkoutRunnerTokens.tableSetWidth,
-    _RunnerColumn.target => AppWorkoutRunnerTokens.tableTargetWidth,
-    _RunnerColumn.weight => AppWorkoutRunnerTokens.tableWeightWidth,
-    _RunnerColumn.reps => AppWorkoutRunnerTokens.tableRepsWidth,
-    _RunnerColumn.duration => AppWorkoutRunnerTokens.tableDurationWidth,
-    _RunnerColumn.distance => AppWorkoutRunnerTokens.tableDistanceWidth,
-    _RunnerColumn.rpe => AppWorkoutRunnerTokens.tableEffortWidth,
-    _RunnerColumn.log => AppWorkoutRunnerTokens.controlSize,
+    _RunnerColumn.set => AppWorkoutRunnerTokens.gridSetWidth,
+    _RunnerColumn.target => AppWorkoutRunnerTokens.gridMinTargetWidth,
+    _RunnerColumn.weight => AppWorkoutRunnerTokens.gridWeightWidth,
+    _RunnerColumn.reps => AppWorkoutRunnerTokens.gridRepsWidth,
+    _RunnerColumn.duration => AppWorkoutRunnerTokens.gridDurationWidth,
+    _RunnerColumn.distance => AppWorkoutRunnerTokens.gridDistanceWidth,
+    _RunnerColumn.rpe => AppWorkoutRunnerTokens.gridRpeWidth,
+    _RunnerColumn.log => AppWorkoutRunnerTokens.gridCheckWidth,
   };
+
+  /// Touch targets keep their size; only text-bearing columns scale.
+  static double scaledWidth(_RunnerColumn column, double scale) =>
+      column == _RunnerColumn.log ? width(column) : width(column) * scale;
 
   static double minimumWidth(ExerciseLoggingType type, double scale) {
     final schema = columns(type);
     return schema.fold<double>(
           0,
-          (total, column) => total + width(column) * scale,
+          (total, column) => total + scaledWidth(column, scale),
         ) +
-        AppSpacing.xs * (schema.length - 1) +
-        AppSpacing.controlGap * 2;
+        AppWorkoutRunnerTokens.gridGap * (schema.length - 1) +
+        AppWorkoutRunnerTokens.gridRowHorizontalPadding * 2;
   }
 
+  /// The input the design highlights on the active row.
+  static _RunnerColumn primaryInput(ExerciseLoggingType type) => switch (type) {
+    ExerciseLoggingType.repsWeight => _RunnerColumn.weight,
+    ExerciseLoggingType.repsOnly => _RunnerColumn.reps,
+    ExerciseLoggingType.duration => _RunnerColumn.duration,
+  };
+
   static String heading(_RunnerColumn column) => switch (column) {
-    _RunnerColumn.set => AppStrings.setNumberColumn,
-    _RunnerColumn.target => AppStrings.targetColumn,
-    _RunnerColumn.weight => AppStrings.kilogramsAbbreviation,
-    _RunnerColumn.reps => AppStrings.repsColumn,
-    _RunnerColumn.duration => AppStrings.durationColumn,
-    _RunnerColumn.distance => AppStrings.distanceColumn,
-    _RunnerColumn.rpe => AppStrings.rpe,
-    _RunnerColumn.log => AppStrings.logColumn,
+    _RunnerColumn.set => WorkoutRunnerStrings.setColumn,
+    _RunnerColumn.target => WorkoutRunnerStrings.targetColumn,
+    _RunnerColumn.weight => WorkoutRunnerStrings.weightColumn,
+    _RunnerColumn.reps => WorkoutRunnerStrings.repsColumn,
+    _RunnerColumn.duration => WorkoutRunnerStrings.durationColumn,
+    _RunnerColumn.distance => WorkoutRunnerStrings.distanceColumn,
+    _RunnerColumn.rpe => WorkoutRunnerStrings.rpeColumn,
+    _RunnerColumn.log => '',
   };
 }
 
@@ -390,6 +542,7 @@ class _RunnerTableRows extends StatelessWidget {
     required this.canLogSet,
     required this.logging,
     required this.textScale,
+    required this.keyActiveAction,
     required this.onUpdateSet,
     required this.onToggleCompleted,
     required this.onToggleSkipped,
@@ -401,6 +554,7 @@ class _RunnerTableRows extends StatelessWidget {
   final bool canLogSet;
   final bool logging;
   final double textScale;
+  final bool keyActiveAction;
   final void Function(String, WorkoutRunnerSetItem) onUpdateSet;
   final void Function(String, WorkoutRunnerSetItem, bool) onToggleCompleted;
   final void Function(String, WorkoutRunnerSetItem, bool)? onToggleSkipped;
@@ -414,17 +568,6 @@ class _RunnerTableRows extends StatelessWidget {
       key: block.isSuperset ? const Key('workout_runner_superset_block') : null,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (block.isSuperset)
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
-            ),
-            child: Text(
-              AppStrings.superset,
-              style: WorkoutRunnerStyle.label(context),
-            ),
-          ),
         for (final entry in rows.indexed) ...[
           if (block.isSuperset &&
               (entry.$1 == 0 ||
@@ -438,9 +581,10 @@ class _RunnerTableRows extends StatelessWidget {
               key: ValueKey(
                 'workout_runner_superset_round_${entry.$2.set.setType.name}_${resolver.roundIndex(entry.$2.exercise, entry.$2.set)}',
               ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
+              padding: EdgeInsets.only(
+                top: entry.$1 == 0 ? AppSpacing.zero : AppSpacing.controlGap,
+                bottom: AppSpacing.xs,
+                left: AppWorkoutRunnerTokens.gridRowHorizontalPadding,
               ),
               child: Text(
                 AppStrings.runnerRound(
@@ -449,7 +593,10 @@ class _RunnerTableRows extends StatelessWidget {
                       ? AppStrings.warmupSet
                       : AppStrings.workingSet,
                 ),
-                style: WorkoutRunnerStyle.caption(context),
+                style: AppTextStyles.labelXs.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           if (entry.$1 == 0 ||
@@ -462,15 +609,23 @@ class _RunnerTableRows extends StatelessWidget {
           _RunnerSetRow(
             key: ValueKey('workout_runner_set_row_${entry.$2.set.id}'),
             row: entry.$2,
-            label: block.isSuperset
+            label: _RunnerSetFormatting.setNumber(
+              entry.$2.set,
+              resolver.roundIndex(entry.$2.exercise, entry.$2.set),
+            ),
+            semanticLabel: block.isSuperset
                 ? resolver.setLabel(block, entry.$2.exercise, entry.$2.set)
                 : resolver.shortSetLabel(entry.$2.exercise, entry.$2.set),
-            showExercise: block.isSuperset,
+            exerciseLabel: block.isSuperset
+                ? '${resolver.memberLetter(block, entry.$2.exercise)} · '
+                      '${entry.$2.exercise.exerciseName}'
+                : null,
             active: entry.$2.set.id == activeSet?.id,
             enabled: enabled,
             canLogSet: canLogSet,
             logging: logging && entry.$2.set.id == activeSet?.id,
             textScale: textScale,
+            keyActiveAction: keyActiveAction,
             onUpdate: (set) => onUpdateSet(entry.$2.exercise.id, set),
             onCompleted: (value) =>
                 onToggleCompleted(entry.$2.exercise.id, entry.$2.set, value),
@@ -495,28 +650,29 @@ class _TableHeader extends StatelessWidget {
   final double textScale;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
+  Widget build(BuildContext context) => Padding(
     key: const Key('workout_runner_table_columns'),
-    color: context.colorScheme.surfaceContainerLow,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.controlGap,
-        vertical: AppSpacing.sm,
-      ),
-      child: _SetTableGrid(
-        loggingType: loggingType,
-        textScale: textScale,
-        cells: [
-          for (final column in _RunnerTableLayout.columns(loggingType))
-            Text(
-              _RunnerTableLayout.heading(column),
-              textAlign: column == _RunnerColumn.target
-                  ? TextAlign.start
-                  : TextAlign.center,
-              style: WorkoutRunnerStyle.caption(context),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppWorkoutRunnerTokens.gridRowHorizontalPadding,
+      vertical: AppSpacing.xs,
+    ),
+    child: _SetTableGrid(
+      loggingType: loggingType,
+      textScale: textScale,
+      cells: [
+        for (final column in _RunnerTableLayout.columns(loggingType))
+          Text(
+            _RunnerTableLayout.heading(column),
+            textAlign:
+                column == _RunnerColumn.target || column == _RunnerColumn.set
+                ? TextAlign.start
+                : TextAlign.center,
+            style: AppTextStyles.labelXs.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }
@@ -542,24 +698,29 @@ class _SetTableGrid extends StatelessWidget {
             Expanded(child: cells[entry.$1])
           else
             SizedBox(
-              width: _RunnerTableLayout.width(entry.$2) * textScale,
+              width: _RunnerTableLayout.scaledWidth(entry.$2, textScale),
               child: cells[entry.$1],
             ),
-          if (entry.$1 < schema.length - 1) AppWhiteSpace.wXs,
+          if (entry.$1 < schema.length - 1)
+            const SizedBox(width: AppWorkoutRunnerTokens.gridGap),
         ],
       ],
     );
   }
 }
 
-class _SetGroupLabel extends StatelessWidget {
-  const _SetGroupLabel({
+class _SetNumberButton extends StatelessWidget {
+  const _SetNumberButton({
     required this.set,
     required this.label,
+    required this.semanticLabel,
+    required this.color,
     required this.onPressed,
   });
   final WorkoutRunnerSetItem set;
   final String label;
+  final String semanticLabel;
+  final Color color;
   final VoidCallback? onPressed;
 
   @override
@@ -567,28 +728,35 @@ class _SetGroupLabel extends StatelessWidget {
     key: ValueKey('workout_runner_set_type_${set.id}'),
     onPressed: onPressed,
     style: TextButton.styleFrom(
-      minimumSize: const Size.square(AppWorkoutRunnerTokens.controlSize),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xs,
-        vertical: AppSpacing.xs,
+      foregroundColor: color,
+      disabledForegroundColor: color,
+      minimumSize: const Size(
+        AppWorkoutRunnerTokens.gridSetWidth,
+        AppWorkoutRunnerTokens.gridCellHeight,
+      ),
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(
+          AppWorkoutRunnerTokens.gridCellRadius,
+        ),
       ),
     ),
     child: Semantics(
       label: AppStrings.toggleSetTypeLabel(
-        label,
+        semanticLabel,
         set.setType == SetType.working
             ? AppStrings.warmupSet
             : AppStrings.workingSet,
       ),
+      excludeSemantics: true,
       child: Text(
-        set.setType == SetType.warmup
-            ? AppStrings.warmupSet
-            : AppStrings.workingSet,
+        label,
         textAlign: TextAlign.center,
-        style: WorkoutRunnerStyle.caption(context).copyWith(
-          color: onPressed == null
-              ? context.colorScheme.onSurfaceVariant
-              : WorkoutRunnerStyle.accent(context),
+        maxLines: 1,
+        style: AppTextStyles.labelMd.copyWith(
+          color: color,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     ),
@@ -600,12 +768,14 @@ class _RunnerSetRow extends StatelessWidget {
     super.key,
     required this.row,
     required this.label,
-    required this.showExercise,
+    required this.semanticLabel,
+    required this.exerciseLabel,
     required this.active,
     required this.enabled,
     required this.canLogSet,
     required this.logging,
     required this.textScale,
+    required this.keyActiveAction,
     required this.onUpdate,
     required this.onCompleted,
     required this.onLog,
@@ -613,12 +783,14 @@ class _RunnerSetRow extends StatelessWidget {
   });
   final WorkoutRunnerBlockSet row;
   final String label;
-  final bool showExercise;
+  final String semanticLabel;
+  final String? exerciseLabel;
   final bool active;
   final bool enabled;
   final bool canLogSet;
   final bool logging;
   final double textScale;
+  final bool keyActiveAction;
   final ValueChanged<WorkoutRunnerSetItem> onUpdate;
   final ValueChanged<bool> onCompleted;
   final Future<void> Function() onLog;
@@ -627,9 +799,15 @@ class _RunnerSetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final set = row.set;
+    final colors = context.colorScheme;
     final type = _RunnerTableLayout.loggingType(row);
     final schema = _RunnerTableLayout.columns(type);
-    final action = _SetCompletionAction(
+    final numberColor = set.completed
+        ? context.semanticColors.blueText
+        : active
+        ? colors.onSurface
+        : colors.onSurfaceVariant;
+    Widget action = _SetCompletionAction(
       set: set,
       active: active,
       logging: logging,
@@ -646,130 +824,120 @@ class _RunnerSetRow extends StatelessWidget {
           ? onRestore
           : null,
     );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: active
-            ? Color.alphaBlend(
-                WorkoutRunnerStyle.accent(context).withValues(
-                  alpha: AppWorkoutRunnerTokens.activeRowSurfaceOpacity,
-                ),
-                WorkoutRunnerStyle.panel(context),
-              )
-            : WorkoutRunnerStyle.panel(context),
-        border: Border(
-          bottom: BorderSide(
-            color: context.colorScheme.outlineVariant.withValues(
-              alpha: AppWorkoutRunnerTokens.subtleBorderOpacity,
-            ),
-            width: AppSizing.divider,
+    if (active && keyActiveAction) {
+      action = KeyedSubtree(
+        key: const ValueKey<String>('workout_runner_log_set'),
+        child: action,
+      );
+    } else if (set.skipped) {
+      action = SizedBox(
+        key: ValueKey('workout_runner_skip_set_${set.id}'),
+        child: action,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: DecoratedBox(
+        // The active row's tinted band replaces the old accent rail.
+        key: active ? ValueKey('workout_runner_active_rail_${set.id}') : null,
+        decoration: BoxDecoration(
+          color: active ? context.semanticColors.surface2 : null,
+          borderRadius: BorderRadius.circular(
+            AppWorkoutRunnerTokens.gridRowRadius,
           ),
         ),
-      ),
-      child: Stack(
-        children: [
-          if (active)
-            Positioned(
-              left: AppSpacing.zero,
-              top: AppSpacing.sm,
-              bottom: AppSpacing.sm,
-              width: AppWorkoutRunnerTokens.activeRailWidth,
-              child: DecoratedBox(
-                key: ValueKey('workout_runner_active_rail_${set.id}'),
-                decoration: BoxDecoration(
-                  color: WorkoutRunnerStyle.accent(context),
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.controlGap,
-              vertical: AppSpacing.controlGap,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (showExercise) ...[
-                  Text(
-                    row.exercise.exerciseName,
-                    style: WorkoutRunnerStyle.label(context),
-                  ),
-                  AppWhiteSpace.hSm,
-                ],
-                _SetTableGrid(
-                  loggingType: type,
-                  textScale: textScale,
-                  cells: [
-                    for (final column in schema)
-                      if (column == _RunnerColumn.set)
-                        Column(
-                          children: [
-                            Text(
-                              label,
-                              style: WorkoutRunnerStyle.label(context),
-                            ),
-                            _SetGroupLabel(
-                              set: set,
-                              label: label,
-                              onPressed: enabled
-                                  ? () => onUpdate(
-                                      set.copyWith(
-                                        setType: set.setType == SetType.working
-                                            ? SetType.warmup
-                                            : SetType.working,
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                          ],
-                        )
-                      else if (column == _RunnerColumn.target)
-                        Text(
-                          _RunnerSetFormatting.target(set),
-                          style: WorkoutRunnerStyle.caption(context),
-                        )
-                      else if (column == _RunnerColumn.log)
-                        set.skipped
-                            ? SizedBox(
-                                key: ValueKey(
-                                  'workout_runner_skip_set_${set.id}',
-                                ),
-                                child: action,
-                              )
-                            : action
-                      else
-                        _RunnerMetricCell(
-                          column: column,
-                          set: set,
-                          editable: active,
-                          enabled: enabled,
-                          onUpdate: onUpdate,
-                        ),
-                  ],
-                ),
-                if (active && !WorkoutRunnerSetPolicy.hasValidActuals(set)) ...[
-                  AppWhiteSpace.hXs,
-                  Text(
-                    AppErrorStrings.workoutActualsInvalid,
-                    style: WorkoutRunnerStyle.small(
-                      context,
-                    ).copyWith(color: context.colorScheme.error),
-                  ),
-                ],
-                if (set.skipped) ...[
-                  AppWhiteSpace.hXs,
-                  Text(
-                    AppStrings.skipped,
-                    style: WorkoutRunnerStyle.caption(context),
-                  ),
-                ],
-                if (set.notes?.trim().isNotEmpty ?? false) ...[
-                  AppWhiteSpace.hXs,
-                  Text(set.notes!, style: WorkoutRunnerStyle.caption(context)),
-                ],
-              ],
-            ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppWorkoutRunnerTokens.gridRowHorizontalPadding,
+            vertical: AppWorkoutRunnerTokens.gridRowVerticalPadding,
           ),
-        ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (exerciseLabel != null)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: AppSpacing.xs,
+                    top: AppSpacing.xs,
+                    bottom: AppSpacing.xs,
+                  ),
+                  child: Text(
+                    exerciseLabel!,
+                    style: AppTextStyles.labelSm.copyWith(
+                      color: colors.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              _SetTableGrid(
+                loggingType: type,
+                textScale: textScale,
+                cells: [
+                  for (final column in schema)
+                    if (column == _RunnerColumn.set)
+                      _SetNumberButton(
+                        set: set,
+                        label: label,
+                        semanticLabel: semanticLabel,
+                        color: numberColor,
+                        onPressed: enabled
+                            ? () => onUpdate(
+                                set.copyWith(
+                                  setType: set.setType == SetType.working
+                                      ? SetType.warmup
+                                      : SetType.working,
+                                ),
+                              )
+                            : null,
+                      )
+                    else if (column == _RunnerColumn.target)
+                      Text(
+                        _RunnerSetFormatting.compactTarget(set),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.bodySm.copyWith(
+                          color: colors.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      )
+                    else if (column == _RunnerColumn.log)
+                      action
+                    else
+                      _RunnerMetricCell(
+                        column: column,
+                        set: set,
+                        editable: active,
+                        enabled: enabled,
+                        highlighted:
+                            active &&
+                            column == _RunnerTableLayout.primaryInput(type),
+                        onUpdate: onUpdate,
+                      ),
+                ],
+              ),
+              if (active && !WorkoutRunnerSetPolicy.hasValidActuals(set)) ...[
+                AppWhiteSpace.hXs,
+                Text(
+                  AppErrorStrings.workoutActualsInvalid,
+                  style: WorkoutRunnerStyle.small(
+                    context,
+                  ).copyWith(color: colors.error),
+                ),
+              ],
+              if (set.skipped) ...[
+                AppWhiteSpace.hXs,
+                Text(
+                  AppStrings.skipped,
+                  style: WorkoutRunnerStyle.caption(context),
+                ),
+              ],
+              if (set.notes?.trim().isNotEmpty ?? false) ...[
+                AppWhiteSpace.hXs,
+                Text(set.notes!, style: WorkoutRunnerStyle.caption(context)),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -781,12 +949,14 @@ class _RunnerMetricCell extends StatelessWidget {
     required this.set,
     required this.editable,
     required this.enabled,
+    required this.highlighted,
     required this.onUpdate,
   });
   final _RunnerColumn column;
   final WorkoutRunnerSetItem set;
   final bool editable;
   final bool enabled;
+  final bool highlighted;
   final ValueChanged<WorkoutRunnerSetItem> onUpdate;
 
   @override
@@ -799,13 +969,25 @@ class _RunnerMetricCell extends StatelessWidget {
       _RunnerColumn.rpe => set.actualRpe,
       _ => null,
     };
+    final secondary = column == _RunnerColumn.rpe;
     if (!editable) {
-      return Text(
-        actual == null
-            ? AppStrings.unavailableValue
-            : _RunnerSetFormatting.number(actual),
-        textAlign: TextAlign.center,
-        style: WorkoutRunnerStyle.label(context),
+      return Container(
+        height: AppWorkoutRunnerTokens.gridCellHeight,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: context.semanticColors.surface2,
+          borderRadius: BorderRadius.circular(
+            AppWorkoutRunnerTokens.gridCellRadius,
+          ),
+        ),
+        child: Text(
+          actual == null
+              ? AppStrings.unavailableValue
+              : _RunnerSetFormatting.number(actual),
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          style: _RunnerSetFormatting.cellStyle(context, secondary: secondary),
+        ),
       );
     }
     final fallback = switch (column) {
@@ -841,6 +1023,8 @@ class _RunnerMetricCell extends StatelessWidget {
           column == _RunnerColumn.distance ||
           column == _RunnerColumn.rpe,
       compact: true,
+      highlighted: highlighted,
+      secondary: secondary,
       onChanged: (value) => onUpdate(switch (column) {
         _RunnerColumn.weight => _RunnerSetFormatting.withActuals(
           set,
@@ -880,60 +1064,71 @@ class _SetCompletionAction extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Semantics(
-      key: ValueKey('workout_runner_set_hit_target_${set.id}'),
-      checked: set.completed,
-      child: IconButton(
-        key: ValueKey('workout_runner_set_action_${set.id}'),
-        tooltip: active
-            ? AppStrings.logSet
-            : set.completed
-            ? AppStrings.runnerUndoSet
-            : set.skipped
-            ? AppStrings.runnerRestoreSet
-            : AppStrings.markCompleted,
-        onPressed: enabled ? onPressed : null,
-        style: IconButton.styleFrom(
-          minimumSize: const Size.square(AppWorkoutRunnerTokens.controlSize),
-          backgroundColor: active
-              ? WorkoutRunnerStyle.actionFill(context)
-              : context.colorScheme.surfaceContainerLow,
-          foregroundColor: active
-              ? WorkoutRunnerStyle.actionForeground(context)
-              : context.colorScheme.onSurfaceVariant,
-          disabledBackgroundColor: context.colorScheme.surfaceContainerLow,
-          disabledForegroundColor: context.colorScheme.onSurfaceVariant,
-          side: BorderSide(
-            color: active
-                ? WorkoutRunnerStyle.actionFill(context)
-                : context.colorScheme.outlineVariant,
-            width: AppSizing.divider,
-          ),
-        ),
-        icon: logging
-            ? SizedBox(
-                width: AppSizing.iconSm,
-                height: AppSizing.iconSm,
-                child: CircularProgressIndicator(
-                  strokeWidth: AppSizing.strokeWidth,
-                  color: context.colorScheme.onSurfaceVariant,
-                  semanticsLabel: AppStrings.loading,
-                ),
-              )
-            : set.completed || active || set.skipped
-            ? _RunnerIcon(
-                asset: set.skipped
-                    ? OutlinedSvgAssets.arrowUturnLeft
-                    : OutlinedSvgAssets.check,
-                color: enabled && active
-                    ? WorkoutRunnerStyle.actionForeground(context)
-                    : context.colorScheme.onSurfaceVariant,
-              )
-            : const SizedBox.shrink(),
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final semantic = context.semanticColors;
+    final background = set.completed
+        ? semantic.blueText
+        : active
+        ? colors.surfaceContainerLowest
+        : semantic.surface2;
+    final foreground = set.completed
+        ? colors.surfaceContainerLowest
+        : active && enabled
+        ? colors.onSurface
+        : colors.onSurfaceVariant;
+    const shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(
+        Radius.circular(AppWorkoutRunnerTokens.gridCellRadius),
       ),
-    ),
-  );
+    );
+    return MergeSemantics(
+      child: Semantics(
+        key: ValueKey('workout_runner_set_hit_target_${set.id}'),
+        checked: set.completed,
+        child: IconButton(
+          key: ValueKey('workout_runner_set_action_${set.id}'),
+          tooltip: active
+              ? AppStrings.logSet
+              : set.completed
+              ? AppStrings.runnerUndoSet
+              : set.skipped
+              ? AppStrings.runnerRestoreSet
+              : WorkoutRunnerStrings.completeSet,
+          onPressed: enabled ? onPressed : null,
+          constraints: const BoxConstraints.tightFor(
+            width: AppWorkoutRunnerTokens.gridCheckWidth,
+            height: AppWorkoutRunnerTokens.gridCellHeight,
+          ),
+          padding: EdgeInsets.zero,
+          style: IconButton.styleFrom(
+            backgroundColor: background,
+            foregroundColor: foreground,
+            disabledBackgroundColor: background,
+            disabledForegroundColor: foreground,
+            shape: shape,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          icon: logging
+              ? SizedBox(
+                  width: AppSizing.iconSm,
+                  height: AppSizing.iconSm,
+                  child: CircularProgressIndicator(
+                    strokeWidth: AppSizing.strokeWidth,
+                    color: colors.onSurfaceVariant,
+                    semanticsLabel: AppStrings.loading,
+                  ),
+                )
+              : _RunnerIcon(
+                  asset: set.skipped
+                      ? OutlinedSvgAssets.arrowUturnLeft
+                      : OutlinedSvgAssets.check,
+                  color: foreground,
+                ),
+        ),
+      ),
+    );
+  }
 }
 
 class _RunnerNumberInput extends StatefulWidget {
@@ -947,6 +1142,8 @@ class _RunnerNumberInput extends StatefulWidget {
     required this.decimal,
     required this.onChanged,
     this.compact = false,
+    this.highlighted = false,
+    this.secondary = false,
   });
 
   final Key fieldKey;
@@ -957,6 +1154,8 @@ class _RunnerNumberInput extends StatefulWidget {
   final bool decimal;
   final ValueChanged<String> onChanged;
   final bool compact;
+  final bool highlighted;
+  final bool secondary;
 
   @override
   State<_RunnerNumberInput> createState() => _RunnerNumberInputState();
@@ -1011,6 +1210,19 @@ class _RunnerNumberInputState extends State<_RunnerNumberInput> {
     super.dispose();
   }
 
+  OutlineInputBorder _border(BuildContext context, bool emphasised) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(
+          AppWorkoutRunnerTokens.gridCellRadius,
+        ),
+        borderSide: emphasised
+            ? BorderSide(
+                color: context.semanticColors.blueText,
+                width: AppWorkoutRunnerTokens.activeCellBorderWidth,
+              )
+            : BorderSide.none,
+      );
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1050,99 +1262,37 @@ class _RunnerNumberInputState extends State<_RunnerNumberInput> {
               _lastEdit = value;
               widget.onChanged(value);
             },
-            style: WorkoutRunnerStyle.body(context).copyWith(
-              fontSize: widget.compact ? AppFontSizes.md : AppFontSizes.lg,
-              fontWeight: FontWeight.w600,
+            style: _RunnerSetFormatting.cellStyle(
+              context,
+              secondary: widget.secondary,
             ),
             decoration: InputDecoration(
+              isDense: true,
               hintText: widget.fallback.isEmpty
                   ? AppStrings.unavailableValue
                   : widget.fallback,
-              hintStyle: WorkoutRunnerStyle.body(
+              hintStyle: _RunnerSetFormatting.cellStyle(
                 context,
-              ).copyWith(color: context.colorScheme.onSurfaceVariant),
+                secondary: true,
+              ),
               filled: true,
-              fillColor: WorkoutRunnerStyle.panel(context),
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: widget.compact ? AppSpacing.xs : AppSpacing.md,
+              fillColor: context.colorScheme.surfaceContainerLowest,
+              constraints: const BoxConstraints(
+                minHeight: AppWorkoutRunnerTokens.gridCellHeight,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xs,
                 vertical: AppSpacing.controlGap,
               ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: BorderSide(
-                  color: context.colorScheme.outlineVariant,
-                  width: AppSizing.divider,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: BorderSide(
-                  color: context.colorScheme.outlineVariant,
-                  width: AppSizing.divider,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: BorderSide(
-                  color: WorkoutRunnerStyle.accent(context),
-                  width: AppSizing.strokeWidth,
-                ),
-              ),
+              border: _border(context, widget.highlighted),
+              enabledBorder: _border(context, widget.highlighted),
+              disabledBorder: _border(context, false),
+              focusedBorder: _border(context, true),
             ),
           ),
         ),
       ),
     ],
-  );
-}
-
-class _RunnerTextAction extends StatelessWidget {
-  const _RunnerTextAction({
-    super.key,
-    required this.label,
-    required this.asset,
-    required this.onPressed,
-  });
-
-  final String label;
-  final String asset;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton(
-    onPressed: onPressed,
-    style: OutlinedButton.styleFrom(
-      minimumSize: const Size.fromHeight(AppWorkoutRunnerTokens.controlSize),
-      foregroundColor: WorkoutRunnerStyle.accent(context),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.buttonVertical,
-      ),
-      side: BorderSide(color: context.colorScheme.outlineVariant),
-      shape: const StadiumBorder(),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _RunnerIcon(
-          asset: asset,
-          color: onPressed == null
-              ? context.colorScheme.onSurfaceVariant
-              : WorkoutRunnerStyle.accent(context),
-        ),
-        AppWhiteSpace.wSm,
-        Flexible(
-          child: Text(
-            label,
-            style: WorkoutRunnerStyle.label(context).copyWith(
-              color: onPressed == null
-                  ? context.colorScheme.onSurfaceVariant
-                  : WorkoutRunnerStyle.accent(context),
-            ),
-          ),
-        ),
-      ],
-    ),
   );
 }
 
@@ -1171,6 +1321,81 @@ abstract final class _RunnerSetFormatting {
       ? value.toInt().toString()
       : value.toString();
 
+  static TextStyle cellStyle(BuildContext context, {required bool secondary}) =>
+      (secondary ? AppTextStyles.bodyMd : AppTextStyles.titleMd).copyWith(
+        color: secondary
+            ? context.colorScheme.onSurfaceVariant
+            : context.colorScheme.onSurface,
+        fontWeight: secondary ? FontWeight.w500 : FontWeight.w600,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+
+  /// "1", "2" for working sets; "W1" for warm-ups.
+  static String setNumber(WorkoutRunnerSetItem set, int roundIndex) =>
+      set.setType == SetType.warmup
+      ? '${WorkoutRunnerStrings.warmupPrefix}${roundIndex + 1}'
+      : '${roundIndex + 1}';
+
+  /// Short per-row target such as "80 × 8", "8–10" or "45s".
+  static String compactTarget(WorkoutRunnerSetItem set) {
+    final reps = _reps(set);
+    final weight = set.prescribedWeightKg;
+    if (weight != null && reps != null) return '${number(weight)} × $reps';
+    if (reps != null) return reps;
+    if (weight != null) {
+      return '${number(weight)} ${AppStrings.metricWeightUnit}';
+    }
+    if (set.prescribedDurationSeconds != null) {
+      return '${set.prescribedDurationSeconds}${AppStrings.secondsUnitAbbreviation}';
+    }
+    if (set.prescribedDistanceMeters != null) {
+      return '${number(set.prescribedDistanceMeters!)} ${WorkoutRunnerStrings.meters}';
+    }
+    return AppStrings.unavailableValue;
+  }
+
+  static String _clock(int seconds) {
+    final minutes = seconds ~/ Duration.secondsPerMinute;
+    final rest = seconds.remainder(Duration.secondsPerMinute);
+    return '$minutes:${rest.toString().padLeft(2, '0')}';
+  }
+
+  /// Card subtitle such as "Target 4 × 6–8 · RPE 8 · rest 2:30".
+  static String? cardMeta(WorkoutRunnerBlock block) {
+    if (block.members.isEmpty) return null;
+    final sets = block.members.first.sets;
+    final working = sets.where((set) => set.setType == SetType.working);
+    final reference = working.firstOrNull ?? sets.firstOrNull;
+    if (reference == null) return null;
+    final count = working.isEmpty ? sets.length : working.length;
+    final reps = _reps(reference);
+    final rpeMin = reference.prescribedRpeMin;
+    final rpeMax = reference.prescribedRpeMax;
+    final single =
+        rpeMin ?? rpeMax ?? SetEffort.rpeFromRir(reference.prescribedRir);
+    final rpe = rpeMin != null && rpeMax != null && rpeMin != rpeMax
+        ? '${number(rpeMin)}–${number(rpeMax)}'
+        : single == null
+        ? null
+        : number(single);
+    final volume = reps != null
+        ? WorkoutRunnerStrings.setsTarget(count, reps)
+        : reference.prescribedDurationSeconds != null
+        ? WorkoutRunnerStrings.setsTarget(
+            count,
+            '${reference.prescribedDurationSeconds}${AppStrings.secondsUnitAbbreviation}',
+          )
+        : null;
+    final parts = <String>[
+      if (volume != null) WorkoutRunnerStrings.targetSummary(volume),
+      if (rpe != null) '${AppStrings.rpe} $rpe',
+      if (reference.restSeconds != null)
+        WorkoutRunnerStrings.restSummary(_clock(reference.restSeconds!)),
+    ];
+    if (block.isSuperset) parts.insert(0, AppStrings.superset);
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
   static String? _reps(WorkoutRunnerSetItem set) {
     final exact = set.prescribedRepsExact;
     if (exact != null) return '$exact';
@@ -1182,33 +1407,6 @@ abstract final class _RunnerSetFormatting {
     if (minimum != null) return '$minimum+';
     if (maximum != null) return '≤$maximum';
     return null;
-  }
-
-  static String target(WorkoutRunnerSetItem set) {
-    final reps = _reps(set);
-    final weight = set.prescribedWeightKg;
-    final rpeMin = set.prescribedRpeMin;
-    final rpeMax = set.prescribedRpeMax;
-    final rpeFromRir = SetEffort.rpeFromRir(set.prescribedRir);
-    final parts = <String>[
-      if (weight != null) '${number(weight)} ${AppStrings.metricWeightUnit}',
-      if (reps != null) AppStrings.exerciseRepsSummary(reps),
-      if (set.prescribedDurationSeconds != null)
-        '${set.prescribedDurationSeconds}${AppStrings.secondsUnitAbbreviation}',
-      if (set.prescribedDistanceMeters != null)
-        '${number(set.prescribedDistanceMeters!)} ${WorkoutRunnerStrings.meters}',
-      if (rpeMin != null && rpeMax != null)
-        '${AppStrings.rpe} ${number(rpeMin)}${rpeMin == rpeMax ? '' : '–${number(rpeMax)}'}'
-      else if (rpeMin != null)
-        '${AppStrings.rpe} ≥${number(rpeMin)}'
-      else if (rpeMax != null)
-        '${AppStrings.rpe} ≤${number(rpeMax)}'
-      else if (rpeFromRir != null)
-        '${AppStrings.rpe} ${number(rpeFromRir)}',
-      if (set.restSeconds != null)
-        '${AppStrings.rest}: ${set.restSeconds}${AppStrings.secondsUnitAbbreviation}',
-    ];
-    return parts.isEmpty ? AppStrings.unavailableValue : parts.join(' · ');
   }
 
   static TextEditingValue weightInput(

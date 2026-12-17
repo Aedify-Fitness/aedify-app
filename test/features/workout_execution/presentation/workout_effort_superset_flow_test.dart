@@ -160,7 +160,7 @@ void main() {
         );
         expect(session.exercises.first.sets.first.actualRpe, 8.5);
         expect(session.exercises[1].sets.first.actualRpe, 7);
-        expect(find.text(AppStrings.superset), findsWidgets);
+        expect(find.textContaining(AppStrings.superset), findsWidgets);
         expect(tester.takeException(), isNull);
       }
       await controller.saveProgress();

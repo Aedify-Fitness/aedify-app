@@ -1,5 +1,12 @@
 # Aedify — Implementation Status
 
+## 2026-12-17 — Core screens v2 (pass 2: workout runner, session complete)
+
+- Completed: runner and both session-complete screens follow the canvas in light and dark (see changelog for the layout). Logging, rest, supersets, set types, corrections and finish-early behaviour are unchanged; only layout and entry points moved (Finish to the header; guide/substitute/note/skip to the exercise options sheet).
+- Deviations, chosen because the data or storage does not exist: Target column instead of "Previous"; no "How did it feel?" rating or note; no share button; no −15s rest control. Personal records use existing local PR history.
+- Verification: `dart format .` clean, `flutter analyze` no issues, full host suite **2,075/2,075 passed**. Runner previews checked at 390 px and at 320 px with 2× text. Not run: device/native builds.
+- Pending (Core screens): Plan, Library, Stats, Progress check-ins.
+
 ## 2026-12-17 — Core screens v2 (pass 1: Home, first-run Home, docked navigation)
 
 - Completed: Home and first-run Home match the canvas in light and dark; docked v2 bottom navigation. All data shown is local and real: streak from workout history, volume change from the Stats providers, week strip from the programme resolver, checklist from profile/programme/history/baseline check-in.

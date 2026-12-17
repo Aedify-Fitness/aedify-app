@@ -447,7 +447,7 @@ void main() {
         expect(saved.exercises.first.sets.single.actualReps, 10);
         router.pop();
         await _CorrectionFixture.pumpFrames(tester);
-        expect(find.text('720'), findsOneWidget);
+        expect(find.text('720 kg'), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
       },

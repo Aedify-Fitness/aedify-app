@@ -3,7 +3,7 @@ import 'package:aedify/features/workout_execution/domain/weight_suggestion.dart'
 
 abstract final class WeightSuggestionStrings {
   static const estimateWeight = 'Estimate weight';
-  static const useWeight = 'Use weight';
+  static const useWeight = 'Use';
   static const why = 'How this was estimated';
   static const changeTarget = 'Edit estimate';
   static const calculate = 'Show estimate';

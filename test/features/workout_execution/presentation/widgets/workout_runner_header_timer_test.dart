@@ -2,6 +2,7 @@ import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/rest_timer_widget.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_duration_timer.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_header.dart';
+import 'package:aedify/features/workout_execution/presentation/workout_runner_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,80 +34,88 @@ abstract final class _TimerFixtures {
   }
 
   static WorkoutRunnerHeader header({
-    String exerciseTitle = 'Incline dumbbell press',
+    String workoutTitle = 'Upper strength',
     required VoidCallback onClose,
-    bool showSubstitute = false,
-    VoidCallback? onSubstitute,
+    VoidCallback? onFinish,
+    List<WorkoutRunnerProgressState> progress = const [
+      WorkoutRunnerProgressState.done,
+      WorkoutRunnerProgressState.current,
+      WorkoutRunnerProgressState.todo,
+    ],
   }) => WorkoutRunnerHeader(
-    workoutTitle: 'Upper strength',
-    exerciseTitle: exerciseTitle,
+    workoutTitle: workoutTitle,
     workoutStartedAt: startedAt,
     isPaused: true,
     pausedDurationSeconds: 3723,
     onClose: onClose,
-    onSubstitute: onSubstitute,
-    showSubstitute: showSubstitute,
+    onFinish: onFinish,
+    progress: progress,
   );
 }
 
 void main() {
   testWidgets(
-    'header shows current exercise, session duration and a single substitute action',
+    'header shows the workout, elapsed clock, minimise, finish and progress',
     (tester) async {
       _TimerFixtures.surface(tester, const Size(390, 844));
       var closed = 0;
+      var finished = 0;
       await tester.pumpWidget(
         _TimerFixtures.app(
-          _TimerFixtures.header(onClose: () => closed++, showSubstitute: true),
+          _TimerFixtures.header(
+            onClose: () => closed++,
+            onFinish: () => finished++,
+          ),
         ),
       );
-      expect(find.text('Incline dumbbell press'), findsOneWidget);
+      expect(find.text('Upper strength'), findsOneWidget);
       expect(find.text('01:02:03'), findsOneWidget);
       expect(find.byType(BackdropFilter), findsNothing);
-      expect(_TimerFixtures.key('workout_runner_substitute'), findsOneWidget);
-      expect(
-        tester.getRect(find.text('Incline dumbbell press')).bottom,
-        lessThan(
-          tester.getRect(_TimerFixtures.key('workout_runner_substitute')).top,
-        ),
-      );
       final close = _TimerFixtures.key('workout_runner_close_button');
-      expect(tester.getSize(close).shortestSide, greaterThanOrEqualTo(48));
+      final finish = _TimerFixtures.key('workout_runner_finish');
+      for (final control in [close, finish]) {
+        expect(tester.getSize(control).height, greaterThanOrEqualTo(44));
+      }
       expect(
         tester.getSemantics(close),
-        isSemantics(isButton: true, hasTapAction: true),
+        isSemantics(
+          isButton: true,
+          hasTapAction: true,
+          tooltip: WorkoutRunnerStrings.minimiseWorkout,
+        ),
+      );
+      expect(
+        tester.getSemantics(
+          _TimerFixtures.key('workout_runner_progress_strip'),
+        ),
+        isSemantics(label: WorkoutRunnerStrings.exerciseProgress(2, 3)),
       );
       await tester.tap(close);
+      await tester.tap(finish);
       expect(closed, 1);
+      expect(finished, 1);
     },
   );
 
-  testWidgets(
-    'optional substitution has a 48px target and disabled semantics',
-    (tester) async {
-      await tester.pumpWidget(
-        _TimerFixtures.app(
-          _TimerFixtures.header(onClose: () {}, showSubstitute: true),
-        ),
-      );
-      final substitute = _TimerFixtures.key('workout_runner_substitute');
-      expect(tester.getSize(substitute).height, greaterThanOrEqualTo(48));
-      expect(
-        tester.getSemantics(substitute),
-        isSemantics(isButton: true, isEnabled: false, hasTapAction: false),
-      );
-    },
-  );
+  testWidgets('finish is disabled while a set is being logged', (tester) async {
+    await tester.pumpWidget(
+      _TimerFixtures.app(_TimerFixtures.header(onClose: () {})),
+    );
+    expect(
+      tester.getSemantics(_TimerFixtures.key('workout_runner_finish')),
+      isSemantics(isButton: true, isEnabled: false, hasTapAction: false),
+    );
+  });
 
   for (final dark in [false, true]) {
     testWidgets(
-      'header wraps the exercise title and stacks the timer at 320px/2x in ${dark ? 'dark' : 'light'}',
+      'header keeps the clock under a long workout title at 320px/2x in ${dark ? 'dark' : 'light'}',
       (tester) async {
         _TimerFixtures.surface(tester, const Size(320, 568));
-        const title = 'Single arm dumbbell overhead press with seated support';
+        const title = 'Upper body hypertrophy with long accessory finisher';
         await tester.pumpWidget(
           _TimerFixtures.app(
-            _TimerFixtures.header(exerciseTitle: title, onClose: () {}),
+            _TimerFixtures.header(workoutTitle: title, onClose: () {}),
             dark: dark,
             scale: 2,
           ),
@@ -118,16 +127,12 @@ void main() {
           tester.getRect(duration).top,
           greaterThanOrEqualTo(titleRect.bottom),
         );
-        expect(tester.widget<Text>(find.text(title)).maxLines, isNull);
-        expect(
-          tester.widget<Text>(find.text(title)).style!.fontFamily,
-          'InterTight',
-        );
+        expect(tester.widget<Text>(duration).style!.fontFamily, 'InterTight');
       },
     );
 
     testWidgets(
-      'rest panel has natural large-text height and real touch targets in ${dark ? 'dark' : 'light'}',
+      'rest card stacks its controls at 320px/2x with real touch targets in ${dark ? 'dark' : 'light'}',
       (tester) async {
         _TimerFixtures.surface(tester, const Size(320, 568));
         await tester.pumpWidget(
@@ -138,56 +143,59 @@ void main() {
           ),
         );
         expect(find.text('01:30'), findsOneWidget);
-        expect(find.text(AppStrings.restTime), findsOneWidget);
+        expect(find.text(AppStrings.rest), findsOneWidget);
         expect(find.byType(BackdropFilter), findsNothing);
         for (final key in [
-          'workout_runner_rest_subtract',
           'workout_runner_rest_add',
           'workout_runner_rest_skip',
         ]) {
           final control = _TimerFixtures.key(key);
           await tester.ensureVisible(control);
-          final ink = find.descendant(
-            of: control,
-            matching: find.byType(InkWell),
+          expect(
+            tester.getSize(control).shortestSide,
+            greaterThanOrEqualTo(44),
           );
-          expect(tester.getSize(ink).shortestSide, greaterThanOrEqualTo(48));
         }
+        expect(
+          tester.getRect(_TimerFixtures.key('workout_runner_rest_skip')).top,
+          greaterThan(
+            tester
+                .getRect(_TimerFixtures.key('workout_runner_rest_timer_ring'))
+                .bottom,
+          ),
+        );
         expect(tester.takeException(), isNull);
       },
     );
   }
 
-  testWidgets(
-    'rest panel restores the circular countdown and stacked controls',
-    (tester) async {
-      _TimerFixtures.surface(tester, const Size(390, 844));
-      await tester.pumpWidget(
-        _TimerFixtures.app(RestTimerWidget(seconds: 90, onDismiss: () {})),
-      );
-      final ring = _TimerFixtures.key('workout_runner_rest_timer_ring');
-      final ringSize = tester.getSize(ring);
-      expect(ringSize.width, ringSize.height);
-      expect(ringSize.width, greaterThanOrEqualTo(128));
-      final subtract = _TimerFixtures.key('workout_runner_rest_subtract');
-      final skip = _TimerFixtures.key('workout_runner_rest_skip');
-      expect(
-        tester.getRect(subtract).top,
-        greaterThan(tester.getRect(ring).bottom),
-      );
-      expect(
-        tester.getRect(skip).top,
-        greaterThan(tester.getRect(subtract).bottom),
-      );
-      expect(tester.getSize(skip).width, 350);
-      expect(
-        tester.getSemantics(
-          _TimerFixtures.key('workout_runner_rest_timer_ring'),
-        ),
-        isSemantics(label: AppStrings.restTimeRemaining('01:30')),
-      );
-    },
-  );
+  testWidgets('rest card keeps the ring, time and actions on one row', (
+    tester,
+  ) async {
+    _TimerFixtures.surface(tester, const Size(390, 844));
+    await tester.pumpWidget(
+      _TimerFixtures.app(RestTimerWidget(seconds: 90, onDismiss: () {})),
+    );
+    final ring = _TimerFixtures.key('workout_runner_rest_timer_ring');
+    expect(tester.getSize(ring), const Size.square(64));
+    final skip = _TimerFixtures.key('workout_runner_rest_skip');
+    final add = _TimerFixtures.key('workout_runner_rest_add');
+    expect(tester.getCenter(skip).dy, closeTo(tester.getCenter(ring).dy, 1));
+    expect(tester.getRect(add).left, greaterThan(tester.getRect(ring).right));
+    expect(tester.getRect(skip).left, greaterThan(tester.getRect(add).right));
+    expect(
+      tester.getSemantics(ring),
+      isSemantics(label: AppStrings.restTimeRemaining('01:30')),
+    );
+    expect(
+      tester.getSemantics(add),
+      isSemantics(
+        label: WorkoutRunnerStrings.addFifteenSeconds,
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+  });
 
   testWidgets('rest adjustments cap at five minutes and zero dismisses once', (
     tester,
@@ -209,8 +217,7 @@ void main() {
         RestTimerWidget(seconds: 10, onDismiss: () => dismissed++),
       ),
     );
-    await tester.tap(_TimerFixtures.key('workout_runner_rest_subtract'));
-    await tester.pump();
+    await tester.pump(const Duration(seconds: 10));
     expect(find.text('00:00'), findsOneWidget);
     expect(dismissed, 1);
     await tester.pump(const Duration(minutes: 1));

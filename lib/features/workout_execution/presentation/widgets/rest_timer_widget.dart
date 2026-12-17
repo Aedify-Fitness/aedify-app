@@ -1,13 +1,14 @@
 import 'dart:async';
 
-import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_style.dart';
+import 'package:aedify/features/workout_execution/presentation/workout_runner_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
+import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-/// A circular rest countdown with adjustments and a full-width skip action.
+/// Inline rest card: countdown ring, remaining time, +15s and skip.
 class RestTimerWidget extends StatefulWidget {
   const RestTimerWidget({
     super.key,
@@ -26,6 +27,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget> {
   static const int _maximumRestSeconds = 300;
 
   late final ValueNotifier<int> _remaining;
+  late final ValueNotifier<int> _total;
   Timer? _timer;
   bool _dismissed = false;
 
@@ -35,6 +37,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget> {
     _remaining = ValueNotifier<int>(
       widget.seconds.clamp(0, _maximumRestSeconds),
     );
+    _total = ValueNotifier<int>(_remaining.value);
     _startTimer();
   }
 
@@ -43,6 +46,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget> {
     super.didUpdateWidget(oldWidget);
     if (widget.seconds != oldWidget.seconds) {
       _remaining.value = widget.seconds.clamp(0, _maximumRestSeconds);
+      _total.value = _remaining.value;
       _startTimer();
     }
   }
@@ -74,6 +78,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget> {
     if (_dismissed) return;
     final next = (_remaining.value + delta).clamp(0, _maximumRestSeconds);
     _remaining.value = next;
+    if (next > _total.value) _total.value = next;
     if (next == 0) _finishTimer();
   }
 
@@ -81,189 +86,209 @@ class _RestTimerWidgetState extends State<RestTimerWidget> {
   void dispose() {
     _timer?.cancel();
     _remaining.dispose();
+    _total.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      key: const ValueKey<String>('workout_runner_rest_timer'),
-      color: context.colorScheme.surface,
-      child: SafeArea(
-        top: false,
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppWorkoutRunnerTokens.maxContentWidth,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppWorkoutRunnerTokens.horizontalPadding,
-                vertical: AppSpacing.md,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _RestTimerRing(remaining: _remaining),
-                  AppWhiteSpace.hMd,
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _RestAdjustButton(
-                          key: const ValueKey<String>(
-                            'workout_runner_rest_subtract',
-                          ),
-                          label: AppStrings.restMinus15,
-                          onPressed: () => _adjust(-15),
-                        ),
-                      ),
-                      AppWhiteSpace.wSm,
-                      Expanded(
-                        child: _RestAdjustButton(
-                          key: const ValueKey<String>(
-                            'workout_runner_rest_add',
-                          ),
-                          label: AppStrings.restPlus15,
-                          onPressed: () => _adjust(15),
-                        ),
-                      ),
-                    ],
-                  ),
-                  AppWhiteSpace.hControlGap,
-                  FilledButton(
-                    key: const ValueKey<String>('workout_runner_rest_skip'),
-                    onPressed: _finishTimer,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: WorkoutRunnerStyle.actionFill(context),
-                      foregroundColor: WorkoutRunnerStyle.actionForeground(
-                        context,
-                      ),
-                      minimumSize: const Size.fromHeight(
-                        AppWorkoutRunnerTokens.controlSize,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.controlGap,
-                      ),
-                      textStyle: WorkoutRunnerStyle.label(
-                        context,
-                      ).copyWith(inherit: false),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: const Text(
-                      AppStrings.skipRest,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ],
+    final onHero = context.semanticColors.onHero;
+    final timeStyle = AppTextStyles.headlineMd.copyWith(
+      color: onHero,
+      fontSize: AppWorkoutRunnerTokens.restTimeFontSize,
+      height: AppWorkoutRunnerTokens.restTimeLineHeight,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final ring = _RestTimerRing(remaining: _remaining, total: _total);
+    final readout = ValueListenableBuilder<int>(
+      valueListenable: _remaining,
+      builder: (context, value, _) => ExcludeSemantics(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              AppStrings.rest,
+              style: AppTextStyles.labelSm.copyWith(
+                color: onHero.withValues(
+                  alpha: AppWorkoutRunnerTokens.restLabelOpacity,
+                ),
+                fontWeight: FontWeight.w400,
               ),
             ),
-          ),
+            AppWhiteSpace.hXxs,
+            Text(
+              _RestTimerFormatter.format(value),
+              maxLines: 1,
+              style: timeStyle,
+            ),
+          ],
         ),
+      ),
+    );
+    final add = _RestPill(
+      key: const ValueKey<String>('workout_runner_rest_add'),
+      label: AppStrings.restPlus15,
+      semanticsLabel: WorkoutRunnerStrings.addFifteenSeconds,
+      outlined: true,
+      onPressed: () => _adjust(15),
+    );
+    final skip = _RestPill(
+      key: const ValueKey<String>('workout_runner_rest_skip'),
+      label: WorkoutRunnerStrings.skip,
+      semanticsLabel: AppStrings.skipRest,
+      outlined: false,
+      onPressed: _finishTimer,
+    );
+    return Container(
+      key: const ValueKey<String>('workout_runner_rest_timer'),
+      padding: const EdgeInsetsDirectional.only(
+        start: AppWorkoutRunnerTokens.restCardLeadingPadding,
+        end: AppSpacing.md,
+        top: AppSpacing.md,
+        bottom: AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: context.semanticColors.hero,
+        borderRadius: BorderRadius.circular(AppWorkoutRunnerTokens.cardRadius),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final largeText =
+              MediaQuery.textScalerOf(context).scale(AppFontSizes.sm) >
+              AppFontSizes.sm * AppWorkoutRunnerTokens.largeTextBreakpoint;
+          final narrow =
+              constraints.maxWidth < AppWorkoutRunnerTokens.restInlineMinWidth;
+          if (largeText || narrow) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    ring,
+                    AppWhiteSpace.wRoomy,
+                    Expanded(child: readout),
+                  ],
+                ),
+                AppWhiteSpace.hControlGap,
+                Row(
+                  children: [
+                    Expanded(child: add),
+                    AppWhiteSpace.wSm,
+                    Expanded(child: skip),
+                  ],
+                ),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              ring,
+              AppWhiteSpace.wRoomy,
+              Expanded(child: readout),
+              AppWhiteSpace.wSm,
+              add,
+              AppWhiteSpace.wSm,
+              skip,
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 class _RestTimerRing extends StatelessWidget {
-  const _RestTimerRing({required this.remaining});
+  const _RestTimerRing({required this.remaining, required this.total});
 
   final ValueListenable<int> remaining;
+  final ValueListenable<int> total;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ValueListenableBuilder<int>(
-          valueListenable: remaining,
-          builder: (context, value, _) {
-            final timerLabel = _RestTimerFormatter.format(value);
-            final clockStyle = WorkoutRunnerStyle.heading(context).copyWith(
-              color: WorkoutRunnerStyle.accent(context),
-              fontFeatures: const [FontFeature.tabularFigures()],
-            );
-            final painter = TextPainter(
-              text: TextSpan(text: timerLabel, style: clockStyle),
-              textDirection: Directionality.of(context),
-              textScaler: MediaQuery.textScalerOf(context),
-              maxLines: 1,
-            )..layout();
-            final diameter =
-                (painter.width +
-                        (AppSpacing.xs * 2) +
-                        (AppWorkoutRunnerTokens.restTimerRingBorderWidth * 2))
-                    .ceilToDouble()
-                    .clamp(
-                      AppWorkoutRunnerTokens.restTimerRingSize,
-                      double.infinity,
-                    );
-            painter.dispose();
-            return Semantics(
-              label: AppStrings.restTimeRemaining(timerLabel),
-              child: ExcludeSemantics(
-                child: Container(
-                  key: const ValueKey<String>('workout_runner_rest_timer_ring'),
-                  width: diameter,
-                  height: diameter,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: AppSpacing.xs,
-                  ),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: context.colorScheme.surfaceContainerLow,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: WorkoutRunnerStyle.accent(context),
-                      width: AppWorkoutRunnerTokens.restTimerRingBorderWidth,
-                    ),
-                  ),
-                  child: Text(timerLabel, maxLines: 1, style: clockStyle),
-                ),
+    final onHero = context.semanticColors.onHero;
+    final accent = context.colorScheme.primary;
+    return ValueListenableBuilder<int>(
+      valueListenable: remaining,
+      builder: (context, value, _) {
+        final whole = total.value <= 0 ? 1 : total.value;
+        final timerLabel = _RestTimerFormatter.format(value);
+        return Semantics(
+          label: AppStrings.restTimeRemaining(timerLabel),
+          child: SizedBox.square(
+            key: const ValueKey<String>('workout_runner_rest_timer_ring'),
+            dimension: AppWorkoutRunnerTokens.restRingSize,
+            child: CircularProgressIndicator(
+              value: (value / whole).clamp(0.0, 1.0),
+              strokeWidth: AppWorkoutRunnerTokens.restRingStroke,
+              strokeCap: StrokeCap.round,
+              color: accent,
+              backgroundColor: onHero.withValues(
+                alpha: AppWorkoutRunnerTokens.restRingTrackOpacity,
               ),
-            );
-          },
-        ),
-        AppWhiteSpace.hSm,
-        Text(AppStrings.restTime, style: WorkoutRunnerStyle.caption(context)),
-      ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-class _RestAdjustButton extends StatelessWidget {
-  const _RestAdjustButton({
+class _RestPill extends StatelessWidget {
+  const _RestPill({
     super.key,
     required this.label,
+    required this.semanticsLabel,
+    required this.outlined,
     required this.onPressed,
   });
 
   final String label;
+  final String semanticsLabel;
+  final bool outlined;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton(
+    final onHero = context.semanticColors.onHero;
+    const minimumSize = Size(
+      AppWorkoutRunnerTokens.headerControlSize,
+      AppWorkoutRunnerTokens.headerControlSize,
+    );
+    const padding = EdgeInsets.symmetric(
+      horizontal: AppWorkoutRunnerTokens.restPillPadding,
+    );
+    final textStyle = AppTextStyles.labelMd.copyWith(fontSize: AppFontSizes.sm);
+    final child = Semantics(
+      label: semanticsLabel,
+      excludeSemantics: true,
+      child: Text(label, maxLines: 1, textAlign: TextAlign.center),
+    );
+    if (outlined) {
+      return OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: onHero,
+          side: BorderSide(color: onHero, width: AppSizing.divider),
+          minimumSize: minimumSize,
+          padding: padding,
+          shape: const StadiumBorder(),
+          textStyle: textStyle,
+        ),
+        child: child,
+      );
+    }
+    return FilledButton(
       onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: context.colorScheme.onSurface,
-        backgroundColor: context.colorScheme.surfaceContainerLow,
-        side: BorderSide(color: context.colorScheme.outlineVariant),
-        minimumSize: const Size(
-          AppWorkoutRunnerTokens.controlSize,
-          AppWorkoutRunnerTokens.controlSize,
-        ),
+      style: FilledButton.styleFrom(
+        backgroundColor: context.colorScheme.primary,
+        foregroundColor: context.colorScheme.onPrimary,
+        minimumSize: minimumSize,
+        padding: padding,
         shape: const StadiumBorder(),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.controlGap,
-          vertical: AppSpacing.controlGap,
-        ),
-        textStyle: WorkoutRunnerStyle.label(context).copyWith(inherit: false),
+        textStyle: textStyle,
       ),
-      child: Text(label, textAlign: TextAlign.center),
+      child: child,
     );
   }
 }
