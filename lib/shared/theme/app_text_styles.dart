@@ -27,6 +27,16 @@ class AppTextStyles {
   );
 
   /// Large screen title 32/38 — onboarding and first-run headings.
+  /// Large stat values on summary tiles (36/40).
+  static const TextStyle displayStat = TextStyle(
+    fontFamily: interTight,
+    fontSize: AppFontSizes.statValue,
+    fontWeight: FontWeight.w600,
+    height: 40 / 36,
+    letterSpacing: -0.72,
+    fontFeatures: _tabularFigures,
+  );
+
   static const TextStyle headlineLg = TextStyle(
     fontFamily: interTight,
     fontSize: AppFontSizes.displaySm,
@@ -45,6 +55,24 @@ class AppTextStyles {
   );
 
   /// Sheet / dialog / app-bar title 22/28.
+  /// Screen headings that sit under a greeting line (26/32).
+  static const TextStyle headlineSm = TextStyle(
+    fontFamily: interTight,
+    fontSize: AppFontSizes.headlineSm,
+    fontWeight: FontWeight.w600,
+    height: 32 / 26,
+    letterSpacing: -0.52,
+  );
+
+  /// Secondary hero titles (24/30).
+  static const TextStyle headlineXs = TextStyle(
+    fontFamily: interTight,
+    fontSize: AppFontSizes.xxl,
+    fontWeight: FontWeight.w600,
+    height: 30 / 24,
+    letterSpacing: -0.24,
+  );
+
   static const TextStyle headlineMd = TextStyle(
     fontFamily: interTight,
     fontSize: AppFontSizes.titleSm,
@@ -117,6 +145,15 @@ class AppTextStyles {
   );
 
   /// Overline 13/18 uppercase-style label used for grouped-list headers.
+  /// Compact captions: tab labels, day letters, tile labels (12/16).
+  static const TextStyle labelXs = TextStyle(
+    fontFamily: inter,
+    fontSize: AppFontSizes.xs,
+    fontWeight: FontWeight.w500,
+    height: 16 / 12,
+    letterSpacing: 0,
+  );
+
   static const TextStyle overline = TextStyle(
     fontFamily: inter,
     fontSize: AppFontSizes.label,

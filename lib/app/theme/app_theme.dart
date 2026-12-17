@@ -13,12 +13,10 @@ class AppTheme {
   AppTheme._();
 
   /// Minimum height of primary and secondary filled actions.
-  static const double actionHeight = 52;
+  static const double actionHeight = AppSizing.actionHeight;
 
   /// Minimum touch target for compact controls.
-  static const double minTouchTarget = 44;
-
-  static const double _dragHandleHeight = 5;
+  static const double minTouchTarget = AppSizing.minTouchTarget;
 
   static final lightTheme = _build(
     colorScheme: const ColorScheme(
@@ -308,7 +306,7 @@ class AppTheme {
         elevation: 0,
         modalElevation: 0,
         dragHandleColor: semantic.line,
-        dragHandleSize: const Size(AppSizing.handleWidth, _dragHandleHeight),
+        dragHandleSize: const Size(AppSizing.handleWidth, AppSizing.handleHeight),
         shape: RoundedRectangleBorder(
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(AppRadius.sheet),
@@ -361,7 +359,7 @@ class AppTheme {
           (states) => states.contains(WidgetState.selected) ? cs.primary : null,
         ),
         checkColor: WidgetStatePropertyAll(cs.onPrimary),
-        side: BorderSide(color: cs.outline, width: 1.5),
+        side: BorderSide(color: cs.outline, width: AppSizing.controlStroke),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
         ),

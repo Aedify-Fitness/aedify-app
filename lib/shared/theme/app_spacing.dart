@@ -50,6 +50,10 @@ class AppSpacing {
   static const double inputContentHorizontal = 14;
   static const double reviewActionVertical = 20;
   static const double controlGap = 12;
+  static const double snug = 6;
+  static const double compact = 10;
+  static const double roomy = 14;
+  static const double heroPadding = 20;
   static const double formFieldVertical = 20;
   static const double formChipHorizontal = 20;
   static const double formChipVertical = 10;
@@ -304,6 +308,8 @@ class AppWhiteSpace {
   static const wXs = SizedBox(width: AppSpacing.xs);
   static const wSm = SizedBox(width: AppSpacing.sm);
   static const wControlGap = SizedBox(width: AppSpacing.controlGap);
+  static const wSnug = SizedBox(width: AppSpacing.snug);
+  static const wCompact = SizedBox(width: AppSpacing.compact);
   static const wMd = SizedBox(width: AppSpacing.md);
   static const wLg = SizedBox(width: AppSpacing.lg);
   static const wXl = SizedBox(width: AppSpacing.xl);
@@ -314,6 +320,9 @@ class AppWhiteSpace {
   static const hXs = SizedBox(height: AppSpacing.xs);
   static const hSm = SizedBox(height: AppSpacing.sm);
   static const hControlGap = SizedBox(height: AppSpacing.controlGap);
+  static const hSnug = SizedBox(height: AppSpacing.snug);
+  static const hCompact = SizedBox(height: AppSpacing.compact);
+  static const hRoomy = SizedBox(height: AppSpacing.roomy);
   static const hMd = SizedBox(height: AppSpacing.md);
   static const hLg = SizedBox(height: AppSpacing.lg);
   static const hXl = SizedBox(height: AppSpacing.xl);
@@ -339,6 +348,9 @@ class AppRadius {
   static const double xxl = 32;
   static const double full = 9999;
   static const double defaultRadius = 8;
+
+  /// Small overhanging badges ("Soon").
+  static const double snug = 6;
 
   /// Tags and status labels ("New PR", "Deload week").
   static const double tag = defaultRadius;
@@ -366,6 +378,15 @@ class AppSizing {
   static const double iconLg = 28;
   static const double iconXxl = 48;
   static const double divider = 1;
+
+  /// Minimum height of primary and secondary filled actions.
+  static const double actionHeight = 52;
+
+  /// Minimum touch target for compact controls.
+  static const double minTouchTarget = 44;
+
+  /// Checkbox and radio outline stroke.
+  static const double controlStroke = 1.5;
   static const double iconXxs = 16;
   static const double strokeWidth = 2;
   static const double handleWidth = 40;
@@ -431,18 +452,29 @@ class AppSizing {
   static const double reviewMetricIcon = 96;
   static const double reviewDecorativeIcon = 200;
   static const double reviewStatusLetterSpacing = 1.2;
-  static const double homeAlertIconTile = 40;
-  static const double homeMetricIconSize = 56;
-  static const double homeContentTopOffset = 96;
-  static const double homeWorkoutHeroMinHeight = 340;
-  static const double homeWorkoutGlowSize = 256;
-  static const double homeWorkoutGlowOffset = 64;
-  static const double homeWorkoutGlowBlur = 80;
+  static const double homeContentTopOffset = 56;
   static const double homePrimaryActionHeight = 56;
-  static const double homeSecondaryActionHeight = 52;
-  static const double homeProgrammeTrackHeight = 10;
-  static const double homeQuickActionIconSize = 56;
-  static const double homeEyebrowLetterSpacing = 1.2;
+  static const double homeAvatarSize = minTouchTarget;
+  static const double homeHeroButtonPadding = 18;
+  static const double homeFirstRunHeroPadding = 22;
+  static const double homeHeroTrackOpacity = 0.2;
+  static const double homeLogoWidth = 26;
+  static const double homeLogoHeight = 22;
+  static const double homeStreakSegmentHeight = 6;
+  static const double homeWeekDaySize = 38;
+  static const double homeWeekDayGap = 6;
+  static const double homeAlertIconTile = 36;
+  static const double homeAlertActionSize = 32;
+  static const double homeQuickActionIconTile = 40;
+  static const double homeQuickActionRadius = 18;
+  static const double homeSoonBadgeOffset = 8;
+  static const double homeHeroSecondaryHeight = 48;
+  static const double homeChecklistMarkSize = 26;
+  static const double homeChecklistMarkBorder = 2;
+  static const double homeEyebrowLetterSpacing = 0.78;
+  static const double homeHeroMutedOpacity = 0.8;
+  static const double homeDashLength = 4;
+  static const double homeDashGap = 3;
   static const double customExerciseEditorMaxWidth = 768;
   static const double customExerciseLoggingThreeColumnMinWidth = 600;
   static const double customExerciseLoggingCardHeight = 164;
@@ -465,8 +497,10 @@ class AppFontSizes {
   static const double xl = 20;
   static const double titleSm = 22;
   static const double xxl = 24;
+  static const double headlineSm = 26;
   static const double xxxl = 28;
   static const double displaySm = 32;
+  static const double statValue = 36;
   static const double displayMd = 40;
   static const double displayLg = 56;
 }

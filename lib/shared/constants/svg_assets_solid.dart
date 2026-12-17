@@ -4,6 +4,9 @@ class SolidSvgAssets {
   static const _pathPrefix = 'assets/svgs/solid';
 
   static const dumbbell = '$_pathPrefix/dumbbell.svg';
+
+  /// Aedify brand mark; the ink stroke follows `SvgTheme.currentColor`.
+  static const aedifyMark = '$_pathPrefix/aedify_mark.svg';
   static const academicCap = '$_pathPrefix/academic_cap.svg';
   static const adjustmentsHorizontal =
       '$_pathPrefix/adjustments_horizontal.svg';

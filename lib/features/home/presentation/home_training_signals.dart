@@ -1,8 +1,11 @@
+import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/analytics/analytics_strings.dart';
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
 import 'package:aedify/features/analytics/presentation/analytics_format.dart';
+import 'package:aedify/features/home/application/home_overview.dart';
 import 'package:aedify/features/home/home_strings.dart';
+import 'package:aedify/features/home/presentation/widgets/home_card.dart';
 import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
 import 'package:aedify/features/plateau_detection/domain/plateau_evaluation.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
@@ -17,13 +20,98 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
-/// Live, local summaries backed by the same providers as Stats.
-class HomeTrainingSignals extends ConsumerWidget {
-  const HomeTrainingSignals({super.key});
+/// Streak and weekly-volume tiles, backed by history and the Stats providers.
+class HomeStatTiles extends StatelessWidget {
+  const HomeStatTiles({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const HomeTilePair(
+      first: HomeStreakTile(),
+      second: HomeVolumeTile(),
+    );
+  }
+}
+
+class HomeStreakTile extends ConsumerWidget {
+  const HomeStreakTile({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final evaluations = ref.watch(PlateauProviders.evaluationsProvider);
+    final history = ref.watch(AppProviders.workoutHistoryControllerProvider);
+    final items = history.asData?.value.items ?? const [];
+    final summary = HomeStreakSummary.fromCompletions(
+      items.map((item) => item.completedAt),
+      DateTime.now(),
+    );
+    final ember = context.semanticColors.ember;
+    return HomeCard(
+      key: const Key('home_streak_tile'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SvgPicture.asset(
+                OutlinedSvgAssets.fire,
+                width: AppSizing.iconS,
+                height: AppSizing.iconS,
+                colorFilter: ColorFilter.mode(ember, BlendMode.srcIn),
+              ),
+              AppWhiteSpace.wSnug,
+              Flexible(
+                child: Text(
+                  HomeStrings.dayStreak,
+                  style: AppTextStyles.labelSm.copyWith(
+                    color: ember,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          AppWhiteSpace.hSnug,
+          Text(
+            '${summary.streak}',
+            style: AppTextStyles.displayStat.copyWith(
+              color: context.colorScheme.onSurface,
+            ),
+          ),
+          AppWhiteSpace.hSnug,
+          Semantics(
+            label: HomeStrings.streakSemantics(summary.trainedDays),
+            child: ExcludeSemantics(
+              child: Row(
+                children: [
+                  for (var i = 0; i < summary.lastSevenDays.length; i++) ...[
+                    if (i > 0) AppWhiteSpace.wXs,
+                    Expanded(
+                      child: Container(
+                        height: AppSizing.homeStreakSegmentHeight,
+                        decoration: BoxDecoration(
+                          color: summary.lastSevenDays[i]
+                              ? ember
+                              : context.semanticColors.surface2,
+                          borderRadius: BorderRadius.circular(AppRadius.full),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class HomeVolumeTile extends ConsumerWidget {
+  const HomeVolumeTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(
       AnalyticsViewProviders.dataProvider((
         range: AnalyticsRange.fourWeeks,
@@ -31,12 +119,112 @@ class HomeTrainingSignals extends ConsumerWidget {
       )),
     );
     final units = ref.watch(AnalyticsViewProviders.unitsProvider);
+    final scheme = context.colorScheme;
+    final hasError = data.hasError || units.hasError;
+    final isLoading = !hasError && (data.isLoading || units.isLoading);
+
+    InlineSpan? value;
+    String message;
+    Color messageColor = scheme.onSurfaceVariant;
+    if (hasError) {
+      message = AppErrorStrings.analyticsLoadFailed;
+    } else if (isLoading) {
+      message = AppStrings.loading;
+    } else {
+      final view = data.requireValue;
+      final unit = units.requireValue;
+      final current = view.currentWeekVolume ?? 0;
+      value = TextSpan(
+        children: [
+          TextSpan(
+            text: AnalyticsFormat.number(
+              unit.toDisplayWeight(current),
+              digits: 0,
+            ),
+          ),
+          TextSpan(
+            text: ' ${unit.weightUnit} ${AnalyticsStrings.volumeUnit}',
+            style: AppTextStyles.bodyLg.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      );
+      final change = view.weekChangePercent;
+      if (view.currentWeekVolume == null) {
+        message = HomeStrings.noVolumeThisWeek;
+      } else if (change == null) {
+        message = AnalyticsStrings.volumeHint;
+      } else {
+        message = HomeStrings.volumeChange(
+          change >= 0 ? HomeStrings.volumeUp : HomeStrings.volumeDown,
+          AnalyticsFormat.number(change.abs(), digits: 0),
+        );
+        messageColor = change >= 0
+            ? context.semanticColors.blueText
+            : context.semanticColors.ember;
+      }
+    }
+
+    return HomeCard(
+      key: const Key('home_volume_signal'),
+      onTap: () => context.goNamed(AppRoutes.analytics().name),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AppStrings.volumeThisWeek,
+            style: AppTextStyles.labelSm.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          AppWhiteSpace.hSnug,
+          if (value != null)
+            Text.rich(
+              value,
+              style: AppTextStyles.displayStat.copyWith(
+                color: scheme.onSurface,
+              ),
+            ),
+          if (value != null) AppWhiteSpace.hSnug,
+          Text(
+            message,
+            style: AppTextStyles.labelSm.copyWith(
+              color: messageColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (hasError)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: () => AnalyticsViewProviders.refresh(ref),
+                child: const Text(AppStrings.retry),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Plateau status. Alerts use the Ember surface; quiet states stay neutral.
+class HomePlateauCard extends ConsumerWidget {
+  const HomePlateauCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final evaluations = ref.watch(PlateauProviders.evaluationsProvider);
     final flagged =
         evaluations.asData?.value
             .where((e) => e.outcome == PlateauOutcome.plateau)
             .length ??
         0;
-    final plateauMessage = evaluations.when(
+    final alert =
+        flagged > 0 && !evaluations.hasError && !evaluations.isLoading;
+    final message = evaluations.when(
       loading: () => AppStrings.loading,
       error: (_, _) => AppErrorStrings.plateauLoadFailed,
       data: (values) {
@@ -58,142 +246,83 @@ class HomeTrainingSignals extends ConsumerWidget {
         return HomeStrings.noPlateauAlerts;
       },
     );
-    String? volume;
-    String volumeMessage;
-    if (data.hasError || units.hasError) {
-      volumeMessage = AppErrorStrings.analyticsLoadFailed;
-    } else if (data.isLoading || units.isLoading) {
-      volumeMessage = AppStrings.loading;
-    } else {
-      final current = data.requireValue.currentWeekVolume;
-      volumeMessage = current == null
-          ? HomeStrings.noVolumeThisWeek
-          : AnalyticsStrings.volumeHint;
-      volume = AnalyticsFormat.weight(
-        current ?? 0,
-        units.requireValue,
-        volume: true,
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SignalCard(
-          key: const Key('home_plateau_signal'),
-          title: flagged > 0 && !evaluations.hasError && !evaluations.isLoading
-              ? AppStrings.plateauAlert
-              : HomeStrings.plateauChecks,
-          message: plateauMessage,
-          alert: flagged > 0 && !evaluations.hasError && !evaluations.isLoading,
-          icon: OutlinedSvgAssets.arrowRight,
-          onRetry: evaluations.hasError
-              ? () => ref.invalidate(PlateauProviders.evaluationsProvider)
-              : null,
-        ),
-        AppWhiteSpace.hXl,
-        _SignalCard(
-          key: const Key('home_volume_signal'),
-          title: AppStrings.volumeThisWeek,
-          value: volume,
-          message: volumeMessage,
-          icon: OutlinedSvgAssets.materialAnalytics,
-          onRetry: data.hasError || units.hasError
-              ? () => AnalyticsViewProviders.refresh(ref)
-              : null,
-        ),
-      ],
-    );
-  }
-}
-
-class _SignalCard extends StatelessWidget {
-  const _SignalCard({
-    super.key,
-    required this.title,
-    required this.message,
-    required this.icon,
-    this.value,
-    this.alert = false,
-    this.onRetry,
-  });
-  final String title;
-  final String message;
-  final String icon;
-  final String? value;
-  final bool alert;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final foreground = alert ? scheme.onErrorContainer : scheme.onSurface;
-    return Material(
-      color: alert ? scheme.errorContainer : scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.goNamed(AppRoutes.analytics().name),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.lg,
+    final semantic = context.semanticColors;
+    final accent = alert ? semantic.ember : semantic.blueText;
+    void openStats() => context.goNamed(AppRoutes.analytics().name);
+
+    return HomeCard(
+      key: const Key('home_plateau_signal'),
+      color: alert ? semantic.emberSoft : null,
+      bordered: !alert,
+      onTap: openStats,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: AppSizing.homeAlertIconTile,
+            height: AppSizing.homeAlertIconTile,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: alert ? scheme.surfaceContainerLowest : semantic.surface2,
+              borderRadius: BorderRadius.circular(AppRadius.input),
+            ),
+            child: SvgPicture.asset(
+              alert
+                  ? OutlinedSvgAssets.exclamationTriangle
+                  : OutlinedSvgAssets.arrowTrendingUp,
+              width: AppSizing.iconS,
+              height: AppSizing.iconS,
+              colorFilter: ColorFilter.mode(accent, BlendMode.srcIn),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  SvgPicture.asset(
-                    icon,
-                    width: AppSizing.iconMd,
-                    height: AppSizing.iconMd,
-                    colorFilter: ColorFilter.mode(
-                      alert ? foreground : scheme.secondary,
-                      BlendMode.srcIn,
-                    ),
-                  ),
-                  AppWhiteSpace.wMd,
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: AppTextStyles.labelMd.copyWith(color: foreground),
-                    ),
-                  ),
-                ],
-              ),
-              if (value != null) ...[
-                AppWhiteSpace.hSm,
+          AppWhiteSpace.wControlGap,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  value!,
-                  style: AppTextStyles.headlineMd.copyWith(color: foreground),
+                  alert ? AppStrings.plateauAlert : HomeStrings.plateauChecks,
+                  style: AppTextStyles.labelMd.copyWith(
+                    color: alert ? semantic.ember : scheme.onSurface,
+                  ),
                 ),
-              ],
-              AppWhiteSpace.hSm,
-              Text(
-                message,
-                style: AppTextStyles.bodyMd.copyWith(
-                  color: alert ? foreground : scheme.onSurfaceVariant,
+                AppWhiteSpace.hXs,
+                Text(
+                  message,
+                  style: AppTextStyles.bodySm.copyWith(
+                    color: alert ? scheme.onSurface : scheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              AppWhiteSpace.hSm,
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: [
+                if (evaluations.hasError)
                   TextButton(
                     onPressed: () =>
-                        context.goNamed(AppRoutes.analytics().name),
-                    child: const Text(HomeStrings.viewStats),
+                        ref.invalidate(PlateauProviders.evaluationsProvider),
+                    child: const Text(AppStrings.retry),
                   ),
-                  if (onRetry != null)
-                    TextButton(
-                      onPressed: onRetry,
-                      child: const Text(AppStrings.retry),
-                    ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          Semantics(
+            button: true,
+            label: HomeStrings.openPlateauDetails,
+            child: SizedBox(
+              width: AppSizing.homeAlertActionSize,
+              height: AppSizing.homeAlertActionSize,
+              child: Center(
+                child: SvgPicture.asset(
+                  OutlinedSvgAssets.chevronRight,
+                  width: AppSizing.iconS,
+                  height: AppSizing.iconS,
+                  colorFilter: ColorFilter.mode(
+                    alert ? semantic.ember : scheme.onSurfaceVariant,
+                    BlendMode.srcIn,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

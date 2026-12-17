@@ -10,6 +10,9 @@ import 'package:aedify/features/analytics/application/analytics_view_providers.d
 import 'package:aedify/features/analytics/domain/analytics_set_log.dart';
 import 'package:aedify/features/analytics/domain/analytics_query_failure.dart';
 import 'package:aedify/features/home/home_strings.dart';
+import 'package:aedify/features/lift_log/application/workout_history_controller.dart';
+import 'package:aedify/features/lift_log/application/workout_history_state.dart';
+import 'package:aedify/features/lift_log/domain/workout_history_list_item.dart';
 import 'package:aedify/features/home/presentation/home_screen.dart';
 import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
 import 'package:aedify/features/plateau_detection/domain/plateau_evaluation.dart';
@@ -82,6 +85,10 @@ void main() {
         AppProviders.profileControllerProvider.overrideWith(_Profile.new),
         AppProviders.programmeLibraryControllerProvider.overrideWith(
           _Programmes.new,
+        ),
+        // One past session keeps Home out of the first-run layout.
+        AppProviders.workoutHistoryControllerProvider.overrideWith(
+          _History.new,
         ),
         AppProviders.activeWorkoutSessionProvider.overrideWith(
           (ref) async => null,
@@ -406,12 +413,18 @@ void main() {
           dark: dark,
         );
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(
+        await tester.scrollUntilVisible(
           find.byKey(const Key('home_plateau_signal')),
+          120,
+          scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
         await preview(tester, dark ? 'signals_dark' : 'signals_light');
-        await tester.ensureVisible(find.byKey(const Key('home_volume_signal')));
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('home_volume_signal')),
+          -120,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.pumpAndSettle();
         await preview(tester, dark ? 'volume_dark' : 'volume_light');
         await tap(tester, 'home_log_bodyweight_action');
@@ -438,4 +451,21 @@ class _Programmes extends ProgrammeLibraryController {
   @override
   Future<ProgrammeLibraryState> build() async =>
       const ProgrammeLibraryState(items: [], isLoading: false);
+}
+
+class _History extends WorkoutHistoryController {
+  @override
+  Future<WorkoutHistoryState> build() async => WorkoutHistoryState(
+    items: [
+      WorkoutHistoryListItem(
+        sessionId: 'history-session',
+        name: 'Workout',
+        source: SessionSource.standalone,
+        completedAt: DateTime(2026, 11, 1, 12),
+        durationSeconds: null,
+        exerciseCount: 1,
+      ),
+    ],
+    isLoading: false,
+  );
 }

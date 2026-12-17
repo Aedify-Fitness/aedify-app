@@ -177,11 +177,10 @@ class AppStrings {
   static const goodAfternoon = 'Good afternoon';
   static const goodEvening = 'Good evening';
   static const readyForSession = "Ready for your best session yet?";
-  static const dayStreak = 'Day Streak';
-  static const plateauAlert = 'Plateau Alert';
+  static const plateauAlert = 'Plateau alert';
   static const scheduledToday = 'Scheduled Today';
   static const viewDetails = 'View Details';
-  static const activeProgramLabel = 'Active Program';
+  static const activeProgramLabel = 'Active program';
   static const noActiveProgramme = 'No active programme';
   static const noActiveProgrammeHint =
       'Activate a programme to see today\u0027s scheduled workout.';
@@ -191,10 +190,10 @@ class AppStrings {
       '$count ${count == 1 ? 'session' : 'sessions'} remaining this week';
   static String weekOf(int current, int total) => 'Week $current of $total';
   static const volumeThisWeek = 'Volume this week';
-  static const generateWorkout = 'Generate\nWorkout';
-  static const manualLog = 'Manual\nLog';
-  static const logBodyweight = 'Log\nBodyweight';
-  static const progressPhoto = 'Progress\nPhoto';
+  static const generateWorkout = 'Generate workout';
+  static const manualLog = 'Manual log';
+  static const logBodyweight = 'Log body-weight';
+  static const progressPhoto = 'Progress photo';
   static const comingSoon = 'Coming soon';
   static const appTitle = 'Aedify';
   static const sex = 'Sex';
@@ -206,7 +205,7 @@ class AppStrings {
   static const light = 'Light';
   static const notes = 'Notes';
   static const retry = 'Retry';
-  static const quickActions = 'Quick Actions';
+  static const quickActions = 'Quick actions';
   static const sexMale = 'Male';
   static const system = 'System';
   static const import = 'Import';

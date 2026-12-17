@@ -3,6 +3,8 @@ import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/analytics/application/analytics_providers.dart';
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
+import 'package:aedify/features/home/home_strings.dart';
+import 'package:aedify/features/progress_media/application/progress_media_providers.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/features/home/presentation/home_screen.dart';
@@ -18,6 +20,7 @@ import 'package:aedify/features/programmes/domain/programme_list_item.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/program_status.dart';
 import 'package:aedify/shared/domain/session_source.dart';
+import 'package:aedify/shared/theme/app_colors.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/widgets/app_bottom_navigation_scope.dart';
 import 'package:flutter/material.dart';
@@ -81,6 +84,9 @@ class _HomeTestFixtures {
         ),
         PlateauProviders.evaluationsProvider.overrideWith(
           (ref) => Stream.value([]),
+        ),
+        ProgressMediaProviders.timelineProvider.overrideWith(
+          (ref) => Stream.value(const []),
         ),
         AppProviders.profileControllerProvider.overrideWith(
           () => _FixedProfileController(const ProfileState(isLoading: false)),
@@ -258,10 +264,23 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('2 ${AppStrings.dayStreak}'), findsOneWidget);
+      final streakTile = find.byKey(const Key('home_streak_tile'));
+      expect(
+        find.descendant(of: streakTile, matching: find.text('2')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: streakTile,
+          matching: find.text(HomeStrings.dayStreak),
+        ),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('guides the user when no programme is active', (tester) async {
+    testWidgets('guides first-run users to build a program or log a workout', (
+      tester,
+    ) async {
       _HomeTestFixtures.useFixedMobileSurface(tester);
       await tester.pumpWidget(
         _HomeTestFixtures.app(
@@ -274,37 +293,47 @@ void main() {
       await tester.pumpAndSettle();
 
       final panel = find.byKey(const Key('home_no_programme_panel'));
-      final workoutSurface = find.byKey(const Key('home_workout_surface'));
       expect(panel, findsOneWidget);
-      expect(
-        tester.getSize(workoutSurface).height,
-        greaterThanOrEqualTo(AppSizing.homeWorkoutHeroMinHeight),
-      );
+      expect(find.text(HomeStrings.welcome), findsOneWidget);
+      expect(find.text(HomeStrings.firstSessionTitle), findsOneWidget);
       expect(
         find.descendant(
           of: panel,
-          matching: find.text(AppStrings.scheduledToday.toUpperCase()),
+          matching: find.text(HomeStrings.startHere.toUpperCase()),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: panel,
-          matching: find.text(AppStrings.noActiveProgramme),
+          matching: find.text(HomeStrings.pickHowToTrain),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
-          of: panel,
-          matching: find.text(AppStrings.noActiveProgrammeHint),
+          of: find.byKey(const Key('home_browse_programmes_button')),
+          matching: find.text(HomeStrings.buildProgram),
         ),
         findsOneWidget,
       );
       expect(
-        find.byKey(const Key('home_browse_programmes_button')),
+        find.descendant(
+          of: find.byKey(const Key('home_just_log_workout_button')),
+          matching: find.text(HomeStrings.justLogWorkout),
+        ),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const Key('home_first_week_checklist')),
+        findsOneWidget,
+      );
+      expect(find.text(HomeStrings.logFirstWorkout), findsOneWidget);
+      expect(find.text(HomeStrings.recordsHint), findsOneWidget);
+      // First run has no data yet: no live tiles, plateau card, or profile.
+      expect(find.byKey(const Key('home_volume_signal')), findsNothing);
+      expect(find.byKey(const Key('home_plateau_signal')), findsNothing);
+      expect(find.byKey(const Key('home_profile_button')), findsNothing);
       expect(find.byKey(const Key('home_start_workout_button')), findsNothing);
       expect(
         find.byKey(const Key('home_view_workout_details_button')),
@@ -321,6 +350,61 @@ void main() {
           fallback: AppSizing.navBarHeight + AppSpacing.xxl,
         ),
       );
+    });
+
+    testWidgets('keeps the plain no-programme state once history exists', (
+      tester,
+    ) async {
+      _HomeTestFixtures.useFixedMobileSurface(tester);
+      await tester.pumpWidget(
+        _HomeTestFixtures.app(
+          programmeState: const ProgrammeLibraryState(
+            items: [],
+            isLoading: false,
+          ),
+          workoutHistory: WorkoutHistoryState(
+            items: [
+              WorkoutHistoryListItem(
+                sessionId: 'session-1',
+                name: 'Workout',
+                source: SessionSource.standalone,
+                completedAt: DateTime(2026, 7, 1, 12),
+                durationSeconds: null,
+                exerciseCount: 1,
+              ),
+            ],
+            isLoading: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final panel = find.byKey(const Key('home_no_programme_panel'));
+      expect(
+        find.descendant(
+          of: panel,
+          matching: find.text(AppStrings.scheduledToday.toUpperCase()),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: panel,
+          matching: find.text(AppStrings.noActiveProgramme),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home_browse_programmes_button')),
+          matching: find.text(AppStrings.browseProgrammes),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(AppStrings.readyForSession), findsOneWidget);
+      expect(find.byKey(const Key('home_profile_button')), findsOneWidget);
+      expect(find.byKey(const Key('home_first_week_checklist')), findsNothing);
+      expect(find.byKey(const Key('home_volume_signal')), findsOneWidget);
     });
 
     testWidgets('makes the scheduled workout Start CTA dominant', (
@@ -389,10 +473,10 @@ void main() {
 
         const orderedSectionKeys = [
           'home_greeting_header',
-          'home_plateau_signal',
-          'home_volume_signal',
-          'home_active_programme_panel',
+          'home_streak_tile',
           'home_workout_surface',
+          'home_active_programme_panel',
+          'home_plateau_signal',
           'home_quick_actions',
         ];
         for (var index = 0; index < orderedSectionKeys.length; index++) {
@@ -405,24 +489,23 @@ void main() {
           );
           if (keyValue == 'home_workout_surface') {
             expect(
-              tester.getSize(section).height,
-              greaterThanOrEqualTo(AppSizing.homeWorkoutHeroMinHeight),
-            );
-            expect(
-              find.descendant(of: section, matching: find.text('45 min')),
-              findsOneWidget,
-            );
-            expect(
               find.descendant(
                 of: section,
-                matching: find.text('0 ${AppStrings.exercisesCompleted}'),
+                matching: find.text(HomeStrings.workoutMeta(0, 45)),
               ),
               findsOneWidget,
             );
             expect(
               find.descendant(
                 of: section,
-                matching: find.text(AppStrings.viewDetails),
+                matching: find.text(AppStrings.weekOf(1, 4)),
+              ),
+              findsOneWidget,
+            );
+            expect(
+              find.descendant(
+                of: section,
+                matching: find.text(HomeStrings.details),
               ),
               findsOneWidget,
             );
@@ -441,7 +524,7 @@ void main() {
                 .first;
             expect(
               tester.getCenter(playIcon).dx,
-              greaterThan(
+              lessThan(
                 tester
                     .getCenter(
                       find.descendant(
@@ -457,9 +540,7 @@ void main() {
             expect(
               find.descendant(
                 of: section,
-                matching: find.text(
-                  AppStrings.activeProgramLabel.toUpperCase(),
-                ),
+                matching: find.text(AppStrings.activeProgramLabel),
               ),
               findsOneWidget,
             );
@@ -473,24 +554,17 @@ void main() {
             expect(
               find.descendant(
                 of: section,
-                matching: find.text(AppStrings.weekOf(1, 4)),
+                matching: find.text(HomeStrings.sessionsLeft(1)),
               ),
               findsOneWidget,
             );
             expect(
               find.descendant(
                 of: section,
-                matching: find.text(AppStrings.sessionsRemainingThisWeek(1)),
+                matching: find.text('${DateTime.now().day}'),
               ),
               findsOneWidget,
             );
-            final progressIndicator = tester.widget<LinearProgressIndicator>(
-              find.descendant(
-                of: section,
-                matching: find.byType(LinearProgressIndicator),
-              ),
-            );
-            expect(progressIndicator.value, 0.25);
           }
           if (keyValue == 'home_quick_actions') {
             expect(
@@ -503,10 +577,14 @@ void main() {
             final actionSize = tester.getSize(
               find.byKey(const Key('home_generate_workout_action')),
             );
-            // Design system v2 uses a 20 px screen margin. Tiles are at least
-            // square; the 1 em-wide test font can wrap labels to a third line.
-            expect(actionSize.width, 167);
-            expect(actionSize.height, greaterThanOrEqualTo(actionSize.width));
+            // Four columns across the 350 px content width with 8 px gaps.
+            expect(actionSize.width, 81.5);
+            expect(
+              tester
+                  .getSize(find.byKey(const Key('home_progress_photo_action')))
+                  .height,
+              actionSize.height,
+            );
             expect(find.byType(FloatingActionButton), findsNothing);
             expect(
               find.descendant(
@@ -568,21 +646,19 @@ void main() {
         120,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text(AppStrings.weekOf(1, 4)), findsOneWidget);
+      // No resolved week: no week pill, no day strip, nothing marked done.
+      expect(find.text(AppStrings.weekOf(4, 4)), findsNothing);
+      expect(find.text(AppStrings.weekOf(1, 4)), findsNothing);
       expect(
-        find.text(AppStrings.sessionsRemainingThisWeek(0)),
-        findsOneWidget,
-      );
-      final progressIndicator = tester.widget<LinearProgressIndicator>(
         find.descendant(
           of: panel,
-          matching: find.byType(LinearProgressIndicator),
+          matching: find.text(HomeStrings.sessionsLeft(0)),
         ),
+        findsOneWidget,
       );
-      expect(progressIndicator.value, 0);
     });
 
-    testWidgets('shows no workout today below the active programme', (
+    testWidgets('shows no workout today above the active programme', (
       tester,
     ) async {
       _HomeTestFixtures.useFixedMobileSurface(tester);
@@ -640,7 +716,14 @@ void main() {
       );
       expect(
         tester.getTopLeft(activeProgrammePanel).dy,
-        lessThan(tester.getTopLeft(workoutSurface).dy),
+        greaterThan(tester.getTopLeft(workoutSurface).dy),
+      );
+      expect(
+        find.descendant(
+          of: noWorkoutPanel,
+          matching: find.text(AppStrings.weekOf(1, 4)),
+        ),
+        findsOneWidget,
       );
       expect(
         find.byKey(const Key('home_scheduled_workout_panel')),
@@ -654,32 +737,39 @@ void main() {
       expect(find.byType(FloatingActionButton), findsNothing);
     });
 
-    testWidgets('uses a raised dark surface for the volume card', (
+    testWidgets('uses flat v2 surfaces and the ink hero in dark mode', (
       tester,
     ) async {
       _HomeTestFixtures.useFixedMobileSurface(tester);
       await tester.pumpWidget(
         _HomeTestFixtures.app(
-          programmeState: const ProgrammeLibraryState(
-            items: [],
+          programmeState: ProgrammeLibraryState(
+            items: [_HomeTestFixtures.activeProgramme()],
             isLoading: false,
           ),
+          sync: _HomeTestFixtures.scheduledWorkoutSync(),
           theme: AppTheme.darkTheme,
         ),
       );
       await tester.pumpAndSettle();
 
-      final volumeCard = tester.widget<Material>(
+      Material materialOf(String key) => tester.widget<Material>(
         find
             .descendant(
-              of: find.byKey(const Key('home_volume_signal')),
+              of: find.byKey(Key(key)),
               matching: find.byType(Material),
             )
             .first,
       );
+      final volumeCard = materialOf('home_volume_signal');
       expect(
         volumeCard.color,
-        AppTheme.darkTheme.colorScheme.surfaceContainerLow,
+        AppTheme.darkTheme.colorScheme.surfaceContainerLowest,
+      );
+      expect(volumeCard.elevation, 0);
+      expect(
+        materialOf('home_workout_surface').color,
+        AppSemanticColors.dark.hero,
       );
     });
   });
