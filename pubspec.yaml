@@ -105,22 +105,6 @@ flutter:
   # list giving the asset and other descriptors for the font. For
   # example:
   fonts:
-    - family: Manrope
-      fonts:
-        - asset: assets/fonts/Manrope/Manrope-ExtraLight.ttf
-          weight: 200
-        - asset: assets/fonts/Manrope/Manrope-Light.ttf
-          weight: 300
-        - asset: assets/fonts/Manrope/Manrope-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Manrope/Manrope-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Manrope/Manrope-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Manrope/Manrope-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/Manrope/Manrope-ExtraBold.ttf
-          weight: 800
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter/Inter_18pt-Thin.ttf
@@ -168,6 +152,18 @@ flutter:
         - asset: assets/fonts/Inter/Inter_18pt-BlackItalic.ttf
           weight: 900
           style: italic
+    # Design system v2 display face (SIL OFL 1.1, see
+    # assets/fonts/InterTight/OFL.txt). Bundled for offline-first use.
+    - family: InterTight
+      fonts:
+        - asset: assets/fonts/InterTight/InterTight-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/InterTight/InterTight-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/InterTight/InterTight-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/InterTight/InterTight-Bold.ttf
+          weight: 700
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package

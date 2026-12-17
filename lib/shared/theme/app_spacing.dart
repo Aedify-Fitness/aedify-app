@@ -47,6 +47,7 @@ class AppSpacing {
   static const double buttonVertical = 12;
   static const double inputHorizontal = 6;
   static const double inputVertical = 14;
+  static const double inputContentHorizontal = 14;
   static const double reviewActionVertical = 20;
   static const double controlGap = 12;
   static const double formFieldVertical = 20;
@@ -56,7 +57,9 @@ class AppSpacing {
 
   // DESIGN.md semantic layout tokens
   static const double gutter = 24;
-  static const double marginMobile = 16;
+
+  /// Design system v2 screen margin.
+  static const double marginMobile = 20;
   static const double marginDesktop = 48;
   static const double containerMax = 1280;
   static const double stackSm = 8;
@@ -323,17 +326,31 @@ class AppWhiteSpace {
       SizedBox(width: width, height: height);
 }
 
+/// Design system v2 radii: 8 tags · 12 inputs · 20 cards · 28 sheets ·
+/// full pills.
 class AppRadius {
   AppRadius._();
 
   static const double sm = 4;
   static const double xxs = 2;
   static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 24;
+  static const double lg = 20;
+  static const double xl = 28;
   static const double xxl = 32;
   static const double full = 9999;
   static const double defaultRadius = 8;
+
+  /// Tags and status labels ("New PR", "Deload week").
+  static const double tag = defaultRadius;
+
+  /// Text inputs, segmented controls, and icon tiles.
+  static const double input = md;
+
+  /// Cards and grouped lists.
+  static const double card = lg;
+
+  /// Bottom sheets, dialogs, and hero cards.
+  static const double sheet = xl;
 }
 
 class AppSizing {
@@ -352,6 +369,7 @@ class AppSizing {
   static const double iconXxs = 16;
   static const double strokeWidth = 2;
   static const double handleWidth = 40;
+  static const double handleHeight = 5;
   static const double fieldWidth = 120;
   static const double progressBarHeight = 6;
   static const double cardBadge = 44;
@@ -438,10 +456,14 @@ class AppFontSizes {
 
   static const double xxs = 10;
   static const double xs = 12;
+  static const double label = 13;
   static const double sm = 14;
+  static const double body = 15;
   static const double md = 16;
+  static const double headline = 17;
   static const double lg = 18;
   static const double xl = 20;
+  static const double titleSm = 22;
   static const double xxl = 24;
   static const double xxxl = 28;
   static const double displaySm = 32;

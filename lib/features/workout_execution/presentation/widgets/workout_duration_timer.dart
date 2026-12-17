@@ -131,11 +131,13 @@ class _WorkoutDurationTimerState extends State<WorkoutDurationTimer>
                     ),
                   ),
                   AppWhiteSpace.wSm,
-                  Text(
-                    timerLabel,
-                    style: WorkoutRunnerStyle.label(context).copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                  Flexible(
+                    child: Text(
+                      timerLabel,
+                      style: WorkoutRunnerStyle.label(context).copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ],

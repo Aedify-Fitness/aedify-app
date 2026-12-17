@@ -503,8 +503,10 @@ void main() {
             final actionSize = tester.getSize(
               find.byKey(const Key('home_generate_workout_action')),
             );
-            expect(actionSize.width, 171);
-            expect(actionSize.height, 171);
+            // Design system v2 uses a 20 px screen margin. Tiles are at least
+            // square; the 1 em-wide test font can wrap labels to a third line.
+            expect(actionSize.width, 167);
+            expect(actionSize.height, greaterThanOrEqualTo(actionSize.width));
             expect(find.byType(FloatingActionButton), findsNothing);
             expect(
               find.descendant(

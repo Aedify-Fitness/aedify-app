@@ -121,7 +121,7 @@ void main() {
         expect(tester.widget<Text>(find.text(title)).maxLines, isNull);
         expect(
           tester.widget<Text>(find.text(title)).style!.fontFamily,
-          'Manrope',
+          'InterTight',
         );
       },
     );

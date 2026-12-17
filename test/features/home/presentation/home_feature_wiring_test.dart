@@ -178,7 +178,7 @@ void main() {
   }
 
   setUpAll(() async {
-    for (final family in ['Manrope', 'Inter']) {
+    for (final family in ['InterTight', 'Inter']) {
       final loader = FontLoader(family);
       for (final weight in ['Regular', 'SemiBold', 'Bold']) {
         loader.addFont(

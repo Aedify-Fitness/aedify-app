@@ -1,5 +1,15 @@
 # Aedify — Changelog
 
+## 2026-12-17 — Design system v2 foundation (tokens + theme)
+
+- User-approved design-system change: adopted the "Aedify app UI" canvas's design system v2 and rewrote `DESIGN.md` (replaces v1 "Serene Professional"). Cool paper/deep-navy grounds, Aedify blue for the next action, Ember for streaks/PRs/destructive, Iris for planning; Inter Tight display over Inter text; radii 8/12/20/28/pill; 20 px screen margin; flat cards on a 1 px line.
+- Code: new palette + Material role mapping and `AppSemanticColors` extension (`lib/shared/theme/app_colors.dart`, `context.semanticColors`); v2 type scale (`app_text_styles.dart`, `AppTextStylesDark` now aliases the shared scale); radius/size/margin tokens (`app_spacing.dart`); `AppTheme` rebuilt from one builder with component themes for cards, buttons, inputs, chips, dialogs, sheets, lists, switches, progress, tabs, snackbars and navigation bars. `AppDialog`, `AppBottomSheet`, `AppBadge`, `CreateActionFab` and `AppButtonStyles` follow v2 (adds `secondary` and `destructive` styles).
+- Fonts: bundled Inter Tight 400–700 (SIL OFL, `assets/fonts/InterTight/`); removed Manrope. No package or schema changes.
+- Small-screen fixes surfaced by the new metrics: runner duration timer label is now flexible; progress photo/video panels use a 12 px inset below 360 px wide so Chewie controls fit at 2× text.
+- Tests: added `test/app/theme/app_theme_test.dart` (roles, 4.5:1 contrast pairs, type, radii, component themes). Updated three existing assertions for the new metrics (runner title family `InterTight`; Home quick-action width 167 with at-least-square height; onboarding review description uses `bodyLg`) and the Home golden font loader.
+- Verification: `dart format .` (931 files, 0 changed), `flutter analyze` (no issues), full `flutter test` (**2,063/2,063 passed**). Not run: native/device builds or visual screenshot review of real screens.
+- Not yet done: per-screen layouts from the canvas (Core screens, Onboarding, Training, Library & stats, Progress media, Account/AI, Dialogs, Bottom sheets), including the docked v2 bottom navigation. Screens currently inherit v2 colours/type/shape through the theme only.
+
 ## 2026-12-17 — Progress reminder test clock repair
 
 - Updated M6 progress reminder scheduler tests to use future notification dates and pinned the deletion reminder test to one fixture clock. Made deletion fixture cleanup tolerate an already removed temporary directory.

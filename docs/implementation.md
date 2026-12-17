@@ -1,5 +1,12 @@
 # Aedify — Implementation Status
 
+## 2026-12-17 — Design system v2 foundation
+
+- Completed: design system v2 tokens and app theme (palette, Material role mapping, `AppSemanticColors`, type scale with bundled Inter Tight, radii, 20 px margin, component themes) and v2 shared components (`AppDialog`, `AppBottomSheet`, `AppBadge`, `CreateActionFab`, `AppButtonStyles`). `DESIGN.md` rewritten to v2 with user approval. Manrope removed.
+- Verification: format clean (931 files), analysis clean, full host suite **2,063/2,063 passed** (14 new theme tests). No device/native run; no screenshot review of real screens yet.
+- Planned next (user chose page-by-page): implement canvas screens starting with Core screens (Home, first-run Home, workout runner, session complete, Plan, Library, Stats, Progress check-ins) and the docked bottom navigation; then Onboarding, Training, Library & stats, Progress media, Account/AI, Dialogs, Bottom sheets.
+- Known gaps: v1-era per-feature style helpers still branch on brightness (`isDark ? primaryContainer : secondary`); they render v2 colours via the role mapping but should migrate to `primary`/`semanticColors` during screen passes. Some feature widgets still draw soft shadows (e.g. Home quick-action tiles) that v2 removes.
+
 ## 2026-12-17 — M6 progress reminder test repair
 
 - Fixed three date-sensitive progress media tests: scheduler fixtures now request future notifications, and the deletion test uses a single pinned clock for its expected reminder date. Fixture cleanup handles an already removed temporary directory.

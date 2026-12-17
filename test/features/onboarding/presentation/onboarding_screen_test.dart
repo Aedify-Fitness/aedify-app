@@ -1842,7 +1842,7 @@ void main() {
       );
       expect(
         tester.widget<Text>(introDescription).style?.fontSize,
-        AppFontSizes.lg,
+        AppTextStyles.bodyLg.fontSize,
       );
 
       final experienceCard = find.byKey(

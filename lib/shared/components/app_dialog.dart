@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 
-/// Consistent alert dialog shell: title, content, and action buttons on a
-/// raised tonal surface. Use [AppDialog.show] to present.
+/// Consistent alert dialog shell: title, content, and action buttons on the
+/// card surface with a 1 px line (design system v2). Use [AppDialog.show] to present.
 class AppDialog extends StatelessWidget {
   const AppDialog({
     super.key,
@@ -34,10 +34,11 @@ class AppDialog extends StatelessWidget {
     final colorScheme = context.colorScheme;
 
     return Dialog(
-      backgroundColor: colorScheme.surfaceContainerHigh,
+      backgroundColor: colorScheme.surfaceContainerLowest,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.sheet),
+        side: BorderSide(color: context.semanticColors.line),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),

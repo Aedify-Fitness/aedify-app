@@ -45,8 +45,14 @@ class ProgressPhotoPanel extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.md,
+    // Narrow phones keep a tighter inset so embedded video controls, which
+    // have fixed-width parts, still fit beside the 20 px screen margin.
+    padding: EdgeInsets.symmetric(
+      horizontal:
+          MediaQuery.sizeOf(context).width <
+              AppProgressPhotoTokens.twoColumnsMinWidth
+          ? AppSpacing.controlGap
+          : AppSpacing.md,
       vertical: AppSpacing.md,
     ),
     decoration: BoxDecoration(
