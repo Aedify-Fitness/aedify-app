@@ -1,5 +1,15 @@
 # Aedify — Changelog
 
+## 2026-12-17 — Core screens v2: Home, first-run Home, docked navigation
+
+- Home (`lib/features/home/`) rebuilt to the canvas: greeting with brand mark and profile button; streak tile (count plus 7-day Ember bar) and weekly-volume tile (value plus change vs last week); ink hero for scheduled / rest / in-progress / no-programme states with a "Week N of M" pill; active-programme card with a 7-day strip (done / today / planned / rest) mapped from the programme's flat day index; plateau card (Ember alert or neutral); four-up quick actions with an Iris "Soon" badge. Shadows, glows and the programme progress bar were removed.
+- New first-run Home (no active programme and no history): "Start here" hero (Build a program, Just log a workout), a "Your first week" checklist built from local facts (profile, programme, first workout, baseline check-in via one `getBaselineSession()` read) with tappable rows, and dashed placeholder tiles.
+- Docked bottom navigation (`lib/app/router/bottom_nav_shell.dart`): solid surface, top hairline, always-visible labels, accent pill on the active icon; icons are now home, book, calendar, sparkles, bar chart. Tab bodies end above the bar, so `AppBottomNavigationScope` clearance is breathing space only and FABs need no lift.
+- Tokens/strings: `AppTextStyles.displayStat`, `headlineSm`, `headlineXs`, `labelXs`; spacing `snug`/`compact`/`roomy`/`heroPadding`; Home and navigation sizing tokens; `AppSizing.actionHeight`/`minTouchTarget`/`controlStroke` (`AppTheme` now uses them instead of raw numbers). Home copy moved to `HomeStrings`; quick-action and Home labels switched to sentence case. Added the Aedify mark as `SolidSvgAssets.aedifyMark`.
+- Tests: new `home_overview_test.dart` (streak window, week strip); Home, wiring, router, library and bottom-nav tests updated for the new order, first-run layout and docked bar.
+- Verification: format clean, analysis clean, full host suite **2,067/2,067 passed**; synthetic light/dark previews reviewed. Known difference: Material `NavigationBar` draws a 64 px pill (design: 56 px).
+- Not done in this pass: workout runner, session complete, Plan, Library, Stats and Progress check-in layouts.
+
 ## 2026-12-17 — Design system v2 foundation (tokens + theme)
 
 - User-approved design-system change: adopted the "Aedify app UI" canvas's design system v2 and rewrote `DESIGN.md` (replaces v1 "Serene Professional"). Cool paper/deep-navy grounds, Aedify blue for the next action, Ember for streaks/PRs/destructive, Iris for planning; Inter Tight display over Inter text; radii 8/12/20/28/pill; 20 px screen margin; flat cards on a 1 px line.

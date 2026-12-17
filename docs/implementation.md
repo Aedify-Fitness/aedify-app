@@ -1,5 +1,11 @@
 # Aedify — Implementation Status
 
+## 2026-12-17 — Core screens v2 (pass 1: Home, first-run Home, docked navigation)
+
+- Completed: Home and first-run Home match the canvas in light and dark; docked v2 bottom navigation. All data shown is local and real: streak from workout history, volume change from the Stats providers, week strip from the programme resolver, checklist from profile/programme/history/baseline check-in.
+- Verification: `dart format .` clean, `flutter analyze` no issues, full host suite **2,067/2,067 passed**. Light/dark previews of Home, first-run Home and the bar were reviewed against the canvas at 390 px, plus Home at 320 px with 2× text. Not run: device/native builds.
+- Pending (Core screens): workout runner, session complete, Plan, Library, Stats, Progress check-ins. The runner and session-complete designs need structural changes and data that does not exist yet (personal-record callouts, "How did it feel?" rating); scope confirmation requested from the user.
+
 ## 2026-12-17 — Design system v2 foundation
 
 - Completed: design system v2 tokens and app theme (palette, Material role mapping, `AppSemanticColors`, type scale with bundled Inter Tight, radii, 20 px margin, component themes) and v2 shared components (`AppDialog`, `AppBottomSheet`, `AppBadge`, `CreateActionFab`, `AppButtonStyles`). `DESIGN.md` rewritten to v2 with user approval. Manrope removed.
