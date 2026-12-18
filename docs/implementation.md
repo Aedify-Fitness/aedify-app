@@ -1,5 +1,12 @@
 # Aedify — Implementation Status
 
+## 2026-12-18 — Core screens v2 (pass 3: Plan tab)
+
+- Completed: Plan tab follows the canvas in light and dark, with real local data (programme list, aggregate, completed sessions). Programme actions are unchanged; they moved into a per-programme "…" menu.
+- Deviations: filter pills and the unwired import card removed; "…" menu instead of a chevron; rest-day rows say "Recovery" (the design's "Walk, mobility" is not stored anywhere). Very long single words in the programme name still break at 320 px with 2× text.
+- Verification: format clean, analyze no issues, full host suite **2,084/2,084 passed**. Not run: device/native builds.
+- Pending (Core screens): Library, Stats, Progress check-ins. The Library hub still has its own Saved workouts tab.
+
 ## 2026-12-17 — Core screens v2 (pass 2: workout runner, session complete)
 
 - Completed: runner and both session-complete screens follow the canvas in light and dark (see changelog for the layout). Logging, rest, supersets, set types, corrections and finish-early behaviour are unchanged; only layout and entry points moved (Finish to the header; guide/substitute/note/skip to the exercise options sheet).

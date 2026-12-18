@@ -1,5 +1,15 @@
 # Aedify — Changelog
 
+## 2026-12-18 — Core screens v2: Plan tab
+
+- Plan tab (`lib/features/programmes/presentation/programmes_screen.dart`) re-laid out to the canvas: 30 px page title with a round "+" (new program, or new saved workout on the second tab); Programs / Saved workouts segmented control; active programme card with Active badge, days-a-week and length, a completion ring and a week strip (done, current, upcoming, Iris deload); "Week N" list of this week's days (Done / Today / Planned / Skipped / Rest, today outlined in blue; leading and trailing rest days trimmed) that opens each session; "Other programs" rows with status and length.
+- New `PlanOverview` (`lib/features/programmes/application/plan_overview.dart`) derives the ring, weeks and days from the existing programme aggregate and today's resolution. Completion = completed sessions over scheduled (not skipped) sessions.
+- Saved workouts now also open from the Plan tab (same embedded screen the Library hub uses).
+- Removed: the source/status filter pills (All, Drafts, AI, Custom, Imported) and the "Import .aedifyplan" card, which did nothing when tapped. Kept: edit / activate or deactivate / archive / delete, now in a "…" menu on each programme (the design shows a chevron); the menu now says "Deactivate program" for the active programme instead of "Activate".
+- Tokens/strings: `AppPlanTokens`, `AppFontSizes.pageTitle`, `AppTextStyles.pageTitle`, `PlanStrings` (the activation warning sentence moved out of the widget).
+- Tests: new `plan_overview_test.dart` (5) and shared `test/features/programmes/plan_fixtures.dart`; `programmes_screen_test.dart` rewritten (6) for rows, menus, active week, session navigation, Saved workouts tab and 320 px / 2× text.
+- Verification: `dart format .` (953 files, 0 changed), `flutter analyze` no issues, full host suite **2,084/2,084 passed**; light, dark and 320 px / 2× previews reviewed. Not run: device/native builds.
+
 ## 2026-12-17 — Core screens v2: workout runner and session complete
 
 - Workout runner (`lib/features/workout_execution/presentation/`) re-laid out to the canvas: header with minimise button, centred title over the elapsed clock, Finish pill (moved from the bottom bar) and a per-exercise progress strip; inline ink rest card (64 px ring, +15s and Skip); one exercise card with a set grid (Set, Target, kg/Reps or Sec/m, RPE, check), per-row completion checks, warm-up "W" set numbers, an Iris weight-suggestion box and a dashed "+ Add set"; "Up next" list with superset letters. Form guide, substitute, note and skip-set moved into an exercise options sheet. When the grid has to scroll (narrow screen or large text), a full-width Log set button appears under it.

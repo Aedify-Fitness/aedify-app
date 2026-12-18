@@ -45,6 +45,15 @@ class AppTextStyles {
     letterSpacing: -0.64,
   );
 
+  /// Tab-root page title 30/36 — Plan, Library, Stats.
+  static const TextStyle pageTitle = TextStyle(
+    fontFamily: interTight,
+    fontSize: AppFontSizes.pageTitle,
+    fontWeight: FontWeight.w600,
+    height: 36 / 30,
+    letterSpacing: -0.6,
+  );
+
   /// Title 1 28/34 — screen titles and hero card titles.
   static const TextStyle headlineLgMobile = TextStyle(
     fontFamily: interTight,

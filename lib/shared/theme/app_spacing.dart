@@ -134,6 +134,34 @@ abstract final class AppExerciseConfigTokens {
 }
 
 /// Session-complete screen (Complete.dc.html).
+/// Plan tab (v2): active programme card, week strip and day list.
+abstract final class AppPlanTokens {
+  static const double headerControlSize = AppSizing.minTouchTarget;
+  static const double segmentHeight = 40;
+  static const double segmentPadding = AppSpacing.xs;
+  static const double sectionGap = AppSpacing.md;
+  static const double listGap = AppSpacing.compact;
+  static const double cardRadius = AppSpacing.lg;
+  static const double cardPadding = 18;
+  static const double ringSize = 56;
+  static const double ringStroke = 6;
+  static const double weekChipHeight = 36;
+  static const double weekChipMinWidth = 52;
+  static const double weekChipGap = AppSpacing.snug;
+  static const double weekChipHorizontal = AppSpacing.compact;
+  static const double dayRadius = AppRadius.card;
+  static const double dayPadding = AppSpacing.roomy;
+  static const double dayGap = AppSpacing.roomy;
+  static const double dayDateWidth = AppSizing.minTouchTarget;
+  static const double todayBorderWidth = AppSpacing.xxs;
+  static const double statusHorizontal = AppSpacing.sm;
+  static const double statusVertical = AppSpacing.xs;
+  static const double badgeHorizontal = AppSpacing.sm;
+  static const double badgeVertical = 3;
+  static const double badgeRadius = AppRadius.snug;
+  static const double largeTextScale = 1.3;
+}
+
 abstract final class AppSessionCompleteTokens {
   static const double topPadding = 72;
   static const double checkCircleSize = 88;
@@ -546,6 +574,9 @@ class AppFontSizes {
   static const double titleSm = 22;
   static const double xxl = 24;
   static const double headlineSm = 26;
+
+  /// Tab-root page titles (Plan, Library, Stats).
+  static const double pageTitle = 30;
   static const double xxxl = 28;
   static const double displaySm = 32;
   static const double statValue = 36;
