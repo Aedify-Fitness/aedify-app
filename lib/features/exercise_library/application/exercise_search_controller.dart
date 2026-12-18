@@ -93,6 +93,25 @@ class ExerciseSearchController extends Notifier<ExerciseSearchState> {
     await _reloadWithFilters(state.filters);
   }
 
+  /// Saves a favourite change and updates the visible row at once; the row
+  /// reverts if the save fails.
+  Future<void> setFavorite(int exerciseId, bool isFavorite) async {
+    List<ExerciseListItem> withFavorite(bool value) => [
+      for (final item in state.items)
+        item.id == exerciseId ? item.copyWith(isFavorite: value) : item,
+    ];
+    state = state.copyWith(items: withFavorite(isFavorite));
+    try {
+      await ref
+          .read(AppProviders.exerciseRepositoryProvider)
+          .setFavorite(exerciseId: exerciseId, isFavorite: isFavorite);
+      if (state.filters.favoritesOnly && !isFavorite) await reload();
+    } catch (e) {
+      _logger.error('setFavorite failed', error: e);
+      state = state.copyWith(items: withFavorite(!isFavorite));
+    }
+  }
+
   Future<void> _reloadWithFilters(ExerciseFilterState filters) async {
     state = state.copyWith(isLoading: true, clearError: true);
 

@@ -329,7 +329,22 @@ abstract final class AppLibraryTokens {
   static const double maxContentWidth = 640;
   static const double controlSize = 48;
   static const double largeTextBreakpoint = 1.3;
-  static const double stackedActionsBreakpoint = 320;
+
+  // v2 layout.
+  static const double searchHeight = 48;
+  static const double searchRadius = 14;
+  static const double chipHeight = 36;
+  static const double chipHorizontal = AppSpacing.roomy;
+  static const double shortcutRadius = AppRadius.card;
+  static const double shortcutPadding = AppSpacing.md;
+  static const double shortcutGap = AppSpacing.compact;
+  static const double shortcutIconGap = 18;
+  static const double rowVertical = AppSpacing.compact;
+  static const double rowTileSize = 56;
+  static const double rowTileRadius = 14;
+  static const double rowTileIconSize = 26;
+  static const double favoriteIconSize = AppSizing.iconSm;
+  static const double rowTextGap = 3;
 }
 
 abstract final class AppExerciseLibraryTokens {

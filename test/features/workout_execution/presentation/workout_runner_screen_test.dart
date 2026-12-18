@@ -381,6 +381,9 @@ class _StubExerciseSearchController extends Notifier<ExerciseSearchState>
   Future<void> clearFilters() async {}
 
   @override
+  Future<void> setFavorite(int exerciseId, bool isFavorite) async {}
+
+  @override
   Future<void> reload() async {}
 }
 

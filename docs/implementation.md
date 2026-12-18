@@ -1,5 +1,12 @@
 # Aedify — Implementation Status
 
+## 2026-12-18 — Core screens v2 (pass 4: Library tab)
+
+- Completed: Library tab follows the canvas in light and dark with local data (dataset count, search results, saved workout count, favourites). Favourites can now be toggled from the list.
+- Deviations: no filter button (no filter sheet exists yet); extra All / Core / Cardio chips kept; Library no longer has its own Saved workouts tab (shortcut card instead).
+- Verification: format clean, analyze no issues, full host suite **2,083/2,083 passed**. Not run: device/native builds.
+- Pending (Core screens): Stats, Progress check-ins.
+
 ## 2026-12-18 — Core screens v2 (pass 3: Plan tab)
 
 - Completed: Plan tab follows the canvas in light and dark, with real local data (programme list, aggregate, completed sessions). Programme actions are unchanged; they moved into a per-programme "…" menu.

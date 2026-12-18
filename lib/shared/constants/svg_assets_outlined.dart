@@ -173,6 +173,7 @@ class OutlinedSvgAssets {
   static const bellSnooze = '$_pathPrefix/bell_snooze.svg';
   static const bold = '$_pathPrefix/bold.svg';
   static const bolt = '$_pathPrefix/bolt.svg';
+  static const bodyFigure = '$_pathPrefix/body_figure.svg';
   static const boltSlash = '$_pathPrefix/bolt_slash.svg';
   static const bookOpen = '$_pathPrefix/book_open.svg';
   static const bookmark = '$_pathPrefix/bookmark.svg';
@@ -271,6 +272,9 @@ class OutlinedSvgAssets {
   static const documentPlus = '$_pathPrefix/document_plus.svg';
   static const documentText = '$_pathPrefix/document_text.svg';
   static const ellipsisHorizontal = '$_pathPrefix/ellipsis_horizontal.svg';
+  static const equipmentBarbell = '$_pathPrefix/equipment_barbell.svg';
+  static const equipmentCable = '$_pathPrefix/equipment_cable.svg';
+  static const equipmentDumbbell = '$_pathPrefix/equipment_dumbbell.svg';
   static const ellipsisHorizontalCircle =
       '$_pathPrefix/ellipsis_horizontal_circle.svg';
   static const ellipsisVertical = '$_pathPrefix/ellipsis_vertical.svg';
@@ -325,6 +329,7 @@ class OutlinedSvgAssets {
   static const link = '$_pathPrefix/link.svg';
   static const linkSlash = '$_pathPrefix/link_slash.svg';
   static const listBullet = '$_pathPrefix/list_bullet.svg';
+  static const listAdd = '$_pathPrefix/list_add.svg';
   static const lockClosed = '$_pathPrefix/lock_closed.svg';
   static const lockOpen = '$_pathPrefix/lock_open.svg';
   static const magnifyingGlass = '$_pathPrefix/magnifying_glass.svg';

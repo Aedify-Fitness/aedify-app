@@ -1,5 +1,16 @@
 # Aedify — Changelog
 
+## 2026-12-18 — Core screens v2: Library tab
+
+- Library tab (`lib/features/library/presentation/library_hub_screen.dart`) is now one page, as in the canvas: page title with "1,902 exercises · works offline" (from the local dataset count) and a round "+" for a custom exercise; 48 px search field; muscle chips (selected chip in ink); "Browse by muscle" (ink card, opens the body map) and "Saved workouts" (N templates, opens the saved workout library) shortcuts; a results section named after the selected chip, with hairline exercise rows (equipment tile, name, "Equipment · muscle · difficulty", favourite star).
+- The star now saves a favourite straight from the list (`ExerciseSearchController.setFavorite`; the row updates at once and reverts if the save fails). `ExerciseListItem.copyWith` added.
+- The standalone exercise library page uses the same layout with its own title and create button.
+- Removed: the Exercises / Workouts tabs inside Library (saved workouts are one tap away via the shortcut, and also on the Plan tab). Not built: the design's filter button, because there is no filter sheet yet (it belongs to the Bottom sheets page). The All, Core and Cardio chips are kept alongside the design's five.
+- Assets: added outline SVGs from the design for barbell, dumbbell, cable, body figure and "list add" (`OutlinedSvgAssets`). `ExerciseCard` is unchanged because the workout builder, runner and history still use it.
+- Tokens/strings: v2 entries in `AppLibraryTokens`, new `LibraryStrings`; removed unused `AppStrings.libraryHubSubtitle` and `AppLibraryTokens.stackedActionsBreakpoint`.
+- Tests: `library_hub_screen_test.dart` rewritten for the single page (14 cases: shortcuts, chips, favourite, create, detail, body map, saved workouts, failure retry, loading, empty, 320 px / 2× text, keyboard); one exercise-library case updated; three search-controller fakes gained `setFavorite`.
+- Verification: `dart format .` (957 files, 0 changed), `flutter analyze` no issues, full host suite **2,083/2,083 passed**; light, dark and 320 px / 2× previews reviewed. Not run: device/native builds.
+
 ## 2026-12-18 — Core screens v2: Plan tab
 
 - Plan tab (`lib/features/programmes/presentation/programmes_screen.dart`) re-laid out to the canvas: 30 px page title with a round "+" (new program, or new saved workout on the second tab); Programs / Saved workouts segmented control; active programme card with Active badge, days-a-week and length, a completion ring and a week strip (done, current, upcoming, Iris deload); "Week N" list of this week's days (Done / Today / Planned / Skipped / Rest, today outlined in blue; leading and trailing rest days trimmed) that opens each session; "Other programs" rows with status and length.

@@ -215,13 +215,17 @@ void main() {
       expect(searchField, findsOneWidget);
     });
 
-    testWidgets('view toggle has list and bodymap options', (tester) async {
+    testWidgets('shows the title and browse shortcuts', (tester) async {
       mockRepository.searchResults = _benchPressItem();
       await tester.pumpWidget(createTestApp(mockRepository));
       await tester.pumpAndSettle();
 
       expect(find.text('Exercise Library'), findsOneWidget);
-      expect(find.text('Bodymap'), findsOneWidget);
+      expect(find.text(AppStrings.browseByMuscle), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('library_saved_workouts')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('muscle group filter chips exist', (tester) async {

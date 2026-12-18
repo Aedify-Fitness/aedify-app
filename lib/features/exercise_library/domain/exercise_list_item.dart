@@ -28,4 +28,17 @@ class ExerciseListItem {
   final bool isSubstitutedOut;
   final bool isCustom;
   final ExerciseLoggingType loggingType;
+
+  ExerciseListItem copyWith({bool? isFavorite}) => ExerciseListItem(
+    id: id,
+    name: name,
+    difficulty: difficulty,
+    muscleGroups: muscleGroups,
+    modality: modality,
+    equipment: equipment,
+    isFavorite: isFavorite ?? this.isFavorite,
+    isSubstitutedOut: isSubstitutedOut,
+    isCustom: isCustom,
+    loggingType: loggingType,
+  );
 }

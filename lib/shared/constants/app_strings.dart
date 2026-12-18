@@ -328,8 +328,6 @@ class AppStrings {
   static const byokSetup = 'Bring your own AI key';
   static const imperialHeightLabel = 'Height (in)';
   static const exerciseLibrary = 'Exercise Library';
-  static const libraryHubSubtitle =
-      'Exercises and workouts, ready when you are.';
   static String exerciseLibraryResults(int count) =>
       count == 1 ? '1 exercise' : '$count exercises';
   static const exerciseLibraryEmptyHint =

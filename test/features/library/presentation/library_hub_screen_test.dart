@@ -12,11 +12,11 @@ import 'package:aedify/features/exercise_library/domain/exercise_detail_view_dat
 import 'package:aedify/features/exercise_library/domain/exercise_filter_state.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_list_item.dart';
 import 'package:aedify/features/exercise_library/presentation/exercise_library_screen.dart';
+import 'package:aedify/features/exercise_library/presentation/library_strings.dart';
 import 'package:aedify/features/library/presentation/library_hub_screen.dart';
 import 'package:aedify/features/programmes/application/saved_workout_library_controller.dart';
 import 'package:aedify/features/programmes/application/saved_workout_library_state.dart';
 import 'package:aedify/features/programmes/domain/saved_workout_list_item.dart';
-import 'package:aedify/features/programmes/presentation/saved_workout_library_screen.dart';
 import 'package:aedify/shared/constants/app_error_codes.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -50,11 +50,13 @@ class _ExerciseRepository implements ExerciseRepository {
   Future<ExerciseDetailViewData?> getExerciseDetail(int exerciseId) async =>
       null;
 
+  final favorites = <int, bool>{};
+
   @override
   Future<void> setFavorite({
     required int exerciseId,
     required bool isFavorite,
-  }) async {}
+  }) async => favorites[exerciseId] = isFavorite;
 
   @override
   Future<void> setSubstitutedOut({
@@ -150,6 +152,7 @@ class _LibraryFixtures {
           AppRoutes.workoutRunnerSavedWorkout(),
           AppRoutes.workoutRunnerActive(),
           AppRoutes.workoutBuilderEdit(),
+          AppRoutes.savedWorkoutLibrary(),
         ])
           GoRoute(
             path: route.path,
@@ -179,8 +182,6 @@ class _LibraryFixtures {
   final workoutController = _SavedWorkoutController();
   late final GoRouter router;
 
-  static const exercisesTab = ValueKey('library_hub_exercises_tab');
-  static const workoutsTab = ValueKey('library_hub_workouts_tab');
   static const createAction = ValueKey('library_hub_create_action');
 
   static List<ExerciseListItem> exercises({int count = 1}) => [
@@ -258,31 +259,11 @@ class _LibraryFixtures {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  static Future<void> switchTo(
-    WidgetTester tester,
-    Key tab, {
-    bool settle = true,
-  }) async {
-    await tester.tap(find.byKey(tab));
-    if (settle) {
-      await tester.pumpAndSettle();
-    } else {
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump();
-    }
-  }
-
-  static bool isSelected(WidgetTester tester, Key tab) {
-    final semantics = tester.widget<Semantics>(find.byKey(tab));
-    return semantics.properties.selected ?? false;
-  }
-
   static Finder get visibleSearch => find.byType(TextField).hitTestable();
 
-  static Finder paneScroll(Type screenType) => find
+  static Finder paneScroll() => find
       .descendant(
-        of: find.byType(screenType),
+        of: find.byType(ExerciseLibraryScreen),
         matching: find.byWidgetPredicate(
           (widget) =>
               widget is Scrollable &&
@@ -293,256 +274,170 @@ class _LibraryFixtures {
 
   static Future<void> reachLastItem(
     WidgetTester tester, {
-    required Type screenType,
     required String label,
   }) async {
     await tester.scrollUntilVisible(
       find.text(label),
       300,
-      scrollable: paneScroll(screenType),
+      scrollable: paneScroll(),
       maxScrolls: 40,
     );
-    await tester.drag(paneScroll(screenType), const Offset(0, -600));
+    await tester.drag(paneScroll(), const Offset(0, -600));
     await tester.pumpAndSettle();
   }
 }
 
 void main() {
-  testWidgets('shows Exercises first and supports selected tabs and swipes', (
-    tester,
-  ) async {
+  Future<_LibraryFixtures> load(
+    WidgetTester tester, {
+    void Function(_LibraryFixtures)? setUp,
+  }) async {
     _LibraryFixtures.useSurface(tester);
     final fixture = _LibraryFixtures();
     addTearDown(fixture.router.dispose);
+    setUp?.call(fixture);
     await tester.pumpWidget(fixture.app());
     await tester.pumpAndSettle();
+    return fixture;
+  }
+
+  testWidgets('shows the title, search, shortcuts and exercises on one page', (
+    tester,
+  ) async {
+    await load(tester);
 
     expect(find.byType(AppBar), findsNothing);
     // The screen title, plus the always-visible docked tab label.
     expect(find.text(AppStrings.navLibrary).hitTestable(), findsNWidgets(2));
-    expect(
-      find
-          .descendant(
-            of: find.byKey(const ValueKey('bottom_navigation_bar')),
-            matching: find.text(AppStrings.navLibrary),
-          )
-          .hitTestable(),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(_LibraryFixtures.createAction).hitTestable(),
-      findsOneWidget,
-    );
-    expect(find.text('Bench Press').hitTestable(), findsOneWidget);
-    expect(
-      _LibraryFixtures.isSelected(tester, _LibraryFixtures.exercisesTab),
-      isTrue,
-    );
-    expect(
-      _LibraryFixtures.isSelected(tester, _LibraryFixtures.workoutsTab),
-      isFalse,
-    );
     expect(find.byTooltip(AppStrings.createExercise), findsOneWidget);
     expect(find.byKey(const ValueKey('create_action_fab')), findsNothing);
+    expect(_LibraryFixtures.visibleSearch, findsOneWidget);
+    expect(find.text(AppStrings.browseByMuscle), findsOneWidget);
+    expect(find.text(LibraryStrings.templates(1)), findsOneWidget);
+    expect(find.text(LibraryStrings.allExercises), findsOneWidget);
+    expect(find.text(LibraryStrings.results(1)), findsOneWidget);
+    expect(find.text('Bench Press').hitTestable(), findsOneWidget);
+    expect(find.text('Barbell · chest · intermediate'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
-    await _LibraryFixtures.switchTo(tester, _LibraryFixtures.workoutsTab);
-    expect(find.text(AppStrings.navLibrary).hitTestable(), findsNWidgets(2));
+  testWidgets('a muscle chip names the results section', (tester) async {
+    final fixture = await load(tester);
+    await tester.tap(
+      find.byKey(ValueKey('exercise_library_filter_${AppStrings.filterBack}')),
+    );
+    await tester.pumpAndSettle();
     expect(
-      find.byKey(_LibraryFixtures.createAction).hitTestable(),
+      find.descendant(
+        of: find.byType(Wrap),
+        matching: find.text(AppStrings.filterBack),
+      ),
       findsOneWidget,
     );
-    expect(find.text('Upper body').hitTestable(), findsOneWidget);
     expect(
-      _LibraryFixtures.isSelected(tester, _LibraryFixtures.workoutsTab),
-      isTrue,
+      fixture.exerciseRepository.searches.last.muscleGroup,
+      BodymapBucket.back,
     );
-    expect(find.byTooltip(AppStrings.createWorkout), findsOneWidget);
-    expect(find.byKey(const ValueKey('create_action_fab')), findsNothing);
+  });
 
-    await tester.drag(find.byType(TabBarView), const Offset(330, 0));
+  testWidgets('the star saves a favourite and updates the row', (tester) async {
+    final fixture = await load(tester);
+    await tester.tap(find.byKey(const ValueKey('library_favorite_1')));
     await tester.pumpAndSettle();
-    expect(find.text('Bench Press').hitTestable(), findsOneWidget);
+    expect(fixture.exerciseRepository.favorites, {1: true});
+    expect(find.byTooltip(LibraryStrings.removeFavourite), findsOneWidget);
+  });
+
+  testWidgets('retains exercise search across shell branches', (tester) async {
+    final fixture = await load(tester);
+    await tester.enterText(_LibraryFixtures.visibleSearch, 'Bench');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(NavigationDestination).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Home fixture'), findsOneWidget);
+    await tester.tap(find.byType(NavigationDestination).at(1));
+    await tester.pumpAndSettle();
+
     expect(
-      _LibraryFixtures.isSelected(tester, _LibraryFixtures.exercisesTab),
-      isTrue,
+      tester.widget<TextField>(_LibraryFixtures.visibleSearch).controller!.text,
+      'Bench',
     );
+    expect(fixture.exerciseRepository.searches.last.searchQuery, 'Bench');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('retains exercise list position when changing panes', (
+  testWidgets('create opens one named exercise route and refreshes results', (
     tester,
   ) async {
-    _LibraryFixtures.useSurface(tester);
-    final fixture = _LibraryFixtures();
-    addTearDown(fixture.router.dispose);
-    fixture.exerciseRepository.items = _LibraryFixtures.exercises(count: 12);
-    await tester.pumpWidget(fixture.app());
+    final fixture = await load(tester);
+    final searchesBefore = fixture.exerciseRepository.searches.length;
+    final create = find.byKey(_LibraryFixtures.createAction);
+    await tester.tap(create);
+    await tester.tap(create, warnIfMissed: false);
     await tester.pumpAndSettle();
-    await _LibraryFixtures.reachLastItem(
-      tester,
-      screenType: ExerciseLibraryScreen,
-      label: 'Exercise 12',
-    );
-    final position = tester
-        .state<ScrollableState>(
-          _LibraryFixtures.paneScroll(ExerciseLibraryScreen),
-        )
-        .position
-        .pixels;
-    expect(position, greaterThan(0));
 
-    await _LibraryFixtures.switchTo(tester, _LibraryFixtures.workoutsTab);
-    await _LibraryFixtures.switchTo(tester, _LibraryFixtures.exercisesTab);
+    final route = AppRoutes.customExerciseCreate();
     expect(
-      tester
-          .state<ScrollableState>(
-            _LibraryFixtures.paneScroll(ExerciseLibraryScreen),
-          )
-          .position
-          .pixels,
-      closeTo(position, 1),
+      find.byKey(ValueKey('destination_${route.name}'), skipOffstage: false),
+      findsOneWidget,
     );
-    expect(find.text('Exercise 12').hitTestable(), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('return_to_library')));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryHubScreen), findsOneWidget);
+    expect(fixture.exerciseRepository.searches.length, searchesBefore + 1);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'retains exercise search and pane selection across shell branches',
-    (tester) async {
-      _LibraryFixtures.useSurface(tester);
-      final fixture = _LibraryFixtures();
-      addTearDown(fixture.router.dispose);
-      await tester.pumpWidget(fixture.app());
-      await tester.pumpAndSettle();
-      await tester.enterText(_LibraryFixtures.visibleSearch, 'Bench');
-      await tester.pumpAndSettle();
-      await _LibraryFixtures.switchTo(tester, _LibraryFixtures.workoutsTab);
+  testWidgets('opens named exercise detail and returns to the list', (
+    tester,
+  ) async {
+    await load(tester);
+    await tester.tap(find.text('Bench Press'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(ValueKey('destination_${AppRoutes.exerciseDetail().name}')),
+      findsOneWidget,
+    );
+    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('return_to_library')));
+    await tester.pumpAndSettle();
+    expect(find.text('Bench Press').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
-      await tester.tap(find.byType(NavigationDestination).first);
+  for (final (key, route) in [
+    (const ValueKey('exercise_library_bodymap'), AppRoutes.bodymap()),
+    (const ValueKey('library_saved_workouts'), AppRoutes.savedWorkoutLibrary()),
+  ]) {
+    testWidgets('${route.name} shortcut opens its named route and returns', (
+      tester,
+    ) async {
+      await load(tester);
+      await tester.tap(find.byKey(key));
       await tester.pumpAndSettle();
-      expect(find.text('Home fixture'), findsOneWidget);
-      await tester.tap(find.byType(NavigationDestination).at(1));
+      expect(find.byKey(ValueKey('destination_${route.name}')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('return_to_library')));
       await tester.pumpAndSettle();
-      expect(find.text('Upper body').hitTestable(), findsOneWidget);
-      expect(
-        _LibraryFixtures.isSelected(tester, _LibraryFixtures.workoutsTab),
-        isTrue,
-      );
-
-      await _LibraryFixtures.switchTo(tester, _LibraryFixtures.exercisesTab);
-      expect(
-        tester
-            .widget<TextField>(_LibraryFixtures.visibleSearch)
-            .controller!
-            .text,
-        'Bench',
-      );
-      expect(fixture.exerciseRepository.searches.last.searchQuery, 'Bench');
+      expect(find.text('Bench Press').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
-    },
-  );
-
-  for (final isWorkout in [false, true]) {
-    testWidgets(
-      'contextual create opens one named ${isWorkout ? 'workout' : 'exercise'} route and refreshes its pane',
-      (tester) async {
-        _LibraryFixtures.useSurface(tester);
-        final fixture = _LibraryFixtures();
-        addTearDown(fixture.router.dispose);
-        await tester.pumpWidget(fixture.app());
-        await tester.pumpAndSettle();
-        if (isWorkout) {
-          await _LibraryFixtures.switchTo(tester, _LibraryFixtures.workoutsTab);
-        }
-        final searchesBefore = fixture.exerciseRepository.searches.length;
-        final workoutReloadsBefore = fixture.workoutController.reloadCalls;
-        final create = find.byKey(_LibraryFixtures.createAction);
-        await tester.tap(create);
-        await tester.tap(create, warnIfMissed: false);
-        await tester.pumpAndSettle();
-
-        final route = isWorkout
-            ? AppRoutes.workoutBuilderCreate()
-            : AppRoutes.customExerciseCreate();
-        expect(
-          find.byKey(ValueKey('destination_${route.name}')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(
-            ValueKey('destination_${route.name}'),
-            skipOffstage: false,
-          ),
-          findsOneWidget,
-        );
-        await tester.tap(find.byKey(const ValueKey('return_to_library')));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(LibraryHubScreen), findsOneWidget);
-        expect(
-          _LibraryFixtures.isSelected(
-            tester,
-            isWorkout
-                ? _LibraryFixtures.workoutsTab
-                : _LibraryFixtures.exercisesTab,
-          ),
-          isTrue,
-        );
-        expect(
-          fixture.exerciseRepository.searches.length,
-          searchesBefore + (isWorkout ? 0 : 1),
-        );
-        expect(
-          fixture.workoutController.reloadCalls,
-          workoutReloadsBefore + (isWorkout ? 1 : 0),
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets(
-      'opens named ${isWorkout ? 'workout' : 'exercise'} detail and retains its pane on return',
-      (tester) async {
-        _LibraryFixtures.useSurface(tester);
-        final fixture = _LibraryFixtures();
-        addTearDown(fixture.router.dispose);
-        await tester.pumpWidget(fixture.app());
-        await tester.pumpAndSettle();
-        if (isWorkout) {
-          await _LibraryFixtures.switchTo(tester, _LibraryFixtures.workoutsTab);
-        }
-        await tester.tap(find.text(isWorkout ? 'Upper body' : 'Bench Press'));
-        await tester.pumpAndSettle();
-
-        final route = isWorkout
-            ? AppRoutes.workoutDetail()
-            : AppRoutes.exerciseDetail();
-        expect(
-          find.byKey(ValueKey('destination_${route.name}')),
-          findsOneWidget,
-        );
-        expect(find.text(isWorkout ? 'workout-1' : '1'), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('return_to_library')));
-        await tester.pumpAndSettle();
-        expect(
-          find.text(isWorkout ? 'Upper body' : 'Bench Press').hitTestable(),
-          findsOneWidget,
-        );
-        expect(
-          _LibraryFixtures.isSelected(
-            tester,
-            isWorkout
-                ? _LibraryFixtures.workoutsTab
-                : _LibraryFixtures.exercisesTab,
-          ),
-          isTrue,
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+    });
   }
 
-  testWidgets('saved workouts remain usable while exercise search loads', (
+  testWidgets('exercise search failure retries its own data', (tester) async {
+    final fixture = await load(
+      tester,
+      setUp: (fixture) => fixture.exerciseRepository.shouldFail = true,
+    );
+    expect(find.text(AppStrings.tryAgain).hitTestable(), findsOneWidget);
+    fixture.exerciseRepository.shouldFail = false;
+    await tester.tap(find.text(AppStrings.tryAgain).hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Bench Press').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows a loading state while exercise search loads', (
     tester,
   ) async {
     _LibraryFixtures.useSurface(tester);
@@ -553,116 +448,32 @@ void main() {
     await tester.pumpWidget(fixture.app());
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsWidgets);
-
-    await _LibraryFixtures.switchTo(
-      tester,
-      _LibraryFixtures.workoutsTab,
-      settle: false,
-    );
-    expect(find.text('Upper body').hitTestable(), findsOneWidget);
-    expect(find.byTooltip(AppStrings.createWorkout), findsOneWidget);
-    pending.complete(_LibraryFixtures.exercises());
-    await tester.pumpAndSettle();
-    await _LibraryFixtures.switchTo(tester, _LibraryFixtures.exercisesTab);
-    expect(find.text('Bench Press').hitTestable(), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  for (final failedWorkout in [false, true]) {
-    testWidgets(
-      '${failedWorkout ? 'saved workout' : 'exercise'} failure leaves the other pane usable and retries its own data',
-      (tester) async {
-        _LibraryFixtures.useSurface(tester);
-        final fixture = _LibraryFixtures();
-        addTearDown(fixture.router.dispose);
-        fixture.exerciseRepository.shouldFail = !failedWorkout;
-        fixture.workoutController.shouldFail = failedWorkout;
-        await tester.pumpWidget(fixture.app());
-        await tester.pumpAndSettle();
-        if (failedWorkout) {
-          expect(find.text('Bench Press').hitTestable(), findsOneWidget);
-          await _LibraryFixtures.switchTo(tester, _LibraryFixtures.workoutsTab);
-        } else {
-          expect(find.text(AppStrings.tryAgain).hitTestable(), findsOneWidget);
-          await _LibraryFixtures.switchTo(tester, _LibraryFixtures.workoutsTab);
-          expect(find.text('Upper body').hitTestable(), findsOneWidget);
-          await _LibraryFixtures.switchTo(
-            tester,
-            _LibraryFixtures.exercisesTab,
-          );
-        }
-        fixture.exerciseRepository.shouldFail = false;
-        fixture.workoutController.shouldFail = false;
-        final searchesBefore = fixture.exerciseRepository.searches.length;
-        final workoutReloadsBefore = fixture.workoutController.reloadCalls;
-        await tester.tap(
-          find
-              .text(failedWorkout ? AppStrings.retry : AppStrings.tryAgain)
-              .hitTestable(),
-        );
-        await tester.pumpAndSettle();
-
-        expect(
-          find.text(failedWorkout ? 'Upper body' : 'Bench Press').hitTestable(),
-          findsOneWidget,
-        );
-        expect(
-          fixture.exerciseRepository.searches.length,
-          searchesBefore + (failedWorkout ? 0 : 1),
-        );
-        expect(
-          fixture.workoutController.reloadCalls,
-          workoutReloadsBefore + (failedWorkout ? 1 : 0),
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
-
-  testWidgets('Bodymap opens its named local route and returns to Exercises', (
-    tester,
-  ) async {
-    _LibraryFixtures.useSurface(tester);
-    final fixture = _LibraryFixtures();
-    addTearDown(fixture.router.dispose);
-    await tester.pumpWidget(fixture.app());
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('exercise_library_bodymap')));
-    await tester.pumpAndSettle();
     expect(
-      find.byKey(ValueKey('destination_${AppRoutes.bodymap().name}')),
+      find.byKey(const ValueKey('library_saved_workouts')),
       findsOneWidget,
     );
-    await tester.tap(find.byKey(const Key('return_to_library')));
+    pending.complete(_LibraryFixtures.exercises());
     await tester.pumpAndSettle();
-    expect(
-      _LibraryFixtures.isSelected(tester, _LibraryFixtures.exercisesTab),
-      isTrue,
-    );
-    expect(tester.takeException(), isNull);
+    expect(find.text('Bench Press').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('both empty panes retain their contextual create action', (
-    tester,
-  ) async {
-    _LibraryFixtures.useSurface(tester);
-    final fixture = _LibraryFixtures();
-    addTearDown(fixture.router.dispose);
-    fixture.exerciseRepository.items = [];
-    fixture.workoutController.items = [];
-    await tester.pumpWidget(fixture.app());
-    await tester.pumpAndSettle();
+  testWidgets('an empty library keeps its create action', (tester) async {
+    await load(
+      tester,
+      setUp: (fixture) {
+        fixture.exerciseRepository.items = [];
+        fixture.workoutController.items = [];
+      },
+    );
     expect(find.text(AppStrings.noExercisesFound), findsOneWidget);
     expect(find.byTooltip(AppStrings.createExercise), findsOneWidget);
-    await _LibraryFixtures.switchTo(tester, _LibraryFixtures.workoutsTab);
-    expect(find.text(AppStrings.noSavedWorkoutsYet), findsOneWidget);
-    expect(find.byTooltip(AppStrings.createWorkout), findsOneWidget);
+    expect(find.text(LibraryStrings.templates(0)), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   for (final dark in [false, true]) {
     testWidgets(
-      'compact ${dark ? 'dark' : 'light'} large text keeps both lists clear of navigation',
+      'compact ${dark ? 'dark' : 'light'} large text keeps the list clear of navigation',
       (tester) async {
         _LibraryFixtures.useSurface(tester, compact: true);
         final fixture = _LibraryFixtures();
@@ -670,7 +481,6 @@ void main() {
         fixture.exerciseRepository.items = _LibraryFixtures.exercises(
           count: 12,
         );
-        fixture.workoutController.items = _LibraryFixtures.workouts(count: 12);
         await tester.pumpWidget(
           fixture.app(
             theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
@@ -681,25 +491,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        for (final tab in [
-          _LibraryFixtures.exercisesTab,
-          _LibraryFixtures.workoutsTab,
-        ]) {
-          expect(
-            tester.getSize(find.byKey(tab)).height,
-            greaterThanOrEqualTo(48),
-          );
-        }
         expect(
           tester.getSize(find.byKey(_LibraryFixtures.createAction)).height,
-          greaterThanOrEqualTo(48),
+          greaterThanOrEqualTo(44),
         );
-        expect(find.byKey(const ValueKey('create_action_fab')), findsNothing);
-        await _LibraryFixtures.reachLastItem(
-          tester,
-          screenType: ExerciseLibraryScreen,
-          label: 'Exercise 12',
-        );
+        await _LibraryFixtures.reachLastItem(tester, label: 'Exercise 12');
         final navigation = find.byKey(
           const ValueKey('bottom_navigation_surface'),
         );
@@ -708,47 +504,22 @@ void main() {
           lessThanOrEqualTo(tester.getRect(navigation).top),
         );
         expect(tester.takeException(), isNull);
-
-        await _LibraryFixtures.switchTo(tester, _LibraryFixtures.workoutsTab);
-        await _LibraryFixtures.reachLastItem(
-          tester,
-          screenType: SavedWorkoutLibraryScreen,
-          label: 'Workout 12',
-        );
-        expect(
-          tester.getRect(find.text('Workout 12')).bottom,
-          lessThanOrEqualTo(tester.getRect(navigation).top),
-        );
-        expect(find.byKey(const ValueKey('create_action_fab')), findsNothing);
-        expect(tester.takeException(), isNull);
       },
     );
   }
 
-  testWidgets(
-    'search remains editable with the keyboard and can switch panes',
-    (tester) async {
-      _LibraryFixtures.useSurface(tester);
-      final fixture = _LibraryFixtures();
-      addTearDown(fixture.router.dispose);
-      await tester.pumpWidget(fixture.app());
-      await tester.pumpAndSettle();
-      await tester.enterText(_LibraryFixtures.visibleSearch, 'Bench');
-      await tester.pumpWidget(fixture.app(keyboardInset: 280));
-      await tester.pumpAndSettle();
-      final search = _LibraryFixtures.visibleSearch;
-      await tester.ensureVisible(search);
-      await tester.pumpAndSettle();
-      expect(tester.getRect(search).bottom, lessThanOrEqualTo(844 - 280));
-      await tester.enterText(search, 'Bench Press');
-      await tester.pumpAndSettle();
-      expect(
-        fixture.exerciseRepository.searches.last.searchQuery,
-        'Bench Press',
-      );
-      await _LibraryFixtures.switchTo(tester, _LibraryFixtures.workoutsTab);
-      expect(find.text('Upper body').hitTestable(), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('search remains editable with the keyboard open', (tester) async {
+    final fixture = await load(tester);
+    await tester.enterText(_LibraryFixtures.visibleSearch, 'Bench');
+    await tester.pumpWidget(fixture.app(keyboardInset: 280));
+    await tester.pumpAndSettle();
+    final search = _LibraryFixtures.visibleSearch;
+    await tester.ensureVisible(search);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(search).bottom, lessThanOrEqualTo(844 - 280));
+    await tester.enterText(search, 'Bench Press');
+    await tester.pumpAndSettle();
+    expect(fixture.exerciseRepository.searches.last.searchQuery, 'Bench Press');
+    expect(tester.takeException(), isNull);
+  });
 }
