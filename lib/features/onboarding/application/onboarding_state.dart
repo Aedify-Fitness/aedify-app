@@ -5,16 +5,25 @@ import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/shared/domain/sex.dart';
 import 'package:aedify/shared/domain/training_day.dart';
 
+/// Onboarding steps in display order. [welcome] is the unnumbered intro;
+/// the other nine are the numbered steps of the progress bar.
 enum OnboardingStep {
   welcome,
-  coreIdentity,
-  experienceGoals,
+  details,
+  goals,
+  experience,
   schedule,
   equipment,
   limitations,
-  unitsMetrics,
-  byokOptional,
-  review,
+  maxLifts,
+  ai,
+  review;
+
+  /// 1-based position in the numbered steps; 0 for [welcome].
+  int get number => index;
+
+  /// Number of numbered steps shown in the progress bar.
+  static const int numberedCount = 9;
 }
 
 class OnboardingDraft {

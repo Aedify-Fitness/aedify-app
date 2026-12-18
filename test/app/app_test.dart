@@ -24,7 +24,7 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: AedifyApp()));
     await tester.pump();
     expect(find.text(AppStrings.startingApp), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
   });
 
   testWidgets('renders startup failure state when bootstrap fails', (

@@ -207,51 +207,38 @@ class OnboardingController extends AsyncNotifier<OnboardingState> {
 
   OnboardingStep _resumeStepForDraft(OnboardingDraft draft) {
     if (draft.experienceLevel == null) {
-      return OnboardingStep.coreIdentity;
+      return OnboardingStep.details;
     }
     if (draft.trainingDays.isEmpty) {
       return OnboardingStep.schedule;
     }
+    final hasLifts =
+        draft.bench1RmKg != null ||
+        draft.squat1RmKg != null ||
+        draft.deadlift1RmKg != null;
+    final hasConstraints =
+        draft.limitations.isNotEmpty ||
+        (draft.notes?.isNotEmpty ?? false) ||
+        draft.favoriteExerciseIds.isNotEmpty ||
+        draft.substitutedExerciseIds.isNotEmpty;
     if (draft.equipmentAccess.isEmpty &&
-        draft.heightCm == null &&
-        draft.bodyweightKg == null &&
-        draft.bench1RmKg == null &&
-        draft.squat1RmKg == null &&
-        draft.deadlift1RmKg == null &&
-        draft.limitations.isEmpty &&
-        draft.notes == null &&
-        draft.favoriteExerciseIds.isEmpty &&
-        draft.substitutedExerciseIds.isEmpty &&
+        !hasConstraints &&
+        !hasLifts &&
         draft.byokSkipped) {
       return OnboardingStep.equipment;
     }
-    if (draft.limitations.isEmpty &&
-        (draft.notes == null || draft.notes!.isEmpty) &&
-        draft.favoriteExerciseIds.isEmpty &&
-        draft.substitutedExerciseIds.isEmpty &&
-        draft.heightCm == null &&
-        draft.bodyweightKg == null &&
-        draft.bench1RmKg == null &&
-        draft.squat1RmKg == null &&
-        draft.deadlift1RmKg == null) {
+    if (!hasConstraints && !hasLifts) {
       return OnboardingStep.limitations;
     }
-    if (draft.heightCm == null &&
-        draft.bodyweightKg == null &&
-        draft.bench1RmKg == null &&
-        draft.squat1RmKg == null &&
-        draft.deadlift1RmKg == null) {
-      return OnboardingStep.unitsMetrics;
-    }
-    if (!draft.byokSkipped) {
-      return OnboardingStep.review;
+    if (!hasLifts) {
+      return OnboardingStep.maxLifts;
     }
     return OnboardingStep.review;
   }
 
   String? _validateStep(OnboardingStep step, OnboardingDraft draft) {
     switch (step) {
-      case OnboardingStep.experienceGoals:
+      case OnboardingStep.experience:
         if (draft.experienceLevel == null) {
           return AppStrings.onboardingValidationRequired;
         }
@@ -262,59 +249,24 @@ class OnboardingController extends AsyncNotifier<OnboardingState> {
         }
         return null;
       case OnboardingStep.welcome:
-      case OnboardingStep.coreIdentity:
+      case OnboardingStep.details:
+      case OnboardingStep.goals:
       case OnboardingStep.equipment:
       case OnboardingStep.limitations:
-      case OnboardingStep.unitsMetrics:
-      case OnboardingStep.byokOptional:
+      case OnboardingStep.maxLifts:
+      case OnboardingStep.ai:
       case OnboardingStep.review:
         return null;
     }
   }
 
   OnboardingStep? _nextStepFor(OnboardingStep current) {
-    switch (current) {
-      case OnboardingStep.welcome:
-        return OnboardingStep.coreIdentity;
-      case OnboardingStep.coreIdentity:
-        return OnboardingStep.experienceGoals;
-      case OnboardingStep.experienceGoals:
-        return OnboardingStep.schedule;
-      case OnboardingStep.schedule:
-        return OnboardingStep.equipment;
-      case OnboardingStep.equipment:
-        return OnboardingStep.limitations;
-      case OnboardingStep.limitations:
-        return OnboardingStep.unitsMetrics;
-      case OnboardingStep.unitsMetrics:
-        return OnboardingStep.byokOptional;
-      case OnboardingStep.byokOptional:
-        return OnboardingStep.review;
-      case OnboardingStep.review:
-        return null;
-    }
+    if (current == OnboardingStep.review) return null;
+    return OnboardingStep.values[current.index + 1];
   }
 
   OnboardingStep? _previousStepFor(OnboardingStep current) {
-    switch (current) {
-      case OnboardingStep.coreIdentity:
-        return OnboardingStep.welcome;
-      case OnboardingStep.experienceGoals:
-        return OnboardingStep.coreIdentity;
-      case OnboardingStep.schedule:
-        return OnboardingStep.experienceGoals;
-      case OnboardingStep.equipment:
-        return OnboardingStep.schedule;
-      case OnboardingStep.limitations:
-        return OnboardingStep.equipment;
-      case OnboardingStep.unitsMetrics:
-        return OnboardingStep.limitations;
-      case OnboardingStep.byokOptional:
-        return OnboardingStep.unitsMetrics;
-      case OnboardingStep.review:
-        return OnboardingStep.byokOptional;
-      case OnboardingStep.welcome:
-        return null;
-    }
+    if (current == OnboardingStep.welcome) return null;
+    return OnboardingStep.values[current.index - 1];
   }
 }

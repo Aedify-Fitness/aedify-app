@@ -1,5 +1,6 @@
 import 'package:aedify/app/guard/guard_state.dart';
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/onboarding/onboarding_strings.dart';
 import 'package:aedify/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:aedify/features/settings/presentation/byok_settings_screen.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
@@ -21,22 +22,16 @@ void useFixedMobileSurface(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Future<void> tapPrimaryButton(
-  WidgetTester tester, {
-  String label = AppStrings.continueLabel,
-}) async {
-  final button = find.widgetWithText(FilledButton, label);
-  await tester.ensureVisible(button);
-  await tester.tap(button);
+Future<void> tapKey(WidgetTester tester, String name) async {
+  final target = find.byKey(ValueKey<String>(name));
+  await tester.ensureVisible(target);
   await tester.pump();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
 }
 
-Future<void> tapVisibleText(WidgetTester tester, String label) async {
-  final target = find.text(label).first;
-  await tester.ensureVisible(target);
-  await tester.tap(target);
-  await tester.pump();
-}
+Future<void> tapContinue(WidgetTester tester) =>
+    tapKey(tester, 'onboarding_continue');
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -67,11 +62,11 @@ void main() {
         equals(AppRoutes.onboarding().path),
       );
       expect(
-        find.text(AppStrings.onboardingWelcomeHeroDescription),
+        find.byKey(const ValueKey<String>('onboarding_local_first')),
         findsOneWidget,
       );
       expect(
-        find.widgetWithText(FilledButton, AppStrings.onboardingInitializeSpace),
+        find.byKey(const ValueKey<String>('onboarding_get_started')),
         findsOneWidget,
       );
     });
@@ -93,59 +88,51 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      // Welcome step -> continue
+      // Welcome -> details -> goals -> experience.
       expect(
-        find.text(AppStrings.onboardingWelcomeHeroDescription),
+        find.byKey(const ValueKey<String>('onboarding_local_first')),
         findsOneWidget,
       );
-      await tapPrimaryButton(
-        tester,
-        label: AppStrings.onboardingInitializeSpace,
+      await tapKey(tester, 'onboarding_get_started');
+      expect(
+        find.textContaining(OnboardingStrings.detailsTitle, findRichText: true),
+        findsOneWidget,
       );
+      await tapContinue(tester);
+      await tapContinue(tester);
 
-      // Core Identity step
-      expect(find.text(AppStrings.onboardingCoreIdentityTitle), findsWidgets);
-      await tapPrimaryButton(tester);
-
-      // Experience and Goals step
-      expect(find.text(AppStrings.experienceLevel), findsOneWidget);
-      await tapVisibleText(tester, AppStrings.onboardingExperienceAdept);
-      await tapPrimaryButton(tester);
+      // Experience step
+      await tapKey(tester, 'onboarding_experience_intermediate');
+      await tapContinue(tester);
 
       // Schedule step
-      expect(find.text(AppStrings.onboardingSessionDuration), findsOneWidget);
       for (final day in const [
         TrainingDay.monday,
         TrainingDay.tuesday,
         TrainingDay.wednesday,
         TrainingDay.thursday,
       ]) {
-        await tapVisibleText(tester, day.displayLabel);
+        await tapKey(tester, 'onboarding_day_${day.name}');
       }
-      await tapPrimaryButton(tester);
+      await tapContinue(tester);
 
-      // Equipment step
-      expect(find.text(AppStrings.onboardingGymEnvironmentTitle), findsWidgets);
-      await tapPrimaryButton(tester);
+      // Equipment, limitations, max lifts and AI steps keep their defaults.
+      for (final title in const [
+        OnboardingStrings.equipmentTitle,
+        OnboardingStrings.limitsTitle,
+        OnboardingStrings.maxLiftsTitle,
+        OnboardingStrings.aiTitle,
+      ]) {
+        expect(find.textContaining(title, findRichText: true), findsOneWidget);
+        await tapContinue(tester);
+      }
 
-      // Limitations step
-      expect(find.text(AppStrings.onboardingSafetyFirst), findsOneWidget);
-      await tapPrimaryButton(tester);
-
-      // Metrics step
-      expect(find.text(AppStrings.onboardingEliteBaselineTitle), findsWidgets);
-      await tapPrimaryButton(tester);
-
-      // BYOK step
+      // Review step -> finish
       expect(
-        find.text(AppStrings.onboardingIntelligenceLayerTitle),
-        findsWidgets,
+        find.textContaining(OnboardingStrings.reviewTitle, findRichText: true),
+        findsOneWidget,
       );
-      await tapPrimaryButton(tester);
-
-      // Review step -> Initialize workspace
-      expect(find.text(AppStrings.onboardingFinalReviewTitle), findsWidgets);
-      await tapPrimaryButton(tester, label: AppStrings.finishSetup);
+      await tapKey(tester, 'onboarding_finish');
       await tester.pump();
 
       // Verify onboarding is completed in the repository
@@ -331,24 +318,25 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        // Advance past welcome
-        await tapPrimaryButton(
-          tester,
-          label: AppStrings.onboardingInitializeSpace,
-        );
-
-        // Advance past optional Core Identity.
-        await tapPrimaryButton(tester);
+        // Advance past welcome and the optional details and goals steps.
+        await tapKey(tester, 'onboarding_get_started');
+        await tapContinue(tester);
+        await tapContinue(tester);
 
         // Try to continue without selecting experience level
-        await tapPrimaryButton(tester);
-        await tester.pump();
+        await tapContinue(tester);
 
         expect(
           find.text(AppStrings.onboardingValidationRequired),
           findsOneWidget,
         );
-        expect(find.text(AppStrings.experienceLevel), findsOneWidget);
+        expect(
+          find.textContaining(
+            OnboardingStrings.experienceTitle,
+            findRichText: true,
+          ),
+          findsOneWidget,
+        );
       },
     );
 

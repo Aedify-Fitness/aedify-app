@@ -1,5 +1,6 @@
 import 'package:aedify/app/bootstrap/app_bootstrap.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:aedify/shared/constants/svg_assets_solid.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
@@ -32,9 +33,13 @@ class _BootstrapScreenState extends ConsumerState<BootstrapScreen> {
     final state = ref.watch(AppBootstrap.controllerProvider);
 
     return Scaffold(
+      backgroundColor: context.colorScheme.surface,
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.xxl,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -64,16 +69,45 @@ class _LoadingContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const CircularProgressIndicator(),
-        AppWhiteSpace.hXl,
+        SvgPicture.asset(
+          SolidSvgAssets.aedifyMark,
+          width: AppOnboardingTokens.splashLogo,
+          height: AppOnboardingTokens.splashLogoHeight,
+          theme: SvgTheme(currentColor: scheme.onSurface),
+          excludeFromSemantics: true,
+        ),
+        const SizedBox(height: AppOnboardingTokens.splashGap),
+        Text(
+          AppStrings.appTitle,
+          style: AppTextStyles.pageTitle.copyWith(
+            fontFamily: AppTextStyles.interTight,
+            fontWeight: FontWeight.w700,
+            letterSpacing: AppOnboardingTokens.brandTracking,
+            color: scheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: AppOnboardingTokens.splashGap),
+        SizedBox(
+          width: AppOnboardingTokens.splashBarWidth,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(
+              AppOnboardingTokens.segmentRadius,
+            ),
+            child: LinearProgressIndicator(
+              minHeight: AppOnboardingTokens.splashBarHeight,
+              backgroundColor: context.semanticColors.surface2,
+              color: scheme.primary,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppOnboardingTokens.splashGap),
         Text(
           AppStrings.startingApp,
-          style: AppTextStyles.bodyMd.copyWith(
-            color: context.colorScheme.onSurface,
-          ),
+          style: AppTextStyles.bodySm.copyWith(color: scheme.onSurfaceVariant),
           textAlign: TextAlign.center,
         ),
         if (isOffline) ...[

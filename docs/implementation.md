@@ -1,5 +1,14 @@
 # Aedify — Implementation Status
 
+## 2026-12-18 — Onboarding v2
+
+- Completed: Startup, Welcome and onboarding steps 1–9 follow the canvas in light and dark, using the existing draft, controller, repository and BYOK form.
+- Decisions (user): no training-style chips; keep favourites, Flexibility and Ankle; "Add an API key" reveals the BYOK form inline on step 8; equipment banner reads "You can change your equipment any time in Profile."
+- Decisions (agent): display name stays optional (PRD 5.1.2 lists it as required, but the earlier build and the design both treat it as optional; flagged for the user); "Skip for now" keeps anything entered; "I don't know mine yet" clears the lifts; bodyweight is always added to equipment and is not a tile; "None" clears other areas and vice versa; review gained Personal details, Max lifts, Favourites and Notes rows; step 8's main button reads Continue once a key is saved; the top bar stays pinned; the BYOK form keeps its current look until the Account → BYOK page is built; splash progress is indeterminate.
+- Follow-up: 12 old onboarding photos in `ImageAssets` (`onboarding*`) are now unused and can be deleted.
+- Verification: format clean, analyze no issues, full host suite **2,092/2,092 passed**. Not run: device/native builds.
+- Pending: next canvas page group (user to choose).
+
 ## 2026-12-18 — Core screens v2 (pass 6: Progress check-ins)
 
 - Completed: Progress check-ins and its Filters sheet follow the canvas in light and dark, with local data only (saved check-ins, their measurement snapshots and reminder state). Core screens are now all on v2.

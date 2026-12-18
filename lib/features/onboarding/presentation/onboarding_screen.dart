@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aedify/app/providers/providers.dart';
-import 'package:aedify/features/onboarding/presentation/widgets/onboarding/onboarding_widgets.dart';
+import 'package:aedify/features/onboarding/presentation/widgets/onboarding_step_view.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';

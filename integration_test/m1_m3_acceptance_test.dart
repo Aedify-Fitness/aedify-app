@@ -15,7 +15,6 @@ import 'package:aedify/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:aedify/features/settings/data/provider_key_validator.dart';
 import 'package:aedify/features/settings/domain/byok_edit_draft.dart';
 import 'package:aedify/features/settings/domain/provider_operation_type.dart';
-import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/ai_provider_name.dart';
 import 'package:aedify/shared/domain/exercise_modality.dart';
 import 'package:aedify/shared/domain/training_day.dart';
@@ -103,33 +102,30 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    Future<void> tap(String label) async {
-      final target = find.widgetWithText(FilledButton, label);
+    Future<void> tapKey(String name) async {
+      final target = find.byKey(ValueKey<String>(name));
       await tester.ensureVisible(target);
       await tester.tap(target);
       await tester.pumpAndSettle();
     }
 
-    await tap(AppStrings.onboardingInitializeSpace);
-    await tap(AppStrings.continueLabel);
-    await tester.ensureVisible(find.text(AppStrings.onboardingExperienceAdept));
-    await tester.tap(find.text(AppStrings.onboardingExperienceAdept));
-    await tester.pumpAndSettle();
-    await tap(AppStrings.continueLabel);
+    await tapKey('onboarding_get_started');
+    await tapKey('onboarding_continue');
+    await tapKey('onboarding_continue');
+    await tapKey('onboarding_experience_intermediate');
+    await tapKey('onboarding_continue');
     for (final day in [
       TrainingDay.monday,
       TrainingDay.wednesday,
       TrainingDay.friday,
     ]) {
-      final target = find.text(day.displayLabel).first;
-      await tester.ensureVisible(target);
-      await tester.tap(target);
-      await tester.pumpAndSettle();
+      await tapKey('onboarding_day_${day.name}');
     }
+    // Schedule, equipment, limitations, max lifts and AI.
     for (var step = 0; step < 5; step++) {
-      await tap(AppStrings.continueLabel);
+      await tapKey('onboarding_continue');
     }
-    await tap(AppStrings.finishSetup);
+    await tapKey('onboarding_finish');
     expect(
       await container
           .read(AppProviders.onboardingRepositoryProvider)
