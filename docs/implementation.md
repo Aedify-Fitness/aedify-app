@@ -1,10 +1,16 @@
 # Aedify — Implementation Status
 
+## 2026-12-18 — Onboarding: display name required
+
+- Completed: step 1 requires a non-blank display name (user decision, matching PRD 5.1.2); its skip action is removed; drafts without a name resume at step 1.
+- Known gap: Profile can still clear the name after onboarding; not changed here.
+- Verification: format clean, analyze no issues, full host suite **2,095/2,095 passed**. Not run: device/native builds.
+
 ## 2026-12-18 — Onboarding v2
 
 - Completed: Startup, Welcome and onboarding steps 1–9 follow the canvas in light and dark, using the existing draft, controller, repository and BYOK form.
 - Decisions (user): no training-style chips; keep favourites, Flexibility and Ankle; "Add an API key" reveals the BYOK form inline on step 8; equipment banner reads "You can change your equipment any time in Profile."
-- Decisions (agent): display name stays optional (PRD 5.1.2 lists it as required, but the earlier build and the design both treat it as optional; flagged for the user); "Skip for now" keeps anything entered; "I don't know mine yet" clears the lifts; bodyweight is always added to equipment and is not a tile; "None" clears other areas and vice versa; review gained Personal details, Max lifts, Favourites and Notes rows; step 8's main button reads Continue once a key is saved; the top bar stays pinned; the BYOK form keeps its current look until the Account → BYOK page is built; splash progress is indeterminate.
+- Decisions (agent): display name stayed optional in this pass (later made required by the user, see above); "Skip for now" keeps anything entered; "I don't know mine yet" clears the lifts; bodyweight is always added to equipment and is not a tile; "None" clears other areas and vice versa; review gained Personal details, Max lifts, Favourites and Notes rows; step 8's main button reads Continue once a key is saved; the top bar stays pinned; the BYOK form keeps its current look until the Account → BYOK page is built; splash progress is indeterminate.
 - Follow-up: 12 old onboarding photos in `ImageAssets` (`onboarding*`) are now unused and can be deleted.
 - Verification: format clean, analyze no issues, full host suite **2,092/2,092 passed**. Not run: device/native builds.
 - Pending: next canvas page group (user to choose).

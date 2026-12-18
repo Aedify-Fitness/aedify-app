@@ -30,6 +30,15 @@ Future<void> tapKey(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> enterName(WidgetTester tester) async {
+  final field = find.descendant(
+    of: find.byKey(const ValueKey<String>('onboarding_display_name')),
+    matching: find.byType(TextField),
+  );
+  await tester.enterText(field, 'Sam');
+  await tester.pump();
+}
+
 Future<void> tapContinue(WidgetTester tester) =>
     tapKey(tester, 'onboarding_continue');
 
@@ -98,6 +107,7 @@ void main() {
         find.textContaining(OnboardingStrings.detailsTitle, findRichText: true),
         findsOneWidget,
       );
+      await enterName(tester);
       await tapContinue(tester);
       await tapContinue(tester);
 
@@ -318,8 +328,9 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        // Advance past welcome and the optional details and goals steps.
+        // Advance past welcome, details (name only) and the optional goals.
         await tapKey(tester, 'onboarding_get_started');
+        await enterName(tester);
         await tapContinue(tester);
         await tapContinue(tester);
 

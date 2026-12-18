@@ -6,6 +6,7 @@ import 'package:aedify/shared/constants/app_error_codes.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/features/onboarding/application/onboarding_state.dart';
+import 'package:aedify/features/onboarding/onboarding_strings.dart';
 
 class OnboardingController extends AsyncNotifier<OnboardingState> {
   Timer? _draftSaveDebounceTimer;
@@ -205,8 +206,11 @@ class OnboardingController extends AsyncNotifier<OnboardingState> {
     }
   }
 
+  bool _hasDisplayName(OnboardingDraft draft) =>
+      draft.displayName?.trim().isNotEmpty ?? false;
+
   OnboardingStep _resumeStepForDraft(OnboardingDraft draft) {
-    if (draft.experienceLevel == null) {
+    if (!_hasDisplayName(draft) || draft.experienceLevel == null) {
       return OnboardingStep.details;
     }
     if (draft.trainingDays.isEmpty) {
@@ -238,6 +242,11 @@ class OnboardingController extends AsyncNotifier<OnboardingState> {
 
   String? _validateStep(OnboardingStep step, OnboardingDraft draft) {
     switch (step) {
+      case OnboardingStep.details:
+        if (!_hasDisplayName(draft)) {
+          return OnboardingStrings.displayNameRequired;
+        }
+        return null;
       case OnboardingStep.experience:
         if (draft.experienceLevel == null) {
           return AppStrings.onboardingValidationRequired;
@@ -249,7 +258,6 @@ class OnboardingController extends AsyncNotifier<OnboardingState> {
         }
         return null;
       case OnboardingStep.welcome:
-      case OnboardingStep.details:
       case OnboardingStep.goals:
       case OnboardingStep.equipment:
       case OnboardingStep.limitations:

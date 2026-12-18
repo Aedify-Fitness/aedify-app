@@ -1,5 +1,12 @@
 # Aedify — Changelog
 
+## 2026-12-18 — Onboarding: display name required
+
+- Step 1 (Personal details) now requires a display name, per PRD 5.1.2: Continue is blocked with "Enter your name to continue." until a non-blank name is entered, and the step's "Skip for now" is removed (Goals keeps its skip). The subtitle now reads "Your name is required. The rest is optional, but helps with load and progression suggestions." A saved draft without a name resumes at step 1.
+- Files: `onboarding_controller.dart` (details validation and resume rule), `onboarding_step_view.dart`, `onboarding_strings.dart` (`displayNameRequired`, subtitle), `onboarding_details_step.dart` (doc comment).
+- Tests: controller cases for the name gate (empty and whitespace-only) and resume without a name; a screen case for the blocked Continue and missing skip; flow helpers in the screen, M3 smoke and M1/M3 integration tests now enter a name.
+- Verification: `dart format .` (0 changed), `flutter analyze` no issues, full host suite **2,095/2,095 passed**. Not run: device/native builds, integration tests on a device.
+
 ## 2026-12-18 — Onboarding v2
 
 - Onboarding (`lib/features/onboarding/`) follows the canvas Onboarding group in light and dark: Welcome ("Build yourself. Privately.", Local-first protocol and Intelligence layer cards, Get started) and nine numbered steps under a pinned top bar (round back button, nine-segment progress, "n / 9"): 1 Personal details, 2 Goals, 3 Experience, 4 Schedule, 5 Equipment, 6 Limitations and preferences, 7 Max lifts (optional), 8 AI setup (optional), 9 Review.

@@ -32,7 +32,9 @@ class OnboardingStrings {
   // 1 · Personal details.
   static const detailsTitle = 'Personal details';
   static const detailsSubtitle =
-      'Optional, but helpful for better load and progression suggestions.';
+      'Your name is required. The rest is optional, but helps with load and '
+      'progression suggestions.';
+  static const displayNameRequired = 'Enter your name to continue.';
   static const displayNameHint = 'What should we call you?';
   static const dateOfBirthHint = 'DD / MM / YYYY';
   static const sex = 'Sex';

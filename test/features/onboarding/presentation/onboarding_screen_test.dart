@@ -334,10 +334,16 @@ Future<void> enterInto(WidgetTester tester, String name, String text) async {
   await tester.pump();
 }
 
+/// Welcome → details (with the required name).
+Future<void> advanceToGoals(WidgetTester tester) async {
+  await tapKey(tester, 'onboarding_get_started');
+  await enterInto(tester, 'onboarding_display_name', 'Sam');
+  await tapContinue(tester);
+}
+
 /// Welcome → details → goals → experience.
 Future<void> advanceToExperience(WidgetTester tester) async {
-  await tapKey(tester, 'onboarding_get_started');
-  await tapContinue(tester);
+  await advanceToGoals(tester);
   await tapContinue(tester);
 }
 
@@ -456,16 +462,26 @@ void main() {
       expect(byKeyName('onboarding_get_started'), findsOneWidget);
     });
 
-    testWidgets('details and goals can be skipped without losing input', (
-      tester,
-    ) async {
+    testWidgets('details needs a name and has no skip action', (tester) async {
       await pumpUntilLoaded(tester);
       await tapKey(tester, 'onboarding_get_started');
+      expect(byKeyName('onboarding_skip'), findsNothing);
+
+      await tapContinue(tester);
+      expect(readOnboardingState(tester).currentStep, OnboardingStep.details);
+      expect(find.text(OnboardingStrings.displayNameRequired), findsOneWidget);
+
       await enterInto(tester, 'onboarding_display_name', '  Sam  ');
-      await tapKey(tester, 'onboarding_skip');
+      expect(find.text(OnboardingStrings.displayNameRequired), findsNothing);
+      await tapContinue(tester);
 
       expect(readOnboardingState(tester).currentStep, OnboardingStep.goals);
       expect(readOnboardingState(tester).draft.displayName, 'Sam');
+    });
+
+    testWidgets('goals can be skipped without losing input', (tester) async {
+      await pumpUntilLoaded(tester);
+      await advanceToGoals(tester);
 
       await tapKey(tester, 'onboarding_goal_${GoalTag.flexibility.name}');
       await tapKey(tester, 'onboarding_skip');
@@ -497,8 +513,7 @@ void main() {
 
     testWidgets('goals toggle on and off', (tester) async {
       await pumpUntilLoaded(tester);
-      await tapKey(tester, 'onboarding_get_started');
-      await tapContinue(tester);
+      await advanceToGoals(tester);
 
       await tapKey(tester, 'onboarding_goal_${GoalTag.buildMuscle.name}');
       await tapKey(tester, 'onboarding_goal_${GoalTag.increaseStrength.name}');
@@ -783,7 +798,10 @@ void main() {
       final repo = _FakeOnboardingRepository();
       useFixedMobileSurface(tester);
       await repo.saveOnboardingDraft(
-        const OnboardingDraft(experienceLevel: ExperienceLevel.intermediate),
+        const OnboardingDraft(
+          displayName: 'Sam',
+          experienceLevel: ExperienceLevel.intermediate,
+        ),
       );
 
       await tester.pumpWidget(createTestApp(repo));

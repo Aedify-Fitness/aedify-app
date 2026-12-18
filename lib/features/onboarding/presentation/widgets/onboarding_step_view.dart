@@ -66,7 +66,7 @@ class _OnboardingStepViewState extends ConsumerState<OnboardingStepView> {
       OnboardingStep.welcome => (const SizedBox.shrink(), const <Widget>[]),
       OnboardingStep.details => (
         OnboardingDetailsStep(draft: draft, onUpdateDraft: update),
-        [continueButton, _skip(next)],
+        [continueButton],
       ),
       OnboardingStep.goals => (
         OnboardingGoalsStep(draft: draft, onUpdateDraft: update),

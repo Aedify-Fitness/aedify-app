@@ -11,7 +11,7 @@ import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:flutter/material.dart';
 
 /// Step 1 · Personal details: name, date of birth, sex, units, height and
-/// weight. Every field is optional.
+/// weight. Only the name is required.
 class OnboardingDetailsStep extends StatelessWidget {
   const OnboardingDetailsStep({
     super.key,

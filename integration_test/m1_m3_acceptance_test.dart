@@ -110,6 +110,14 @@ void main() {
     }
 
     await tapKey('onboarding_get_started');
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('onboarding_display_name')),
+        matching: find.byType(TextField),
+      ),
+      'Sam',
+    );
+    await tester.pumpAndSettle();
     await tapKey('onboarding_continue');
     await tapKey('onboarding_continue');
     await tapKey('onboarding_experience_intermediate');
