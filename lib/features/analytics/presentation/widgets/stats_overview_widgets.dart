@@ -271,6 +271,9 @@ class StatsWeeklyVolumeCard extends StatelessWidget {
             data.weeklyVolume.length - AppStatsTokens.maxBars,
           )
         : data.weeklyVolume;
+    final deloads = weeks
+        .where((week) => data.deloadWeeks.contains(week.date))
+        .length;
     return AnalyticsPanel(
       key: const ValueKey('stats_weekly_volume'),
       child: Column(
@@ -324,14 +327,23 @@ class StatsWeeklyVolumeCard extends StatelessWidget {
             )
           else ...[
             Semantics(
-              label: StatsStrings.volumeChartSemantics(
-                weeks.length,
-                _value(data.currentWeekVolume),
+              label: [
+                StatsStrings.volumeChartSemantics(
+                  weeks.length,
+                  _value(data.currentWeekVolume),
+                ),
+                if (deloads > 0) StatsStrings.deloadWeeks(deloads),
+              ].join(' '),
+              child: ExcludeSemantics(
+                child: _VolumeBars(weeks: weeks, deloads: data.deloadWeeks),
               ),
-              child: ExcludeSemantics(child: _VolumeBars(weeks: weeks)),
             ),
             AppWhiteSpace.hSm,
             _BarLabels(weeks: weeks),
+            if (deloads > 0) ...[
+              AppWhiteSpace.hSm,
+              const ExcludeSemantics(child: _DeloadLegend()),
+            ],
           ],
           const SizedBox(height: AppStatsTokens.cardGap),
           DecoratedBox(
@@ -428,9 +440,33 @@ class _StatTile extends StatelessWidget {
   );
 }
 
+class _DeloadLegend extends StatelessWidget {
+  const _DeloadLegend();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    key: const ValueKey('stats_deload_legend'),
+    children: [
+      Container(
+        width: AppStatsTokens.legendDotSize,
+        height: AppStatsTokens.legendDotSize,
+        decoration: BoxDecoration(
+          color: context.semanticColors.irisSoft,
+          borderRadius: BorderRadius.circular(AppStatsTokens.barBottomRadius),
+        ),
+      ),
+      AppWhiteSpace.wXs,
+      const Flexible(child: AnalyticsCaption(StatsStrings.deloadWeek)),
+    ],
+  );
+}
+
 class _VolumeBars extends StatelessWidget {
-  const _VolumeBars({required this.weeks});
+  const _VolumeBars({required this.weeks, required this.deloads});
   final List<AnalyticsChartPoint> weeks;
+
+  /// Week starts with deload sets; tinted so lower volume reads as planned.
+  final Set<DateTime> deloads;
 
   @override
   Widget build(BuildContext context) {
@@ -462,6 +498,8 @@ class _VolumeBars extends StatelessWidget {
                           ? semantic.surface2
                           : index == weeks.length - 1
                           ? context.colorScheme.primary
+                          : deloads.contains(week.date)
+                          ? semantic.irisSoft
                           : semantic.blueText,
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(AppStatsTokens.barTopRadius),

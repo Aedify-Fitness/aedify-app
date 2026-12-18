@@ -125,7 +125,9 @@ class AnalyticsViewData {
     Map<String, AnalyticsSessionSummary> sessionSummaries = const {},
     Map<int, double> bestEstimatedMaxKg = const {},
     Map<String, ({double weightKg, int reps})> recordSets = const {},
+    Set<DateTime> deloadWeeks = const {},
   }) : recordSets = Map.unmodifiable(recordSets),
+       deloadWeeks = Set.unmodifiable(deloadWeeks),
        sessionSummaries = Map.unmodifiable(sessionSummaries),
        bestEstimatedMaxKg = Map.unmodifiable(bestEstimatedMaxKg),
        weeklyVolume = List.unmodifiable(weeklyVolume),
@@ -157,6 +159,9 @@ class AnalyticsViewData {
 
   /// Per-session totals for visible sessions, keyed by session id.
   final Map<String, AnalyticsSessionSummary> sessionSummaries;
+
+  /// Week starts (as in [weeklyVolume]) with sets logged in a deload week.
+  final Set<DateTime> deloadWeeks;
 
   /// Weight and reps of the set behind each recent record, by set log id.
   final Map<String, ({double weightKg, int reps})> recordSets;

@@ -234,6 +234,39 @@ abstract final class AppStatsTokens {
   static const double dashLength = AppSpacing.xs;
   static const double dashGap = 3;
   static const double largeTextScale = 1.3;
+  static const double legendDotSize = AppSpacing.sm;
+
+  // Sheets (plateau, export, lift picker).
+  static const double sheetTop = AppSpacing.compact;
+  static const double sheetHorizontal = AppSpacing.marginMobile;
+  static const double sheetBottom = 34;
+  static const double sheetGap = AppSpacing.md;
+  static const double closeSize = 36;
+  static const double closeIconSize = AppSpacing.md;
+  static const double evidenceHeight = 96;
+  static const double evidencePadding = AppSpacing.controlGap;
+  static const double evidenceRadius = AppSpacing.md;
+  static const double evidenceBarGap = AppSpacing.snug;
+  static const double evidenceBarRadius = AppSpacing.xs;
+  static const double evidenceBarFloor = 0.35;
+  static const double primaryButtonHeight = 52;
+  static const double secondaryButtonHeight = 48;
+  static const double boxPadding = AppSpacing.roomy;
+  static const double boxRadius = AppSpacing.md;
+  static const double fileIconSize = 40;
+  static const double fileIconRadius = AppSpacing.compact;
+
+  // Measurement dialog.
+  static const double dialogRadius = AppRadius.sheet;
+  static const double dialogPadding = AppSpacing.lg;
+  static const double dialogInset = AppSpacing.lg;
+  static const double dialogIconSize = 48;
+  static const double dialogIconRadius = AppSpacing.md;
+  static const double measurementChipHeight = 34;
+  static const double measurementChipGap = AppSpacing.snug;
+  static const double inputHeight = 56;
+  static const double inputRadius = AppSpacing.roomy;
+  static const double inputBorder = AppSpacing.xxs;
 }
 
 abstract final class AppSessionCompleteTokens {

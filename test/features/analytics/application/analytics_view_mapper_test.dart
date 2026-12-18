@@ -21,6 +21,7 @@ void main() {
     int? reps = 5,
     ExerciseLoggingType mode = ExerciseLoggingType.repsWeight,
     int? duration,
+    bool? deload,
   }) => AnalyticsSetLog(
     id: id,
     sessionId: session ?? id,
@@ -40,6 +41,7 @@ void main() {
     actualWeightKg: weight,
     actualReps: reps,
     actualDurationSeconds: duration,
+    isDeload: deload,
   );
   AnalyticsViewData map(
     List<AnalyticsSetLog> logs, {
@@ -239,6 +241,18 @@ void main() {
       expect(data.workingSets, 1);
       expect(data.bestEstimatedMaxKg[1], closeTo(140 * (1 + 5 / 30), 1e-9));
     });
+  });
+
+  test('weeks with deload sets are marked by their week start', () {
+    final data = map([
+      log('old', time: DateTime(2026, 10, 14), deload: true),
+      log('new'),
+    ]);
+    expect(data.deloadWeeks, {DateTime(2026, 10, 12)});
+    expect(
+      data.weeklyVolume.map((week) => week.date),
+      contains(DateTime(2026, 10, 12)),
+    );
   });
 
   group('AnalyticsStrengthChange', () {

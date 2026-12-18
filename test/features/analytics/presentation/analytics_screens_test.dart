@@ -375,17 +375,20 @@ void main() {
             ),
         ],
       );
-      expect(text(tester, const ValueKey('stats_kpi_sessions')), contains('5'));
-      expect(
-        find.text(StatsStrings.rangeCaption(AnalyticsRange.twelveWeeks)),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const ValueKey('analytics_range_fourWeeks')));
-      await tester.pumpAndSettle();
+      // Opens on 4 weeks.
       expect(text(tester, const ValueKey('stats_kpi_sessions')), contains('4'));
       expect(text(tester, const ValueKey('stats_kpi_sets')), contains('4'));
       expect(
         find.text(StatsStrings.rangeCaption(AnalyticsRange.fourWeeks)),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('analytics_range_twelveWeeks')),
+      );
+      await tester.pumpAndSettle();
+      expect(text(tester, const ValueKey('stats_kpi_sessions')), contains('5'));
+      expect(
+        find.text(StatsStrings.rangeCaption(AnalyticsRange.twelveWeeks)),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -476,6 +479,97 @@ void main() {
       expect(find.byKey(const ValueKey('plateau_dismiss_1')), findsOneWidget);
       await tester.tap(review);
       await tester.pumpAndSettle();
+      // Evidence first, without advice; history is one tap further.
+      expect(find.byKey(const ValueKey('plateau_sheet')), findsOneWidget);
+      expect(find.text(StatsStrings.plateauSubtitle), findsOneWidget);
+      expect(find.textContaining(StatsStrings.heldPrefix), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('plateau_sheet_history')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('plateau_sheet')), findsNothing);
+      expect(find.byType(AnalyticsExerciseHistoryScreen), findsOneWidget);
+    });
+
+    testWidgets('deload weeks get a legend and are announced', (tester) async {
+      AnalyticsSetLog deload(int daysAgo) => AnalyticsSetLog(
+        id: 'deload-$daysAgo',
+        sessionId: 'deload-session-$daysAgo',
+        sessionExerciseId: 'deload-member-$daysAgo',
+        exerciseId: 1,
+        exerciseName: 'Fixture bench press',
+        source: SessionSource.standalone,
+        performedAt: now.subtract(Duration(days: daysAgo)),
+        completedAt: now,
+        updatedAt: now,
+        setIndex: 0,
+        modality: ExerciseModality.strength,
+        loggingType: ExerciseLoggingType.repsWeight,
+        actualWeightKg: 60,
+        actualReps: 5,
+        isDeload: true,
+      );
+      await pump(tester, evidence: [...logs(), deload(14)]);
+      expect(find.byKey(const ValueKey('stats_deload_legend')), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          RegExp(RegExp.escape(StatsStrings.deloadWeeks(1))),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('strength history opens one lift directly', (tester) async {
+      await pump(
+        tester,
+        baselines: [
+          StrengthBaseline(
+            exerciseId: 1,
+            exerciseName: 'Fixture bench press',
+            weightKg: 80,
+            recordedAt: now,
+          ),
+        ],
+      );
+      final link = find.byKey(const ValueKey('strength_history_link'));
+      await reveal(tester, link);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('strength_history_picker')),
+        findsNothing,
+      );
+      expect(find.byType(AnalyticsExerciseHistoryScreen), findsOneWidget);
+    });
+
+    testWidgets('strength history asks which lift when there are several', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        baselines: [
+          for (final (id, name) in [(1, 'Fixture bench press'), (8, 'Squat')])
+            StrengthBaseline(
+              exerciseId: id,
+              exerciseName: name,
+              weightKg: 80,
+              recordedAt: now,
+            ),
+        ],
+      );
+      final link = find.byKey(const ValueKey('strength_history_link'));
+      await reveal(tester, link);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('strength_history_picker')),
+        findsOneWidget,
+      );
+      expect(find.text(StatsStrings.chooseLift), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('strength_history_pick_1')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('strength_history_picker')),
+        findsNothing,
+      );
       expect(find.byType(AnalyticsExerciseHistoryScreen), findsOneWidget);
     });
   });

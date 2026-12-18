@@ -25,7 +25,7 @@ class AnalyticsScreen extends ConsumerStatefulWidget {
 }
 
 class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
-  AnalyticsRange _range = AnalyticsRange.twelveWeeks;
+  AnalyticsRange _range = AnalyticsRange.fourWeeks;
   void _refresh() => AnalyticsViewProviders.refresh(ref);
   void _exercise(int id) => context.pushNamed(
     AppRoutes.analyticsExerciseHistory().name,

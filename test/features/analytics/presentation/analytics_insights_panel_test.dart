@@ -7,7 +7,6 @@ import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_insights_panel.dart';
 import 'package:aedify/features/analytics/stats_strings.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
-import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:flutter/material.dart';
@@ -104,6 +103,24 @@ void main() {
         find.byKey(const ValueKey('measurement_bodyweightKg')),
         '165.3467',
       );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('measurement_save')));
+      await tester.pumpAndSettle();
+      // One metric per save.
+      expect(controller.recorded, hasLength(1));
+      expect(controller.recorded![BodyMetric.bodyweightKg], closeTo(75, 0.001));
+      expect(find.byKey(const ValueKey('measurement_save')), findsNothing);
+      await tester.tap(
+        find.byKey(const ValueKey('analytics_record_measurement')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('measurement_chip_waistCm')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('measurement_bodyweightKg')),
+        findsNothing,
+      );
       await tester.enterText(
         find.byKey(const ValueKey('measurement_waistCm')),
         '32',
@@ -112,7 +129,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('measurement_save')));
       await tester.pumpAndSettle();
-      expect(controller.recorded![BodyMetric.bodyweightKg], closeTo(75, 0.001));
+      expect(controller.recorded, hasLength(1));
       expect(controller.recorded![BodyMetric.waistCm], closeTo(81.28, 0.001));
       expect(find.byKey(const ValueKey('measurement_save')), findsNothing);
       expect(
@@ -132,13 +149,15 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('analytics_export_csv')));
       await tester.pumpAndSettle();
-      expect(find.text(AnalyticsStrings.exportReview), findsOneWidget);
-      await tester.tap(find.text(AppStrings.cancel));
+      // The sheet states what is included and left out before saving.
+      expect(find.text(StatsStrings.exportIncluded), findsOneWidget);
+      expect(find.text(StatsStrings.exportLeftOut), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('analytics_export_cancel')));
       await tester.pumpAndSettle();
       expect(controller.exports, 0);
       await tester.tap(find.byKey(const ValueKey('analytics_export_csv')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.continueLabel));
+      await tester.tap(find.byKey(const ValueKey('analytics_export_save')));
       await tester.pumpAndSettle();
       expect(controller.exports, 1);
       expect(find.text(AnalyticsStrings.exportCancelled), findsOneWidget);
@@ -162,11 +181,21 @@ void main() {
         );
         await tester.pumpAndSettle();
         await tester.ensureVisible(
+          find.byKey(const ValueKey('measurement_chip_rightThighCm')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('measurement_chip_rightThighCm')),
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
           find.byKey(const ValueKey('measurement_rightThighCm')),
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text(AppStrings.cancel));
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('measurement_cancel')),
+        );
+        await tester.tap(find.byKey(const ValueKey('measurement_cancel')));
         await tester.pumpAndSettle();
       },
     );

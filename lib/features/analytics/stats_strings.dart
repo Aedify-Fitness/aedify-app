@@ -67,4 +67,33 @@ abstract final class StatsStrings {
   static String adherenceStripSemantics(int completed, int missed) =>
       '$completed completed, $missed missed';
   static const savedUnits = 'in your saved units';
+
+  // Weekly volume.
+  static const deloadWeek = 'Deload week';
+  static String deloadWeeks(int count) =>
+      count == 1 ? 'Includes 1 deload week.' : 'Includes $count deload weeks.';
+
+  // Sheets and dialogs.
+  static const close = 'Close';
+  static const plateauSubtitle = 'Spotted from your own logs, not AI.';
+  static const seeFullHistory = 'See full history';
+  static const heldPrefix = 'Best e1RM has held at ';
+  static String heldSuffix(int weeks, int sessions) =>
+      ' for ${weeks == 1 ? '1 week' : '$weeks weeks'} across $sessions sessions.';
+  static String plateauBarsSemantics(int sessions, String best) =>
+      'Estimated 1RM for the last $sessions sessions, best $best.';
+  static const exportSubtitle = 'You choose where the file is saved.';
+  static const exportIncludedTitle = 'Included';
+  static const exportIncluded =
+      'Working-set results, exercise names, body measurements and programme adherence, in kg, cm and percent.';
+  static const exportLeftOutTitle = 'Left out';
+  static const exportLeftOut = 'Notes, photos, videos and AI conversations.';
+  static const csvBadge = 'CSV';
+  static const saveCsv = 'Save CSV';
+  static String exportCounts(int sets, int measurements, int scheduled) =>
+      '$sets ${sets == 1 ? 'set' : 'sets'} · $measurements ${measurements == 1 ? 'measurement' : 'measurements'} · $scheduled scheduled ${scheduled == 1 ? 'workout' : 'workouts'}';
+  static const addMeasurement = 'Add measurement';
+  static const measurementSubtitle =
+      "Saved with today's date and shown in Stats.";
+  static const chooseLift = 'Choose a lift to see its strength history.';
 }

@@ -6,6 +6,7 @@ import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
 import 'package:aedify/features/analytics/presentation/analytics_format.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_components.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_measurement_dialog.dart';
+import 'package:aedify/features/analytics/presentation/widgets/stats_sheets.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
@@ -18,7 +19,6 @@ import 'package:aedify/shared/widgets/dashed_border_painter.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 class AnalyticsInsightsPanel extends ConsumerStatefulWidget {
   const AnalyticsInsightsPanel({
@@ -43,26 +43,13 @@ class _AnalyticsInsightsPanelState
   bool _exporting = false;
   String? _message;
   Future<void> _export() async {
-    final range = widget.range;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: const Text(AnalyticsStrings.exportCsv),
-        content: const Text(AnalyticsStrings.exportReview),
-        actions: [
-          TextButton(
-            onPressed: () => context.pop(false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => context.pop(true),
-            child: const Text(AppStrings.continueLabel),
-          ),
-        ],
-      ),
+    // The sheet shows what is included and left out before saving, and
+    // returns the range the person chose (null on Cancel).
+    final range = await StatsSheet.show<AnalyticsRange>(
+      context,
+      AnalyticsExportSheet(initialRange: widget.range),
     );
-    if (!mounted || confirmed != true) return;
+    if (!mounted || range == null) return;
     setState(() {
       _exporting = true;
       _message = null;

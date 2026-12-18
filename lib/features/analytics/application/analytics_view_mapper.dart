@@ -213,6 +213,10 @@ class AnalyticsViewMapper {
       sessionVolume: sessionVolume,
       exercises: exercises,
       sessionSummaries: sessionSummaries,
+      deloadWeeks: {
+        for (final log in visible)
+          if (log.isDeload ?? false) weekStart(log.performedAt),
+      },
       recordSets: {
         for (final log in all)
           if (recordSetIds.contains(log.id) &&

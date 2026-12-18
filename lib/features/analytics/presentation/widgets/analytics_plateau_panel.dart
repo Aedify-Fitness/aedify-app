@@ -5,6 +5,7 @@ import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:aedify/features/analytics/analytics_strings.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_components.dart';
+import 'package:aedify/features/analytics/presentation/widgets/stats_sheets.dart';
 import 'package:aedify/features/lift_log/workout_history_strings.dart';
 import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
 import 'package:aedify/features/plateau_detection/domain/plateau_evaluation.dart';
@@ -70,9 +71,23 @@ class AnalyticsPlateauPanel extends ConsumerWidget {
                         WorkoutHistoryStrings.exerciseReference(
                           evaluation.exerciseId,
                         ),
+                    // Review shows the evidence first; its "See full
+                    // history" opens the exercise.
                     onReview: onExercise == null
                         ? null
-                        : () => onExercise!(evaluation.exerciseId),
+                        : () => StatsSheet.show<void>(
+                            context,
+                            PlateauEvidenceSheet(
+                              exerciseId: evaluation.exerciseId,
+                              name:
+                                  names[evaluation.exerciseId] ??
+                                  WorkoutHistoryStrings.exerciseReference(
+                                    evaluation.exerciseId,
+                                  ),
+                              onHistory: () =>
+                                  onExercise!(evaluation.exerciseId),
+                            ),
+                          ),
                   ),
                 ],
               ],

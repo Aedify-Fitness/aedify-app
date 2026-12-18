@@ -1,5 +1,17 @@
 # Aedify — Changelog
 
+## 2026-12-18 — Stats adjustments: linked sheets, strength history, 4-week default, deload tint
+
+- Plateau review (`analytics_plateau_panel.dart`) now opens an evidence sheet (`PlateauEvidenceSheet` in `widgets/stats_sheets.dart`): the last 4 weeks of per-session estimated-1RM bars (blue before the best was first reached, ember from then on) and "Best e1RM has held at X for N weeks across M sessions", with "See full history" to the exercise. No advice list: the PRD (FR-7.1.5) leaves suggestions to the AI Trainer plateau prompt.
+- Export (`analytics_insights_panel.dart`) uses a review sheet (`AnalyticsExportSheet`) instead of the alert dialog: its own range control (starts on the screen's range), Included / Left out lists (same content as the old review text), file name with set, measurement and scheduled-workout counts, Cancel / Save CSV. Saving still goes through `AnalyticsInsightsController.export(range, confirmed: true)`.
+- Measurement entry (`analytics_measurement_dialog.dart`) is the canvas dialog: one metric at a time picked with chips, a single 56 px input with unit suffix, Save / Cancel. Validation, canonical-unit conversion and error mapping are unchanged. Home's bodyweight entry uses the same dialog with no chips.
+- Starting strength has a "View strength history" link: one lift opens its history; several open a lift picker sheet (`StrengthHistoryPickerSheet`). Rows still open their lift directly.
+- Stats opens on 4 weeks (was 12).
+- Weekly volume bars tint deload weeks (Iris soft) with a "Deload week" legend and screen-reader note; deload weeks come from `isDeload` on logged sets (`AnalyticsViewData.deloadWeeks`). The current week keeps its primary colour.
+- Shared: `StatsSheet` shell, `StatsCloseButton`, `StatsButtons`; `AnalyticsRangePicker.keyPrefix`; `ruler.svg` (`OutlinedSvgAssets.ruler`); sheet and dialog tokens in `AppStatsTokens`; new `StatsStrings`.
+- Tests: deload-week mapping; plateau sheet flow; export sheet cancel/save; one-metric recording (bodyweight then waist); 320 px / 2× dialog; 4-week default; deload legend; strength history (single lift and picker); `StatsPlateauHold` cases. Home bodyweight tests now find the dialog by type.
+- Verification: `dart format .` (962 files, 0 changed), `flutter analyze` no issues, full host suite **2,099/2,099 passed**; sheet and dialog previews reviewed in light and dark. Not run: device/native builds.
+
 ## 2026-12-18 — Core screens v2: Stats tab
 
 - Stats (`lib/features/analytics/presentation/analytics_screen.dart`) follows the updated canvas: page title with intro and an Overview / History switch (History opens the lift log); one 4 weeks / 12 weeks / All time control that drives every section, tiles included (default is now 12 weeks); Sessions / Working sets / Volume tiles; a weekly volume card (this week, previous week, bars, week-on-week change); the plateau card ("Review sessions" opens the exercise, "Dismiss for 14 days" unchanged); a swipeable Recent records strip; "Your exercises" with an estimated-1RM sparkline and change per exercise; Starting strength with "start → now" bars; body measurements (headline metric with trend, tap a tile to make it the headline); programme adherence ring and per-workout strip; recent workouts with totals and a PR badge; a dashed Export analytics CSV card.

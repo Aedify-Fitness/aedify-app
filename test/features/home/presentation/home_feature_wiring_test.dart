@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'package:aedify/features/analytics/presentation/widgets/analytics_measurement_dialog.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/core/db/app_database.dart';
@@ -303,7 +304,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(AnalyticsMeasurementDialog),
           matching: find.textContaining('lbs'),
         ),
         findsOneWidget,
@@ -331,7 +332,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('measurement_save')));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(AnalyticsMeasurementDialog), findsNothing);
       final record = (await db.select(db.bodyMeasurements).get()).single;
       expect(record.bodyweightKg, closeTo(75, 0.001));
       expect(record.measuredAt.toUtc(), now.toUtc());
@@ -383,7 +384,7 @@ void main() {
     );
     expect(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(AnalyticsMeasurementDialog),
         matching: find.textContaining('lbs'),
       ),
       findsOneWidget,

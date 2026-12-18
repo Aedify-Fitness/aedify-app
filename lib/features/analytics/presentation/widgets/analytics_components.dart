@@ -280,9 +280,13 @@ class AnalyticsRangePicker extends StatelessWidget {
     super.key,
     required this.range,
     required this.onChanged,
+    this.keyPrefix = 'analytics_range',
   });
   final AnalyticsRange range;
   final ValueChanged<AnalyticsRange> onChanged;
+
+  /// Option keys are `<keyPrefix>_<range name>`.
+  final String keyPrefix;
   @override
   Widget build(BuildContext context) {
     final cs = context.colorScheme;
@@ -314,7 +318,7 @@ class AnalyticsRangePicker extends StatelessWidget {
                       inMutuallyExclusiveGroup: true,
                       button: true,
                       child: Material(
-                        key: ValueKey('analytics_range_${option.name}'),
+                        key: ValueKey('${keyPrefix}_${option.name}'),
                         color: option == range
                             ? cs.surfaceContainerLowest
                             : Colors.transparent,

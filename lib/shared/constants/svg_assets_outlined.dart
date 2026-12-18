@@ -331,6 +331,7 @@ class OutlinedSvgAssets {
   static const listBullet = '$_pathPrefix/list_bullet.svg';
   static const listAdd = '$_pathPrefix/list_add.svg';
   static const trendLine = '$_pathPrefix/trend_line.svg';
+  static const ruler = '$_pathPrefix/ruler.svg';
   static const lockClosed = '$_pathPrefix/lock_closed.svg';
   static const lockOpen = '$_pathPrefix/lock_open.svg';
   static const magnifyingGlass = '$_pathPrefix/magnifying_glass.svg';

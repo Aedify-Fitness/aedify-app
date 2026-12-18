@@ -10,6 +10,7 @@ import 'package:aedify/features/analytics/stats_strings.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
+import 'package:aedify/features/analytics/presentation/widgets/stats_sheets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,6 +28,23 @@ class StrengthBaselinePanel extends ConsumerWidget {
 
   /// Current all-time estimated-1RM record per exercise, for "start → now".
   final Map<int, double> currentMaxKg;
+
+  /// One lift opens straight away; several open a picker.
+  void _openHistory(BuildContext context, List<StrengthBaseline> baselines) {
+    final open = onExercise!;
+    if (baselines.length == 1) {
+      open(baselines.single.exerciseId);
+      return;
+    }
+    StatsSheet.show<void>(
+      context,
+      StrengthHistoryPickerSheet(
+        baselines: baselines,
+        unit: unit,
+        onExercise: open,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref
@@ -64,6 +82,17 @@ class StrengthBaselinePanel extends ConsumerWidget {
                     unit: unit,
                     onExercise: onExercise,
                   ),
+                if (onExercise != null) ...[
+                  AppWhiteSpace.hSm,
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: AnalyticsLink(
+                      key: const ValueKey('strength_history_link'),
+                      label: AnalyticsStrings.viewStrengthHistory,
+                      onPressed: () => _openHistory(context, selected),
+                    ),
+                  ),
+                ],
               ],
             ),
           );

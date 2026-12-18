@@ -1,5 +1,14 @@
 # Aedify — Implementation Status
 
+## 2026-12-18 — Core screens v2 (pass 5b: Stats adjustments)
+
+- Completed: the plateau evidence sheet, export review sheet, one-metric measurement dialog and strength-history picker from the canvas; "View strength history" link; 4-week default; deload-week tint on weekly volume.
+- Decisions (user): plateau sheet shows evidence only (no advice, per PRD FR-7.1.5); measurements are entered one at a time; the strength history link opens a lift picker and rows stay tappable.
+- Decisions (agent): the current-week bar stays primary even in a deload week; the export sheet starts on the screen's range; the plateau sheet uses a 4-week window, matching plateau checks.
+- Remaining deviation: the adherence strip shows the latest 24 workouts.
+- Verification: format clean, analyze no issues, full host suite **2,099/2,099 passed**. Not run: device/native builds.
+- Pending (Core screens): Progress check-ins.
+
 ## 2026-12-18 — Core screens v2 (pass 5: Stats tab)
 
 - Completed: Stats follows the updated canvas in light and dark. Every number comes from local data, with new read-only calculations for exercise trends, session totals, PR flags, record sets and the ordered adherence strip.
