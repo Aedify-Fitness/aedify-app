@@ -283,7 +283,7 @@ class AppStrings {
   static const onboardingHintSessionMin = '45';
   static const onboardingLimitationHip = 'Hip';
   static const substitutions = 'Substitutions';
-  static const favoriteExercises = 'Favorite exercises';
+  static const favoriteExercises = 'Favourite exercises';
   static const onboardingPersonalDetailsTitle = 'Personal details';
   static const onboardingMaxLiftsTitle = 'Max Lifts (Optional)';
   static const pageNotFound = 'Page Not Found';
@@ -1323,6 +1323,28 @@ class AppStrings {
   static const settingOff = 'Off';
   static const settingsFooter =
       'Aedify 1.0 \u00b7 local-first \u00b7 no telemetry';
+
+  // Profile v2 (design: Profile, ShEditGoals).
+  static const profileTraining = 'Training';
+  static const profileBodyAndLimits = 'Body and limits';
+  static const profileBodyMetrics = 'Body metrics';
+  static const profileAvoidedExercises = 'Avoided exercises';
+  static const profileNamePlaceholder = 'Your name';
+  static const profileBench1Rm = 'Bench 1RM';
+  static const profileGoalsSubtitle =
+      'Your plan and tips adapt to these. Pick any.';
+  static const profileNotesAdded = 'Notes added';
+  static const profileDotSeparator = ' \u00b7 ';
+  static const profileListSeparator = ', ';
+  static String profileDaysAWeek(int days) =>
+      days == 1 ? '1 day a week' : '$days days a week';
+  static String profileScheduleSummary(int days, int? minutes) {
+    final dayText = days == 1 ? '1 day' : '$days days';
+    return minutes == null ? dayText : '$dayText \u00b7 $minutes min';
+  }
+
+  static String profileSave(String section) => 'Save ${section.toLowerCase()}';
+  static const profileSaving = 'Saving\u2026';
 
   // AI tab (design: AiChat).
   static const aiTabTitle = 'AI trainer';

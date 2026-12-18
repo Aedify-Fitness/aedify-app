@@ -289,5 +289,74 @@ void main() {
       final state = container.read(AppProviders.profileControllerProvider);
       expect(state.requireValue.draft!.heightCm, closeTo(175.3, 0.1));
     });
+    test('saveSection saves a trimmed draft and updates the state', () async {
+      final container = createContainer();
+      final controller = container.read(
+        AppProviders.profileControllerProvider.notifier,
+      );
+      await container.read(AppProviders.profileControllerProvider.future);
+
+      final error = await controller.saveSection(
+        const ProfileEditDraft(
+          displayName: '  Sam  ',
+          experienceLevel: ExperienceLevel.intermediate,
+          goals: {GoalTag.buildMuscle},
+        ),
+      );
+
+      expect(error, isNull);
+      final state = container.read(AppProviders.profileControllerProvider);
+      expect(state.requireValue.profile!.displayName, 'Sam');
+      expect(state.requireValue.draft!.displayName, 'Sam');
+      expect(state.requireValue.draft!.goals, {GoalTag.buildMuscle});
+    });
+
+    test('saveSection returns the message and keeps the state', () async {
+      final container = createContainer();
+      final controller = container.read(
+        AppProviders.profileControllerProvider.notifier,
+      );
+      await container.read(AppProviders.profileControllerProvider.future);
+      final before = container
+          .read(AppProviders.profileControllerProvider)
+          .requireValue;
+
+      final error = await controller.saveSection(
+        const ProfileEditDraft(
+          displayName: '   ',
+          experienceLevel: ExperienceLevel.intermediate,
+        ),
+      );
+
+      expect(error, AppStrings.displayNameRequired);
+      final after = container
+          .read(AppProviders.profileControllerProvider)
+          .requireValue;
+      expect(after.profile, before.profile);
+      expect(after.draft, before.draft);
+    });
+
+    test('previewImpact leaves the state untouched', () async {
+      final container = createContainer();
+      final controller = container.read(
+        AppProviders.profileControllerProvider.notifier,
+      );
+      await container.read(AppProviders.profileControllerProvider.future);
+      final before = container
+          .read(AppProviders.profileControllerProvider)
+          .requireValue;
+
+      await controller.previewImpact(
+        const ProfileEditDraft(
+          displayName: 'Sam',
+          experienceLevel: ExperienceLevel.advanced,
+        ),
+      );
+
+      expect(
+        container.read(AppProviders.profileControllerProvider).requireValue,
+        same(before),
+      );
+    });
   });
 }

@@ -15,6 +15,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+/// The sections of [OnboardingLimitationsStep]; Profile shows them in
+/// separate sheets.
+enum OnboardingLimitsPart { areas, avoid, favourites, notes }
+
 /// Step 6 · Limitations: areas to protect, exercises to avoid, favourite
 /// exercises and free-text notes. All optional.
 class OnboardingLimitationsStep extends StatelessWidget {
@@ -22,7 +26,11 @@ class OnboardingLimitationsStep extends StatelessWidget {
     super.key,
     required this.draft,
     required this.onUpdateDraft,
+    this.parts = const {...OnboardingLimitsPart.values},
   });
+
+  /// Which sections to show, in their usual order.
+  final Set<OnboardingLimitsPart> parts;
 
   final OnboardingDraft draft;
   final ValueChanged<OnboardingDraft> onUpdateDraft;
@@ -43,44 +51,48 @@ class OnboardingLimitationsStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final columns = OnboardingLayout.largeText(context) ? 2 : 4;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const OnboardingLabel(
-          OnboardingStrings.areasToProtect,
-          size: AppFontSizes.body,
-        ),
-        AppWhiteSpace.hCompact,
-        for (var start = 0; start < areas.length; start += columns) ...[
-          if (start > 0) AppWhiteSpace.hSm,
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = start; i < start + columns; i++) ...[
-                  if (i > start) AppWhiteSpace.wSm,
-                  Expanded(
-                    child: i < areas.length
-                        ? OnboardingToggleTile(
-                            key: ValueKey<String>('onboarding_area_$i'),
-                            label: areas[i],
-                            selected: draft.limitations.contains(areas[i]),
-                            style: OnboardingToggleStyle.ember,
-                            height: AppOnboardingTokens.areaHeight,
-                            radius: AppOnboardingTokens.areaRadius,
-                            textStyle: AppTextStyles.bodySm.copyWith(
-                              fontWeight: FontWeight.w500,
-                            ),
-                            onTap: () => _toggleArea(areas[i]),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ],
+    final sections = <Widget>[
+      if (parts.contains(OnboardingLimitsPart.areas))
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const OnboardingLabel(
+              OnboardingStrings.areasToProtect,
+              size: AppFontSizes.body,
             ),
-          ),
-        ],
-        const SizedBox(height: AppOnboardingTokens.sectionGap),
+            AppWhiteSpace.hCompact,
+            for (var start = 0; start < areas.length; start += columns) ...[
+              if (start > 0) AppWhiteSpace.hSm,
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = start; i < start + columns; i++) ...[
+                      if (i > start) AppWhiteSpace.wSm,
+                      Expanded(
+                        child: i < areas.length
+                            ? OnboardingToggleTile(
+                                key: ValueKey<String>('onboarding_area_$i'),
+                                label: areas[i],
+                                selected: draft.limitations.contains(areas[i]),
+                                style: OnboardingToggleStyle.ember,
+                                height: AppOnboardingTokens.areaHeight,
+                                radius: AppOnboardingTokens.areaRadius,
+                                textStyle: AppTextStyles.bodySm.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                onTap: () => _toggleArea(areas[i]),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      if (parts.contains(OnboardingLimitsPart.avoid))
         _ExerciseChips(
           key: const ValueKey<String>('onboarding_avoid_exercises'),
           title: OnboardingStrings.exercisesToAvoid,
@@ -103,7 +115,7 @@ class OnboardingLimitationsStep extends StatelessWidget {
                 onUpdateDraft(draft.copyWith(substitutedExerciseIds: ids)),
           ),
         ),
-        const SizedBox(height: AppOnboardingTokens.sectionGap),
+      if (parts.contains(OnboardingLimitsPart.favourites))
         _ExerciseChips(
           key: const ValueKey<String>('onboarding_favorite_exercises'),
           title: AppStrings.favoriteExercises,
@@ -126,29 +138,42 @@ class OnboardingLimitationsStep extends StatelessWidget {
                 onUpdateDraft(draft.copyWith(favoriteExerciseIds: ids)),
           ),
         ),
-        const SizedBox(height: AppOnboardingTokens.sectionGap),
-        const OnboardingLabel(
-          OnboardingStrings.otherNotes,
-          size: AppFontSizes.body,
+      if (parts.contains(OnboardingLimitsPart.notes))
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const OnboardingLabel(
+              OnboardingStrings.otherNotes,
+              size: AppFontSizes.body,
+            ),
+            const SizedBox(height: AppOnboardingTokens.labelGap),
+            OnboardingTextInput(
+              key: const ValueKey<String>('onboarding_notes'),
+              value: draft.notes ?? '',
+              hint: OnboardingStrings.otherNotesHint,
+              semanticLabel: OnboardingStrings.otherNotes,
+              maxLines: AppOnboardingTokens.notesLines,
+              maxLength: AppOnboardingTokens.notesMaxLength,
+              textCapitalization: TextCapitalization.sentences,
+              style: AppTextStyles.bodyMd.copyWith(
+                color: context.colorScheme.onSurface,
+              ),
+              onChanged: (text) => onUpdateDraft(
+                text.trim().isEmpty
+                    ? draft.copyWith(clearNotes: true)
+                    : draft.copyWith(notes: text),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: AppOnboardingTokens.labelGap),
-        OnboardingTextInput(
-          key: const ValueKey<String>('onboarding_notes'),
-          value: draft.notes ?? '',
-          hint: OnboardingStrings.otherNotesHint,
-          semanticLabel: OnboardingStrings.otherNotes,
-          maxLines: AppOnboardingTokens.notesLines,
-          maxLength: AppOnboardingTokens.notesMaxLength,
-          textCapitalization: TextCapitalization.sentences,
-          style: AppTextStyles.bodyMd.copyWith(
-            color: context.colorScheme.onSurface,
-          ),
-          onChanged: (text) => onUpdateDraft(
-            text.trim().isEmpty
-                ? draft.copyWith(clearNotes: true)
-                : draft.copyWith(notes: text),
-          ),
-        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, section) in sections.indexed) ...[
+          if (i > 0) const SizedBox(height: AppOnboardingTokens.sectionGap),
+          section,
+        ],
       ],
     );
   }

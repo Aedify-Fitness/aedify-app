@@ -183,6 +183,48 @@ class ProfileController extends AsyncNotifier<ProfileState> {
     }
   }
 
+  /// Whether saving [draft] may affect active programmes. Leaves the state
+  /// untouched, so a sheet can warn before it saves.
+  Future<ProfileSaveImpact> previewImpact(ProfileEditDraft draft) async {
+    try {
+      return await ref
+          .read(AppProviders.profileRepositoryProvider)
+          .evaluateSaveImpact(draft);
+    } catch (e) {
+      _logger.error('previewImpact — failed', error: e);
+      return ProfileSaveImpact.none;
+    }
+  }
+
+  /// Saves one section edited in a sheet. Returns null on success, or the
+  /// message to show in the sheet; the page state only changes on success.
+  Future<String?> saveSection(ProfileEditDraft draft) async {
+    final validationMessage = validateDraft(draft);
+    if (validationMessage != null) return validationMessage;
+
+    _logger.info('saveSection');
+    final trimmed = draft.copyWith(displayName: draft.displayName!.trim());
+    try {
+      final repository = ref.read(AppProviders.profileRepositoryProvider);
+      await repository.saveProfile(trimmed);
+      final updatedProfile = await repository.getProfile();
+      final impact = await repository.evaluateSaveImpact(trimmed);
+      state = AsyncData(
+        state.requireValue.copyWith(
+          profile: updatedProfile,
+          draft: trimmed,
+          impact: impact,
+          clearValidationMessage: true,
+          clearError: true,
+        ),
+      );
+      return null;
+    } catch (e) {
+      _logger.error('saveSection — failed', error: e);
+      return AppErrorStrings.profileSaveFailedMessage;
+    }
+  }
+
   Future<void> reload() async {
     final repository = ref.read(AppProviders.profileRepositoryProvider);
     state = const AsyncLoading();

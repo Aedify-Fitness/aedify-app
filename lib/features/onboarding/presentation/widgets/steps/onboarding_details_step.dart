@@ -17,10 +17,19 @@ class OnboardingDetailsStep extends StatelessWidget {
     super.key,
     required this.draft,
     required this.onUpdateDraft,
+    this.showIdentity = true,
+    this.showBody = true,
   });
 
   final OnboardingDraft draft;
   final ValueChanged<OnboardingDraft> onUpdateDraft;
+
+  /// Name, date of birth, sex and units (Profile's Edit sheet shows only
+  /// these).
+  final bool showIdentity;
+
+  /// Height and weight (Profile's Body metrics sheet shows only these).
+  final bool showBody;
 
   static final _earliestBirthDate = DateTime(1925);
   static const _pickerStartAge = 30;
@@ -85,54 +94,57 @@ class OnboardingDetailsStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Field(
-          label: AppStrings.displayName,
-          child: OnboardingTextInput(
-            key: const ValueKey<String>('onboarding_display_name'),
-            value: draft.displayName ?? '',
-            hint: OnboardingStrings.displayNameHint,
-            semanticLabel: AppStrings.displayName,
-            textCapitalization: TextCapitalization.words,
-            onChanged: (text) {
-              final trimmed = text.trim();
-              onUpdateDraft(
-                trimmed.isEmpty
-                    ? draft.copyWith(clearDisplayName: true)
-                    : draft.copyWith(displayName: trimmed),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: AppOnboardingTokens.fieldGap),
-        _Pair(stack: stack, first: dob, second: sex),
-        const SizedBox(height: AppOnboardingTokens.fieldGap),
-        _Field(
-          label: OnboardingStrings.preferredUnits,
-          child: _Pair(
-            stack: stack,
-            gap: AppSpacing.sm,
-            first: OnboardingToggleTile(
-              key: const ValueKey<String>('onboarding_units_metric'),
-              label: OnboardingStrings.metricChoice,
-              selected: unit == PreferredUnit.metric,
-              style: OnboardingToggleStyle.outline,
-              onTap: () => onUpdateDraft(
-                draft.copyWith(preferredUnits: PreferredUnit.metric),
-              ),
-            ),
-            second: OnboardingToggleTile(
-              key: const ValueKey<String>('onboarding_units_imperial'),
-              label: OnboardingStrings.imperialChoice,
-              selected: unit == PreferredUnit.imperial,
-              style: OnboardingToggleStyle.outline,
-              onTap: () => onUpdateDraft(
-                draft.copyWith(preferredUnits: PreferredUnit.imperial),
-              ),
+        if (showIdentity) ...[
+          _Field(
+            label: AppStrings.displayName,
+            child: OnboardingTextInput(
+              key: const ValueKey<String>('onboarding_display_name'),
+              value: draft.displayName ?? '',
+              hint: OnboardingStrings.displayNameHint,
+              semanticLabel: AppStrings.displayName,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (text) {
+                final trimmed = text.trim();
+                onUpdateDraft(
+                  trimmed.isEmpty
+                      ? draft.copyWith(clearDisplayName: true)
+                      : draft.copyWith(displayName: trimmed),
+                );
+              },
             ),
           ),
-        ),
-        const SizedBox(height: AppOnboardingTokens.fieldGap),
-        _Pair(stack: stack, first: height, second: weight),
+          const SizedBox(height: AppOnboardingTokens.fieldGap),
+          _Pair(stack: stack, first: dob, second: sex),
+          const SizedBox(height: AppOnboardingTokens.fieldGap),
+          _Field(
+            label: OnboardingStrings.preferredUnits,
+            child: _Pair(
+              stack: stack,
+              gap: AppSpacing.sm,
+              first: OnboardingToggleTile(
+                key: const ValueKey<String>('onboarding_units_metric'),
+                label: OnboardingStrings.metricChoice,
+                selected: unit == PreferredUnit.metric,
+                style: OnboardingToggleStyle.outline,
+                onTap: () => onUpdateDraft(
+                  draft.copyWith(preferredUnits: PreferredUnit.metric),
+                ),
+              ),
+              second: OnboardingToggleTile(
+                key: const ValueKey<String>('onboarding_units_imperial'),
+                label: OnboardingStrings.imperialChoice,
+                selected: unit == PreferredUnit.imperial,
+                style: OnboardingToggleStyle.outline,
+                onTap: () => onUpdateDraft(
+                  draft.copyWith(preferredUnits: PreferredUnit.imperial),
+                ),
+              ),
+            ),
+          ),
+        ],
+        if (showIdentity && showBody)
+          const SizedBox(height: AppOnboardingTokens.fieldGap),
+        if (showBody) _Pair(stack: stack, first: height, second: weight),
       ],
     );
   }

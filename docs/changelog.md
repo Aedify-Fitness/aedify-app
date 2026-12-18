@@ -1,5 +1,35 @@
 # Aedify — Changelog
 
+## 2026-12-18 — Account v2: Profile, Settings, AI key, capabilities, AI tab
+
+- **AI tab** (`ai_trainer_chat/presentation/ai_chat_screen.dart`): shows the designed "Coming soon" page with Add / Manage your API key. A missing or unsupported key no longer redirects the tab. Switched-off AI, import, sharing and progress routes now share one designed page (`app/router/feature_off_screen.dart`).
+- **Shared page parts** (`shared/components/app_page_parts.dart`): header with round buttons, grouped cards and rows, value badges, quiet chips. Row values may take up to 45% of the row before they wrap. `AppTextField` gained an optional resting `borderColor`.
+- **Settings** (`settings_screen.dart`):
+  - Appearance cards (System / Light / Dark), then grouped rows that save on tap (`SettingsController.apply`): units, notifications, reminders, exercise audio, timer sound, AI key, progress storage, exercise library, crash diagnostics, strict redaction, diagnostics. A footer closes the page.
+  - Removed: the Save button, the feature-status list, the Profile link, library version details, and the storage-boundary card. That card's notices now appear as the AI row subtitle and the Profile footer.
+  - Summary values come from `settings_summary_providers.dart`.
+- **AI key** (`byok_settings_screen.dart`):
+  - Restyled saved-providers list (Make active, Edit, Capabilities, Delete).
+  - New form: 2-column provider cards, a model button that opens a model sheet (cost per workout and a $-tier by price rank), an API key field with a show/hide toggle, a capabilities link, Save key, and Skip AI for now.
+  - Delete now asks in a designed dialog.
+- **Model capabilities** (`provider_capability_screen.dart`): model card with key status, then one row per AI feature (available / needs …). Physique analysis follows its feature flag. Also an estimated cost card, a note, and Refresh. Raw limits (such as context tokens) are no longer shown.
+- **Profile** (`profile_screen.dart`, new `widgets/profile_section_sheet.dart`, `application/profile_draft_bridge.dart`):
+  - Summary page: header with a Settings button; an ink hero card (initial, name, level · days a week, Edit); Bench / Squat / Deadlift 1RM tiles; "Training" and "Body and limits" groups; the local-only footer.
+  - Each row opens a bottom sheet that reuses the onboarding step widget and saves only that section, through `ProfileController.saveSection`. Closing a sheet discards its edits.
+  - Sheets warn when an edit may affect active programmes (`previewImpact`), and show the blank-name and save-failure messages.
+  - The long form and Save bar are removed.
+  - Onboarding steps gained options for this: details `showIdentity` / `showBody`, limitations `parts`.
+- `AppStrings.favoriteExercises` now reads "Favourite exercises", matching the app's British spelling.
+- Tests:
+  - Rewritten: Settings (13), AI key (13), capabilities (5), Profile screen (14).
+  - New controller tests: `apply`, `saveSection`, `previewImpact`.
+  - Updated: M3 smoke flow and the M3 BYOK integration test.
+- Verification:
+  - `dart format .` and `flutter analyze` clean.
+  - Full host suite: 2,115 committed tests passed.
+  - Reviewed light and dark previews, large-text previews, and the sheet and dialog previews.
+  - Not run: device/native builds, integration tests on a device.
+
 ## 2026-12-18 — Profile: display name required
 
 - Profile (`lib/features/profile/`) now requires a display name, matching onboarding and PRD 5.1.2. The name field shows "Your name is required." as soon as it is blank, and Save is refused with the same message in the validation banner. Saved names are trimmed.

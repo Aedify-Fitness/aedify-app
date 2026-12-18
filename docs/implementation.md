@@ -1,5 +1,28 @@
 # Aedify — Implementation Status
 
+## 2026-12-18 — Account v2 (Profile, Settings, AI key, capabilities, AI tab)
+
+- Completed: the Account, settings & AI canvas group in light and dark. This covers Profile with its per-row sheets, Settings, the AI key page with the model sheet and delete dialog, Model capabilities, the AI tab coming-soon page, and the shared feature-off page.
+- Decisions (user):
+  - Profile uses one sheet per row, and each sheet saves on its own.
+  - Settings keeps its rows and saves on tap, with no Save button.
+  - The AI key page keeps the saved-providers list.
+  - The AI tab shows a coming-soon page.
+- Decisions (agent):
+  - Settings: the units row cycles to the next unit on tap; storage shows whole MiB from 10 MiB up.
+  - AI key page:
+    - Only the three supported providers are shown (no "Other supported" card).
+    - The model sheet shows cost per workout instead of the design's model descriptions.
+    - The design's "list comes from your provider" note is dropped, because models come from a static catalogue.
+  - Capabilities: "Refresh capabilities" is kept.
+  - Profile:
+    - 1RM tiles show "Not set" only when unset. The design's "Set <date>" line is not shown, because no date is stored.
+    - The favourites and avoided sheets repeat the section label above their exercise chips.
+    - Saving equipment always keeps bodyweight, as in onboarding.
+    - Body metrics show in the profile's units.
+- Verification: format clean, analyze no issues, full host suite 2,115 committed tests passed. Not run: device/native builds.
+- Pending: the remaining canvas page groups (user to choose).
+
 ## 2026-12-18 — Profile: display name required
 
 - Completed: Profile refuses to save a blank display name (user decision), with an inline field error and the validation banner; names are trimmed on save.

@@ -256,6 +256,16 @@ abstract final class AppAccountTokens {
   static const double appearanceSwatchHeight = 44;
   static const double appearanceSwatchRadius = AppSpacing.sm;
   static const double appearanceSelectedBorder = 2;
+  static const double heroCardRadius = AppSpacing.lg;
+  static const double heroCardPadding = 18;
+  static const double heroCardGap = AppSpacing.roomy;
+  static const double heroAvatar = 60;
+  static const double heroSubtitleOpacity = 0.8;
+  static const double heroEditHeight = 40;
+  static const double heroEditHorizontal = AppSpacing.roomy;
+  static const double maxTileRadius = 18;
+  static const double maxTilePadding = AppSpacing.controlGap;
+  static const double maxTileGap = AppSpacing.compact;
 }
 
 abstract final class AppOnboardingTokens {

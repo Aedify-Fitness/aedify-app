@@ -1,576 +1,405 @@
 import 'package:aedify/app/providers/providers.dart';
-import 'package:aedify/core/db/app_database.dart';
-import 'package:aedify/core/db/daos/exercise_dao.dart';
+import 'package:aedify/features/onboarding/onboarding_strings.dart';
+import 'package:aedify/features/onboarding/presentation/widgets/onboarding_format.dart';
 import 'package:aedify/features/profile/data/profile_repository.dart';
 import 'package:aedify/features/profile/domain/profile_edit_draft.dart';
 import 'package:aedify/features/profile/domain/profile_save_impact.dart';
 import 'package:aedify/features/profile/domain/profile_view_data.dart';
 import 'package:aedify/features/profile/presentation/profile_screen.dart';
+import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/shared/domain/experience_level.dart';
 import 'package:aedify/shared/domain/goal_tag.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
-import 'package:drift/drift.dart' show Value;
-import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 class _FakeProfileRepository implements ProfileRepository {
+  _FakeProfileRepository([ProfileEditDraft? initial]) {
+    if (initial != null) _profile = _toView(initial);
+  }
+
   ProfileViewData? _profile;
+  ProfileEditDraft? lastSaved;
+  int saveCount = 0;
+  bool failSave = false;
+  ProfileSaveImpact impact = ProfileSaveImpact.none;
 
   @override
   Future<ProfileViewData?> getProfile() async => _profile;
 
   @override
   Future<void> saveProfile(ProfileEditDraft draft) async {
-    _profile = ProfileViewData(
-      displayName: draft.displayName,
-      sex: draft.sex,
-      dateOfBirth: draft.dateOfBirth,
-      bench1RmKg: draft.bench1RmKg,
-      squat1RmKg: draft.squat1RmKg,
-      deadlift1RmKg: draft.deadlift1RmKg,
-      experienceLevel: draft.experienceLevel ?? ExperienceLevel.beginner,
-      goals: draft.goals,
-      equipmentAccess: draft.equipmentAccess,
-      trainingDaysPerWeek: draft.trainingDaysPerWeek,
-      targetSessionLengthMinutes: draft.targetSessionLengthMinutes,
-      preferredUnits: draft.preferredUnits,
-      heightCm: draft.heightCm,
-      bodyweightKg: draft.bodyweightKg,
-      favoriteExerciseIds: draft.favoriteExerciseIds,
-      substitutedExerciseIds: draft.substitutedExerciseIds,
-      injuriesLimitations: draft.injuriesLimitations,
-      otherNotes: draft.otherNotes,
-    );
+    if (failSave) throw StateError('save failed');
+    saveCount++;
+    lastSaved = draft;
+    _profile = _toView(draft);
   }
 
   @override
-  Future<ProfileSaveImpact> evaluateSaveImpact(ProfileEditDraft draft) async {
-    return ProfileSaveImpact.none;
-  }
+  Future<ProfileSaveImpact> evaluateSaveImpact(ProfileEditDraft draft) async =>
+      impact;
+
+  static ProfileViewData _toView(ProfileEditDraft draft) => ProfileViewData(
+    displayName: draft.displayName,
+    sex: draft.sex,
+    dateOfBirth: draft.dateOfBirth,
+    bench1RmKg: draft.bench1RmKg,
+    squat1RmKg: draft.squat1RmKg,
+    deadlift1RmKg: draft.deadlift1RmKg,
+    experienceLevel: draft.experienceLevel ?? ExperienceLevel.beginner,
+    goals: draft.goals,
+    equipmentAccess: draft.equipmentAccess,
+    trainingDaysPerWeek: draft.trainingDaysPerWeek,
+    trainingDays: draft.trainingDays,
+    targetSessionLengthMinutes: draft.targetSessionLengthMinutes,
+    preferredUnits: draft.preferredUnits,
+    heightCm: draft.heightCm,
+    bodyweightKg: draft.bodyweightKg,
+    favoriteExerciseIds: draft.favoriteExerciseIds,
+    substitutedExerciseIds: draft.substitutedExerciseIds,
+    injuriesLimitations: draft.injuriesLimitations,
+    otherNotes: draft.otherNotes,
+  );
 }
 
-class _FakeProfileRepositoryWithImpact implements ProfileRepository {
-  ProfileViewData? _profile;
+const _profile = ProfileEditDraft(
+  displayName: 'Alex',
+  experienceLevel: ExperienceLevel.intermediate,
+  goals: {GoalTag.buildMuscle},
+  equipmentAccess: {
+    EquipmentTag.barbell,
+    EquipmentTag.dumbbell,
+    EquipmentTag.bodyweight,
+  },
+  trainingDaysPerWeek: 4,
+  targetSessionLengthMinutes: 60,
+  heightCm: 178,
+  bodyweightKg: 81.9,
+  favoriteExerciseIds: [1, 2, 3],
+  substitutedExerciseIds: [4],
+  injuriesLimitations: ['Knee'],
+  bench1RmKg: 95,
+  squat1RmKg: 125,
+);
 
-  @override
-  Future<ProfileViewData?> getProfile() async =>
-      _profile ??
-      const ProfileViewData(
-        displayName: '',
-        sex: null,
-        dateOfBirth: null,
-        bench1RmKg: null,
-        squat1RmKg: null,
-        deadlift1RmKg: null,
-        experienceLevel: ExperienceLevel.beginner,
-        goals: <GoalTag>{},
-        equipmentAccess: <EquipmentTag>{},
-        trainingDaysPerWeek: null,
-        targetSessionLengthMinutes: null,
-        preferredUnits: PreferredUnit.metric,
-        heightCm: null,
-        bodyweightKg: null,
-        favoriteExerciseIds: [],
-        substitutedExerciseIds: [],
-        injuriesLimitations: [],
-        otherNotes: null,
-      );
-
-  @override
-  Future<void> saveProfile(ProfileEditDraft draft) async {
-    _profile = ProfileViewData(
-      displayName: draft.displayName,
-      sex: draft.sex,
-      dateOfBirth: draft.dateOfBirth,
-      bench1RmKg: draft.bench1RmKg,
-      squat1RmKg: draft.squat1RmKg,
-      deadlift1RmKg: draft.deadlift1RmKg,
-      experienceLevel: draft.experienceLevel ?? ExperienceLevel.beginner,
-      goals: draft.goals,
-      equipmentAccess: draft.equipmentAccess,
-      trainingDaysPerWeek: draft.trainingDaysPerWeek,
-      targetSessionLengthMinutes: draft.targetSessionLengthMinutes,
-      preferredUnits: draft.preferredUnits,
-      heightCm: draft.heightCm,
-      bodyweightKg: draft.bodyweightKg,
-      favoriteExerciseIds: draft.favoriteExerciseIds,
-      substitutedExerciseIds: draft.substitutedExerciseIds,
-      injuriesLimitations: draft.injuriesLimitations,
-      otherNotes: draft.otherNotes,
-    );
-  }
-
-  @override
-  Future<ProfileSaveImpact> evaluateSaveImpact(ProfileEditDraft draft) async {
-    return ProfileSaveImpact.mayAffectActiveProgrammes;
-  }
-}
-
-Widget createTestApp(ProfileRepository repository, {ExerciseDao? exerciseDao}) {
-  final route = AppRoutes.home();
+Widget _app(ProfileRepository repository) {
+  final home = AppRoutes.home();
+  final settings = AppRoutes.settings();
   final router = GoRouter(
     routes: [
       GoRoute(
-        path: route.path,
-        name: route.name,
+        path: home.path,
+        name: home.name,
         builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: settings.path,
+        name: settings.name,
+        builder: (context, state) => const Text('settings-page'),
       ),
     ],
   );
-
   return ProviderScope(
     overrides: [
       AppProviders.profileRepositoryProvider.overrideWithValue(repository),
-      if (exerciseDao != null)
-        AppProviders.exerciseDaoProvider.overrideWithValue(exerciseDao),
     ],
     child: MaterialApp.router(routerConfig: router),
   );
 }
 
-class _ExerciseSelectorTestData {
-  _ExerciseSelectorTestData._();
-
-  static Future<ExerciseDao> createSeededDao(
-    Map<int, String> exerciseNames,
-  ) async {
-    final database = AppDatabase(NativeDatabase.memory());
-    addTearDown(database.close);
-    final exerciseDao = ExerciseDao(database);
-    final now = DateTime.utc(2026);
-
-    await exerciseDao.insertExercisesBulk(
-      exerciseNames.entries
-          .map(
-            (entry) => ExercisesCompanion.insert(
-              id: Value(entry.key),
-              source: 'test',
-              name: entry.value,
-              nameNormalized: entry.value.toLowerCase(),
-              primaryMusclesJson: '[]',
-              muscleGroupsJson: '[]',
-              modality: 'strength',
-              gripsJson: '[]',
-              stepsJson: '[]',
-              createdAt: now,
-              updatedAt: now,
-            ),
-          )
-          .toList(growable: false),
-    );
-
-    return exerciseDao;
-  }
-
-  static Finder inOpenSheet(String name) {
-    return find.descendant(
-      of: find.byType(DraggableScrollableSheet),
-      matching: find.text(name),
-    );
-  }
+Future<void> _pump(
+  WidgetTester tester,
+  ProfileRepository repository, {
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = const Size(390, 1600);
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpWidget(_app(repository));
+  await tester.pumpAndSettle();
 }
+
+Future<void> _open(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(ValueKey(key)));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _save(WidgetTester tester) async {
+  final save = find.byKey(const ValueKey('profile-sheet-save'));
+  await tester.ensureVisible(save);
+  await tester.tap(save);
+  await tester.pumpAndSettle();
+}
+
+Finder _rowValue(String row, String value) => find.descendant(
+  of: find.byKey(ValueKey('profile-row-$row')),
+  matching: find.text(value),
+);
 
 void main() {
   testWidgets('shows loading state initially', (tester) async {
-    await tester.pumpWidget(createTestApp(_FakeProfileRepository()));
+    await tester.pumpWidget(_app(_FakeProfileRepository(_profile)));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
-  testWidgets('shows save button when profile absent', (tester) async {
-    await tester.pumpWidget(createTestApp(_FakeProfileRepository()));
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.widgetWithText(FilledButton, AppStrings.save), findsOneWidget);
-  });
-
-  testWidgets('groups profile fields into calm scrolling sections', (
+  testWidgets('summarises the profile in the hero, tiles and rows', (
     tester,
   ) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(experienceLevel: ExperienceLevel.beginner),
-    );
+    await _pump(tester, _FakeProfileRepository(_profile));
 
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pump();
-    await tester.pump();
-
-    final scrollable = find.byType(Scrollable).first;
-    expect(scrollable, findsOneWidget);
-
-    for (final title in [
-      AppStrings.onboardingPersonalDetailsTitle,
-      AppStrings.onboardingReviewProfileTitle,
-      AppStrings.onboardingScheduleTitle,
-      AppStrings.onboardingEquipmentTitle,
-      AppStrings.onboardingLimitationsTitle,
-      AppStrings.onboardingBodyMetricsTitle,
-    ]) {
-      await tester.scrollUntilVisible(
-        find.text(title),
-        400,
-        scrollable: scrollable,
-      );
-      expect(find.text(title), findsOneWidget);
-    }
-
-    expect(find.widgetWithText(FilledButton, AppStrings.save), findsOneWidget);
-  });
-
-  testWidgets('renders editable fields when profile loaded', (tester) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(
-        experienceLevel: ExperienceLevel.intermediate,
-        goals: {GoalTag.buildMuscle},
-      ),
-    );
-
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pump();
-    await tester.pump();
-
-    await tester.scrollUntilVisible(
-      find.text(AppStrings.experienceLevel),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text(AppStrings.experienceLevel), findsOneWidget);
-    expect(find.text(AppStrings.goals), findsOneWidget);
-  });
-
-  testWidgets('renders display name field when profile loaded', (tester) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(
-        experienceLevel: ExperienceLevel.beginner,
-        displayName: 'Alex',
-      ),
-    );
-
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.text(AppStrings.displayName), findsAtLeastNWidgets(1));
-    expect(find.text('Alex'), findsAtLeastNWidgets(1));
-  });
-
-  testWidgets('renders custom sex pills when profile loaded', (tester) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(experienceLevel: ExperienceLevel.beginner),
-    );
-
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.text(AppStrings.sex), findsOneWidget);
-    expect(find.text(AppStrings.sexMale), findsOneWidget);
-    expect(find.text(AppStrings.sexFemale), findsOneWidget);
-    expect(find.text(AppStrings.sexOther), findsOneWidget);
-    expect(find.byType(FilterChip), findsNothing);
-    expect(find.byType(ChoiceChip), findsNothing);
-  });
-
-  testWidgets('renders date of birth picker when profile loaded', (
-    tester,
-  ) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(experienceLevel: ExperienceLevel.beginner),
-    );
-
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.text(AppStrings.dateOfBirth), findsOneWidget);
-  });
-
-  testWidgets('clearing each optional max removes its draft value', (
-    tester,
-  ) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(
-        experienceLevel: ExperienceLevel.intermediate,
-        bench1RmKg: 80,
-        squat1RmKg: 120,
-        deadlift1RmKg: 140,
-      ),
-    );
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pumpAndSettle();
-    for (final value in ['80.0', '120.0', '140.0']) {
-      final field = find.byWidgetPredicate(
-        (widget) => widget is TextField && widget.controller?.text == value,
-      );
-      await tester.scrollUntilVisible(
-        field,
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.enterText(field, '');
-      await tester.pumpAndSettle();
-    }
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(ProfileScreen)),
-    );
-    final draft = container
-        .read(AppProviders.profileControllerProvider)
-        .requireValue
-        .draft!;
-    expect([
-      draft.bench1RmKg,
-      draft.squat1RmKg,
-      draft.deadlift1RmKg,
-    ], everyElement(isNull));
-    expect(tester.takeException(), isNull);
-  });
-  testWidgets('renders max lifts section when profile loaded', (tester) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(experienceLevel: ExperienceLevel.beginner),
-    );
-
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pump();
-    await tester.pump();
-
-    await tester.scrollUntilVisible(
-      find.text(AppStrings.onboardingMaxLiftsTitle),
-      500,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text(AppStrings.onboardingMaxLiftsTitle), findsOneWidget);
-    expect(find.text(AppStrings.bench1Rm), findsOneWidget);
-    expect(find.text(AppStrings.squat1Rm), findsOneWidget);
-    expect(find.text(AppStrings.deadlift1Rm), findsOneWidget);
-  });
-
-  testWidgets('renders favorites and substitutions sections', (tester) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(experienceLevel: ExperienceLevel.beginner),
-    );
-
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pump();
-    await tester.pump();
-
-    await tester.scrollUntilVisible(
-      find.text(AppStrings.substitutions),
-      500,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text(AppStrings.favorites), findsOneWidget);
-    expect(find.text(AppStrings.substitutions), findsOneWidget);
-  });
-
-  testWidgets('exercise selectors exclude opposing profile selections', (
-    tester,
-  ) async {
-    const exerciseNames = <int, String>{
-      1: 'Bench Press',
-      2: 'Back Squat',
-      3: 'Deadlift',
-    };
-    final exerciseDao = await _ExerciseSelectorTestData.createSeededDao(
-      exerciseNames,
-    );
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(
-        experienceLevel: ExperienceLevel.beginner,
-        favoriteExerciseIds: [1],
-        substitutedExerciseIds: [2],
-      ),
-    );
-
-    await tester.pumpWidget(createTestApp(repo, exerciseDao: exerciseDao));
-    await tester.pumpAndSettle();
-
-    final pageScroll = find.byType(CustomScrollView);
-    await tester.dragUntilVisible(
-      find.text(AppStrings.substitutions),
-      pageScroll,
-      const Offset(0, -300),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.substitutions));
-    await tester.pumpAndSettle();
-
-    expect(_ExerciseSelectorTestData.inOpenSheet('Bench Press'), findsNothing);
-    expect(_ExerciseSelectorTestData.inOpenSheet('Back Squat'), findsOneWidget);
-    expect(_ExerciseSelectorTestData.inOpenSheet('Deadlift'), findsOneWidget);
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(DraggableScrollableSheet),
-        matching: find.widgetWithText(FilledButton, AppStrings.done),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.dragUntilVisible(
-      find.text(AppStrings.favorites),
-      pageScroll,
-      const Offset(0, -300),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.favorites));
-    await tester.pumpAndSettle();
-
+    expect(find.text('Alex'), findsOneWidget);
+    expect(find.text('A'), findsOneWidget);
     expect(
-      _ExerciseSelectorTestData.inOpenSheet('Bench Press'),
+      find.text(
+        '${OnboardingStrings.intermediateShort} · '
+        '${AppStrings.profileDaysAWeek(4)}',
+      ),
       findsOneWidget,
     );
-    expect(_ExerciseSelectorTestData.inOpenSheet('Back Squat'), findsNothing);
-    expect(_ExerciseSelectorTestData.inOpenSheet('Deadlift'), findsOneWidget);
+    expect(find.text('95 kg'), findsOneWidget);
+    expect(find.text('125 kg'), findsOneWidget);
+    expect(find.text(OnboardingStrings.liftPlaceholder), findsOneWidget);
+
+    expect(_rowValue('goals', 'Build muscle'), findsOneWidget);
+    expect(
+      _rowValue('experience', OnboardingStrings.intermediateShort),
+      findsOneWidget,
+    );
+    expect(_rowValue('schedule', '4 days · 60 min'), findsOneWidget);
+    expect(
+      _rowValue('equipment', OnboardingStrings.selectedCount(2)),
+      findsOneWidget,
+    );
+    expect(_rowValue('body', '178 cm · 81.9 kg'), findsOneWidget);
+    expect(_rowValue('limitations', 'Knee'), findsOneWidget);
+    expect(_rowValue('favourites', '3'), findsOneWidget);
+    expect(_rowValue('avoided', '1'), findsOneWidget);
+    expect(find.text(AppStrings.localOnlyNotice), findsOneWidget);
   });
 
-  testWidgets('clearing the display name shows an error and blocks save', (
+  testWidgets('shows imperial values when the profile uses imperial', (
     tester,
   ) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(
-        experienceLevel: ExperienceLevel.beginner,
-        displayName: 'Alex',
+    await _pump(
+      tester,
+      _FakeProfileRepository(
+        _profile.copyWith(preferredUnits: PreferredUnit.imperial),
       ),
     );
 
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text(AppStrings.displayNameRequired), findsNothing);
+    const unit = PreferredUnit.imperial;
+    expect(find.text(OnboardingFormat.weight(95, unit)), findsOneWidget);
+    expect(
+      _rowValue(
+        'body',
+        '${OnboardingFormat.height(178, unit)} · '
+            '${OnboardingFormat.weight(81.9, unit)}',
+      ),
+      findsOneWidget,
+    );
+  });
 
+  testWidgets('the goals sheet saves only its section', (tester) async {
+    final repository = _FakeProfileRepository(_profile);
+    await _pump(tester, repository);
+
+    await _open(tester, 'profile-row-goals');
+    expect(find.byKey(const ValueKey('profile-sheet-goals')), findsOneWidget);
+    expect(find.text(AppStrings.profileGoalsSubtitle), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('onboarding_goal_flexibility')));
+    await tester.pumpAndSettle();
+    await _save(tester);
+
+    expect(find.byKey(const ValueKey('profile-sheet-goals')), findsNothing);
+    expect(repository.lastSaved!.goals, {
+      GoalTag.buildMuscle,
+      GoalTag.flexibility,
+    });
+    expect(repository.lastSaved!.displayName, 'Alex');
+    expect(repository.lastSaved!.bench1RmKg, 95);
+    expect(_rowValue('goals', 'Build muscle, Flexibility'), findsOneWidget);
+  });
+
+  testWidgets('closing a sheet discards its edits', (tester) async {
+    final repository = _FakeProfileRepository(_profile);
+    await _pump(tester, repository);
+
+    await _open(tester, 'profile-row-goals');
+    await tester.tap(find.byKey(const ValueKey('onboarding_goal_flexibility')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('app_sheet_close')));
+    await tester.pumpAndSettle();
+
+    expect(repository.saveCount, 0);
+    expect(_rowValue('goals', 'Build muscle'), findsOneWidget);
+  });
+
+  testWidgets('a blank name shows an error and blocks the save', (
+    tester,
+  ) async {
+    final repository = _FakeProfileRepository(_profile);
+    await _pump(tester, repository);
+
+    await _open(tester, 'profile-edit-details');
+    expect(find.byKey(const ValueKey('profile-sheet-details')), findsOneWidget);
     await tester.enterText(
       find.descendant(
-        of: find.byKey(const ValueKey<String>('profile_display_name')),
-        matching: find.byType(TextField),
+        of: find.byKey(const ValueKey('onboarding_display_name')),
+        matching: find.byType(EditableText),
+      ),
+      '   ',
+    );
+    await tester.pumpAndSettle();
+    await _save(tester);
+
+    expect(repository.saveCount, 0);
+    expect(find.byKey(const ValueKey('profile-sheet-error')), findsOneWidget);
+    expect(find.text(AppStrings.displayNameRequired), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-sheet-details')), findsOneWidget);
+  });
+
+  testWidgets('a renamed profile updates the hero', (tester) async {
+    final repository = _FakeProfileRepository(_profile);
+    await _pump(tester, repository);
+
+    await _open(tester, 'profile-edit-details');
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('onboarding_display_name')),
+        matching: find.byType(EditableText),
+      ),
+      'Sam',
+    );
+    await tester.pumpAndSettle();
+    await _save(tester);
+
+    expect(repository.lastSaved!.displayName, 'Sam');
+    expect(find.byKey(const ValueKey('profile-name')), findsOneWidget);
+    expect(find.text('Sam'), findsOneWidget);
+    expect(find.text('S'), findsOneWidget);
+  });
+
+  testWidgets('clearing a max lift saves it as unset', (tester) async {
+    final repository = _FakeProfileRepository(_profile);
+    await _pump(tester, repository);
+
+    await _open(tester, 'profile-max-squat');
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('onboarding_lift_squat')),
+        matching: find.byType(EditableText),
       ),
       '',
     );
-    await tester.pump();
-    await tester.pump();
-    expect(find.text(AppStrings.displayNameRequired), findsOneWidget);
+    await tester.pumpAndSettle();
+    await _save(tester);
 
-    await tester.tap(find.widgetWithText(FilledButton, AppStrings.save));
-    await tester.pump();
-    await tester.pump();
-
-    // The inline error plus the validation banner; the old name is kept.
-    expect(find.text(AppStrings.displayNameRequired), findsNWidgets(2));
-    expect((await repo.getProfile())?.displayName, 'Alex');
+    expect(repository.lastSaved!.squat1RmKg, isNull);
+    expect(repository.lastSaved!.bench1RmKg, 95);
+    expect(find.text(OnboardingStrings.liftPlaceholder), findsNWidgets(2));
   });
 
-  testWidgets('save action triggers controller save', (tester) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(experienceLevel: ExperienceLevel.beginner),
+  testWidgets('the equipment sheet always keeps bodyweight', (tester) async {
+    final repository = _FakeProfileRepository(
+      _profile.copyWith(equipmentAccess: {EquipmentTag.barbell}),
     );
+    await _pump(tester, repository);
 
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pump();
-    await tester.pump();
+    await _open(tester, 'profile-row-equipment');
+    await _save(tester);
 
-    await tester.tap(find.widgetWithText(FilledButton, AppStrings.save));
-    await tester.pump();
-    await tester.pump();
-
-    // Wait for async save to complete
-    await tester.pump(const Duration(seconds: 1));
+    expect(
+      repository.lastSaved!.equipmentAccess,
+      containsAll([EquipmentTag.barbell, EquipmentTag.bodyweight]),
+    );
   });
 
-  testWidgets('impact warning is shown when controller reports it', (
+  testWidgets('warns when an edit may affect active programmes', (
     tester,
   ) async {
-    await tester.pumpWidget(createTestApp(_FakeProfileRepositoryWithImpact()));
-    await tester.pump();
-    await tester.pump();
+    final repository = _FakeProfileRepository(_profile);
+    await _pump(tester, repository);
 
+    await _open(tester, 'profile-row-experience');
+    expect(find.byKey(const ValueKey('profile-sheet-impact')), findsNothing);
+
+    repository.impact = ProfileSaveImpact.mayAffectActiveProgrammes;
+    await tester.tap(
+      find.byKey(const ValueKey('onboarding_experience_advanced')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('profile-sheet-impact')), findsOneWidget);
     expect(
       find.text(AppStrings.profileUpdateMayAffectPrograms),
       findsOneWidget,
     );
   });
 
-  testWidgets('metric selection shows weight label and unit suffix', (
+  testWidgets('a failed save keeps the sheet open with a message', (
     tester,
   ) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(experienceLevel: ExperienceLevel.beginner),
-    );
+    final repository = _FakeProfileRepository(_profile)..failSave = true;
+    await _pump(tester, repository);
 
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pump();
-    await tester.pump();
+    await _open(tester, 'profile-row-schedule');
+    await _save(tester);
 
-    await tester.scrollUntilVisible(
-      find.text(AppStrings.metricWeightLabel),
-      500,
-      scrollable: find.byType(Scrollable).first,
+    expect(
+      find.byKey(const ValueKey('profile-sheet-schedule')),
+      findsOneWidget,
     );
-    expect(find.text(AppStrings.metricWeightLabel), findsOneWidget);
+    expect(find.text(AppErrorStrings.profileSaveFailedMessage), findsOneWidget);
   });
 
-  testWidgets('imperial selection updates weight label', (tester) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(
-        experienceLevel: ExperienceLevel.beginner,
-        preferredUnits: PreferredUnit.imperial,
+  testWidgets('the settings button opens Settings', (tester) async {
+    await _pump(tester, _FakeProfileRepository(_profile));
+
+    await _open(tester, 'profile-settings');
+
+    expect(find.text('settings-page'), findsOneWidget);
+  });
+
+  testWidgets('unset values read as not set or none', (tester) async {
+    await _pump(
+      tester,
+      _FakeProfileRepository(
+        const ProfileEditDraft(
+          displayName: 'Alex',
+          experienceLevel: ExperienceLevel.beginner,
+        ),
       ),
     );
 
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pump();
-    await tester.pump();
-
-    await tester.scrollUntilVisible(
-      find.text(AppStrings.imperialWeightLabel),
-      500,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text(AppStrings.imperialWeightLabel), findsOneWidget);
+    expect(find.text(OnboardingStrings.liftPlaceholder), findsNWidgets(3));
+    expect(_rowValue('goals', OnboardingStrings.none), findsOneWidget);
+    expect(_rowValue('schedule', OnboardingStrings.notSet), findsOneWidget);
+    expect(_rowValue('body', OnboardingStrings.notSet), findsOneWidget);
+    expect(_rowValue('limitations', OnboardingStrings.none), findsOneWidget);
+    expect(_rowValue('favourites', OnboardingStrings.none), findsOneWidget);
   });
 
-  testWidgets('stored canonical values display in selected units', (
-    tester,
-  ) async {
-    final repo = _FakeProfileRepository();
-    await repo.saveProfile(
-      const ProfileEditDraft(
-        experienceLevel: ExperienceLevel.beginner,
-        preferredUnits: PreferredUnit.metric,
-        bodyweightKg: 70,
-        heightCm: 175,
-      ),
-    );
+  testWidgets('stacks the hero and tiles with large text', (tester) async {
+    await _pump(tester, _FakeProfileRepository(_profile), textScale: 1.6);
 
-    await tester.pumpWidget(createTestApp(repo));
-    await tester.pump();
-    await tester.pump();
-
-    await tester.scrollUntilVisible(
-      find.text('70.0'),
-      500,
-      scrollable: find.byType(Scrollable).first,
+    final bench = tester.getTopLeft(
+      find.byKey(const ValueKey('profile-max-bench')),
     );
-    // Bodyweight formatted value (70.0 kg)
-    expect(find.text('70.0'), findsOneWidget);
-    // Height formatted value (175.0 cm)
-    expect(find.text('175.0'), findsOneWidget);
+    final squat = tester.getTopLeft(
+      find.byKey(const ValueKey('profile-max-squat')),
+    );
+    expect(squat.dx, bench.dx);
+    expect(squat.dy, greaterThan(bench.dy));
+    expect(tester.takeException(), isNull);
   });
 }

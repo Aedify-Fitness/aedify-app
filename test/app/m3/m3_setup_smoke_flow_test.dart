@@ -173,7 +173,7 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         equals(AppRoutes.profile().path),
       );
-      expect(find.text(AppStrings.profileEdit), findsOneWidget);
+      expect(find.text(AppStrings.profile), findsOneWidget);
 
       // Navigate to settings
       router.go(AppRoutes.settings().path);
