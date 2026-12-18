@@ -1,17 +1,16 @@
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/progress_media/presentation/progress_reminder_screen.dart';
 import 'package:aedify/features/settings/application/settings_controller.dart';
+import 'package:aedify/features/settings/application/settings_summary_providers.dart';
 import 'package:aedify/features/settings/domain/settings_edit_draft.dart';
-import 'package:aedify/features/settings/presentation/widgets/settings_feature_status_tile.dart';
-import 'package:aedify/features/settings/presentation/widgets/settings_section_card.dart';
-import 'package:aedify/features/settings/presentation/widgets/settings_storage_boundary_card.dart';
-import 'package:aedify/shared/components/app_list_tile.dart';
-import 'package:aedify/shared/components/app_toggle_pill.dart';
+import 'package:aedify/shared/components/app_page_parts.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/shared/domain/theme_mode_setting.dart';
+import 'package:aedify/shared/theme/app_colors.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
@@ -20,70 +19,67 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+/// Settings v2: appearance cards and grouped rows that save on tap.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsAsync = ref.watch(AppProviders.settingsControllerProvider);
-    final syncState = ref.watch(
-      AppProviders.exerciseDatasetSyncControllerProvider,
-    );
-
-    final libraryVersion = syncState.whenOrNull(
-      data: (state) => state.libraryVersion,
-    );
-    final schemaVersion = syncState.whenOrNull(
-      data: (state) => state.schemaVersion,
-    );
-    final exerciseCount = syncState.whenOrNull(
-      data: (state) => state.exerciseCount,
-    );
-    final syncStatusLabel = syncState.when(
-      loading: () => AppStrings.exerciseLibrarySyncing,
-      error: (_, _) => AppStrings.exerciseLibrarySyncFailedLabel,
-      data: (state) {
-        if (state.isSynced) return AppStrings.exerciseLibrarySynced;
-        if (state.needsInitialSync) {
-          return AppStrings.exerciseLibraryNeverSynced;
-        }
-        if (state.hasFailure) return AppStrings.exerciseLibrarySyncFailedLabel;
-        return AppStrings.exerciseLibrarySyncing;
-      },
-    );
+    void reload() =>
+        ref.read(AppProviders.settingsControllerProvider.notifier).reload();
 
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.settings)),
-      body: settingsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => _ErrorView(
-          message: AppErrorStrings.settingsLoadFailedMessage,
-          onRetry: () => ref
-              .read(AppProviders.settingsControllerProvider.notifier)
-              .reload(),
+      backgroundColor: context.colorScheme.surface,
+      body: SafeArea(
+        child: settingsAsync.when(
+          loading: () =>
+              const _Shell(child: Center(child: CircularProgressIndicator())),
+          error: (_, _) => _Shell(
+            child: _ErrorView(
+              message: AppErrorStrings.settingsLoadFailedMessage,
+              onRetry: reload,
+            ),
+          ),
+          data: (state) {
+            if (state.hasError && state.viewData == null) {
+              return _Shell(
+                child: _ErrorView(
+                  message:
+                      state.errorMessage ??
+                      AppErrorStrings.settingsLoadFailedMessage,
+                  onRetry: reload,
+                ),
+              );
+            }
+            return _SettingsContent(state: state);
+          },
         ),
-        data: (state) {
-          if (state.hasError && state.viewData == null) {
-            return _ErrorView(
-              message:
-                  state.errorMessage ??
-                  AppErrorStrings.settingsLoadFailedMessage,
-              onRetry: () => ref
-                  .read(AppProviders.settingsControllerProvider.notifier)
-                  .reload(),
-            );
-          }
-          return _SettingsContentView(
-            state: state,
-            libraryVersion: libraryVersion,
-            schemaVersion: schemaVersion,
-            exerciseCount: exerciseCount,
-            syncStatusLabel: syncStatusLabel,
-          );
-        },
       ),
     );
   }
+}
+
+/// Header above a non-scrolling body (loading and error states).
+class _Shell extends StatelessWidget {
+  const _Shell({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppAccountTokens.pagePadding,
+      vertical: AppAccountTokens.pageTop,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const AppPageHeader(title: AppStrings.settings),
+        Expanded(child: child),
+      ],
+    ),
+  );
 }
 
 class _ErrorView extends StatelessWidget {
@@ -129,20 +125,10 @@ class _ErrorView extends StatelessWidget {
   }
 }
 
-class _SettingsContentView extends ConsumerWidget {
-  const _SettingsContentView({
-    required this.state,
-    required this.libraryVersion,
-    required this.schemaVersion,
-    required this.exerciseCount,
-    required this.syncStatusLabel,
-  });
+class _SettingsContent extends ConsumerWidget {
+  const _SettingsContent({required this.state});
 
   final SettingsState state;
-  final String? libraryVersion;
-  final int? schemaVersion;
-  final int? exerciseCount;
-  final String syncStatusLabel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -150,258 +136,397 @@ class _SettingsContentView extends ConsumerWidget {
       AppProviders.settingsControllerProvider.notifier,
     );
     final draft = state.editDraft ?? const SettingsEditDraft();
+    final view = state.viewData;
+    final progressOn = view?.progressMediaEnabled == true;
+    void apply(SettingsEditDraft next) => controller.apply(next);
 
-    return SingleChildScrollView(
+    return ListView(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.marginMobile,
-        vertical: AppSpacing.lg,
+        horizontal: AppAccountTokens.pagePadding,
+        vertical: AppAccountTokens.pageTop,
+      ),
+      children: [
+        const AppPageHeader(title: AppStrings.settings),
+        if (state.errorMessage != null) ...[
+          AppWhiteSpace.hMd,
+          _ErrorBanner(message: state.errorMessage!),
+        ],
+        AppWhiteSpace.hMd,
+        _AppearanceCard(
+          selected: draft.themeMode,
+          onSelected: (mode) => apply(draft.copyWith(themeMode: mode)),
+        ),
+        AppWhiteSpace.hMd,
+        AppGroupCard(
+          title: AppStrings.appSettings,
+          children: [
+            AppGroupRow(
+              key: const ValueKey('settings-units-row'),
+              label: AppStrings.preferredUnits,
+              value: draft.preferredUnits.displayLabel,
+              chevron: false,
+              onTap: () => apply(
+                draft.copyWith(
+                  preferredUnits: _next(
+                    PreferredUnit.values,
+                    draft.preferredUnits,
+                  ),
+                ),
+              ),
+            ),
+            _ToggleRow(
+              rowKey: const ValueKey('settings-notifications-toggle'),
+              label: AppStrings.notifications,
+              value: draft.notificationsEnabled,
+              onChanged: (on) =>
+                  apply(draft.copyWith(notificationsEnabled: on)),
+            ),
+            if (progressOn) const _RemindersRow(),
+            _ToggleRow(
+              rowKey: const ValueKey('settings-exercise-audio-toggle'),
+              label: AppStrings.exerciseAudio,
+              value: draft.exerciseAudioEnabled,
+              onChanged: (on) =>
+                  apply(draft.copyWith(exerciseAudioEnabled: on)),
+            ),
+            _ToggleRow(
+              rowKey: const ValueKey('settings-timer-sound-toggle'),
+              label: AppStrings.workoutTimerSound,
+              value: draft.workoutTimerSoundEnabled,
+              onChanged: (on) =>
+                  apply(draft.copyWith(workoutTimerSoundEnabled: on)),
+            ),
+          ],
+        ),
+        AppWhiteSpace.hMd,
+        const AppGroupCard(title: AppStrings.aiTabTitle, children: [_KeyRow()]),
+        AppWhiteSpace.hMd,
+        AppGroupCard(
+          title: AppStrings.privacyAndStorage,
+          children: [
+            if (progressOn) const _ProgressStorageRow(),
+            const _LibraryRow(),
+            _ToggleRow(
+              rowKey: const ValueKey('settings-diagnostics-toggle'),
+              label: AppStrings.crashDiagnostics,
+              value: draft.crashlyticsEnabled,
+              plain: true,
+              onChanged: (on) => apply(draft.copyWith(crashlyticsEnabled: on)),
+            ),
+            _ToggleRow(
+              rowKey: const ValueKey('settings-redaction-toggle'),
+              label: AppStrings.strictRedaction,
+              value: draft.redactionStrictMode,
+              onChanged: (on) => apply(draft.copyWith(redactionStrictMode: on)),
+            ),
+            if (view?.diagnosticsEnabled == true)
+              AppGroupRow(
+                key: const ValueKey('settings-diagnostics-row'),
+                label: AppStrings.diagnostics,
+                onTap: () => context.pushNamed(AppRoutes.diagnostics().name),
+              ),
+          ],
+        ),
+        AppWhiteSpace.hMd,
+        Text(
+          AppStrings.settingsFooter,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.bodySm.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        AppWhiteSpace.hLg,
+      ],
+    );
+  }
+
+  static T _next<T>(List<T> values, T current) =>
+      values[(values.indexOf(current) + 1) % values.length];
+}
+
+/// On/off row: the whole row toggles, and is announced as a switch.
+class _ToggleRow extends StatelessWidget {
+  const _ToggleRow({
+    required this.rowKey,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.plain = false,
+  });
+
+  final Key rowKey;
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  /// Shows the value as plain text rather than an iris badge when on.
+  final bool plain;
+
+  @override
+  Widget build(BuildContext context) => AppGroupRow(
+    key: rowKey,
+    label: label,
+    value: value ? AppStrings.settingOn : AppStrings.settingOff,
+    tone: value && !plain ? AppRowValueTone.on : AppRowValueTone.plain,
+    chevron: false,
+    toggled: value,
+    onTap: () => onChanged(!value),
+  );
+}
+
+class _RemindersRow extends ConsumerWidget {
+  const _RemindersRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cadence = ref
+        .watch(SettingsSummaryProviders.reminderCadenceProvider)
+        .asData
+        ?.value;
+    return AppGroupRow(
+      key: const ValueKey('settings-reminders-row'),
+      label: AppStrings.progressReminderTitle,
+      value: cadence == null ? null : ProgressReminderLabels.cadence(cadence),
+      chevron: false,
+      onTap: () async {
+        await context.pushNamed(AppRoutes.progressReminders().name);
+        ref.invalidate(SettingsSummaryProviders.reminderCadenceProvider);
+      },
+    );
+  }
+}
+
+class _KeyRow extends ConsumerWidget {
+  const _KeyRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final label = ref.watch(SettingsSummaryProviders.activeKeyLabelProvider);
+    return AppGroupRow(
+      key: const ValueKey('settings-byok-row'),
+      label: AppStrings.byokSetup,
+      subtitle: AppStrings.secureStorageNotice,
+      value: label.isLoading
+          ? null
+          : label.asData?.value ?? AppStrings.programmeTargetsNotSet,
+      chevron: false,
+      onTap: () async {
+        await context.pushNamed(AppRoutes.byokSettings().name);
+        ref.invalidate(SettingsSummaryProviders.activeKeyLabelProvider);
+      },
+    );
+  }
+}
+
+class _ProgressStorageRow extends ConsumerWidget {
+  const _ProgressStorageRow();
+
+  /// Whole MiB from 10 MiB up; one decimal below that.
+  static String _mib(int bytes) {
+    final mib = bytes / (1024 * 1024);
+    return mib.toStringAsFixed(mib >= 10 ? 0 : 1);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bytes = ref
+        .watch(SettingsSummaryProviders.progressBytesProvider)
+        .asData
+        ?.value;
+    return AppGroupRow(
+      key: const ValueKey('settings-progress-storage'),
+      label: AppStrings.progressMedia,
+      value: bytes == null ? null : AppStrings.progressSizeMiB(_mib(bytes)),
+      chevron: false,
+      onTap: () async {
+        await context.pushNamed(AppRoutes.progressStorage().name);
+        ref.invalidate(SettingsSummaryProviders.progressBytesProvider);
+      },
+    );
+  }
+}
+
+/// Exercise library row: exercise count and sync status.
+class _LibraryRow extends ConsumerWidget {
+  const _LibraryRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sync = ref.watch(AppProviders.exerciseDatasetSyncControllerProvider);
+    final count = sync.asData?.value.exerciseCount;
+    final (status, synced) = sync.when(
+      loading: () => (AppStrings.exerciseLibrarySyncing, false),
+      error: (_, _) => (AppStrings.exerciseLibrarySyncFailedLabel, false),
+      data: (state) {
+        if (state.isSynced) return (AppStrings.exerciseLibrarySynced, true);
+        if (state.needsInitialSync) {
+          return (AppStrings.exerciseLibraryNeverSynced, false);
+        }
+        if (state.hasFailure) {
+          return (AppStrings.exerciseLibrarySyncFailedLabel, false);
+        }
+        return (AppStrings.exerciseLibrarySyncing, false);
+      },
+    );
+    return AppGroupRow(
+      key: const ValueKey('settings-library-row'),
+      label: AppStrings.exerciseLibrary,
+      subtitle: count == null ? null : AppStrings.exerciseLibraryResults(count),
+      value: status,
+      badge: true,
+      tone: synced ? AppRowValueTone.on : AppRowValueTone.plain,
+    );
+  }
+}
+
+/// "Appearance": System / Light / Dark cards with a colour swatch each.
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard({required this.selected, required this.onSelected});
+
+  final ThemeModeSetting selected;
+  final ValueChanged<ThemeModeSetting> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(AppAccountTokens.appearancePadding),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        border: Border.all(color: context.semanticColors.line),
+        borderRadius: BorderRadius.circular(AppAccountTokens.groupRadius),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (state.errorMessage != null) ...[
-            _ErrorBanner(message: state.errorMessage!),
-            AppWhiteSpace.hMd,
-          ],
-          SettingsSectionCard(
-            title: AppStrings.profile,
-            children: [
-              AppListTile(
-                title: AppStrings.profileEdit,
-                subtitle: AppStrings.localOnlyNotice,
-                leadingAsset: OutlinedSvgAssets.user,
-                showChevron: true,
-                onTap: () => context.pushNamed(AppRoutes.profile().name),
-              ),
-            ],
+          Semantics(
+            header: true,
+            child: Text(
+              AppStrings.appearance,
+              style: AppTextStyles.labelMd.copyWith(color: scheme.onSurface),
+            ),
           ),
-          AppWhiteSpace.hMd,
-          SettingsSectionCard(
-            title: AppStrings.appSettings,
+          const SizedBox(height: AppAccountTokens.appearanceGap),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _SegmentedSetting<PreferredUnit>(
-                title: AppStrings.preferredUnits,
-                subtitle: draft.preferredUnits.displayLabel,
-                leadingAsset: OutlinedSvgAssets.scale,
-                selectedValue: draft.preferredUnits,
-                options: PreferredUnit.values
-                    .map(
-                      (unit) => _SegmentOption(
-                        value: unit,
-                        label: unit.displayLabel,
-                        key: ValueKey('settings-units-${unit.name}'),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (unit) {
-                  controller.updateDraft(draft.copyWith(preferredUnits: unit));
-                },
-              ),
-              _SegmentedSetting<ThemeModeSetting>(
-                title: AppStrings.themeMode,
-                subtitle: draft.themeMode.displayLabel,
-                leadingAsset: OutlinedSvgAssets.swatch,
-                selectedValue: draft.themeMode,
-                options: ThemeModeSetting.values
-                    .map(
-                      (mode) => _SegmentOption(
-                        value: mode,
-                        label: mode.displayLabel,
-                        key: ValueKey('settings-theme-${mode.name}'),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (mode) {
-                  controller.updateDraft(draft.copyWith(themeMode: mode));
-                },
-              ),
-            ],
-          ),
-          AppWhiteSpace.hMd,
-          SettingsSectionCard(
-            title: AppStrings.notifications,
-            children: [
-              _SettingsToggleTile(
-                toggleKey: const ValueKey('settings-notifications-toggle'),
-                icon: OutlinedSvgAssets.bell,
-                label: AppStrings.notifications,
-                value: draft.notificationsEnabled,
-                onChanged: (value) {
-                  controller.updateDraft(
-                    draft.copyWith(notificationsEnabled: value),
-                  );
-                },
-              ),
-              if (state.viewData?.progressMediaEnabled == true)
-                AppListTile(
-                  title: AppStrings.progressReminderTitle,
-                  leadingAsset: OutlinedSvgAssets.bell,
-                  showChevron: true,
-                  onTap: () =>
-                      context.pushNamed(AppRoutes.progressReminders().name),
-                ),
-              _SettingsToggleTile(
-                toggleKey: const ValueKey('settings-timer-sound-toggle'),
-                icon: OutlinedSvgAssets.speakerWave,
-                label: AppStrings.workoutTimerSound,
-                value: draft.workoutTimerSoundEnabled,
-                onChanged: (value) {
-                  controller.updateDraft(
-                    draft.copyWith(workoutTimerSoundEnabled: value),
-                  );
-                },
-              ),
-              _SettingsToggleTile(
-                toggleKey: const ValueKey('settings-exercise-audio-toggle'),
-                icon: OutlinedSvgAssets.microphone,
-                label: AppStrings.exerciseAudio,
-                value: draft.exerciseAudioEnabled,
-                onChanged: (value) {
-                  controller.updateDraft(
-                    draft.copyWith(exerciseAudioEnabled: value),
-                  );
-                },
-              ),
-            ],
-          ),
-          AppWhiteSpace.hMd,
-          SettingsSectionCard(
-            title: AppStrings.aiSettings,
-            children: [
-              AppListTile(
-                title: AppStrings.byokSetup,
-                subtitle: AppStrings.secureStorageNotice,
-                leadingAsset: OutlinedSvgAssets.key,
-                showChevron: true,
-                onTap: () => context.pushNamed(AppRoutes.byokSettings().name),
-              ),
-            ],
-          ),
-          AppWhiteSpace.hMd,
-          SettingsSectionCard(
-            title: AppStrings.exerciseLibraryStatus,
-            children: [
-              AppListTile(
-                title: AppStrings.exerciseLibraryVersion,
-                subtitle: libraryVersion ?? AppStrings.loading,
-                leadingAsset: OutlinedSvgAssets.bookOpen,
-              ),
-              AppListTile(
-                title: AppStrings.exerciseLibrarySchemaVersion,
-                subtitle: schemaVersion?.toString() ?? AppStrings.loading,
-                leadingAsset: OutlinedSvgAssets.circleStack,
-              ),
-              AppListTile(
-                title: AppStrings.exerciseLibraryExerciseCount,
-                subtitle: exerciseCount?.toString() ?? AppStrings.loading,
-                leadingAsset: OutlinedSvgAssets.listBullet,
-              ),
-              AppListTile(
-                title: AppStrings.exerciseLibrarySyncStatus,
-                subtitle: syncStatusLabel,
-                leadingAsset: OutlinedSvgAssets.arrowPath,
-              ),
-            ],
-          ),
-          AppWhiteSpace.hMd,
-          SettingsSectionCard(
-            title: AppStrings.featureStatus,
-            children: [
-              if (state.viewData != null) ...[
-                SettingsFeatureStatusTile(
-                  label: AppStrings.aiTrainer,
-                  enabled: state.viewData!.aiEnabled,
-                  leadingAsset: OutlinedSvgAssets.sparkles,
-                ),
-                SettingsFeatureStatusTile(
-                  label: AppStrings.import,
-                  enabled: state.viewData!.importsEnabled,
-                  leadingAsset: OutlinedSvgAssets.arrowDownTray,
-                ),
-                SettingsFeatureStatusTile(
-                  label: AppStrings.sharing,
-                  enabled: state.viewData!.sharingEnabled,
-                  leadingAsset: OutlinedSvgAssets.share,
-                ),
-                SettingsFeatureStatusTile(
-                  label: AppStrings.progressMedia,
-                  enabled: state.viewData!.progressMediaEnabled,
-                  leadingAsset: OutlinedSvgAssets.photo,
-                ),
-                SettingsFeatureStatusTile(
-                  label: AppStrings.diagnostics,
-                  enabled: state.viewData!.diagnosticsEnabled,
-                  leadingAsset: OutlinedSvgAssets.bugAnt,
+              for (final (i, mode) in ThemeModeSetting.values.indexed) ...[
+                if (i > 0)
+                  const SizedBox(width: AppAccountTokens.appearanceOptionGap),
+                Expanded(
+                  child: _AppearanceOption(
+                    mode: mode,
+                    selected: mode == selected,
+                    onTap: () => onSelected(mode),
+                  ),
                 ),
               ],
             ],
           ),
-          AppWhiteSpace.hMd,
-          SettingsSectionCard(
-            title: AppStrings.privacyAndStorage,
-            children: [
-              const SettingsStorageBoundaryCard(showTitle: false),
-              if (state.viewData?.progressMediaEnabled == true)
-                AppListTile(
-                  key: const ValueKey('settings-progress-storage'),
-                  title: AppStrings.progressMedia,
-                  subtitle: AppStrings.progressStorage,
-                  leadingAsset: OutlinedSvgAssets.photo,
-                  showChevron: true,
-                  onTap: () =>
-                      context.pushNamed(AppRoutes.progressStorage().name),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppearanceOption extends StatelessWidget {
+  const _AppearanceOption({
+    required this.mode,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ThemeModeSetting mode;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// The swatch shows the page colour of the theme it picks, so it uses the
+  /// raw palette rather than the current theme.
+  Decoration _swatch(Color line) {
+    const radius = BorderRadius.all(
+      Radius.circular(AppAccountTokens.appearanceSwatchRadius),
+    );
+    final border = Border.all(color: line);
+    return switch (mode) {
+      ThemeModeSetting.light => BoxDecoration(
+        color: AedifyPaletteLight.background,
+        border: border,
+        borderRadius: radius,
+      ),
+      ThemeModeSetting.dark => BoxDecoration(
+        color: AedifyPaletteDark.background,
+        border: border,
+        borderRadius: radius,
+      ),
+      ThemeModeSetting.system => BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            AedifyPaletteLight.background,
+            AedifyPaletteLight.background,
+            AedifyPaletteDark.background,
+            AedifyPaletteDark.background,
+          ],
+          stops: [0, 0.5, 0.5, 1],
+        ),
+        border: border,
+        borderRadius: radius,
+      ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final semantic = context.semanticColors;
+    const radius = BorderRadius.all(
+      Radius.circular(AppAccountTokens.appearanceOptionRadius),
+    );
+    return Semantics(
+      key: ValueKey('settings-theme-${mode.name}'),
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      selected: selected,
+      checked: selected,
+      label: mode.displayLabel,
+      excludeSemantics: true,
+      child: Material(
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: selected
+              ? BorderSide(
+                  color: semantic.blueText,
+                  width: AppAccountTokens.appearanceSelectedBorder,
+                )
+              : BorderSide(color: semantic.line),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const RoundedRectangleBorder(borderRadius: radius),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppAccountTokens.appearanceOptionHorizontal,
+              vertical: AppAccountTokens.appearanceOptionVertical,
+            ),
+            child: Column(
+              children: [
+                Container(
+                  height: AppAccountTokens.appearanceSwatchHeight,
+                  decoration: _swatch(semantic.line),
                 ),
-              _SettingsToggleTile(
-                toggleKey: const ValueKey('settings-diagnostics-toggle'),
-                icon: OutlinedSvgAssets.bugAnt,
-                label: AppStrings.crashDiagnostics,
-                value: draft.crashlyticsEnabled,
-                onChanged: (value) {
-                  controller.updateDraft(
-                    draft.copyWith(crashlyticsEnabled: value),
-                  );
-                },
-              ),
-              _SettingsToggleTile(
-                toggleKey: const ValueKey('settings-redaction-toggle'),
-                icon: OutlinedSvgAssets.shieldCheck,
-                label: AppStrings.strictRedaction,
-                value: draft.redactionStrictMode,
-                onChanged: (value) {
-                  controller.updateDraft(
-                    draft.copyWith(redactionStrictMode: value),
-                  );
-                },
-              ),
-              AppListTile(
-                title: AppStrings.diagnostics,
-                subtitle: state.viewData?.diagnosticsEnabled == true
-                    ? AppStrings.enabled
-                    : AppStrings.disabled,
-                leadingAsset: OutlinedSvgAssets.codeBracket,
-                showChevron: true,
-                onTap: () => context.pushNamed(AppRoutes.diagnostics().name),
-              ),
-            ],
-          ),
-          AppWhiteSpace.hLg,
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: state.isSaving ? null : controller.save,
-              child: state.isSaving
-                  ? const SizedBox(
-                      width: AppSizing.iconSm,
-                      height: AppSizing.iconSm,
-                      child: CircularProgressIndicator(
-                        strokeWidth: AppSizing.strokeWidth,
-                      ),
-                    )
-                  : const Text(AppStrings.saveSettings),
+                AppWhiteSpace.hSm,
+                Text(
+                  mode.displayLabel,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodySm.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ],
             ),
           ),
-          AppWhiteSpace.hXl,
-        ],
+        ),
       ),
     );
   }
@@ -414,199 +539,37 @@ class _ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: context.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        children: [
-          SvgPicture.asset(
-            OutlinedSvgAssets.exclamationCircle,
-            width: AppSizing.iconMd,
-            height: AppSizing.iconMd,
-            colorFilter: ColorFilter.mode(
-              context.colorScheme.onErrorContainer,
-              BlendMode.srcIn,
-            ),
-          ),
-          AppWhiteSpace.wSm,
-          Expanded(
-            child: Text(
-              message,
-              style: AppTextStyles.labelMd.copyWith(
-                color: context.colorScheme.onErrorContainer,
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: context.colorScheme.errorContainer,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Row(
+          children: [
+            SvgPicture.asset(
+              OutlinedSvgAssets.exclamationCircle,
+              width: AppSizing.iconMd,
+              height: AppSizing.iconMd,
+              colorFilter: ColorFilter.mode(
+                context.colorScheme.onErrorContainer,
+                BlendMode.srcIn,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SettingsToggleTile extends StatelessWidget {
-  const _SettingsToggleTile({
-    required this.toggleKey,
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final Key toggleKey;
-  final String icon;
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppListTile(
-      title: label,
-      subtitle: value ? AppStrings.enabled : AppStrings.disabled,
-      leadingAsset: icon,
-      trailing: AppTogglePill(
-        key: toggleKey,
-        value: value,
-        semanticLabel: label,
-        onChanged: onChanged,
-      ),
-    );
-  }
-}
-
-class _SegmentedSetting<T> extends StatelessWidget {
-  const _SegmentedSetting({
-    required this.title,
-    required this.subtitle,
-    required this.leadingAsset,
-    required this.selectedValue,
-    required this.options,
-    required this.onChanged,
-  });
-
-  final String title;
-  final String subtitle;
-  final String leadingAsset;
-  final T selectedValue;
-  final List<_SegmentOption<T>> options;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Column(
-        children: [
-          AppListTile(
-            title: title,
-            subtitle: subtitle,
-            leadingAsset: leadingAsset,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(
-              left: AppSpacing.md,
-              right: AppSpacing.md,
-              bottom: AppSpacing.md,
-            ),
-            child: _PillSegmentedControl<T>(
-              selectedValue: selectedValue,
-              options: options,
-              onChanged: onChanged,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SegmentOption<T> {
-  const _SegmentOption({
-    required this.value,
-    required this.label,
-    required this.key,
-  });
-
-  final T value;
-  final String label;
-  final Key key;
-}
-
-class _PillSegmentedControl<T> extends StatelessWidget {
-  const _PillSegmentedControl({
-    required this.selectedValue,
-    required this.options,
-    required this.onChanged,
-  });
-
-  final T selectedValue;
-  final List<_SegmentOption<T>> options;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xxs),
-      decoration: BoxDecoration(
-        color: context.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.full),
-      ),
-      child: Row(
-        children: options.map((option) {
-          final selected = option.value == selectedValue;
-          final isDark = context.theme.brightness == Brightness.dark;
-          final backgroundColor = isDark
-              ? context.colorScheme.primaryContainer
-              : context.colorScheme.secondaryContainer;
-          final foregroundColor = isDark
-              ? context.colorScheme.onPrimaryContainer
-              : context.colorScheme.onSecondaryContainer;
-
-          return Expanded(
-            child: Semantics(
-              key: option.key,
-              button: true,
-              selected: selected,
-              label: option.label,
-              child: Material(
-                color: context.colorScheme.surface.withValues(alpha: 0),
-                child: InkWell(
-                  onTap: () => onChanged(option.value),
-                  borderRadius: BorderRadius.circular(AppRadius.full),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.buttonVertical,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? backgroundColor
-                          : context.colorScheme.surface.withValues(alpha: 0),
-                      borderRadius: BorderRadius.circular(AppRadius.full),
-                    ),
-                    child: Text(
-                      option.label,
-                      style: AppTextStyles.labelMd.copyWith(
-                        color: selected
-                            ? foregroundColor
-                            : context.colorScheme.onSurfaceVariant,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+            AppWhiteSpace.wSm,
+            Expanded(
+              child: Text(
+                message,
+                style: AppTextStyles.labelMd.copyWith(
+                  color: context.colorScheme.onErrorContainer,
                 ),
               ),
             ),
-          );
-        }).toList(),
+          ],
+        ),
       ),
     );
   }

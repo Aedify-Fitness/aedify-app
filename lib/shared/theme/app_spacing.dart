@@ -230,6 +230,18 @@ abstract final class AppAccountTokens {
   static const double promptTailRadius = AppSpacing.snug;
   static const double promptOpacity = 0.85;
   static const double largeTextScale = 1.3;
+
+  /// Widest a row value may grow before it wraps, as a share of the row.
+  static const double rowValueMaxFraction = 0.45;
+  static const double appearancePadding = AppSpacing.md;
+  static const double appearanceGap = AppSpacing.controlGap;
+  static const double appearanceOptionGap = AppSpacing.sm;
+  static const double appearanceOptionRadius = AppSpacing.roomy;
+  static const double appearanceOptionVertical = AppSpacing.compact;
+  static const double appearanceOptionHorizontal = AppSpacing.sm;
+  static const double appearanceSwatchHeight = 44;
+  static const double appearanceSwatchRadius = AppSpacing.sm;
+  static const double appearanceSelectedBorder = 2;
 }
 
 abstract final class AppOnboardingTokens {

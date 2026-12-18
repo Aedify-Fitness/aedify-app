@@ -61,15 +61,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
       return SettingsState(
         isLoading: false,
         viewData: viewData,
-        editDraft: SettingsEditDraft(
-          preferredUnits: viewData.preferredUnits,
-          themeMode: viewData.themeMode,
-          notificationsEnabled: viewData.notificationsEnabled,
-          workoutTimerSoundEnabled: viewData.workoutTimerSoundEnabled,
-          exerciseAudioEnabled: viewData.exerciseAudioEnabled,
-          crashlyticsEnabled: viewData.crashlyticsEnabled,
-          redactionStrictMode: viewData.redactionStrictMode,
-        ),
+        editDraft: _draftFrom(viewData),
       );
     } catch (e) {
       _logger.error('build — failed', error: e);
@@ -85,6 +77,30 @@ class SettingsController extends AsyncNotifier<SettingsState> {
     final current = state.requireValue;
     state = AsyncData(current.copyWith(editDraft: draft, clearError: true));
   }
+
+  /// Applies [draft] and saves it straight away (settings v2 has no Save
+  /// button). On failure the draft goes back to the last saved values and
+  /// the error message is shown.
+  Future<void> apply(SettingsEditDraft draft) async {
+    updateDraft(draft);
+    await save();
+    final current = state.requireValue;
+    final saved = current.viewData;
+    if (current.hasError && saved != null) {
+      state = AsyncData(current.copyWith(editDraft: _draftFrom(saved)));
+    }
+  }
+
+  static SettingsEditDraft _draftFrom(SettingsViewData data) =>
+      SettingsEditDraft(
+        preferredUnits: data.preferredUnits,
+        themeMode: data.themeMode,
+        notificationsEnabled: data.notificationsEnabled,
+        workoutTimerSoundEnabled: data.workoutTimerSoundEnabled,
+        exerciseAudioEnabled: data.exerciseAudioEnabled,
+        crashlyticsEnabled: data.crashlyticsEnabled,
+        redactionStrictMode: data.redactionStrictMode,
+      );
 
   Future<void> save() async {
     final current = state.requireValue;
@@ -102,15 +118,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
         current.copyWith(
           isSaving: false,
           viewData: updated,
-          editDraft: SettingsEditDraft(
-            preferredUnits: updated.preferredUnits,
-            themeMode: updated.themeMode,
-            notificationsEnabled: updated.notificationsEnabled,
-            workoutTimerSoundEnabled: updated.workoutTimerSoundEnabled,
-            exerciseAudioEnabled: updated.exerciseAudioEnabled,
-            crashlyticsEnabled: updated.crashlyticsEnabled,
-            redactionStrictMode: updated.redactionStrictMode,
-          ),
+          editDraft: _draftFrom(updated),
           clearError: true,
         ),
       );
@@ -135,15 +143,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
         SettingsState(
           isLoading: false,
           viewData: viewData,
-          editDraft: SettingsEditDraft(
-            preferredUnits: viewData.preferredUnits,
-            themeMode: viewData.themeMode,
-            notificationsEnabled: viewData.notificationsEnabled,
-            workoutTimerSoundEnabled: viewData.workoutTimerSoundEnabled,
-            exerciseAudioEnabled: viewData.exerciseAudioEnabled,
-            crashlyticsEnabled: viewData.crashlyticsEnabled,
-            redactionStrictMode: viewData.redactionStrictMode,
-          ),
+          editDraft: _draftFrom(viewData),
         ),
       );
     } catch (e) {

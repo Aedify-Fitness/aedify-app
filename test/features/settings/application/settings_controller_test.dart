@@ -65,6 +65,13 @@ class _FailingRepository implements SettingsRepository {
   }
 }
 
+class _SaveFailingRepository extends _FakeSettingsRepository {
+  @override
+  Future<void> saveSettings(SettingsEditDraft draft) async {
+    throw Exception('write failed');
+  }
+}
+
 void main() {
   group('SettingsController', () {
     test('initial build loads settings', () async {
@@ -191,5 +198,61 @@ void main() {
       expect(state.requireValue.isLoading, isFalse);
       expect(state.requireValue.viewData, isNotNull);
     });
+
+    test('apply saves the change straight away', () async {
+      final fake = _FakeSettingsRepository();
+      final container = ProviderContainer(
+        overrides: [
+          AppProviders.settingsRepositoryProvider.overrideWith((ref) => fake),
+        ],
+      );
+      addTearDown(container.dispose);
+      final controller = container.read(
+        AppProviders.settingsControllerProvider.notifier,
+      );
+      await container.read(AppProviders.settingsControllerProvider.future);
+
+      await controller.apply(
+        const SettingsEditDraft(themeMode: ThemeModeSetting.dark),
+      );
+
+      final state = container
+          .read(AppProviders.settingsControllerProvider)
+          .requireValue;
+      expect(state.hasError, isFalse);
+      expect(state.viewData!.themeMode, ThemeModeSetting.dark);
+      expect(state.editDraft!.themeMode, ThemeModeSetting.dark);
+      expect((await fake.getSettings()).themeMode, ThemeModeSetting.dark);
+    });
+
+    test(
+      'apply reverts the draft and shows the error when saving fails',
+      () async {
+        final container = ProviderContainer(
+          overrides: [
+            AppProviders.settingsRepositoryProvider.overrideWith(
+              (ref) => _SaveFailingRepository(),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        final controller = container.read(
+          AppProviders.settingsControllerProvider.notifier,
+        );
+        final loaded = await container.read(
+          AppProviders.settingsControllerProvider.future,
+        );
+
+        await controller.apply(
+          loaded.editDraft!.copyWith(notificationsEnabled: false),
+        );
+
+        final state = container
+            .read(AppProviders.settingsControllerProvider)
+            .requireValue;
+        expect(state.errorMessage, AppErrorStrings.settingsSaveFailedMessage);
+        expect(state.editDraft!.notificationsEnabled, isTrue);
+      },
+    );
   });
 }

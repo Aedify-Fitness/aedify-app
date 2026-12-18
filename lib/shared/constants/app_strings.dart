@@ -1192,6 +1192,7 @@ class AppStrings {
   static const byokModelClaudeHaiku45 = 'Claude Haiku 4.5';
   static const byokModelClaudeOpus47 = 'Claude Opus 4.7';
   static const byokProviderNameGoogle = 'Google';
+  static const byokProviderNameOther = 'Other supported';
   static const byokModelGemini25Pro = 'Gemini 2.5 Pro';
   static const byokModelGemini25Flash = 'Gemini 2.5 Flash';
 
@@ -1279,6 +1280,13 @@ class AppStrings {
   static const sessionComplete = 'Session Complete';
   static const workoutSummary = 'Workout Summary';
   static const aedifyInsight = 'Aedify Insight';
+  // Settings v2 (design: Settings).
+  static const appearance = 'Appearance';
+  static const settingOn = 'On';
+  static const settingOff = 'Off';
+  static const settingsFooter =
+      'Aedify 1.0 \u00b7 local-first \u00b7 no telemetry';
+
   // AI tab (design: AiChat).
   static const aiTabTitle = 'AI trainer';
   static const aiComingSoon = 'Coming soon';

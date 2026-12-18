@@ -281,15 +281,24 @@ class AppGroupRow extends StatelessWidget {
               if (chevronIcon != null) ...[AppWhiteSpace.wMd, chevronIcon],
             ],
           )
-        : Row(
-            children: [
-              Expanded(child: labels),
-              if (valueWidget != null) ...[
-                AppWhiteSpace.wMd,
-                Flexible(child: valueWidget),
+        : LayoutBuilder(
+            builder: (context, constraints) => Row(
+              children: [
+                Expanded(child: labels),
+                if (valueWidget != null) ...[
+                  AppWhiteSpace.wMd,
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth:
+                          constraints.maxWidth *
+                          AppAccountTokens.rowValueMaxFraction,
+                    ),
+                    child: valueWidget,
+                  ),
+                ],
+                if (chevronIcon != null) ...[AppWhiteSpace.wMd, chevronIcon],
               ],
-              if (chevronIcon != null) ...[AppWhiteSpace.wMd, chevronIcon],
-            ],
+            ),
           );
 
     return Semantics(
