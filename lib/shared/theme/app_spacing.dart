@@ -162,6 +162,80 @@ abstract final class AppPlanTokens {
   static const double largeTextScale = 1.3;
 }
 
+/// Stats tab v2 (design `Stats`).
+abstract final class AppStatsTokens {
+  static const double sectionGap = 18;
+  static const double segmentHeight = 36;
+  static const double segmentPadding = AppSpacing.xs;
+  static const double segmentHorizontal = AppSpacing.roomy;
+  static const double rangeHeight = 38;
+  static const double rangeRadius = AppSpacing.roomy;
+  static const double rangeItemRadius = AppSpacing.compact;
+  static const double kpiGap = AppSpacing.sm;
+  static const double kpiRadius = 18;
+  static const double kpiPadding = AppSpacing.controlGap;
+  static const double cardRadius = 22;
+  static const double cardPadding = AppSpacing.md;
+  static const double cardGap = AppSpacing.controlGap;
+  static const double listRadius = AppSpacing.heroPadding;
+  static const double statTileRadius = AppSpacing.roomy;
+  static const double statTileVertical = AppSpacing.compact;
+  static const double statTileHorizontal = AppSpacing.controlGap;
+  static const double barChartHeight = 108;
+  static const double barGap = 5;
+  static const double barTopRadius = 5;
+  static const double barBottomRadius = AppSpacing.xxs;
+  static const double barMinHeight = AppSpacing.xxs;
+  static const int maxBars = 26;
+  static const double pillRadius = AppRadius.snug;
+  static const double pillHorizontal = AppSpacing.sm;
+  static const double pillVertical = 3;
+  static const double plateauIconSize = 18;
+  static const double plateauGap = AppSpacing.compact;
+  static const double buttonHeight = 40;
+  static const double linkHeight = 32;
+  static const double recordCardWidth = 150;
+  static const double recordCardPadding = AppSpacing.roomy;
+  static const double recordCardGap = AppSpacing.snug;
+  static const double rowGap = AppSpacing.sm;
+  static const double rowRadius = 18;
+  static const double rowHorizontal = AppSpacing.roomy;
+  static const double rowVertical = AppSpacing.controlGap;
+  static const double sparkWidth = 64;
+  static const double sparkHeight = 28;
+  static const double sparkStroke = AppSpacing.xxs;
+  static const double valueColumnWidth = 72;
+  static const double baselineBarHeight = AppSpacing.sm;
+  static const double baselineBarRadius = AppSpacing.xs;
+  static const double baselineScale = 1.2;
+  static const double baselineStartOpacity = 0.35;
+  static const double measurementSparkWidth = 160;
+  static const double measurementSparkHeight = 56;
+  static const double measurementSparkStroke = 2.5;
+  static const double measurementDotRadius = AppSpacing.xs;
+  static const double measurementTileRadius = AppSpacing.controlGap;
+  static const double measurementTilePadding = AppSpacing.sm;
+  static const double measurementTileGap = AppSpacing.snug;
+  static const double recordButtonHeight = 36;
+  static const double ringSize = 76;
+  static const double ringStroke = AppSpacing.sm;
+  static const double ringGap = AppSpacing.md;
+  static const double stripCellHeight = AppSpacing.compact;
+  static const double stripCellRadius = 3;
+  static const double stripGap = AppSpacing.xs;
+  static const int maxStripCells = 24;
+  static const double workoutDateWidth = 40;
+  static const double exportRadius = AppSpacing.heroPadding;
+  static const double exportIconTile = 40;
+  static const double exportIconRadius = AppSpacing.controlGap;
+  static const double exportHorizontal = AppSpacing.md;
+  static const double exportVertical = AppSpacing.roomy;
+  static const double exportChevronSize = 18;
+  static const double dashLength = AppSpacing.xs;
+  static const double dashGap = 3;
+  static const double largeTextScale = 1.3;
+}
+
 abstract final class AppSessionCompleteTokens {
   static const double topPadding = 72;
   static const double checkCircleSize = 88;
@@ -578,6 +652,9 @@ class AppFontSizes {
   AppFontSizes._();
 
   static const double xxs = 10;
+
+  /// Tags, badges and chart axis labels (11).
+  static const double tag = 11;
   static const double xs = 12;
   static const double label = 13;
   static const double sm = 14;

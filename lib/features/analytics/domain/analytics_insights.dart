@@ -39,11 +39,15 @@ class ProgrammeAdherence {
     required this.due,
     required this.completed,
     required this.unscheduled,
+    this.outcomes = const [],
   });
   final String name;
   final int due;
   final int completed;
   final int unscheduled;
+
+  /// One entry per due workout in schedule order: true when completed.
+  final List<bool> outcomes;
   double? get percent => due == 0 ? null : completed * 100 / due;
 }
 

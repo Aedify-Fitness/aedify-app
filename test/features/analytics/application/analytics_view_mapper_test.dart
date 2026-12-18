@@ -169,4 +169,113 @@ void main() {
       expect(data.records.current.first.value, 45.359237);
     },
   );
+
+  group('Stats v2 derived data', () {
+    test(
+      'per-exercise strength keeps the best reliable estimate per session',
+      () {
+        final data = map([
+          log('a1', session: 's1', time: DateTime(2026, 10, 12), weight: 100),
+          log('a2', session: 's1', time: DateTime(2026, 10, 12), weight: 90),
+          log('b1', session: 's2', time: DateTime(2026, 10, 19), weight: 105),
+          // Above 10 reps: a low-confidence estimate, never a trend point.
+          log('c1', session: 's3', weight: 60, reps: 15),
+        ]);
+        final exercise = data.exercises.single;
+        expect(exercise.strength, hasLength(2));
+        expect(
+          exercise.strength.first.value,
+          closeTo(100 * (1 + 5 / 30), 1e-9),
+        );
+        expect(exercise.strength.last.value, closeTo(105 * (1 + 5 / 30), 1e-9));
+        expect(
+          exercise.strengthChange.direction,
+          AnalyticsStrengthDirection.rising,
+        );
+        expect(
+          exercise.strengthChange.deltaKg,
+          closeTo(5 * (1 + 5 / 30), 1e-9),
+        );
+      },
+    );
+
+    test('session summaries count working sets, volume and new records', () {
+      final data = map([
+        log('a', session: 'first', time: DateTime(2026, 10, 19), weight: 100),
+        log('b', session: 'next', weight: 110),
+        log('c', session: 'next', weight: 50, reps: 10),
+        log(
+          'd',
+          session: 'timed',
+          mode: ExerciseLoggingType.duration,
+          weight: null,
+          reps: null,
+          duration: 60,
+          exerciseId: 2,
+        ),
+      ]);
+      final first = data.sessionSummaries['first']!;
+      final next = data.sessionSummaries['next']!;
+      expect(first.workingSets, 1);
+      expect(first.volumeKg, 500);
+      // The first exposure is a baseline, not a record.
+      expect(first.hasRecord, isFalse);
+      expect(next.workingSets, 2);
+      expect(next.volumeKg, 1050);
+      expect(next.hasRecord, isTrue);
+      expect(data.sessionSummaries['timed']!.volumeKg, isNull);
+      // Every new record points back at the set that set it.
+      for (final record in data.recentRecords) {
+        expect(data.recordSets[record.setLogId], isNotNull);
+      }
+      expect(data.recordSets['c'], isNull);
+    });
+
+    test('best estimated max is the all-time record whatever the range', () {
+      final data = map([
+        log('old', time: DateTime(2026, 6, 1), weight: 140),
+        log('new', weight: 100),
+      ]);
+      expect(data.workingSets, 1);
+      expect(data.bestEstimatedMaxKg[1], closeTo(140 * (1 + 5 / 30), 1e-9));
+    });
+  });
+
+  group('AnalyticsStrengthChange', () {
+    AnalyticsChartPoint point(int day, double value) =>
+        AnalyticsChartPoint(DateTime(2026, 10, day), value);
+
+    test('one point has no direction or delta', () {
+      final change = AnalyticsStrengthChange.from([point(1, 100)]);
+      expect(change.direction, AnalyticsStrengthDirection.single);
+      expect(change.deltaKg, isNull);
+    });
+    test('a later best is rising', () {
+      final change = AnalyticsStrengthChange.from([
+        point(1, 100),
+        point(8, 98),
+        point(15, 104),
+      ]);
+      expect(change.direction, AnalyticsStrengthDirection.rising);
+      expect(change.deltaKg, 4);
+    });
+    test('below the first point is falling', () {
+      final change = AnalyticsStrengthChange.from([
+        point(1, 100),
+        point(8, 95),
+      ]);
+      expect(change.direction, AnalyticsStrengthDirection.falling);
+      expect(change.deltaKg, -5);
+    });
+    test('an earlier best held since then is flat, counted in weeks', () {
+      final change = AnalyticsStrengthChange.from([
+        point(1, 100),
+        point(5, 110),
+        point(12, 108),
+        point(26, 110),
+      ]);
+      expect(change.direction, AnalyticsStrengthDirection.flat);
+      expect(change.flatWeeks, 3);
+    });
+  });
 }

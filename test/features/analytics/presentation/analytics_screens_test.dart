@@ -23,6 +23,10 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
+import 'package:aedify/features/analytics/stats_strings.dart';
+import 'package:aedify/features/lift_log/domain/workout_history_list_item.dart';
+import 'package:aedify/features/plateau_detection/domain/plateau_evaluation.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
@@ -58,6 +62,8 @@ void main() {
     Object? failure,
     bool loading = false,
     PreferredUnit unit = PreferredUnit.metric,
+    List<WorkoutHistoryListItem> workouts = const [],
+    List<PlateauEvaluation> plateaus = const [],
   }) async {
     tester.view.resetPhysicalSize();
     tester.view.physicalSize = Size(width, 844);
@@ -92,13 +98,13 @@ void main() {
                 ),
         ),
         AnalyticsViewProviders.recentWorkoutsProvider.overrideWith(
-          (ref) async => [],
+          (ref) async => workouts,
         ),
         AnalyticsViewProviders.historyProvider.overrideWith(
           (ref, id) async => [],
         ),
         PlateauProviders.evaluationsProvider.overrideWith(
-          (ref) => Stream.value([]),
+          (ref) => Stream.value(plateaus),
         ),
       ],
     );
@@ -199,6 +205,7 @@ void main() {
             width: 320,
             scale: 2,
           );
+          await reveal(tester, find.text(AnalyticsStrings.startingStrength));
           expect(find.text(AnalyticsStrings.startingStrength), findsOneWidget);
           for (final baseline in baselines) {
             final link = find.byKey(
@@ -332,4 +339,144 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  group('Stats v2 overview', () {
+    String text(WidgetTester tester, Key key) => tester
+        .widgetList<Text>(
+          find.descendant(of: find.byKey(key), matching: find.byType(Text)),
+        )
+        .map((widget) => widget.data)
+        .join(' ');
+
+    testWidgets('one range control drives the tiles and their caption', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        evidence: [
+          ...logs(),
+          // Six weeks ago: inside 12 weeks, outside 4 weeks.
+          for (final log in logs(count: 1))
+            AnalyticsSetLog(
+              id: 'older',
+              sessionId: 'older-session',
+              sessionExerciseId: 'older-member',
+              exerciseId: log.exerciseId,
+              exerciseName: log.exerciseName,
+              source: log.source,
+              performedAt: now.subtract(const Duration(days: 42)),
+              completedAt: now,
+              updatedAt: now,
+              setIndex: 0,
+              modality: log.modality,
+              loggingType: log.loggingType,
+              actualWeightKg: 80,
+              actualReps: 5,
+            ),
+        ],
+      );
+      expect(text(tester, const ValueKey('stats_kpi_sessions')), contains('5'));
+      expect(
+        find.text(StatsStrings.rangeCaption(AnalyticsRange.twelveWeeks)),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('analytics_range_fourWeeks')));
+      await tester.pumpAndSettle();
+      expect(text(tester, const ValueKey('stats_kpi_sessions')), contains('4'));
+      expect(text(tester, const ValueKey('stats_kpi_sets')), contains('4'));
+      expect(
+        find.text(StatsStrings.rangeCaption(AnalyticsRange.fourWeeks)),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('History switch opens the lift log', (tester) async {
+      await pump(tester);
+      await tester.tap(find.byKey(const ValueKey('stats_history_tab')));
+      await tester.pumpAndSettle();
+      expect(find.text('Test history'), findsOneWidget);
+    });
+
+    testWidgets('exercise rows show the latest estimate and its change', (
+      tester,
+    ) async {
+      await pump(tester);
+      final row = find.byKey(const ValueKey('analytics_exercise_1'));
+      await reveal(tester, row);
+      // 90 kg then three sessions at 100 kg (x5): Epley 105 -> 116.7 kg.
+      // The latest only ties the best from two days earlier, so it is flat.
+      final rowText = text(tester, const ValueKey('analytics_exercise_1'));
+      expect(rowText, contains('116.7 kg'));
+      expect(rowText, contains(StatsStrings.flatFor(1)));
+    });
+
+    testWidgets('recent workouts show totals and a PR badge', (tester) async {
+      WorkoutHistoryListItem workout(String id, int day) =>
+          WorkoutHistoryListItem(
+            sessionId: id,
+            name: 'Fixture $id',
+            source: SessionSource.standalone,
+            completedAt: now.subtract(Duration(days: day)),
+            durationSeconds: 3000,
+            exerciseCount: 1,
+          );
+      await pump(
+        tester,
+        workouts: [workout('session-1', 2), workout('session-0', 3)],
+      );
+      final record = find.byKey(const ValueKey('stats_workout_session-1'));
+      await reveal(tester, record);
+      expect(
+        find.descendant(of: record, matching: find.text(StatsStrings.pr)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: record,
+          matching: find.text('50 min · 1 set · 0.5 t'),
+        ),
+        findsOneWidget,
+      );
+      // The first exposure is a baseline, so no PR badge.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('stats_workout_session-0')),
+          matching: find.text(StatsStrings.pr),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a flagged plateau offers a review of the exercise', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        plateaus: [
+          PlateauEvaluation(
+            exerciseId: 1,
+            outcome: PlateauOutcome.plateau,
+            qualifyingSessions: 4,
+            recentSessions: const [],
+          ),
+        ],
+      );
+      final review = find.byKey(const ValueKey('plateau_review_1'));
+      await reveal(tester, review);
+      expect(
+        find.text(
+          StatsStrings.reviewTitle(
+            AnalyticsStrings.reviewPlateau,
+            'Fixture bench press',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('plateau_dismiss_1')), findsOneWidget);
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+      expect(find.byType(AnalyticsExerciseHistoryScreen), findsOneWidget);
+    });
+  });
 }

@@ -87,10 +87,28 @@ class AnalyticsViewMapper {
       final week = weekStart(log.performedAt);
       weeks[week] = _sum(weeks[week] ?? 0, value);
     }
+    final strengthByExercise = <int, Map<String, AnalyticsChartPoint>>{};
+    for (final estimate in estimates.anchorCandidates) {
+      final sessions = strengthByExercise.putIfAbsent(
+        estimate.exerciseId,
+        () => {},
+      );
+      final existing = sessions[estimate.sessionId];
+      if (existing == null || estimate.estimatedWeightKg > existing.value) {
+        sessions[estimate.sessionId] = AnalyticsChartPoint(
+          estimate.performedAt,
+          estimate.estimatedWeightKg,
+        );
+      }
+    }
     final exercises =
         groups.entries
             .map(
               (entry) => AnalyticsExerciseSummary(
+                strength:
+                    (strengthByExercise[entry.key]?.values.toList() ??
+                          <AnalyticsChartPoint>[])
+                      ..sort((a, b) => a.date.compareTo(b.date)),
                 id: entry.key,
                 name:
                     entry.value.last.exerciseName ??
@@ -129,6 +147,18 @@ class AnalyticsViewMapper {
       }
     }
     sessionVolume.sort((a, b) => a.date.compareTo(b.date));
+    final recordSessions = {
+      for (final record in filteredRecords.history)
+        if (!record.isBaseline) record.sessionId,
+    };
+    final recordSetIds = {
+      for (final record in filteredRecords.history)
+        if (!record.isBaseline) record.setLogId,
+    };
+    final sessionSummaries = <String, AnalyticsSessionSummary>{
+      for (final MapEntry(key: id, value: logs) in bySession.entries)
+        id: _sessionSummary(logs, hasRecord: recordSessions.contains(id)),
+    };
     final thisWeek = weekStart(now);
     final previousWeek = DateTime(
       thisWeek.year,
@@ -182,6 +212,32 @@ class AnalyticsViewMapper {
       strengthTrend: strengthPoints,
       sessionVolume: sessionVolume,
       exercises: exercises,
+      sessionSummaries: sessionSummaries,
+      recordSets: {
+        for (final log in all)
+          if (recordSetIds.contains(log.id) &&
+              log.actualWeightKg != null &&
+              log.actualReps != null)
+            log.id: (weightKg: log.actualWeightKg!, reps: log.actualReps!),
+      },
+      bestEstimatedMaxKg: {
+        for (final record in records.current)
+          if (record.type == PersonalRecordType.estimatedOneRepMax)
+            record.exerciseId: record.value.toDouble(),
+      },
+    );
+  }
+
+  static AnalyticsSessionSummary _sessionSummary(
+    List<AnalyticsSetLog> logs, {
+    required bool hasRecord,
+  }) {
+    final values = logs.map(_volume).whereType<double>();
+    final sum = values.fold<double>(0, _sum);
+    return AnalyticsSessionSummary(
+      workingSets: logs.length,
+      volumeKg: values.isEmpty || !sum.isFinite ? null : sum,
+      hasRecord: hasRecord,
     );
   }
 

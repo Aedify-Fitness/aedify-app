@@ -1,3 +1,8 @@
+import 'package:aedify/features/analytics/stats_strings.dart';
+import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:aedify/shared/theme/app_text_styles.dart';
+import 'package:aedify/shared/theme/context_extensions.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:aedify/features/analytics/analytics_strings.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_components.dart';
 import 'package:aedify/features/lift_log/workout_history_strings.dart';
@@ -15,7 +20,11 @@ class AnalyticsPlateauPanel extends ConsumerWidget {
     this.names = const {},
     this.exerciseId,
     this.onExercise,
+    this.leadingGap = AppSpacing.zero,
   });
+
+  /// Space above the cards, applied only when a card is shown.
+  final double leadingGap;
   final Map<int, String> names;
   final int? exerciseId;
   final ValueChanged<int>? onExercise;
@@ -23,7 +32,7 @@ class AnalyticsPlateauPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => ref
       .watch(PlateauProviders.evaluationsProvider)
       .when(
-        loading: () => const AnalyticsLoading(),
+        loading: () => const SizedBox.shrink(),
         error: (_, _) => AnalyticsMessage(
           message: AppErrorStrings.plateauLoadFailed,
           error: true,
@@ -39,27 +48,35 @@ class AnalyticsPlateauPanel extends ConsumerWidget {
               )
               .toList();
           if (selected.isEmpty) {
-            return Text(
-              AnalyticsStrings.plateauMinimum,
-              style: AnalyticsStyles.small(context),
-            );
+            // The overview shows plateau cards only when one is flagged.
+            return exerciseId == null
+                ? const SizedBox.shrink()
+                : Text(
+                    AnalyticsStrings.plateauMinimum,
+                    style: AnalyticsStyles.small(context),
+                  );
           }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final evaluation in selected)
-                _PlateauCard(
-                  evaluation: evaluation,
-                  name:
-                      names[evaluation.exerciseId] ??
-                      WorkoutHistoryStrings.exerciseReference(
-                        evaluation.exerciseId,
-                      ),
-                  onReview: onExercise == null
-                      ? null
-                      : () => onExercise!(evaluation.exerciseId),
-                ),
-            ],
+          return Padding(
+            padding: EdgeInsets.only(top: leadingGap),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, evaluation) in selected.indexed) ...[
+                  if (index > 0) AppWhiteSpace.hSm,
+                  _PlateauCard(
+                    evaluation: evaluation,
+                    name:
+                        names[evaluation.exerciseId] ??
+                        WorkoutHistoryStrings.exerciseReference(
+                          evaluation.exerciseId,
+                        ),
+                    onReview: onExercise == null
+                        ? null
+                        : () => onExercise!(evaluation.exerciseId),
+                  ),
+                ],
+              ],
+            ),
           );
         },
       );
@@ -89,56 +106,109 @@ class _PlateauCard extends ConsumerWidget {
       PlateauOutcome.progressing ||
       PlateauOutcome.insufficientHistory => AnalyticsStrings.plateauMinimum,
     };
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: AnalyticsPanel(
-        emphasized: evaluation.outcome == PlateauOutcome.plateau,
+    final plateau = evaluation.outcome == PlateauOutcome.plateau;
+    final cs = context.colorScheme;
+    final semantic = context.semanticColors;
+    final accent = plateau ? semantic.ember : cs.onSurfaceVariant;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: plateau ? semantic.emberSoft : cs.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppStatsTokens.cardRadius),
+        border: plateau ? null : Border.all(color: semantic.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppStatsTokens.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (evaluation.outcome == PlateauOutcome.plateau) ...[
-              const AnalyticsSectionTitle(AnalyticsStrings.reviewPlateau),
-              AppWhiteSpace.hSm,
-            ],
-            Text(name, style: AnalyticsStyles.label(context)),
-            AppWhiteSpace.hSm,
-            Text(message, style: AnalyticsStyles.small(context)),
-            if (evaluation.outcome == PlateauOutcome.plateau) ...[
-              AppWhiteSpace.hMd,
-              Wrap(
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  if (evaluation.reasons.contains(PlateauReason.missedTargets))
-                    Text(
-                      AnalyticsStrings.targetMisses,
-                      style: AnalyticsStyles.label(context),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xxxs),
+                  child: SvgPicture.asset(
+                    OutlinedSvgAssets.trendLine,
+                    width: AppStatsTokens.plateauIconSize,
+                    height: AppStatsTokens.plateauIconSize,
+                    colorFilter: ColorFilter.mode(accent, BlendMode.srcIn),
+                  ),
+                ),
+                AppWhiteSpace.wSm,
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      plateau
+                          ? StatsStrings.reviewTitle(
+                              AnalyticsStrings.reviewPlateau,
+                              name,
+                            )
+                          : name,
+                      style: AppTextStyles.labelMd.copyWith(color: accent),
                     ),
-                  if (evaluation.reasons.contains(PlateauReason.highEffort))
-                    Text(
-                      AnalyticsStrings.highEffort,
-                      style: AnalyticsStyles.label(context),
-                    ),
-                ],
-              ),
-              if (action.hasError) ...[
-                AppWhiteSpace.hSm,
-                Text(
-                  AppErrorStrings.plateauDismissFailed,
-                  style: AnalyticsStyles.body(context),
+                  ),
                 ),
               ],
-              AppWhiteSpace.hSm,
+            ),
+            const SizedBox(height: AppStatsTokens.plateauGap),
+            Text(
+              message,
+              style: AppTextStyles.bodySm.copyWith(
+                height: 21 / 14,
+                color: cs.onSurface,
+              ),
+            ),
+            if (plateau) ...[
+              if (evaluation.reasons.contains(PlateauReason.missedTargets) ||
+                  evaluation.reasons.contains(PlateauReason.highEffort)) ...[
+                const SizedBox(height: AppStatsTokens.plateauGap),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    if (evaluation.reasons.contains(
+                      PlateauReason.missedTargets,
+                    ))
+                      const AnalyticsTag(AnalyticsStrings.targetMisses),
+                    if (evaluation.reasons.contains(PlateauReason.highEffort))
+                      const AnalyticsTag(AnalyticsStrings.highEffort),
+                  ],
+                ),
+              ],
+              if (action.hasError) ...[
+                const SizedBox(height: AppStatsTokens.plateauGap),
+                Text(
+                  AppErrorStrings.plateauDismissFailed,
+                  style: AppTextStyles.bodySm.copyWith(color: cs.error),
+                ),
+              ],
+              const SizedBox(height: AppStatsTokens.plateauGap),
               Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
                 children: [
                   if (onReview != null)
-                    TextButton(
+                    FilledButton(
+                      key: ValueKey('plateau_review_${evaluation.exerciseId}'),
                       onPressed: onReview,
-                      child: const Text(AppStrings.historyTab),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: cs.surfaceContainerLowest,
+                        foregroundColor: cs.onSurface,
+                        minimumSize: const Size(
+                          AppSizing.minTouchTarget,
+                          AppStatsTokens.buttonHeight,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.roomy,
+                        ),
+                        shape: const StadiumBorder(),
+                        textStyle: AppTextStyles.labelMd.copyWith(
+                          fontSize: AppFontSizes.sm,
+                        ),
+                      ),
+                      child: const Text(StatsStrings.reviewSessions),
                     ),
-                  OutlinedButton(
+                  TextButton(
                     key: ValueKey('plateau_dismiss_${evaluation.exerciseId}'),
                     onPressed: action.isLoading
                         ? null
@@ -149,6 +219,20 @@ class _PlateauCard extends ConsumerWidget {
                                 ).notifier,
                               )
                               .dismiss(),
+                    style: TextButton.styleFrom(
+                      foregroundColor: semantic.ember,
+                      minimumSize: const Size(
+                        AppSizing.minTouchTarget,
+                        AppStatsTokens.buttonHeight,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.controlGap,
+                      ),
+                      shape: const StadiumBorder(),
+                      textStyle: AppTextStyles.labelMd.copyWith(
+                        fontSize: AppFontSizes.sm,
+                      ),
+                    ),
                     child: Text(
                       action.isLoading
                           ? AppStrings.loading

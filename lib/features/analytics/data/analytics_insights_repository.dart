@@ -134,6 +134,7 @@ class AnalyticsInsightsRepository {
         final adherence = <ProgrammeAdherence>[];
         for (final programme in programmes) {
           var due = 0, completed = 0, unscheduled = 0;
+          final outcomes = <({DateTime date, String id, bool done})>[];
           for (final workout
               in workoutsByProgramme[programme.id] ?? <ProgramWorkout>[]) {
             final week = weeks[workout.programWeekId];
@@ -175,17 +176,24 @@ class AnalyticsInsightsRepository {
               continue;
             }
             due++;
-            if (completedByProgramme[programme.id]?.contains(workout.id) ??
-                false) {
-              completed++;
-            }
+            final done =
+                completedByProgramme[programme.id]?.contains(workout.id) ??
+                false;
+            if (done) completed++;
+            outcomes.add((date: scheduled, id: workout.id, done: done));
           }
+          // Schedule order; the id keeps same-day workouts deterministic.
+          outcomes.sort((a, b) {
+            final byDate = a.date.compareTo(b.date);
+            return byDate != 0 ? byDate : a.id.compareTo(b.id);
+          });
           adherence.add(
             ProgrammeAdherence(
               name: programme.name,
               due: due,
               completed: completed,
               unscheduled: unscheduled,
+              outcomes: [for (final outcome in outcomes) outcome.done],
             ),
           );
         }

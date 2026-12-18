@@ -1,5 +1,13 @@
 # Aedify — Implementation Status
 
+## 2026-12-18 — Core screens v2 (pass 5: Stats tab)
+
+- Completed: Stats follows the updated canvas in light and dark. Every number comes from local data, with new read-only calculations for exercise trends, session totals, PR flags, record sets and the ordered adherence strip.
+- Decisions (user): derive the extra numbers from logged sets; add the ordered adherence query; keep the existing plateau, export and measurement flows for now.
+- Deviations: the plateau, export and measurement sheets from the canvas are not built (later Bottom sheets / Dialogs pages); no single "View strength history" button (each Starting strength row opens its exercise); the adherence strip is capped at the latest 24 workouts; the weekly volume bars do not tint deload weeks.
+- Verification: format clean, analyze no issues, full host suite **2,097/2,097 passed**. Not run: device/native builds.
+- Pending (Core screens): Progress check-ins.
+
 ## 2026-12-18 — Core screens v2 (pass 4: Library tab)
 
 - Completed: Library tab follows the canvas in light and dark with local data (dataset count, search results, saved workout count, favourites). Favourites can now be toggled from the list.

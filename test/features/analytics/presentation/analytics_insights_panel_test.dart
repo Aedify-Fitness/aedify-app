@@ -5,6 +5,7 @@ import 'package:aedify/features/analytics/data/analytics_csv_destination.dart';
 import 'package:aedify/features/analytics/domain/analytics_insights.dart';
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_insights_panel.dart';
+import 'package:aedify/features/analytics/stats_strings.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
@@ -61,6 +62,7 @@ void main() {
                   due: 4,
                   completed: 3,
                   unscheduled: 1,
+                  outcomes: [true, false, true, true],
                 ),
               ],
             ),
@@ -169,6 +171,41 @@ void main() {
       },
     );
   }
+
+  testWidgets('adherence strip reads completed and missed workouts in order', (
+    tester,
+  ) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pump(tester);
+    await tester.ensureVisible(find.text('Fixture plan'));
+    expect(
+      find.bySemanticsLabel(StatsStrings.adherenceStripSemantics(3, 1)),
+      findsOneWidget,
+    );
+  });
+  testWidgets('a measurement tile becomes the headline metric', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pump(tester);
+    // Imperial: 75 kg bodyweight is the headline; 81 cm waist is a tile.
+    expect(
+      find.text(AnalyticsStrings.metric(BodyMetric.bodyweightKg)),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('analytics_measurement_waistCm')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('analytics_measurement_bodyweightKg')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('analytics_measurement_waistCm')),
+      findsNothing,
+    );
+  });
 }
 
 class _InsightsController extends AnalyticsInsightsController {
