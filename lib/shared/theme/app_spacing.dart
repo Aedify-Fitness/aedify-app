@@ -233,6 +233,20 @@ abstract final class AppAccountTokens {
 
   /// Widest a row value may grow before it wraps, as a share of the row.
   static const double rowValueMaxFraction = 0.45;
+  static const double fieldHeight = 52;
+  static const double fieldRadius = AppSpacing.roomy;
+  static const double fieldPadding = AppSpacing.roomy;
+  static const double fieldGap = AppSpacing.snug;
+  static const double formGap = 18;
+  static const double providerGap = AppSpacing.sm;
+  static const double linkRadius = 18;
+  static const double linkVertical = AppSpacing.roomy;
+  static const double modelRadius = AppSpacing.md;
+  static const double modelPadding = AppSpacing.roomy;
+  static const double capIcon = 28;
+  static const double capGlyph = AppSpacing.roomy;
+  static const double cardPadding = AppSpacing.md;
+  static const double textButtonHeight = 44;
   static const double appearancePadding = AppSpacing.md;
   static const double appearanceGap = AppSpacing.controlGap;
   static const double appearanceOptionGap = AppSpacing.sm;

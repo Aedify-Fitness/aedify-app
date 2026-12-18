@@ -459,7 +459,6 @@ class AppStrings {
   static const update = 'Update';
 
   // BYOK
-  static const byokSettings = 'AI provider setup';
   static const provider = 'Provider';
   static const model = 'Model';
   static const apiKey = 'API key';
@@ -467,7 +466,8 @@ class AppStrings {
   static const saveKey = 'Save key';
   static const deleteKey = 'Delete key';
   static const deleteKeyConfirmation =
-      'This will remove the provider configuration and stored key.';
+      'This will remove the provider configuration and stored key. AI '
+      'features stay off until you add another.';
   static const makeActive = 'Make active';
   static const active = 'Active';
   static const savedProviders = 'Saved providers';
@@ -496,7 +496,7 @@ class AppStrings {
   static const String providerKeyRequired = 'Add an API key to continue.';
   static const editProvider = 'Edit provider';
   static const refreshCapabilities = 'Refresh capabilities';
-  static const String providerCapabilityTitle = 'Provider Capability';
+  static const String providerCapabilityTitle = 'Model capabilities';
   static const String capabilityTextInput = 'Text Input';
   static const String capabilityImageInput = 'Image Input';
   static const String capabilityJsonSchemaMode = 'JSON Schema Mode';
@@ -1280,6 +1280,43 @@ class AppStrings {
   static const sessionComplete = 'Session Complete';
   static const workoutSummary = 'Workout Summary';
   static const aedifyInsight = 'Aedify Insight';
+  // AI key v2 (design: Byok, ShModelPicker, DlgDeleteKey, Capabilities).
+  static const byokIntro =
+      'Aedify works fully without AI. A key unlocks the AI trainer later. '
+      'You pay your provider directly.';
+  static const chooseModel = 'Choose a model';
+  static const byokKeyHint = 'Paste your key';
+  static const byokKeyHelper =
+      "Stored only in this device's secure storage. Never synced.";
+  static const byokCapabilitiesLinkTitle = 'What can this model do?';
+  static const byokCapabilitiesLinkBody =
+      ' Check capabilities and estimated cost per workout.';
+  static const useThisModel = 'Use this model';
+  static String modelCostPerWorkout(String cost) => '$cost per workout';
+  static String modelCostTierLabel(int tier) => 'Cost $tier of 3';
+  static const deleteKeyTitle = 'Delete key?';
+  static const selectedModel = 'Selected model';
+  static const keyValid = 'Key valid';
+  static const keyNotValid = 'Key not valid';
+  static const noKeySaved = 'No key';
+  static const capWorkoutGeneration = 'Workout generation';
+  static const capProgrammeGeneration = 'Programme generation';
+  static const capTrainerChat = 'Trainer chat';
+  static const capScreenshotImport = 'Screenshot import';
+  static const capPhysiqueAnalysis = 'Physique analysis';
+  static const capStructuredOutput = 'Structured output supported';
+  static const capNeedsStructuredOutput = 'Needs structured output';
+  static const capStreamingReplies = 'Streaming replies';
+  static const capTextReplies = 'Text replies';
+  static const capNeedsText = 'Needs text input';
+  static const capImageInput = 'Image input supported';
+  static const capNeedsImage = 'Needs image input';
+  static const capOptionalOff = 'Optional \u00b7 off by default';
+  static const estimatedCostLabel = 'Estimated cost per workout';
+  static const capabilitiesNote =
+      'More capable models give better plans but cost more. Estimates come '
+      "from your provider's published pricing.";
+
   // Settings v2 (design: Settings).
   static const appearance = 'Appearance';
   static const settingOn = 'On';

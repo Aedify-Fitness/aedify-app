@@ -1,19 +1,18 @@
-import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/settings/application/byok_setup_controller.dart';
+import 'package:aedify/features/settings/application/settings_summary_providers.dart';
 import 'package:aedify/features/settings/domain/byok_config_view_data.dart';
 import 'package:aedify/features/settings/domain/byok_edit_draft.dart';
 import 'package:aedify/features/settings/domain/byok_model_option.dart';
 import 'package:aedify/features/settings/domain/byok_provider_option.dart';
-import 'package:aedify/features/settings/presentation/widgets/settings_storage_boundary_card.dart';
-import 'package:aedify/shared/components/app_dialog.dart';
-import 'package:aedify/shared/components/app_icon_button.dart';
-import 'package:aedify/shared/components/app_list_tile.dart';
-import 'package:aedify/shared/components/app_section_header.dart';
+import 'package:aedify/shared/components/app_page_parts.dart';
+import 'package:aedify/shared/components/app_sheet_panel.dart';
 import 'package:aedify/shared/components/app_text_field.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
+import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:aedify/shared/domain/ai_provider_name.dart';
 import 'package:aedify/shared/domain/provider_validation_status.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
@@ -23,38 +22,66 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+/// "Bring your own AI key" (design: Byok): saved providers, then the form.
 class ByokSettingsScreen extends ConsumerWidget {
   const ByokSettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stateAsync = ref.watch(AppProviders.byokSetupControllerProvider);
+    void reload() =>
+        ref.read(AppProviders.byokSetupControllerProvider.notifier).reload();
 
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.byokSettings)),
-      body: stateAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => _ErrorView(
-          message: AppErrorStrings.byokLoadFailedMessage,
-          onRetry: () => ref
-              .read(AppProviders.byokSetupControllerProvider.notifier)
-              .reload(),
+      backgroundColor: context.colorScheme.surface,
+      body: SafeArea(
+        child: stateAsync.when(
+          loading: () =>
+              const _Shell(child: Center(child: CircularProgressIndicator())),
+          error: (_, _) => _Shell(
+            child: _ErrorView(
+              message: AppErrorStrings.byokLoadFailedMessage,
+              onRetry: reload,
+            ),
+          ),
+          data: (state) {
+            if (state.hasError && state.providerOptions.isEmpty) {
+              return _Shell(
+                child: _ErrorView(
+                  message:
+                      state.errorMessage ??
+                      AppErrorStrings.byokLoadFailedMessage,
+                  onRetry: reload,
+                ),
+              );
+            }
+            return _ByokContent(state: state);
+          },
         ),
-        data: (state) {
-          if (state.hasError && state.providerOptions.isEmpty) {
-            return _ErrorView(
-              message:
-                  state.errorMessage ?? AppErrorStrings.byokLoadFailedMessage,
-              onRetry: () => ref
-                  .read(AppProviders.byokSetupControllerProvider.notifier)
-                  .reload(),
-            );
-          }
-          return _ByokContentView(state: state);
-        },
       ),
     );
   }
+}
+
+class _Shell extends StatelessWidget {
+  const _Shell({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppAccountTokens.pagePadding,
+      vertical: AppAccountTokens.pageTop,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const AppPageHeader(title: AppStrings.byokSetup),
+        Expanded(child: child),
+      ],
+    ),
+  );
 }
 
 class _ErrorView extends StatelessWidget {
@@ -100,13 +127,14 @@ class _ErrorView extends StatelessWidget {
   }
 }
 
-class _ByokContentView extends ConsumerWidget {
-  const _ByokContentView({required this.state});
+class _ByokContent extends ConsumerWidget {
+  const _ByokContent({required this.state});
 
   final ByokSetupState state;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = context.colorScheme;
     final controller = ref.read(
       AppProviders.byokSetupControllerProvider.notifier,
     );
@@ -114,25 +142,60 @@ class _ByokContentView extends ConsumerWidget {
     final selectedProvider = state.providerOptions
         .where((option) => option.providerName == draft.providerName)
         .firstOrNull;
+    final selectedModel = selectedProvider?.models
+        .where((model) => model.id == draft.selectedModel)
+        .firstOrNull;
+    final busy = state.isSaving || state.isTesting;
 
-    return SingleChildScrollView(
+    void openCapabilities(AiProviderName provider, String model) =>
+        context.pushNamed(
+          AppRoutes.providerCapabilities().name,
+          pathParameters: {'provider': provider.dbValue, 'model': model},
+        );
+
+    Future<void> chooseModel() async {
+      final option = selectedProvider;
+      if (option == null) return;
+      final picked = await AppSheetPanel.show<String>(
+        context,
+        _ModelPickerSheet(provider: option, selectedId: draft.selectedModel),
+      );
+      if (picked != null) {
+        controller.updateDraft(draft.copyWith(selectedModel: picked));
+      }
+    }
+
+    Future<void> confirmDelete(String configId) async {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        barrierColor: scheme.scrim,
+        builder: (_) => const _DeleteKeyDialog(),
+      );
+      if (confirmed == true) await controller.deleteConfig(configId);
+    }
+
+    return ListView(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.marginMobile,
-        vertical: AppSpacing.lg,
+        horizontal: AppAccountTokens.pagePadding,
+        vertical: AppAccountTokens.pageTop,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SettingsStorageBoundaryCard(),
-          if (state.configs.isNotEmpty) ...[
-            AppWhiteSpace.hLg,
-            const AppSectionHeader(title: AppStrings.savedProviders),
-            AppWhiteSpace.hSm,
-            ...state.configs.map(
-              (config) => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: _ConfigCard(
+      children: [
+        const AppPageHeader(title: AppStrings.byokSetup),
+        const SizedBox(height: AppAccountTokens.formGap),
+        Text(
+          AppStrings.byokIntro,
+          style: AppTextStyles.bodyMd.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        if (state.configs.isNotEmpty) ...[
+          const SizedBox(height: AppAccountTokens.formGap),
+          AppGroupCard(
+            title: AppStrings.savedProviders,
+            children: [
+              for (final config in state.configs)
+                _ConfigRow(
                   config: config,
+                  modelName: _modelName(state.providerOptions, config),
+                  onSetActive: () => controller.setActiveConfig(config.id),
                   onEdit: () => controller.updateDraft(
                     ByokEditDraft(
                       configId: config.id,
@@ -143,374 +206,369 @@ class _ByokContentView extends ConsumerWidget {
                   ),
                   onCapabilities: config.selectedModel == null
                       ? null
-                      : () => context.pushNamed(
-                          AppRoutes.providerCapabilities().name,
-                          pathParameters: {
-                            'provider': config.providerName.dbValue,
-                            'model': config.selectedModel!,
-                          },
+                      : () => openCapabilities(
+                          config.providerName,
+                          config.selectedModel!,
                         ),
-                  onSetActive: () => controller.setActiveConfig(config.id),
-                  onDelete: () =>
-                      _confirmDelete(context, config.id, controller),
+                  onDelete: () => confirmDelete(config.id),
                 ),
-              ),
-            ),
-          ],
-          AppWhiteSpace.hLg,
-          const AppSectionHeader(title: AppStrings.provider),
-          AppWhiteSpace.hSm,
-          if (state.providerOptions.isEmpty)
-            const _InlineStatus(
-              message: AppStrings.providerSetupRequired,
-              icon: OutlinedSvgAssets.noSymbol,
-              isError: true,
-            )
-          else
-            _ProviderSelector(
-              options: state.providerOptions,
-              selectedId: draft.providerName?.dbValue,
-              onChanged: (value) {
-                final option = state.providerOptions.firstWhere(
-                  (candidate) => candidate.providerName.dbValue == value,
-                );
-                controller.updateDraft(
-                  draft.copyWith(
-                    providerName: option.providerName,
-                    selectedModel: option.models.firstOrNull?.id,
-                    clearSelectedModel: option.models.isEmpty,
-                    clearConfigId: draft.providerName != option.providerName,
-                    clearApiKey: draft.providerName != option.providerName,
-                  ),
-                );
-              },
-            ),
-          if (selectedProvider != null) ...[
-            AppWhiteSpace.hLg,
-            const AppSectionHeader(title: AppStrings.model),
-            AppWhiteSpace.hSm,
-            if (selectedProvider.models.isEmpty)
-              const _InlineStatus(
-                message: AppStrings.providerCapabilityUnavailable,
-                icon: OutlinedSvgAssets.noSymbol,
-                isError: true,
-              )
-            else ...[
-              _ModelSelector(
-                models: selectedProvider.models,
-                selectedModelId: draft.selectedModel,
-                onChanged: (value) {
-                  controller.updateDraft(draft.copyWith(selectedModel: value));
-                },
-              ),
-              if (draft.selectedModel != null) ...[
-                AppWhiteSpace.hSm,
-                _ModelDetails(
-                  provider: selectedProvider,
-                  selectedModelId: draft.selectedModel!,
-                ),
-              ],
             ],
-          ],
-          AppWhiteSpace.hLg,
-          const AppSectionHeader(title: AppStrings.apiKey),
-          AppWhiteSpace.hSm,
-          _ApiKeyField(
-            value: draft.apiKey ?? '',
-            onChanged: (value) {
-              controller.updateDraft(draft.copyWith(apiKey: value));
-            },
           ),
-          if (state.validationMessage != null) ...[
-            AppWhiteSpace.hSm,
-            _InlineStatus(
-              message: state.validationMessage!,
-              icon: OutlinedSvgAssets.exclamationCircle,
-              isError: true,
-            ),
-          ],
-          if (state.errorMessage != null) ...[
-            AppWhiteSpace.hSm,
-            _InlineStatus(
-              message: state.errorMessage!,
-              icon: OutlinedSvgAssets.signalSlash,
-              isError: true,
-            ),
-          ],
-          if (state.isTesting) ...[
-            AppWhiteSpace.hSm,
-            const _InlineStatus(
-              message: AppStrings.byokTestingKey,
-              icon: OutlinedSvgAssets.arrowPath,
-            ),
-          ],
-          AppWhiteSpace.hLg,
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: state.isSaving || state.isTesting
-                  ? null
-                  : controller.save,
-              child: state.isSaving || state.isTesting
-                  ? const SizedBox(
-                      width: AppSizing.iconSm,
-                      height: AppSizing.iconSm,
-                      child: CircularProgressIndicator(
-                        strokeWidth: AppSizing.strokeWidth,
-                      ),
-                    )
-                  : const Text(AppStrings.saveKey),
-            ),
-          ),
-          AppWhiteSpace.hMd,
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: () => context.pop(),
-              child: const Text(AppStrings.skipAiForNow),
-            ),
-          ),
-          AppWhiteSpace.hXl,
         ],
-      ),
-    );
-  }
-
-  void _confirmDelete(
-    BuildContext context,
-    String configId,
-    ByokSetupController controller,
-  ) {
-    AppDialog.show<void>(
-      context,
-      title: AppStrings.deleteKey,
-      content: const Text(AppStrings.deleteKeyConfirmation),
-      actions: [
-        Builder(
-          builder: (dialogContext) => TextButton(
-            onPressed: () => dialogContext.pop(),
-            child: const Text(AppStrings.cancel),
+        const SizedBox(height: AppAccountTokens.formGap),
+        const _FieldLabel(AppStrings.provider),
+        const SizedBox(height: AppAccountTokens.providerGap),
+        if (state.providerOptions.isEmpty)
+          const _InlineStatus(
+            message: AppStrings.providerSetupRequired,
+            isError: true,
+          )
+        else
+          _ProviderGrid(
+            options: state.providerOptions,
+            selected: draft.providerName,
+            onSelected: (option) => controller.updateDraft(
+              draft.copyWith(
+                providerName: option.providerName,
+                selectedModel: option.models.firstOrNull?.id,
+                clearSelectedModel: option.models.isEmpty,
+                clearConfigId: draft.providerName != option.providerName,
+                clearApiKey: draft.providerName != option.providerName,
+              ),
+            ),
+          ),
+        const SizedBox(height: AppAccountTokens.formGap),
+        const _FieldLabel(AppStrings.model),
+        const SizedBox(height: AppAccountTokens.fieldGap),
+        if (selectedProvider != null && selectedProvider.models.isEmpty)
+          const _InlineStatus(
+            message: AppStrings.providerCapabilityUnavailable,
+            isError: true,
+          )
+        else
+          _ModelButton(
+            model: selectedModel,
+            onPressed: selectedProvider == null ? null : chooseModel,
+          ),
+        const SizedBox(height: AppAccountTokens.formGap),
+        const _FieldLabel(AppStrings.apiKey),
+        const SizedBox(height: AppAccountTokens.fieldGap),
+        _ApiKeyField(
+          value: draft.apiKey ?? '',
+          onChanged: (value) =>
+              controller.updateDraft(draft.copyWith(apiKey: value)),
+        ),
+        const SizedBox(height: AppAccountTokens.fieldGap),
+        Text(
+          AppStrings.byokKeyHelper,
+          style: AppTextStyles.labelSm.copyWith(
+            fontWeight: FontWeight.w400,
+            color: scheme.onSurfaceVariant,
           ),
         ),
-        Builder(
-          builder: (dialogContext) => FilledButton(
-            onPressed: () {
-              dialogContext.pop();
-              controller.deleteConfig(configId);
-            },
-            child: const Text(AppStrings.deleteKey),
+        if (state.validationMessage != null) ...[
+          AppWhiteSpace.hMd,
+          _InlineStatus(message: state.validationMessage!, isError: true),
+        ],
+        if (state.errorMessage != null) ...[
+          AppWhiteSpace.hMd,
+          _InlineStatus(message: state.errorMessage!, isError: true),
+        ],
+        if (state.isTesting) ...[
+          AppWhiteSpace.hMd,
+          const _InlineStatus(message: AppStrings.byokTestingKey),
+        ],
+        if (selectedProvider != null && selectedModel != null) ...[
+          const SizedBox(height: AppAccountTokens.formGap),
+          _CapabilitiesLink(
+            onTap: () => openCapabilities(
+              selectedProvider.providerName,
+              selectedModel.id,
+            ),
           ),
+        ],
+        AppWhiteSpace.hLg,
+        FilledButton(
+          style: AppPillButtons.primary(context).copyWith(
+            minimumSize: const WidgetStatePropertyAll(
+              Size.fromHeight(AppAccountTokens.primaryButtonHeight),
+            ),
+          ),
+          onPressed: busy
+              ? null
+              : () async {
+                  await controller.save();
+                  ref.invalidate(
+                    SettingsSummaryProviders.activeKeyLabelProvider,
+                  );
+                },
+          child: busy
+              ? const SizedBox(
+                  width: AppSizing.iconSm,
+                  height: AppSizing.iconSm,
+                  child: CircularProgressIndicator(
+                    strokeWidth: AppSizing.strokeWidth,
+                  ),
+                )
+              : const Text(AppStrings.saveKey),
         ),
+        AppWhiteSpace.hSm,
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: scheme.onSurfaceVariant,
+            minimumSize: const Size.fromHeight(
+              AppAccountTokens.textButtonHeight,
+            ),
+            textStyle: AppTextStyles.labelMd,
+          ),
+          onPressed: () => AppPageHeader.goBack(context),
+          child: const Text(AppStrings.skipAiForNow),
+        ),
+        AppWhiteSpace.hMd,
       ],
     );
   }
+
+  static String? _modelName(
+    List<ByokProviderOption> options,
+    ByokConfigViewData config,
+  ) {
+    final id = config.selectedModel;
+    if (id == null) return null;
+    return options
+            .where((o) => o.providerName == config.providerName)
+            .expand((o) => o.models)
+            .where((m) => m.id == id)
+            .firstOrNull
+            ?.displayName ??
+        id;
+  }
 }
 
-class _ConfigCard extends StatelessWidget {
-  const _ConfigCard({
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      label,
+      style: AppTextStyles.bodySm.copyWith(
+        fontWeight: FontWeight.w600,
+        color: context.colorScheme.onSurface,
+      ),
+    ),
+  );
+}
+
+/// One saved provider: name, model, key status and its actions.
+class _ConfigRow extends StatelessWidget {
+  const _ConfigRow({
     required this.config,
+    required this.modelName,
     required this.onSetActive,
-    required this.onDelete,
     required this.onEdit,
     required this.onCapabilities,
+    required this.onDelete,
   });
 
   final ByokConfigViewData config;
+  final String? modelName;
   final VoidCallback onSetActive;
-  final VoidCallback onDelete;
   final VoidCallback onEdit;
   final VoidCallback? onCapabilities;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final connectionStatus = _connectionStatus(config);
-    final connectionIsValid =
-        config.hasKey &&
-        (config.lastValidationStatus == ProviderValidationStatus.valid ||
-            config.lastValidationStatus == null);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: context.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+    final scheme = context.colorScheme;
+    final semantic = context.semanticColors;
+    final name = (config.displayName?.trim().isNotEmpty ?? false)
+        ? config.displayName!
+        : SettingsSummaryProviders.providerLabel(config.providerName);
+    final (status, ok) = _status(config);
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppAccountTokens.rowHorizontal,
+        vertical: AppAccountTokens.rowVertical,
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppListTile(
-            title: config.displayName ?? config.providerName.dbValue,
-            subtitle: config.selectedModel,
-            leadingAsset: OutlinedSvgAssets.key,
-            trailing: config.isActive
-                ? const _StatusPill(label: AppStrings.active, available: true)
-                : null,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(
-              left: AppSpacing.md,
-              right: AppSpacing.sm,
-              bottom: AppSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _ConnectionStatus(
-                    label: connectionStatus,
-                    available: connectionIsValid,
-                  ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: AppTextStyles.bodyMd.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    if (modelName != null) ...[
+                      AppWhiteSpace.hXxs,
+                      Text(
+                        modelName!,
+                        style: AppTextStyles.bodySm.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    AppWhiteSpace.hXxs,
+                    Text(
+                      status,
+                      style: AppTextStyles.labelXs.copyWith(
+                        color: ok ? semantic.blueText : scheme.error,
+                      ),
+                    ),
+                  ],
                 ),
-                if (!config.isActive)
-                  TextButton(
-                    onPressed: onSetActive,
-                    child: const Text(AppStrings.makeActive),
-                  ),
-                AppIconButton(
-                  key: ValueKey('byok-delete-${config.id}'),
-                  asset: OutlinedSvgAssets.trash,
-                  semanticLabel: AppStrings.deleteKey,
-                  color: context.colorScheme.error,
-                  onPressed: onDelete,
+              ),
+              if (config.isActive) ...[
+                AppWhiteSpace.wMd,
+                const AppValueBadge(
+                  label: AppStrings.active,
+                  tone: AppRowValueTone.on,
                 ),
               ],
-            ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs,
-            ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                TextButton(
-                  key: ValueKey('byok-edit-${config.id}'),
-                  onPressed: onEdit,
-                  child: const Text(AppStrings.editProvider),
+          AppWhiteSpace.hSm,
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            children: [
+              if (!config.isActive)
+                _RowAction(
+                  key: ValueKey('byok-activate-${config.id}'),
+                  label: AppStrings.makeActive,
+                  onPressed: onSetActive,
                 ),
-                if (onCapabilities != null)
-                  TextButton(
-                    key: ValueKey('byok-capabilities-${config.id}'),
-                    onPressed: onCapabilities,
-                    child: const Text(AppStrings.providerCapabilityTitle),
-                  ),
-              ],
-            ),
+              _RowAction(
+                key: ValueKey('byok-edit-${config.id}'),
+                label: AppStrings.editProvider,
+                onPressed: onEdit,
+              ),
+              if (onCapabilities != null)
+                _RowAction(
+                  key: ValueKey('byok-capabilities-${config.id}'),
+                  label: AppStrings.providerCapabilityTitle,
+                  onPressed: onCapabilities!,
+                ),
+              _RowAction(
+                key: ValueKey('byok-delete-${config.id}'),
+                label: AppStrings.deleteKey,
+                danger: true,
+                onPressed: onDelete,
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  String _connectionStatus(ByokConfigViewData config) {
-    if (!config.hasKey) return AppStrings.providerKeyRequired;
+  static (String, bool) _status(ByokConfigViewData config) {
+    if (!config.hasKey) return (AppStrings.providerKeyRequired, false);
     return switch (config.lastValidationStatus) {
-      ProviderValidationStatus.invalid =>
+      ProviderValidationStatus.invalid => (
         AppErrorStrings.byokKeyValidationFailed,
-      ProviderValidationStatus.rateLimited =>
+        false,
+      ),
+      ProviderValidationStatus.rateLimited => (
         AppErrorStrings.rateLimitedMessage,
-      ProviderValidationStatus.unknown =>
+        false,
+      ),
+      ProviderValidationStatus.unknown => (
         AppStrings.providerCapabilityUnavailable,
-      ProviderValidationStatus.valid => AppStrings.keySaved,
-      null => AppStrings.keySaved,
+        false,
+      ),
+      ProviderValidationStatus.valid || null => (AppStrings.keySaved, true),
     };
   }
 }
 
-class _ConnectionStatus extends StatelessWidget {
-  const _ConnectionStatus({required this.label, required this.available});
+/// Small pill action on a saved provider row.
+class _RowAction extends StatelessWidget {
+  const _RowAction({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.danger = false,
+  });
 
   final String label;
-  final bool available;
+  final VoidCallback onPressed;
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
-    final color = available
-        ? context.colorScheme.tertiary
-        : context.colorScheme.error;
-
-    return Row(
-      children: [
-        SvgPicture.asset(
-          available
-              ? OutlinedSvgAssets.checkCircle
-              : OutlinedSvgAssets.noSymbol,
-          width: AppSizing.iconSm,
-          height: AppSizing.iconSm,
-          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+    final semantic = context.semanticColors;
+    return FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: danger ? semantic.emberSoft : semantic.surface2,
+        foregroundColor: danger
+            ? semantic.ember
+            : context.colorScheme.onSurface,
+        minimumSize: const Size(
+          AppSizing.minTouchTarget,
+          AppAccountTokens.textButtonHeight,
         ),
-        AppWhiteSpace.wXs,
-        Expanded(
-          child: Text(
-            label,
-            style: AppTextStyles.labelSm.copyWith(color: color),
-          ),
-        ),
-      ],
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.roomy),
+        shape: const StadiumBorder(),
+        textStyle: AppTextStyles.labelSm.copyWith(fontWeight: FontWeight.w600),
+      ),
+      onPressed: onPressed,
+      child: Text(label),
     );
   }
 }
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.label, required this.available});
-
-  final String label;
-  final bool available;
-
-  @override
-  Widget build(BuildContext context) {
-    final backgroundColor = available
-        ? context.colorScheme.tertiaryContainer
-        : context.colorScheme.errorContainer;
-    final foregroundColor = available
-        ? context.colorScheme.onTertiaryContainer
-        : context.colorScheme.onErrorContainer;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(AppRadius.full),
-      ),
-      child: Text(
-        label,
-        style: AppTextStyles.labelSm.copyWith(color: foregroundColor),
-      ),
-    );
-  }
-}
-
-class _ProviderSelector extends StatelessWidget {
-  const _ProviderSelector({
+/// 2-column provider cards; the selected one has a 2 px blue border.
+class _ProviderGrid extends StatelessWidget {
+  const _ProviderGrid({
     required this.options,
-    required this.selectedId,
-    required this.onChanged,
+    required this.selected,
+    required this.onSelected,
   });
 
   final List<ByokProviderOption> options;
-  final String? selectedId;
-  final ValueChanged<String> onChanged;
+  final AiProviderName? selected;
+  final ValueChanged<ByokProviderOption> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        for (var index = 0; index < options.length; index++) ...[
-          _ProviderOptionCard(
-            option: options[index],
-            selected: options[index].providerName.dbValue == selectedId,
-            onTap: () => onChanged(options[index].providerName.dbValue),
-          ),
-          if (index < options.length - 1) AppWhiteSpace.hSm,
-        ],
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - AppAccountTokens.providerGap) / 2;
+        return Wrap(
+          spacing: AppAccountTokens.providerGap,
+          runSpacing: AppAccountTokens.providerGap,
+          children: [
+            for (final option in options)
+              SizedBox(
+                width: width,
+                child: _ProviderCard(
+                  option: option,
+                  selected: option.providerName == selected,
+                  onTap: () => onSelected(option),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
 
-class _ProviderOptionCard extends StatelessWidget {
-  const _ProviderOptionCard({
+class _ProviderCard extends StatelessWidget {
+  const _ProviderCard({
     required this.option,
     required this.selected,
     required this.onTap,
@@ -522,187 +580,124 @@ class _ProviderOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.theme.brightness == Brightness.dark;
-    final selectedBackground = isDark
-        ? context.colorScheme.primaryContainer
-        : context.colorScheme.secondaryContainer;
-    final selectedForeground = isDark
-        ? context.colorScheme.onPrimaryContainer
-        : context.colorScheme.onSecondaryContainer;
-    final foreground = selected
-        ? selectedForeground
-        : context.colorScheme.onSurface;
-
-    return Semantics(
+    final scheme = context.colorScheme;
+    final semantic = context.semanticColors;
+    const radius = BorderRadius.all(
+      Radius.circular(AppAccountTokens.fieldRadius),
+    );
+    final card = Semantics(
       key: ValueKey('byok-provider-${option.id}'),
       button: true,
+      inMutuallyExclusiveGroup: true,
       selected: selected,
+      checked: selected,
       label: option.displayName,
+      excludeSemantics: true,
       child: Material(
-        color: selected
-            ? selectedBackground
-            : context.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        color: scheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: selected
+              ? BorderSide(
+                  color: semantic.blueText,
+                  width: AppAccountTokens.appearanceSelectedBorder,
+                )
+              : BorderSide(color: semantic.line),
+        ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
-              children: [
-                Container(
-                  width: AppSizing.iconXxl,
-                  height: AppSizing.iconXxl,
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? foreground.withValues(alpha: 0.12)
-                        : context.colorScheme.surfaceContainerLowest,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: SvgPicture.asset(
-                    OutlinedSvgAssets.sparkles,
-                    width: AppSizing.iconMd,
-                    height: AppSizing.iconMd,
-                    colorFilter: ColorFilter.mode(foreground, BlendMode.srcIn),
+          customBorder: const RoundedRectangleBorder(borderRadius: radius),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppAccountTokens.fieldHeight,
+            ),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Text(
+                  option.displayName,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.labelMd.copyWith(
+                    color: scheme.onSurface,
                   ),
                 ),
-                AppWhiteSpace.wMd,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        option.displayName,
-                        style: AppTextStyles.bodyMd.copyWith(
-                          color: foreground,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      AppWhiteSpace.hXxs,
-                      Text(
-                        option.description,
-                        style: AppTextStyles.bodySm.copyWith(
-                          color: selected
-                              ? selectedForeground
-                              : context.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (selected) ...[
-                  AppWhiteSpace.wSm,
-                  SvgPicture.asset(
-                    OutlinedSvgAssets.checkCircle,
-                    key: ValueKey('byok-provider-${option.id}-selected'),
-                    width: AppSizing.iconMd,
-                    height: AppSizing.iconMd,
-                    colorFilter: ColorFilter.mode(foreground, BlendMode.srcIn),
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ),
       ),
     );
-  }
-}
-
-class _ModelSelector extends StatelessWidget {
-  const _ModelSelector({
-    required this.models,
-    required this.selectedModelId,
-    required this.onChanged,
-  });
-
-  final List<ByokModelOption> models;
-  final String? selectedModelId;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      children: models
-          .map(
-            (model) => _ModelPill(
-              model: model,
-              selected: model.id == selectedModelId,
-              onTap: () => onChanged(model.id),
-            ),
-          )
-          .toList(),
+    if (!selected) return card;
+    return KeyedSubtree(
+      key: ValueKey('byok-provider-${option.id}-selected'),
+      child: card,
     );
   }
 }
 
-class _ModelPill extends StatelessWidget {
-  const _ModelPill({
-    required this.model,
-    required this.selected,
-    required this.onTap,
-  });
+/// Dropdown-style button that opens the model picker sheet.
+class _ModelButton extends StatelessWidget {
+  const _ModelButton({required this.model, required this.onPressed});
 
-  final ByokModelOption model;
-  final bool selected;
-  final VoidCallback onTap;
+  final ByokModelOption? model;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.theme.brightness == Brightness.dark;
-    final selectedBackground = isDark
-        ? context.colorScheme.primaryContainer
-        : context.colorScheme.secondaryContainer;
-    final selectedForeground = isDark
-        ? context.colorScheme.onPrimaryContainer
-        : context.colorScheme.onSecondaryContainer;
-
+    final scheme = context.colorScheme;
+    final enabled = onPressed != null;
+    final label = Text(
+      model?.displayName ?? AppStrings.chooseModel,
+      key: model == null ? null : ValueKey('byok-model-${model!.id}-selected'),
+      style: AppTextStyles.bodyMd.copyWith(
+        color: enabled ? scheme.onSurface : scheme.onSurfaceVariant,
+      ),
+    );
     return Semantics(
-      key: ValueKey('byok-model-${model.id}'),
       button: true,
-      selected: selected,
-      label: model.displayName,
+      enabled: enabled,
+      label:
+          '${AppStrings.model}, ${model?.displayName ?? AppStrings.chooseModel}',
+      excludeSemantics: true,
       child: Material(
-        color: selected
-            ? selectedBackground
-            : context.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.full),
+        key: const ValueKey('byok-model-picker'),
+        color: scheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppAccountTokens.fieldRadius),
+          side: BorderSide(color: context.semanticColors.line),
+        ),
         child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.full),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.buttonVertical,
+          onTap: onPressed,
+          customBorder: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppAccountTokens.fieldRadius),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppAccountTokens.fieldHeight,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (selected) ...[
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppAccountTokens.fieldPadding,
+                vertical: AppSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Expanded(child: label),
+                  AppWhiteSpace.wSm,
                   SvgPicture.asset(
-                    OutlinedSvgAssets.check,
-                    key: ValueKey('byok-model-${model.id}-selected'),
+                    OutlinedSvgAssets.chevronDown,
                     width: AppSizing.iconSm,
                     height: AppSizing.iconSm,
                     colorFilter: ColorFilter.mode(
-                      selectedForeground,
+                      enabled ? scheme.onSurface : scheme.onSurfaceVariant,
                       BlendMode.srcIn,
                     ),
                   ),
-                  AppWhiteSpace.wXs,
                 ],
-                Text(
-                  model.displayName,
-                  style: AppTextStyles.labelMd.copyWith(
-                    color: selected
-                        ? selectedForeground
-                        : context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -711,128 +706,339 @@ class _ModelPill extends StatelessWidget {
   }
 }
 
-class _ModelDetails extends StatelessWidget {
-  const _ModelDetails({required this.provider, required this.selectedModelId});
+/// "Choose a model" sheet (design: ShModelPicker).
+class _ModelPickerSheet extends StatefulWidget {
+  const _ModelPickerSheet({required this.provider, required this.selectedId});
 
   final ByokProviderOption provider;
-  final String selectedModelId;
+  final String? selectedId;
 
   @override
-  Widget build(BuildContext context) {
-    final selectedModel = provider.models
-        .where((model) => model.id == selectedModelId)
-        .firstOrNull;
-    if (selectedModel == null) return const SizedBox.shrink();
-
-    final hasMoreCapable = provider.models.any(
-      (model) =>
-          model.totalCostPer1kTokens > selectedModel.totalCostPer1kTokens,
-    );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: context.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _DetailLine(
-            icon: OutlinedSvgAssets.bolt,
-            text:
-                '${AppStrings.estimatedCostPerWorkout}${selectedModel.estimatedCostPerWorkout}',
-          ),
-          if (hasMoreCapable) ...[
-            AppWhiteSpace.hSm,
-            const _DetailLine(
-              icon: OutlinedSvgAssets.sparkles,
-              text: AppStrings.byokMoreCapableModelsHint,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  State<_ModelPickerSheet> createState() => _ModelPickerSheetState();
 }
 
-class _DetailLine extends StatelessWidget {
-  const _DetailLine({required this.icon, required this.text});
+class _ModelPickerSheetState extends State<_ModelPickerSheet> {
+  late String? _selected = widget.selectedId;
 
-  final String icon;
-  final String text;
+  /// Cost tier 1-3 by rank of total price within this provider.
+  late final Map<String, int> _tiers = () {
+    final sorted = [
+      ...widget.provider.models,
+    ]..sort((a, b) => a.totalCostPer1kTokens.compareTo(b.totalCostPer1kTokens));
+    return {
+      for (final (i, model) in sorted.indexed)
+        model.id: 1 + (i * 3) ~/ sorted.length,
+    };
+  }();
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return AppSheetPanel(
+      title: AppStrings.chooseModel,
+      subtitle: widget.provider.displayName,
       children: [
-        SvgPicture.asset(
-          icon,
-          width: AppSizing.iconSm,
-          height: AppSizing.iconSm,
-          colorFilter: ColorFilter.mode(
-            context.colorScheme.onSurfaceVariant,
-            BlendMode.srcIn,
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, model) in widget.provider.models.indexed) ...[
+              if (i > 0) AppWhiteSpace.hSm,
+              _ModelOptionCard(
+                model: model,
+                tier: _tiers[model.id] ?? 1,
+                selected: model.id == _selected,
+                onTap: () => setState(() => _selected = model.id),
+              ),
+            ],
+          ],
         ),
-        AppWhiteSpace.wXs,
-        Expanded(
-          child: Text(
-            text,
-            style: AppTextStyles.labelSm.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-          ),
+        FilledButton(
+          key: const ValueKey('byok-use-model'),
+          style: AppPillButtons.primary(context),
+          onPressed: _selected == null ? null : () => context.pop(_selected),
+          child: const Text(AppStrings.useThisModel),
         ),
       ],
     );
   }
 }
 
-class _InlineStatus extends StatelessWidget {
-  const _InlineStatus({
-    required this.message,
-    required this.icon,
-    this.isError = false,
+class _ModelOptionCard extends StatelessWidget {
+  const _ModelOptionCard({
+    required this.model,
+    required this.tier,
+    required this.selected,
+    required this.onTap,
   });
 
+  final ByokModelOption model;
+  final int tier;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final semantic = context.semanticColors;
+    const radius = BorderRadius.all(
+      Radius.circular(AppAccountTokens.modelRadius),
+    );
+    final cost = AppStrings.modelCostPerWorkout(model.estimatedCostPerWorkout);
+    return Semantics(
+      key: ValueKey('byok-model-${model.id}'),
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      selected: selected,
+      checked: selected,
+      label:
+          '${model.displayName}, $cost, ${AppStrings.modelCostTierLabel(tier)}',
+      excludeSemantics: true,
+      child: Material(
+        color: scheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: selected
+              ? BorderSide(
+                  color: semantic.blueText,
+                  width: AppAccountTokens.appearanceSelectedBorder,
+                )
+              : BorderSide(color: semantic.line),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const RoundedRectangleBorder(borderRadius: radius),
+          child: Padding(
+            padding: const EdgeInsets.all(AppAccountTokens.modelPadding),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        model.displayName,
+                        style: AppTextStyles.labelMd.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      AppWhiteSpace.hXxs,
+                      Text(
+                        cost,
+                        style: AppTextStyles.labelSm.copyWith(
+                          fontWeight: FontWeight.w400,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AppWhiteSpace.wMd,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppAccountTokens.badgeHorizontal,
+                    vertical: AppAccountTokens.badgeVertical,
+                  ),
+                  decoration: BoxDecoration(
+                    color: semantic.surface2,
+                    borderRadius: BorderRadius.circular(
+                      AppAccountTokens.badgeRadius,
+                    ),
+                  ),
+                  child: Text(
+                    r'$' * tier,
+                    style: AppTextStyles.labelXs.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Iris card linking to the model's capabilities.
+class _CapabilitiesLink extends StatelessWidget {
+  const _CapabilitiesLink({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+    const radius = BorderRadius.all(
+      Radius.circular(AppAccountTokens.linkRadius),
+    );
+    return Material(
+      key: const ValueKey('byok-capabilities-link'),
+      color: semantic.irisSoft,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppAccountTokens.rowHorizontal,
+            vertical: AppAccountTokens.linkVertical,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: AppStrings.byokCapabilitiesLinkTitle,
+                        style: AppTextStyles.bodySm.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: semantic.iris,
+                        ),
+                      ),
+                      const TextSpan(text: AppStrings.byokCapabilitiesLinkBody),
+                    ],
+                  ),
+                  style: AppTextStyles.bodySm.copyWith(
+                    color: context.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+              AppWhiteSpace.wMd,
+              SvgPicture.asset(
+                OutlinedSvgAssets.chevronRight,
+                width: AppSizing.iconSm,
+                height: AppSizing.iconSm,
+                colorFilter: ColorFilter.mode(semantic.iris, BlendMode.srcIn),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Delete key?" (design: DlgDeleteKey). Pops `true` to delete.
+class _DeleteKeyDialog extends StatelessWidget {
+  const _DeleteKeyDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final semantic = context.semanticColors;
+    return Dialog(
+      backgroundColor: scheme.surfaceContainerLowest,
+      insetPadding: const EdgeInsets.all(AppStatsTokens.dialogInset),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppStatsTokens.dialogRadius),
+        side: BorderSide(color: semantic.line),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppStatsTokens.dialogPadding),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                width: AppStatsTokens.dialogIconSize,
+                height: AppStatsTokens.dialogIconSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: semantic.emberSoft,
+                  borderRadius: BorderRadius.circular(
+                    AppStatsTokens.dialogIconRadius,
+                  ),
+                ),
+                child: SvgPicture.asset(
+                  OutlinedSvgAssets.key,
+                  width: AppSizing.iconMd,
+                  height: AppSizing.iconMd,
+                  colorFilter: ColorFilter.mode(
+                    semantic.ember,
+                    BlendMode.srcIn,
+                  ),
+                ),
+              ),
+            ),
+            AppWhiteSpace.hMd,
+            Semantics(
+              header: true,
+              child: Text(
+                AppStrings.deleteKeyTitle,
+                style: AppTextStyles.headlineMd.copyWith(
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+            AppWhiteSpace.hSm,
+            Text(
+              AppStrings.deleteKeyConfirmation,
+              style: AppTextStyles.bodyMd.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            AppWhiteSpace.hLg,
+            FilledButton(
+              key: const ValueKey('byok-delete-confirm'),
+              style: AppPillButtons.primary(context).copyWith(
+                backgroundColor: WidgetStatePropertyAll(semantic.ember),
+                foregroundColor: WidgetStatePropertyAll(
+                  scheme.surfaceContainerLowest,
+                ),
+              ),
+              onPressed: () => context.pop(true),
+              child: const Text(AppStrings.deleteKey),
+            ),
+            AppWhiteSpace.hSm,
+            FilledButton(
+              key: const ValueKey('byok-delete-cancel'),
+              style: AppPillButtons.secondary(context).copyWith(
+                minimumSize: const WidgetStatePropertyAll(
+                  Size.fromHeight(AppStatsTokens.secondaryButtonHeight),
+                ),
+              ),
+              onPressed: () => context.pop(false),
+              child: const Text(AppStrings.cancel),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InlineStatus extends StatelessWidget {
+  const _InlineStatus({required this.message, this.isError = false});
+
   final String message;
-  final String icon;
   final bool isError;
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = isError
-        ? context.colorScheme.errorContainer
-        : context.colorScheme.tertiaryContainer;
-    final foregroundColor = isError
-        ? context.colorScheme.onErrorContainer
-        : context.colorScheme.onTertiaryContainer;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        children: [
-          SvgPicture.asset(
-            icon,
-            width: AppSizing.iconMd,
-            height: AppSizing.iconMd,
-            colorFilter: ColorFilter.mode(foregroundColor, BlendMode.srcIn),
+    final scheme = context.colorScheme;
+    final semantic = context.semanticColors;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppAccountTokens.rowHorizontal,
+          vertical: AppSpacing.compact,
+        ),
+        decoration: BoxDecoration(
+          color: isError ? semantic.emberSoft : semantic.surface2,
+          borderRadius: BorderRadius.circular(AppAccountTokens.fieldRadius),
+        ),
+        child: Text(
+          message,
+          style: AppTextStyles.bodySm.copyWith(
+            color: isError ? semantic.ember : scheme.onSurface,
           ),
-          AppWhiteSpace.wSm,
-          Expanded(
-            child: Text(
-              message,
-              style: AppTextStyles.labelMd.copyWith(color: foregroundColor),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -849,13 +1055,9 @@ class _ApiKeyField extends StatefulWidget {
 }
 
 class _ApiKeyFieldState extends State<_ApiKeyField> {
-  late TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.value);
-  }
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.value,
+  );
 
   @override
   void didUpdateWidget(_ApiKeyField oldWidget) {
@@ -876,20 +1078,15 @@ class _ApiKeyFieldState extends State<_ApiKeyField> {
     return AppTextField(
       key: const ValueKey('byok-api-key-field'),
       controller: _controller,
-      hintText: AppStrings.apiKeyHint,
+      hintText: AppStrings.byokKeyHint,
       obscureText: true,
       enableObscureToggle: true,
-      prefixIcon: Padding(
-        padding: const EdgeInsets.all(AppSpacing.buttonVertical),
-        child: SvgPicture.asset(
-          OutlinedSvgAssets.lockClosed,
-          width: AppSizing.iconSm,
-          height: AppSizing.iconSm,
-          colorFilter: ColorFilter.mode(
-            context.colorScheme.onSurfaceVariant,
-            BlendMode.srcIn,
-          ),
-        ),
+      fillColor: context.colorScheme.surfaceContainerLowest,
+      borderRadius: AppAccountTokens.fieldRadius,
+      borderColor: context.semanticColors.line,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppAccountTokens.fieldPadding,
+        vertical: AppSpacing.roomy,
       ),
       onChanged: widget.onChanged,
     );

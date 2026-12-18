@@ -193,7 +193,7 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         equals(AppRoutes.byokSettings().path),
       );
-      expect(find.text(AppStrings.byokSettings), findsOneWidget);
+      expect(find.text(AppStrings.byokSetup), findsWidgets);
     });
 
     testWidgets('BYOK key save with privacy sentinel never leaks key', (
@@ -261,7 +261,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // Key should NOT be displayed back
-      expect(find.text(AppStrings.savedProviders), findsOneWidget);
+      expect(
+        find.text(AppStrings.savedProviders.toUpperCase()),
+        findsOneWidget,
+      );
       expect(find.text(PrivacySentinelValues.fakeApiKey), findsNothing);
       expect(find.text(AppStrings.keySaved), findsOneWidget);
 

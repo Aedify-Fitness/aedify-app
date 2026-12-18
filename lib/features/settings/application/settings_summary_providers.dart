@@ -2,6 +2,8 @@ import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/progress_media/application/progress_media_providers.dart';
 import 'package:aedify/features/progress_media/application/progress_reminder_providers.dart';
 import 'package:aedify/features/progress_media/domain/progress_media.dart';
+import 'package:aedify/features/settings/domain/byok_config_view_data.dart';
+import 'package:aedify/features/settings/domain/byok_model_option.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/ai_provider_name.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,6 +55,37 @@ abstract final class SettingsSummaryProviders {
       return null;
     }
   });
+
+  /// The catalogue entry and saved config for one provider + model, used by
+  /// the capabilities page for the cost and key status.
+  static final modelSummaryProvider = FutureProvider.autoDispose
+      .family<
+        ({ByokModelOption? option, ByokConfigViewData? config}),
+        ({AiProviderName provider, String model})
+      >((ref, key) async {
+        final repository = ref.read(AppProviders.byokRepositoryProvider);
+        ByokModelOption? option;
+        ByokConfigViewData? config;
+        try {
+          final providers = await repository.getProviderOptions();
+          option = providers
+              .where((p) => p.providerName == key.provider)
+              .expand((p) => p.models)
+              .where((m) => m.id == key.model)
+              .firstOrNull;
+        } catch (_) {}
+        try {
+          final configs = await repository.getConfigs();
+          final matches = configs.where(
+            (c) =>
+                c.providerName == key.provider && c.selectedModel == key.model,
+          );
+          config =
+              matches.where((c) => c.isActive).firstOrNull ??
+              matches.firstOrNull;
+        } catch (_) {}
+        return (option: option, config: config);
+      });
 
   static String providerLabel(AiProviderName provider) => switch (provider) {
     AiProviderName.openai => AppStrings.byokProviderNameOpenAi,
