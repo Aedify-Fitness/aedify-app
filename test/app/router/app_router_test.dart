@@ -264,9 +264,7 @@ void main() {
       );
     });
 
-    testWidgets('chat with missing key redirects to ai unavailable', (
-      tester,
-    ) async {
+    testWidgets('chat with missing key stays on the AI tab', (tester) async {
       final router = await pumpApp(
         tester: tester,
         onboarding: OnboardingStatus.complete,
@@ -282,11 +280,11 @@ void main() {
 
       expect(
         router.routeInformationProvider.value.uri.path,
-        equals(AppRoutes.aiUnavailable().path),
+        equals(AppRoutes.chat().path),
       );
     });
 
-    testWidgets('chat with unsupported redirects to ai unsupported', (
+    testWidgets('chat with unsupported model stays on the AI tab', (
       tester,
     ) async {
       final router = await pumpApp(
@@ -304,7 +302,7 @@ void main() {
 
       expect(
         router.routeInformationProvider.value.uri.path,
-        equals(AppRoutes.aiUnsupported().path),
+        equals(AppRoutes.chat().path),
       );
     });
 

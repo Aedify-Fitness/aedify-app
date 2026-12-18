@@ -1279,6 +1279,55 @@ class AppStrings {
   static const sessionComplete = 'Session Complete';
   static const workoutSummary = 'Workout Summary';
   static const aedifyInsight = 'Aedify Insight';
+  // AI tab (design: AiChat).
+  static const aiTabTitle = 'AI trainer';
+  static const aiComingSoon = 'Coming soon';
+  static const aiComingSoonHeading = 'A coach that reads your log';
+  static const aiComingSoonBody =
+      'Ask why a lift stalled, swap an exercise or build next week\'s '
+      'session. It runs on your own key, and only what you choose is sent.';
+  static const aiComingSoonPromptsLabel = "You'll be able to ask";
+  static const aiComingSoonPrompts = [
+    'Why has my overhead press stalled?',
+    'Swap squats for something knee-friendly',
+    'Build a 40-minute upper session',
+  ];
+  static const aiAddKey = 'Add your API key';
+  static const aiManageKey = 'Manage your API key';
+  static const aiWorksWithout = 'Everything else in Aedify works without it.';
+
+  // Feature not on yet (design: FeatureOff).
+  static const featureOffAiTitle = 'AI trainer';
+  static const featureOffAiHeading = "AI isn't on yet";
+  static const featureOffAiBody =
+      'The AI trainer is coming in a later update. Everything else in '
+      'Aedify works without it.';
+  static const featureOffAiChips = [
+    'Trainer chat',
+    'Workout ideas',
+    'Program plans',
+  ];
+  static const featureOffImportHeading = "Import isn't on yet";
+  static const featureOffImportBody =
+      'Bringing in workouts from files and screenshots is coming in a later '
+      'update. Your data is safe on this device until then.';
+  static const featureOffImportChips = [
+    'Text and files',
+    'Screenshots',
+    'Shared plans',
+  ];
+  static const featureOffSharingHeading = "Sharing isn't on yet";
+  static const featureOffSharingBody =
+      'Sharing workouts and programs is coming in a later update. Your data '
+      'stays on this device until then.';
+  static const featureOffSharingChips = ['Workouts', 'Programs', 'Plan files'];
+  static const featureOffProgressTitle = 'Progress';
+  static const featureOffProgressHeading = "Progress check-ins aren't on yet";
+  static const featureOffProgressBody =
+      'Photo and video check-ins are coming in a later update. Your workouts '
+      'and measurements are safe on this device until then.';
+  static const featureOffProgressChips = ['Photos', 'Videos', 'Comparisons'];
+
   static const backToHome = 'Back to Home';
   static const shareSummary = 'Share Summary';
   static const setsLabel = 'Sets';

@@ -196,6 +196,42 @@ abstract final class AppCheckinTokens {
 }
 
 /// Onboarding v2 sizes (design: Onboarding page group).
+/// v2 account pages: Profile, Settings, AI key, capabilities, AI tab and
+/// "not on yet" pages (design: Account, settings & AI page group).
+abstract final class AppAccountTokens {
+  static const double pagePadding = AppSpacing.heroPadding;
+  static const double pageTop = AppSpacing.sm;
+  static const double sectionGap = AppSpacing.md;
+  static const double headerButton = 44;
+  static const double headerIcon = 20;
+  static const double groupRadius = AppRadius.card;
+  static const double groupTitleTop = 14;
+  static const double groupTitleBottom = AppSpacing.snug;
+  static const double groupTitleTracking = 0.78;
+  static const double rowVertical = 14;
+  static const double rowHorizontal = AppSpacing.md;
+  static const double rowChevron = AppSpacing.md;
+  static const double badgeRadius = AppRadius.snug;
+  static const double badgeVertical = 3;
+  static const double badgeHorizontal = AppSpacing.sm;
+  static const double heroTile = 72;
+  static const double heroTileRadius = 24;
+  static const double heroGlyph = 32;
+  static const double chipVertical = AppSpacing.snug;
+  static const double chipHorizontal = AppSpacing.compact;
+  static const double chipRadius = AppSpacing.sm;
+  static const double secondaryButtonHeight = 52;
+  static const double primaryButtonHeight = 56;
+  static const double comingSoonPadding = 28;
+  static const double comingSoonRadius = AppRadius.xl;
+  static const double badgeLargeVertical = AppSpacing.xs;
+  static const double badgeLargeHorizontal = AppSpacing.compact;
+  static const double promptRadius = 18;
+  static const double promptTailRadius = AppSpacing.snug;
+  static const double promptOpacity = 0.85;
+  static const double largeTextScale = 1.3;
+}
+
 abstract final class AppOnboardingTokens {
   static const double pagePadding = AppSpacing.heroPadding;
   static const double welcomePadding = AppSpacing.lg;

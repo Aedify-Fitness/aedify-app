@@ -225,7 +225,7 @@ void main() {
       return result;
     }
 
-    testWidgets('shows ai unavailable when AI key missing', (tester) async {
+    testWidgets('AI tab shows coming soon when AI key missing', (tester) async {
       final routers = await pumpAppWithOverrides(
         tester: tester,
         onboarding: OnboardingStatus.complete,
@@ -250,12 +250,12 @@ void main() {
 
       expect(
         router.routeInformationProvider.value.uri.path,
-        equals(AppRoutes.aiUnavailable().path),
+        equals(AppRoutes.chat().path),
       );
-      expect(find.text(AppStrings.aiUnavailableMessage), findsOneWidget);
+      expect(find.text(AppStrings.aiComingSoonHeading), findsOneWidget);
     });
 
-    testWidgets('shows ai unsupported when AI unsupported', (tester) async {
+    testWidgets('AI tab shows coming soon when AI unsupported', (tester) async {
       final routers = await pumpAppWithOverrides(
         tester: tester,
         onboarding: OnboardingStatus.complete,
@@ -275,9 +275,9 @@ void main() {
 
       expect(
         router.routeInformationProvider.value.uri.path,
-        equals(AppRoutes.aiUnsupported().path),
+        equals(AppRoutes.chat().path),
       );
-      expect(find.text(AppStrings.aiUnsupportedMessage), findsOneWidget);
+      expect(find.text(AppStrings.aiComingSoonHeading), findsOneWidget);
     });
 
     testWidgets('shows draft blocked when draft guard is active', (

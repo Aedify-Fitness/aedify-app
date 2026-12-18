@@ -47,6 +47,7 @@ import 'package:aedify/features/sharing/presentation/sharing_screen.dart';
 import 'package:aedify/features/external_import/presentation/external_import_screen.dart';
 import 'package:aedify/features/image_import/presentation/image_import_screen.dart';
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/app/router/feature_off_screen.dart';
 
 class AppRouter {
   AppRouter._();
@@ -85,7 +86,6 @@ class AppRouter {
     final onboardingStatusAsync = ref.watch(
       AppProviders.onboardingStatusProvider,
     );
-    final aiAvailability = ref.watch(AppProviders.aiAvailabilityProvider);
     final draftGuard = ref.watch(AppProviders.draftGuardProvider);
     final featureFlags = ref.watch(AppProviders.featureFlagsProvider);
     final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -139,14 +139,8 @@ class AppRouter {
           }
         }
 
-        if (aiAvailability == AiAvailability.missingKey &&
-            location == AppRoutes.chat().path) {
-          return AppRoutes.aiUnavailable().path;
-        }
-        if (aiAvailability == AiAvailability.unsupported &&
-            location == AppRoutes.chat().path) {
-          return AppRoutes.aiUnsupported().path;
-        }
+        // The AI tab shows its own "coming soon" page whether or not a key
+        // is saved, so missing or unsupported keys no longer redirect it.
 
         if (draftGuard == DraftGuard.blockedByUnsavedDraft &&
             (AppRouter._draftGuardedRoutes.contains(location) ||
@@ -430,10 +424,8 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.aiDisabled().path,
           name: AppRoutes.aiDisabled().name,
-          builder: (context, state) => Scaffold(
-            appBar: AppBar(title: const Text(AppStrings.aiDisabled)),
-            body: const Center(child: Text(AppStrings.aiDisabledMessage)),
-          ),
+          builder: (context, state) =>
+              const FeatureOffScreen(feature: FeatureOff.ai),
         ),
         GoRoute(
           path: AppRoutes.aiUnavailable().path,
@@ -462,26 +454,20 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.importDisabled().path,
           name: AppRoutes.importDisabled().name,
-          builder: (context, state) => Scaffold(
-            appBar: AppBar(title: const Text(AppStrings.importDisabled)),
-            body: const Center(child: Text(AppStrings.importDisabledMessage)),
-          ),
+          builder: (context, state) =>
+              const FeatureOffScreen(feature: FeatureOff.import),
         ),
         GoRoute(
           path: AppRoutes.shareDisabled().path,
           name: AppRoutes.shareDisabled().name,
-          builder: (context, state) => Scaffold(
-            appBar: AppBar(title: const Text(AppStrings.shareDisabled)),
-            body: const Center(child: Text(AppStrings.shareDisabledMessage)),
-          ),
+          builder: (context, state) =>
+              const FeatureOffScreen(feature: FeatureOff.sharing),
         ),
         GoRoute(
           path: AppRoutes.progressDisabled().path,
           name: AppRoutes.progressDisabled().name,
-          builder: (context, state) => Scaffold(
-            appBar: AppBar(title: const Text(AppStrings.progressDisabled)),
-            body: const Center(child: Text(AppStrings.progressDisabledMessage)),
-          ),
+          builder: (context, state) =>
+              const FeatureOffScreen(feature: FeatureOff.progress),
         ),
         GoRoute(
           path: AppRoutes.progress().path,

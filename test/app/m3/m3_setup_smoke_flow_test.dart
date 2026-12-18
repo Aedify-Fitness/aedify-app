@@ -272,7 +272,9 @@ void main() {
       expect(configs.first.providerName, equals(AiProviderName.openai));
     });
 
-    testWidgets('AI gating: missing key blocks chat route', (tester) async {
+    testWidgets('AI tab: missing key shows the coming-soon page', (
+      tester,
+    ) async {
       final router = await harness.pumpApp(
         tester: tester,
         onboardingStatusOverride: OnboardingStatus.complete,
@@ -287,9 +289,10 @@ void main() {
 
       expect(
         router.routeInformationProvider.value.uri.path,
-        equals(AppRoutes.aiUnavailable().path),
+        equals(AppRoutes.chat().path),
       );
-      expect(find.text(AppStrings.aiUnavailableMessage), findsOneWidget);
+      expect(find.text(AppStrings.aiComingSoonHeading), findsOneWidget);
+      expect(find.text(AppStrings.aiAddKey), findsOneWidget);
     });
 
     testWidgets('AI gating: available key allows chat route', (tester) async {
