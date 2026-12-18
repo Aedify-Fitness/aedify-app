@@ -12,6 +12,7 @@ import 'package:aedify/features/plateau_detection/domain/plateau_evaluation.dart
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
+import 'package:aedify/shared/components/app_sheet_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -75,7 +76,7 @@ class AnalyticsPlateauPanel extends ConsumerWidget {
                     // history" opens the exercise.
                     onReview: onExercise == null
                         ? null
-                        : () => StatsSheet.show<void>(
+                        : () => AppSheetPanel.show<void>(
                             context,
                             PlateauEvidenceSheet(
                               exerciseId: evaluation.exerciseId,

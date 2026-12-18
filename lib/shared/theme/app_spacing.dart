@@ -163,6 +163,38 @@ abstract final class AppPlanTokens {
 }
 
 /// Stats tab v2 (design `Stats`).
+/// v2 Progress check-ins timeline and filter sheet.
+abstract final class AppCheckinTokens {
+  static const double headerButton = 44;
+  static const double headerIcon = 20;
+  static const double compareRadius = 24;
+  static const double comparePadding = 14;
+  static const double photoRadius = AppSpacing.md;
+  static const double photoAspect = 3 / 4;
+  static const double deltaRadius = 14;
+  static const double deltaPadding = 10;
+  static const double deltaMinWidth = 76;
+  static const double bannerRadius = 20;
+  static const double bannerIcon = 22;
+  static const double rowRadius = 18;
+  static const double rowPadding = 12;
+  static const double thumbWidth = 22;
+  static const double thumbHeight = 28;
+  static const double thumbGap = 3;
+  static const double thumbRadius = 5;
+  static const double chipHeight = 36;
+  static const double chipIcon = 14;
+  static const double newButtonHeight = 56;
+  static const double optionHeight = 44;
+  static const double optionRadius = 12;
+  static const double presetHeight = 32;
+  static const double dateFieldHeight = 48;
+  static const double gap = AppSpacing.sm;
+  static const double sectionGap = AppSpacing.md;
+  static const double chipLabelOpacity = 0.75;
+  static const double largeTextScale = 1.3;
+}
+
 abstract final class AppStatsTokens {
   static const double sectionGap = 18;
   static const double segmentHeight = 36;

@@ -10,6 +10,20 @@ class ProgressGalleryFilter {
   final DateTime? from;
   final DateTime? through;
 
+  bool get isActive =>
+      type != null || pose != null || from != null || through != null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProgressGalleryFilter &&
+      other.type == type &&
+      other.pose == pose &&
+      other.from == from &&
+      other.through == through;
+
+  @override
+  int get hashCode => Object.hash(type, pose, from, through);
+
   bool matches(ProgressMediaSession session) {
     final date = session.capturedAt.toLocal();
     final day = DateTime(date.year, date.month, date.day);

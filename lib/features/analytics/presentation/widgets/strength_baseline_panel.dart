@@ -11,6 +11,7 @@ import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:aedify/features/analytics/presentation/widgets/stats_sheets.dart';
+import 'package:aedify/shared/components/app_sheet_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,7 +37,7 @@ class StrengthBaselinePanel extends ConsumerWidget {
       open(baselines.single.exerciseId);
       return;
     }
-    StatsSheet.show<void>(
+    AppSheetPanel.show<void>(
       context,
       StrengthHistoryPickerSheet(
         baselines: baselines,

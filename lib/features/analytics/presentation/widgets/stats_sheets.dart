@@ -10,6 +10,7 @@ import 'package:aedify/features/analytics/stats_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/shared/components/app_sheet_panel.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
@@ -17,154 +18,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-
-/// v2 bottom-sheet shell for Stats: handle, title + subtitle, round close.
-class StatsSheet extends StatelessWidget {
-  const StatsSheet({
-    super.key,
-    required this.title,
-    required this.children,
-    this.subtitle,
-  });
-  final String title;
-  final String? subtitle;
-  final List<Widget> children;
-
-  static Future<T?> show<T>(BuildContext context, Widget sheet) =>
-      showModalBottomSheet<T>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: Colors.transparent,
-        barrierColor: context.colorScheme.scrim,
-        builder: (_) => sheet,
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = context.colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerLowest,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.sheet),
-        ),
-        border: Border(top: BorderSide(color: context.semanticColors.line)),
-      ),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.only(
-          left: AppStatsTokens.sheetHorizontal,
-          right: AppStatsTokens.sheetHorizontal,
-          top: AppStatsTokens.sheetTop,
-          bottom:
-              AppStatsTokens.sheetBottom + MediaQuery.paddingOf(context).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: AppSizing.handleWidth,
-                height: AppSizing.handleHeight,
-                decoration: BoxDecoration(
-                  color: context.semanticColors.line,
-                  borderRadius: BorderRadius.circular(AppRadius.full),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppStatsTokens.sheetGap),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          title,
-                          style: AppTextStyles.headlineMd.copyWith(
-                            color: cs.onSurface,
-                          ),
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        AppWhiteSpace.hXs,
-                        Text(
-                          subtitle!,
-                          style: AppTextStyles.bodySm.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                AppWhiteSpace.wMd,
-                const StatsCloseButton(),
-              ],
-            ),
-            for (final child in children) ...[
-              const SizedBox(height: AppStatsTokens.sheetGap),
-              child,
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Round 36 px close button used by Stats sheets.
-class StatsCloseButton extends StatelessWidget {
-  const StatsCloseButton({super.key});
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    key: const ValueKey('stats_sheet_close'),
-    tooltip: StatsStrings.close,
-    onPressed: () => context.pop(),
-    style: IconButton.styleFrom(
-      backgroundColor: context.semanticColors.surface2,
-      fixedSize: const Size.square(AppStatsTokens.closeSize),
-      minimumSize: const Size.square(AppStatsTokens.closeSize),
-    ),
-    icon: SvgPicture.asset(
-      OutlinedSvgAssets.xMark,
-      width: AppStatsTokens.closeIconSize,
-      height: AppStatsTokens.closeIconSize,
-      colorFilter: ColorFilter.mode(
-        context.colorScheme.onSurface,
-        BlendMode.srcIn,
-      ),
-    ),
-  );
-}
-
-/// Full-width pill buttons used by Stats sheets and the measurement dialog.
-abstract final class StatsButtons {
-  static ButtonStyle primary(BuildContext context) => FilledButton.styleFrom(
-    backgroundColor: context.colorScheme.primary,
-    foregroundColor: context.colorScheme.onPrimary,
-    minimumSize: const Size.fromHeight(AppStatsTokens.primaryButtonHeight),
-    shape: const StadiumBorder(),
-    textStyle: AppTextStyles.labelMd,
-  );
-
-  static ButtonStyle secondary(BuildContext context) => FilledButton.styleFrom(
-    backgroundColor: context.semanticColors.surface2,
-    foregroundColor: context.colorScheme.onSurface,
-    minimumSize: const Size(
-      AppSizing.minTouchTarget,
-      AppStatsTokens.secondaryButtonHeight,
-    ),
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.heroPadding),
-    shape: const StadiumBorder(),
-    textStyle: AppTextStyles.labelMd,
-  );
-}
 
 /// How long the best estimate has held: from the session it was first
 /// reached to the latest session.
@@ -230,7 +83,7 @@ class PlateauEvidenceSheet extends ConsumerWidget {
     final points = view?.strengthTrend ?? const <AnalyticsChartPoint>[];
     final hold = StatsPlateauHold.from(points);
     final body = AppTextStyles.bodyMd.copyWith(color: cs.onSurface);
-    return StatsSheet(
+    return AppSheetPanel(
       key: const ValueKey('plateau_sheet'),
       title: StatsStrings.reviewTitle(AnalyticsStrings.reviewPlateau, name),
       subtitle: StatsStrings.plateauSubtitle,
@@ -264,7 +117,7 @@ class PlateauEvidenceSheet extends ConsumerWidget {
           Text(AnalyticsStrings.plateauHint, style: body),
         FilledButton(
           key: const ValueKey('plateau_sheet_history'),
-          style: StatsButtons.primary(context),
+          style: AppPillButtons.primary(context),
           onPressed: () {
             context.pop();
             onHistory();
@@ -360,7 +213,7 @@ class _AnalyticsExportSheetState extends ConsumerState<AnalyticsExportSheet> {
       color: cs.onSurface,
     );
     final text = AppTextStyles.bodySm.copyWith(height: 21 / 14);
-    return StatsSheet(
+    return AppSheetPanel(
       key: const ValueKey('analytics_export_sheet'),
       title: AnalyticsStrings.exportCsv,
       subtitle: StatsStrings.exportSubtitle,
@@ -479,13 +332,13 @@ class _ExportActions extends StatelessWidget {
     );
     final cancel = FilledButton(
       key: const ValueKey('analytics_export_cancel'),
-      style: StatsButtons.secondary(context).copyWith(minimumSize: height),
+      style: AppPillButtons.secondary(context).copyWith(minimumSize: height),
       onPressed: () => context.pop(),
       child: const Text(AppStrings.cancel),
     );
     final save = FilledButton(
       key: const ValueKey('analytics_export_save'),
-      style: StatsButtons.primary(context).copyWith(minimumSize: height),
+      style: AppPillButtons.primary(context).copyWith(minimumSize: height),
       onPressed: onSave,
       child: const Text(StatsStrings.saveCsv),
     );
@@ -520,7 +373,7 @@ class StrengthHistoryPickerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = context.colorScheme;
-    return StatsSheet(
+    return AppSheetPanel(
       key: const ValueKey('strength_history_picker'),
       title: AnalyticsStrings.strengthHistory,
       subtitle: StatsStrings.chooseLift,

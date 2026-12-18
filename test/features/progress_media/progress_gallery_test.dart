@@ -1,3 +1,5 @@
+import 'package:aedify/features/progress_media/presentation/progress_checkin_widgets.dart';
+import 'package:aedify/features/progress_media/progress_strings.dart';
 import 'package:aedify/features/progress_media/application/progress_reminder_providers.dart';
 import 'package:aedify/features/progress_media/domain/progress_reminder.dart';
 import 'dart:io';
@@ -262,23 +264,70 @@ void main() {
       );
     },
   );
-  testWidgets('empty timeline offers capture and disables comparison', (
+  testWidgets('empty timeline offers capture and no comparison', (
     tester,
   ) async {
     await fixture.mount(tester);
     expect(find.text(AppStrings.progressEmpty), findsOneWidget);
-    expect(
-      tester
-          .widget<OutlinedButton>(
-            find.byKey(const ValueKey('progress_compare')),
-          )
-          .onPressed,
-      isNull,
-    );
+    expect(find.byKey(const ValueKey('progress_compare')), findsNothing);
+    expect(find.byKey(const ValueKey('progress_storage')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('progress_new')));
     await tester.pumpAndSettle();
     expect(find.byType(ProgressGalleryScreen), findsNothing);
   });
+  testWidgets('one check-in asks for another before comparing', (tester) async {
+    await tester.runAsync(() => fixture.save(1, [ProgressMediaPose.front]));
+    await fixture.mount(tester);
+    expect(find.byKey(const ValueKey('progress_compare')), findsNothing);
+    expect(find.text(AppStrings.progressCompareNeedsTwo), findsOneWidget);
+  });
+  testWidgets(
+    'baseline vs latest shows both check-ins and changes, and opens compare',
+    (tester) async {
+      await tester.runAsync(
+        () => fixture.save(1, [ProgressMediaPose.front], weight: 84),
+      );
+      await tester.runAsync(
+        () => fixture.save(20, [
+          ProgressMediaPose.front,
+          ProgressMediaPose.back,
+          ProgressMediaPose.leftSide,
+          ProgressMediaPose.rightSide,
+        ], weight: 82),
+      );
+      await fixture.mount(tester);
+      final card = find.byKey(const ValueKey('progress_compare'));
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.byType(ProgressCheckinImage)),
+        findsNWidgets(2),
+      );
+      // Imperial fixture: 82 - 84 kg = -4.4 lbs.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('progress_delta_bodyweight')),
+          matching: find.text('−4.4 lbs'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('progress_delta_waist')), findsNothing);
+      await tester.scrollUntilVisible(
+        find.textContaining(ProgressStrings.fourViewSet),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining(ProgressStrings.fourViewSet), findsOneWidget);
+      expect(find.text(ProgressStrings.countOf(2, 2)), findsOneWidget);
+      await tester.scrollUntilVisible(
+        card,
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(card);
+      await fixture.settle(tester);
+      expect(find.byType(ProgressComparisonScreen), findsOneWidget);
+    },
+  );
   testWidgets(
     'timeline opens angle-labelled details, imperial snapshot and saved notes',
     (tester) async {
@@ -391,21 +440,81 @@ void main() {
   ) async {
     await tester.runAsync(() => fixture.save(1, [ProgressMediaPose.front]));
     await fixture.mount(tester);
-    await tester.tap(find.text(AppStrings.filters));
+    await tester.tap(find.byKey(const ValueKey('progress_filter_view')));
     await tester.pumpAndSettle();
-    final pose = find.byType(DropdownButtonFormField<ProgressMediaPose>);
-    await tester.ensureVisible(pose);
-    await tester.tap(pose);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.progressPhotoLeft).last);
+    expect(find.byKey(const ValueKey('progress_filter_sheet')), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('progress_filter_pose_leftSide')),
+    );
     await fixture.settle(tester);
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
-    await tester.pumpAndSettle();
+    expect(find.text(ProgressStrings.showCount(0)), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('progress_filter_apply')),
+    );
+    await tester.tap(find.byKey(const ValueKey('progress_filter_apply')));
+    await fixture.settle(tester);
+    expect(find.byKey(const ValueKey('progress_filter_sheet')), findsNothing);
+    expect(find.text(ProgressStrings.countOf(0, 1)), findsOneWidget);
+    expect(
+      find.text(
+        ProgressStrings.showing(
+          ProgressStrings.posePhotos(AppStrings.progressPhotoLeft),
+          null,
+        ),
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text(AppStrings.progressNoMatches));
     expect(find.text(AppStrings.progressNoMatches), findsOneWidget);
-    await tester.ensureVisible(find.text(AppStrings.clearFilters));
-    await tester.tap(find.text(AppStrings.clearFilters));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('progress_clear_filters')),
+    );
+    await tester.tap(find.byKey(const ValueKey('progress_clear_filters')));
     await fixture.settle(tester);
     expect(find.text(AppStrings.progressNoMatches), findsNothing);
+    expect(find.text(ProgressStrings.countOf(1, 1)), findsOneWidget);
+  });
+  testWidgets('date presets and media type narrow the timeline', (
+    tester,
+  ) async {
+    await tester.runAsync(() => fixture.save(1, [ProgressMediaPose.front]));
+    await tester.runAsync(
+      () => fixture.save(2, [ProgressMediaPose.front], video: true),
+    );
+    // Tall enough to show the chips and the whole sheet.
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await fixture.mount(tester);
+    await tester.tap(find.byKey(const ValueKey('progress_filter_type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('progress_filter_type_both')));
+    await fixture.settle(tester);
+    expect(find.text(ProgressStrings.showCount(1)), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('progress_filter_preset_allTime')),
+    );
+    await fixture.settle(tester);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('progress_filter_clear')),
+    );
+    await tester.tap(find.byKey(const ValueKey('progress_filter_clear')));
+    await fixture.settle(tester);
+    expect(find.text(ProgressStrings.showCount(2)), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('progress_filter_type_both')));
+    await fixture.settle(tester);
+    await tester.tap(find.byKey(const ValueKey('progress_filter_apply')));
+    await fixture.settle(tester);
+    expect(find.text(ProgressStrings.countOf(1, 2)), findsOneWidget);
+    expect(
+      find.textContaining(
+        ProgressStrings.withVideo(
+          ProgressStrings.posePhoto(AppStrings.bodymapFront),
+        ),
+      ),
+      findsOneWidget,
+    );
   });
   testWidgets('gallery stream error hides private details and retry recovers', (
     tester,

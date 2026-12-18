@@ -17,6 +17,7 @@ import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:aedify/shared/widgets/dashed_border_painter.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:aedify/shared/components/app_sheet_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -45,7 +46,7 @@ class _AnalyticsInsightsPanelState
   Future<void> _export() async {
     // The sheet shows what is included and left out before saving, and
     // returns the range the person chose (null on Cancel).
-    final range = await StatsSheet.show<AnalyticsRange>(
+    final range = await AppSheetPanel.show<AnalyticsRange>(
       context,
       AnalyticsExportSheet(initialRange: widget.range),
     );

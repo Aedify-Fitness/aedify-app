@@ -186,6 +186,30 @@ void main() {
       expect(find.byType(SettingsStorageBoundaryCard), findsOneWidget);
     });
 
+    testWidgets('lists progress media storage under privacy and storage', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapWithProviders(
+          ExerciseDatasetSyncState(
+            phase: ExerciseDatasetSyncPhase.synced,
+            libraryVersion: 'v1',
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final row = find.byKey(const ValueKey('settings-progress-storage'));
+      await tester.ensureVisible(row);
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.text(AppStrings.progressStorage),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('uses pill controls and updates notification toggle', (
       tester,
     ) async {

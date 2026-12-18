@@ -5,12 +5,12 @@ import 'package:aedify/features/analytics/domain/analytics_query_failure.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
-import 'package:aedify/features/analytics/presentation/widgets/stats_sheets.dart';
 import 'package:aedify/features/analytics/stats_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
+import 'package:aedify/shared/components/app_sheet_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -234,14 +234,14 @@ class _AnalyticsMeasurementDialogState
               AppWhiteSpace.hLg,
               FilledButton(
                 key: const ValueKey('measurement_save'),
-                style: StatsButtons.primary(context),
+                style: AppPillButtons.primary(context),
                 onPressed: _busy ? null : _save,
                 child: const Text(AppStrings.save),
               ),
               AppWhiteSpace.hSm,
               FilledButton(
                 key: const ValueKey('measurement_cancel'),
-                style: StatsButtons.secondary(context).copyWith(
+                style: AppPillButtons.secondary(context).copyWith(
                   minimumSize: const WidgetStatePropertyAll(
                     Size.fromHeight(AppStatsTokens.secondaryButtonHeight),
                   ),

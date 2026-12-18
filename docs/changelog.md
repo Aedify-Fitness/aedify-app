@@ -1,5 +1,15 @@
 # Aedify — Changelog
 
+## 2026-12-18 — Core screens v2: Progress check-ins
+
+- "Your check-ins" (`lib/features/progress_media/presentation/progress_gallery_screen.dart`) follows the updated canvas: round back and reminder-settings buttons; a "Baseline vs latest" card with the first pose photographed in both check-ins, date and bodyweight under each, and changes in bodyweight, waist, left arm and right arm (only metrics recorded in both; tap opens Compare); a next-check-in banner ("Next check-in in N days. Monthly reminder is on.", or the reminder status), with the first-session cadence prompt unchanged; a timeline with "N of M check-ins", Type / View / Date filter chips, a "Showing …" line with Clear filters, and rows with four pose thumbnails, date, contents ("Four-view photo set", "Front photo and video") and weight, plus the Baseline badge; New check-in and the on-device note.
+- New Filters sheet (`progress_filter_sheet.dart`, canvas `ShProgressFilters`): media type (All / Photos / Videos / Photos and video), view (All / Front / Back / Left side / Right side), date presets (Last 30 days, Last 3 months, This year, All time) and From / To pickers; "Show N check-ins" applies, Clear filters resets. Filters stay in memory only, as before.
+- Progress storage moved off this page: Settings → Privacy and storage has a "Progress media" row (shown when progress media is on), and each check-in's page keeps its link. The Compare button is replaced by the card.
+- Read-only helpers in `domain/progress_checkins.dart` (changes, cover pose, pose slots, row summary, days until, date presets). `ProgressGalleryFilter` gained value equality and `isActive`.
+- Shared: the v2 sheet shell moved from Stats to `lib/shared/components/app_sheet_panel.dart` (`AppSheetPanel`, `AppSheetCloseButton`, `AppPillButtons`) so Progress can use it without depending on Analytics. Tokens `AppCheckinTokens`; strings `ProgressStrings`.
+- Tests: gallery cases rewritten for the new layout (empty state, one check-in, baseline vs latest with changes and Compare, filter sheet by view and by media type, 320 px / 2× text); new domain tests; a Settings case for the storage row.
+- Verification: `dart format .` (969 files, 0 changed), `flutter analyze` no issues, full host suite **2,108/2,108 passed**; light, dark, empty, 320 px / 2× text and filter-sheet previews reviewed. Not run: device/native builds.
+
 ## 2026-12-18 — Stats adjustments: linked sheets, strength history, 4-week default, deload tint
 
 - Plateau review (`analytics_plateau_panel.dart`) now opens an evidence sheet (`PlateauEvidenceSheet` in `widgets/stats_sheets.dart`): the last 4 weeks of per-session estimated-1RM bars (blue before the best was first reached, ember from then on) and "Best e1RM has held at X for N weeks across M sessions", with "See full history" to the exercise. No advice list: the PRD (FR-7.1.5) leaves suggestions to the AI Trainer plateau prompt.

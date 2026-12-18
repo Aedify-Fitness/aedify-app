@@ -341,6 +341,16 @@ class _SettingsContentView extends ConsumerWidget {
             title: AppStrings.privacyAndStorage,
             children: [
               const SettingsStorageBoundaryCard(showTitle: false),
+              if (state.viewData?.progressMediaEnabled == true)
+                AppListTile(
+                  key: const ValueKey('settings-progress-storage'),
+                  title: AppStrings.progressMedia,
+                  subtitle: AppStrings.progressStorage,
+                  leadingAsset: OutlinedSvgAssets.photo,
+                  showChevron: true,
+                  onTap: () =>
+                      context.pushNamed(AppRoutes.progressStorage().name),
+                ),
               _SettingsToggleTile(
                 toggleKey: const ValueKey('settings-diagnostics-toggle'),
                 icon: OutlinedSvgAssets.bugAnt,

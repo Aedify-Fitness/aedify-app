@@ -1,5 +1,13 @@
 # Aedify — Implementation Status
 
+## 2026-12-18 — Core screens v2 (pass 6: Progress check-ins)
+
+- Completed: Progress check-ins and its Filters sheet follow the canvas in light and dark, with local data only (saved check-ins, their measurement snapshots and reminder state). Core screens are now all on v2.
+- Decisions (user): Compare opens from the Baseline vs latest card; storage lives in Settings (and on each check-in's page); left and right arm are separate tiles; filters follow the updated design (chips + sheet).
+- Decisions (agent): with no baseline marked, the card compares the oldest and latest check-ins; with one check-in it shows "Save another check-in to compare your progress."; the card uses the first pose (front, back, left, right) present in both; the four change tiles sit 2 × 2 at phone width (the canvas shows three in a row), one per row at large text; "Photos" / "Videos" keep the old meaning of "includes photos / includes video"; the Settings row has no size figure, to avoid Settings depending on progress-media storage code.
+- Verification: format clean, analyze no issues, full host suite **2,108/2,108 passed**. Not run: device/native builds.
+- Pending: next canvas page group (user to choose).
+
 ## 2026-12-18 — Core screens v2 (pass 5b: Stats adjustments)
 
 - Completed: the plateau evidence sheet, export review sheet, one-metric measurement dialog and strength-history picker from the canvas; "View strength history" link; 4-week default; deload-week tint on weekly volume.
