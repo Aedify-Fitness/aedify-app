@@ -1,9 +1,16 @@
 # Aedify — Implementation Status
 
+## 2026-12-18 — Profile: display name required
+
+- Completed: Profile refuses to save a blank display name (user decision), with an inline field error and the validation banner; names are trimmed on save.
+- Fixed along the way: clearing the name kept the old value; a race between `evaluateImpact` and `save` erased validation messages on Save.
+- Watch: `test/features/progress_media/progress_deletion_test.dart` ("startup job waits for readiness and recovers persisted tombstones…") failed once under full-suite load and passed on every rerun; likely timing-sensitive.
+- Verification: format clean, analyze no issues, full host suite **2,097/2,097 passed**. Not run: device/native builds.
+
 ## 2026-12-18 — Onboarding: display name required
 
 - Completed: step 1 requires a non-blank display name (user decision, matching PRD 5.1.2); its skip action is removed; drafts without a name resume at step 1.
-- Known gap: Profile can still clear the name after onboarding; not changed here.
+- Profile now requires the name too (see above).
 - Verification: format clean, analyze no issues, full host suite **2,095/2,095 passed**. Not run: device/native builds.
 
 ## 2026-12-18 — Onboarding v2

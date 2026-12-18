@@ -92,6 +92,7 @@ void main() {
 
       await controller.updateDraft(
         const ProfileEditDraft(
+          displayName: '  Sam  ',
           experienceLevel: ExperienceLevel.intermediate,
           preferredUnits: PreferredUnit.imperial,
         ),
@@ -103,6 +104,32 @@ void main() {
       expect(state.requireValue.isSaving, isFalse);
       expect(state.requireValue.hasError, isFalse);
       expect(state.requireValue.profile, isNotNull);
+      expect(state.requireValue.profile!.displayName, 'Sam');
+    });
+
+    test('save is blocked when the display name is blank', () async {
+      final container = createContainer();
+      final controller = container.read(
+        AppProviders.profileControllerProvider.notifier,
+      );
+
+      await controller.build();
+      for (final name in [null, '', '   ']) {
+        await controller.updateDraft(
+          ProfileEditDraft(
+            displayName: name,
+            experienceLevel: ExperienceLevel.intermediate,
+          ),
+        );
+        await controller.save();
+
+        final state = container.read(AppProviders.profileControllerProvider);
+        expect(
+          state.requireValue.validationMessage,
+          equals(AppStrings.displayNameRequired),
+        );
+        expect(state.requireValue.profile, isNull);
+      }
     });
 
     test(
@@ -114,7 +141,9 @@ void main() {
         );
 
         await controller.build();
-        await controller.updateDraft(const ProfileEditDraft());
+        await controller.updateDraft(
+          const ProfileEditDraft(displayName: 'Sam'),
+        );
 
         await controller.save();
 
@@ -134,7 +163,10 @@ void main() {
 
       await controller.build();
       await controller.updateDraft(
-        const ProfileEditDraft(experienceLevel: ExperienceLevel.beginner),
+        const ProfileEditDraft(
+          displayName: 'Sam',
+          experienceLevel: ExperienceLevel.beginner,
+        ),
       );
       await controller.save();
 
@@ -188,6 +220,7 @@ void main() {
       await controller.build();
       await controller.updateDraft(
         ProfileEditDraft(
+          displayName: 'Sam',
           experienceLevel: ExperienceLevel.intermediate,
           otherNotes: PrivacySentinelValues.fakeProfileNote,
         ),

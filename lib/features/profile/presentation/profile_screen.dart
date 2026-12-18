@@ -198,13 +198,19 @@ class _IdentityUnitsSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _FormField(
+            key: const ValueKey<String>('profile_display_name'),
             label: AppStrings.displayName,
             initialValue: draft.displayName ?? '',
             hintText: AppStrings.displayName,
+            errorText: ProfileController.hasDisplayName(draft)
+                ? null
+                : AppStrings.displayNameRequired,
             onTonalSurface: true,
             onChanged: (value) {
               controller.updateDraft(
-                draft.copyWith(displayName: value.isEmpty ? null : value),
+                value.trim().isEmpty
+                    ? draft.copyWith(clearDisplayName: true)
+                    : draft.copyWith(displayName: value),
               );
             },
           ),
@@ -1192,6 +1198,7 @@ class _UnitSelector extends StatelessWidget {
 
 class _FormField extends StatefulWidget {
   const _FormField({
+    super.key,
     required this.label,
     required this.initialValue,
     required this.onChanged,
@@ -1199,10 +1206,12 @@ class _FormField extends StatefulWidget {
     this.hintText,
     this.suffixText,
     this.maxLines,
+    this.errorText,
     this.onTonalSurface = false,
   });
 
   final String label;
+  final String? errorText;
   final String initialValue;
   final void Function(String) onChanged;
   final TextInputType? keyboardType;
@@ -1256,6 +1265,7 @@ class _FormFieldState extends State<_FormField> {
           controller: _controller,
           keyboardType: widget.keyboardType,
           hintText: widget.hintText,
+          errorText: widget.errorText,
           suffixText: widget.suffixText,
           suffixStyle: AppTextStyles.labelMd.copyWith(
             color: context.colorScheme.onSurfaceVariant,

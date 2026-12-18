@@ -438,6 +438,42 @@ void main() {
     expect(_ExerciseSelectorTestData.inOpenSheet('Deadlift'), findsOneWidget);
   });
 
+  testWidgets('clearing the display name shows an error and blocks save', (
+    tester,
+  ) async {
+    final repo = _FakeProfileRepository();
+    await repo.saveProfile(
+      const ProfileEditDraft(
+        experienceLevel: ExperienceLevel.beginner,
+        displayName: 'Alex',
+      ),
+    );
+
+    await tester.pumpWidget(createTestApp(repo));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(AppStrings.displayNameRequired), findsNothing);
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('profile_display_name')),
+        matching: find.byType(TextField),
+      ),
+      '',
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(AppStrings.displayNameRequired), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, AppStrings.save));
+    await tester.pump();
+    await tester.pump();
+
+    // The inline error plus the validation banner; the old name is kept.
+    expect(find.text(AppStrings.displayNameRequired), findsNWidgets(2));
+    expect((await repo.getProfile())?.displayName, 'Alex');
+  });
+
   testWidgets('save action triggers controller save', (tester) async {
     final repo = _FakeProfileRepository();
     await repo.saveProfile(

@@ -1,5 +1,14 @@
 # Aedify — Changelog
 
+## 2026-12-18 — Profile: display name required
+
+- Profile (`lib/features/profile/`) now requires a display name, matching onboarding and PRD 5.1.2. The name field shows "Your name is required." as soon as it is blank, and Save is refused with the same message in the validation banner. Saved names are trimmed.
+- Fixed: clearing the name field used `copyWith(displayName: null)`, which kept the old name, so the field looked empty while the old name stayed in the draft. Blank input now clears the draft name.
+- Fixed: Save runs `evaluateImpact()` and `save()` together; `evaluateImpact` (and `updateDraft`) wrote back the state captured before their await, wiping the validation message `save()` had just set. This also hid the existing "experience level missing" banner. Both now read the current state after the await.
+- `ProfileController.hasDisplayName` / `validateDraft` are public static helpers; new `AppStrings.displayNameRequired`.
+- Tests: controller cases for blank names (null, empty, spaces) and trimming; a screen case for the inline error, the banner and the old name being kept; existing controller drafts now carry a name.
+- Verification: `dart format .` (0 changed), `flutter analyze` no issues, full host suite **2,097/2,097 passed**. A first full run had one failure in `progress_deletion_test.dart` ("startup job waits for readiness…"); it passed 3/3 alone, also passed without these changes, and the rerun of the full suite was clean, so it looks like a timing flake under load. Not run: device/native builds.
+
 ## 2026-12-18 — Onboarding: display name required
 
 - Step 1 (Personal details) now requires a display name, per PRD 5.1.2: Continue is blocked with "Enter your name to continue." until a non-blank name is entered, and the step's "Skip for now" is removed (Goals keeps its skip). The subtitle now reads "Your name is required. The rest is optional, but helps with load and progression suggestions." A saved draft without a name resumes at step 1.

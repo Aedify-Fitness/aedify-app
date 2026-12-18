@@ -397,6 +397,7 @@ class AppStrings {
   static const exerciseLibrarySyncInProgress = 'Loading exercise library\u2026';
   static const exerciseLibrarySyncRequired =
       'Exercise library download required';
+  static const displayNameRequired = 'Your name is required.';
   static const onboardingValidationRequired =
       'Please complete the required fields.';
   static const exerciseLibraryTapToDownload =
