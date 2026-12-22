@@ -1,5 +1,27 @@
 # Aedify — Changelog
 
+## 2026-12-22 — Exercise library pass G (Exercise detail, Exercise history)
+
+- **Exercise detail** (design ExerciseDetail; `exercise_detail_screen.dart`):
+  - New layout: v2 header with a favourite star, video slot, tags (equipment, mechanic, force, level) and Guide / Performance / Notes tabs.
+  - Guide has a "Muscles worked" card: primary muscles in blue; secondary muscles in iris, shown only when stored.
+  - Instructions show numbered steps. "Play audio" reads every step; tapping a step reads only that step.
+  - Two buttons sit at the bottom: Substitutions and Avoid / Allow. The old fixed footer, "View details" panel and AI-coach empty state are removed.
+  - **Performance** opens the Exercise history page, as in the design.
+  - **Notes** now saves one private note per exercise in the existing `exercises.userNotes` column, through the new `ExerciseNotesRepository`. Notes stay on the device: they are not exported, shared or sent to AI. Blank text clears the note.
+  - **Substitutions** opens a sheet of other exercises that share the main muscle group (`SimilarExercises`). Avoided exercises are hidden. Same equipment is listed first, then same modality, up to 12. Tapping one opens its detail.
+  - `ExerciseDetailViewData` gains `userNotes`, `secondaryMuscles` (empty for library exercises, which have no secondary data) and `mainMuscleGroup`.
+  - `ExerciseStepAudioController.playAll` / `stopAll` read all steps as one utterance. The flutter_tts service now waits for speech to finish, so the button returns to "Play audio".
+- **Exercise history** (design ExerciseHistory; `analytics_exercise_history_screen.dart`):
+  - Rebuilt from saved sessions through the new `ExerciseHistoryOverview`, which counts completed working sets only.
+  - Range picker: 1M / 3M / 6M / All, defaulting to 3M. The Stats tab keeps its own ranges.
+  - The chart shows e1RM (solid), top set (dashed) and the profile 1RM as a hollow dot. e1RM uses the same Epley formula as analytics, for 1–10 reps.
+  - Four best tiles (Best e1RM, Heaviest set, Most reps, Best volume), each with its date, for the chosen range.
+  - A Sessions list shows each session's working sets and e1RM; tapping a row opens the session.
+  - The plateau card stays. The starting-strength panel, volume chart and high-rep list moved off this page; they remain on the Stats tab.
+- New shared `AppSegmentedTabs`. New tokens: `AppSegmentedTabsTokens`, `AppExerciseHistoryTokens` and additions to `AppExerciseDetailTokens`.
+- Removed 8 unused strings. "Muscles worked" is now sentence case.
+
 ## 2026-12-22 — Recover workout and Ready to publish dialogs
 
 - **Recover your workout?** (design DlgRecover; `workout_recovery_gate.dart`, `workout_recovery_dialog.dart`, `WorkoutRecoverySummary`, `WorkoutPauseMarker`):

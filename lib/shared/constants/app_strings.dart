@@ -176,7 +176,6 @@ class AppStrings {
   static const readyForSession = "Ready for your best session yet?";
   static const plateauAlert = 'Plateau alert';
   static const scheduledToday = 'Scheduled Today';
-  static const viewDetails = 'View Details';
   static const activeProgramLabel = 'Active program';
   static const noActiveProgramme = 'No active programme';
   static const noActiveProgrammeHint =
@@ -350,7 +349,6 @@ class AppStrings {
   static const workoutTimerSound = 'Workout timer sound';
   static const onboardingLimitationShoulder = 'Shoulder';
   static const exerciseLibrarySyncStatus = 'Sync status';
-  static const toggleSubstitution = 'Toggle substitution';
   static const onboardingEquipmentDumbbells = 'Dumbbells';
   static const onboardingGoalBuildMuscle = 'Build muscle';
   static const excludeSubstituted = 'Exclude substituted';
@@ -1152,25 +1150,16 @@ class AppStrings {
   static const exerciseNextVideo = 'Next video';
   static String exerciseVideoPosition(int current, int total) =>
       '$current of $total';
-  static const exerciseInstructionsAudioHint =
-      'Listen to any step as you train.';
   static const avoidExercise = 'Avoid this exercise';
   static const allowExercise = 'Allow this exercise';
   static const exerciseAvoidedHint = 'This exercise is on your avoid list.';
   static const close = 'Close';
-  static const guidance = 'Guidance';
   static const performance = 'Performance';
-  static const musclesWorked = 'Muscles Worked';
+  static const musclesWorked = 'Muscles worked';
   static const primary = 'Primary';
   static const secondary = 'Secondary';
   static String exerciseStepLabel(int stepNumber) => 'Step $stepNumber';
   static const typeYourNotesHere = 'Type your notes here';
-  static const exerciseNotesComingSoon =
-      'Personal exercise notes are coming soon.';
-  static const noHistoryYet = 'No History Yet';
-  static const noHistoryHint =
-      'Complete this exercise in a workout to start tracking your performance metrics.';
-  static const askAiCoach = 'Ask AI Coach';
 
   // Missing equipment labels
   static const onboardingEquipmentMachine = 'Machine';

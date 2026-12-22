@@ -1,5 +1,4 @@
 import 'package:aedify/features/analytics/domain/strength_baseline.dart';
-import 'package:aedify/features/analytics/presentation/widgets/analytics_trend_chart.dart';
 import 'package:aedify/features/analytics/application/strength_baseline_providers.dart';
 import 'dart:async';
 import 'package:aedify/app/theme/app_theme.dart';
@@ -29,6 +28,14 @@ import 'package:aedify/features/analytics/stats_strings.dart';
 import 'package:aedify/features/lift_log/domain/workout_history_list_item.dart';
 import 'package:aedify/features/plateau_detection/domain/plateau_evaluation.dart';
 import 'package:go_router/go_router.dart';
+import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/analytics/domain/exercise_history_overview.dart';
+import 'package:aedify/features/analytics/exercise_history_strings.dart';
+import 'package:aedify/features/analytics/presentation/widgets/exercise_history_chart.dart';
+import 'package:aedify/features/lift_log/domain/exercise_history_session.dart';
+import 'package:aedify/features/lift_log/domain/workout_history_exercise_item.dart';
+import 'package:aedify/features/lift_log/domain/workout_history_set_item.dart';
+import 'package:aedify/shared/domain/set_type.dart';
 
 void main() {
   final now = DateTime(2026, 10, 26, 12);
@@ -49,6 +56,35 @@ void main() {
         loggingType: ExerciseLoggingType.repsWeight,
         actualWeightKg: i == 0 ? 90 : 100,
         actualReps: high ? 11 : 5,
+      ),
+  ];
+  List<ExerciseHistorySession> sessionsFrom(Iterable<AnalyticsSetLog> logs) => [
+    for (final log in logs)
+      ExerciseHistorySession(
+        sessionId: log.sessionId,
+        workoutName: 'Fixture workout',
+        completedAt: log.performedAt,
+        exercises: [
+          WorkoutHistoryExerciseItem(
+            id: log.sessionExerciseId,
+            exerciseId: log.exerciseId,
+            exerciseName: log.exerciseName ?? '',
+            sortOrder: 0,
+            sets: [
+              WorkoutHistorySetItem(
+                id: log.id,
+                setIndex: log.setIndex,
+                setType: SetType.working,
+                completed: true,
+                skipped: false,
+                actualReps: log.actualReps,
+                actualWeightKg: log.actualWeightKg,
+                exerciseId: log.exerciseId,
+                loggingType: log.loggingType,
+              ),
+            ],
+          ),
+        ],
       ),
   ];
   Future<void> pump(
@@ -102,7 +138,12 @@ void main() {
           (ref) async => workouts,
         ),
         AnalyticsViewProviders.historyProvider.overrideWith(
-          (ref, id) async => [],
+          (ref, id) async => sessionsFrom(
+            (evidence ?? logs()).where((log) => log.exerciseId == id),
+          ),
+        ),
+        AppProviders.exerciseDetailControllerProvider.overrideWith(
+          (ref, id) async => null,
         ),
         PlateauProviders.evaluationsProvider.overrideWith(
           (ref) => Stream.value(plateaus),
@@ -218,24 +259,21 @@ void main() {
             await tester.pumpAndSettle();
             await tester.tap(link);
             await tester.pumpAndSettle();
-            expect(find.text(baseline.exerciseName), findsWidgets);
-            final chartFinder = find.byWidgetPredicate(
-              (widget) =>
-                  widget is AnalyticsTrendChart &&
-                  widget.title == AnalyticsStrings.strengthHistory,
-            );
-            await reveal(tester, chartFinder);
-            expect(chartFinder, findsOneWidget);
-            final chart = tester.widget<AnalyticsTrendChart>(chartFinder);
-            expect(chart.points.single.value, baseline.weightKg);
-            expect(chart.points.single.isUserEnteredMax, isTrue);
-            expect(chart.unit, unit);
-            expect(chart.hint, AnalyticsStrings.strengthBaselineHint);
             expect(
-              find.text(AnalyticsStrings.startingMaxRecorded),
+              find.text(ExerciseHistoryStrings.title(baseline.exerciseName)),
               findsOneWidget,
             );
-            expect(find.text(AnalyticsStrings.sparseData), findsNothing);
+            final chartFinder = find.byType(ExerciseHistoryChart);
+            await reveal(tester, chartFinder);
+            final chart = tester.widget<ExerciseHistoryChart>(chartFinder);
+            expect(chart.estimatedMax, isEmpty);
+            expect(chart.profileMax!.kg, baseline.weightKg);
+            expect(chart.unit, unit);
+            expect(
+              find.text(ExerciseHistoryStrings.profileMax),
+              findsOneWidget,
+            );
+            expect(find.byType(LineChart), findsOneWidget);
             expect(tester.takeException(), isNull);
             final context = tester.element(
               find.byType(AnalyticsExerciseHistoryScreen),
@@ -294,51 +332,65 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const ValueKey('analytics_exercise_1')));
       await tester.pumpAndSettle();
-      expect(find.text('Fixture bench press'), findsOneWidget);
-      await reveal(tester, find.text(AnalyticsStrings.loggedSets));
+      expect(
+        find.text(ExerciseHistoryStrings.title('Fixture bench press')),
+        findsOneWidget,
+      );
+      await reveal(tester, find.text(ExerciseHistoryStrings.workingSetsOnly));
       expect(tester.takeException(), isNull);
     });
   }
-  testWidgets('chart has readable data and uses imperial units', (
-    tester,
-  ) async {
+  testWidgets('history bests and sessions use imperial units', (tester) async {
     await pump(tester, detail: true, unit: PreferredUnit.imperial);
-    await reveal(tester, find.text(AnalyticsStrings.viewData).first);
-    await tester.tap(find.text(AnalyticsStrings.viewData).first);
+    final best = find.byKey(const ValueKey('exercise_history_best_0'));
+    await reveal(tester, best);
+    expect(
+      find.descendant(of: best, matching: find.textContaining('lb')),
+      findsOneWidget,
+    );
+    expect(find.text(ExerciseHistoryStrings.bestEstimatedMax), findsOneWidget);
+    await reveal(
+      tester,
+      find.byKey(const ValueKey('exercise_history_session_session-3')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('exercise_history_session_session-3')),
+    );
     await tester.pumpAndSettle();
-    expect(find.textContaining('lb'), findsWidgets);
+    expect(find.text('Test detail session-3'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  testWidgets(
-    'higher rep estimates are flagged rather than drawn as reliable strength',
-    (tester) async {
-      await pump(tester, detail: true, evidence: logs(high: true));
-      expect(find.text(AnalyticsStrings.noStrengthEstimate), findsOneWidget);
-      await reveal(tester, find.text(AnalyticsStrings.highRepEstimates));
-      expect(find.textContaining(AnalyticsStrings.lowConfidence), findsWidgets);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('higher rep sets are left out of the estimated 1RM', (
+    tester,
+  ) async {
+    await pump(tester, detail: true, evidence: logs(high: true));
+    expect(find.text(ExerciseHistoryStrings.chartEmpty), findsNothing);
+    final chart = tester.widget<ExerciseHistoryChart>(
+      find.byType(ExerciseHistoryChart),
+    );
+    expect(chart.estimatedMax, isEmpty);
+    expect(chart.topSet, hasLength(4));
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'single-point and dense series render without layout/runtime failures',
     (tester) async {
       await pump(tester, detail: true, evidence: logs(count: 1));
-      expect(find.byType(LineChart), findsWidgets);
-      expect(find.text(AnalyticsStrings.sparseData), findsWidgets);
+      expect(find.byType(LineChart), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await pump(tester, detail: true, evidence: logs(count: 250), width: 768);
-      await tester.tap(find.byKey(const ValueKey('analytics_range_allTime')));
-      await tester.pumpAndSettle();
-      expect(find.byType(LineChart), findsWidgets);
-      expect(
-        tester
-            .widget<LineChart>(find.byType(LineChart).first)
-            .data
-            .lineBarsData
-            .single
-            .spots,
-        hasLength(250),
+      await tester.tap(
+        find.byKey(
+          ValueKey(
+            'exercise_history_range_${ExerciseHistoryRange.allTime.index}',
+          ),
+        ),
       );
+      await tester.pumpAndSettle();
+      final chart = tester.widget<ExerciseHistoryChart>(
+        find.byType(ExerciseHistoryChart),
+      );
+      expect(chart.estimatedMax, hasLength(250));
       expect(tester.takeException(), isNull);
     },
   );

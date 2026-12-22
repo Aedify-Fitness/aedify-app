@@ -25,6 +25,8 @@ class ExerciseDetailViewData {
     required this.isFavorite,
     required this.isSubstitutedOut,
     this.loggingType = ExerciseLoggingType.repsWeight,
+    this.secondaryMuscles = const [],
+    this.userNotes,
   });
 
   final int id;
@@ -43,4 +45,21 @@ class ExerciseDetailViewData {
   final bool isFavorite;
   final bool isSubstitutedOut;
   final ExerciseLoggingType loggingType;
+
+  /// Muscles that assist the primary movers; empty when none are stored.
+  final List<String> secondaryMuscles;
+
+  /// The user's private on-device note for this exercise.
+  final String? userNotes;
+
+  /// The body-map region that best describes the primary movers.
+  BodymapBucket? get mainMuscleGroup {
+    for (final bucket in BodymapBucket.values) {
+      if (primaryMuscles.contains(bucket.label) &&
+          muscleGroups.contains(bucket)) {
+        return bucket;
+      }
+    }
+    return muscleGroups.isEmpty ? null : muscleGroups.first;
+  }
 }

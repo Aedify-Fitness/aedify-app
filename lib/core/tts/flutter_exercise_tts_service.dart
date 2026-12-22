@@ -32,6 +32,8 @@ class FlutterExerciseTtsService implements ExerciseTtsService {
   @override
   Future<void> speak(String text) async {
     _flutterTts.setCompletionHandler(() {});
+    // Completes when speech ends (or is stopped) so callers can reset state.
+    await _flutterTts.awaitSpeakCompletion(true);
     await _flutterTts.speak(text);
   }
 

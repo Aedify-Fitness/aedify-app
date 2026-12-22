@@ -824,7 +824,50 @@ abstract final class AppExerciseLibraryTokens {
       AppLibraryTokens.largeTextBreakpoint;
 }
 
+/// Shared v2 pill segmented control.
+abstract final class AppSegmentedTabsTokens {
+  static const double height = 40;
+  static const double compactHeight = 36;
+  static const double padding = AppSpacing.xs;
+  static const double largeTextScale = 1.3;
+}
+
+/// Exercise history page (ExerciseHistory design).
+abstract final class AppExerciseHistoryTokens {
+  static const double cardRadius = 22;
+  static const double tileRadius = 18;
+  static const double rowRadius = 18;
+  static const double cardPadding = AppSpacing.md;
+  static const double tilePadding = AppSpacing.roomy;
+  static const double gap = AppSpacing.compact;
+  static const double chartHeight = 170;
+  static const double lineWidth = 2.5;
+  static const int dashLength = 6;
+  static const int dashGap = 4;
+  static const double profileDotRadius = 5;
+  static const double profileDotStroke = 2;
+  static const double legendLineWidth = 14;
+  static const double legendLineHeight = 3;
+  static const double legendDot = 8;
+  static const double gridLines = 3;
+  static const double chartHeadroom = 1.08;
+  static const double chartFloor = 0.85;
+}
+
 abstract final class AppExerciseDetailTokens {
+  static const double cardRadius = AppRadius.card;
+  static const double tagRadius = AppRadius.tag;
+  static const double tagHorizontal = AppSpacing.compact;
+  static const double tagVertical = AppSpacing.snug;
+  static const double stepBadge = 28;
+  static const double stepTextTop = 3;
+  static const double stepLineHeight = 22 / 15;
+  static const double audioPillHeight = 36;
+  static const double audioIcon = 14;
+  static const double actionHeight = AppSizing.minTouchTarget;
+  static const double sectionGap = AppSpacing.md;
+  static const double innerGap = AppSpacing.compact;
+  static const double substituteThumb = 40;
   static const double controlSize = 48;
   static const double maxContentWidth = 398;
   static const double maxScreenWidth = maxContentWidth + (AppSpacing.md * 2);

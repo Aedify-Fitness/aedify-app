@@ -1,11 +1,14 @@
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_view_data.dart';
+import 'package:aedify/features/exercise_library/exercise_detail_strings.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/exercise_detail_instructions.dart';
+import 'package:aedify/features/exercise_library/presentation/widgets/exercise_detail_notes.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/exercise_detail_style.dart';
+import 'package:aedify/features/exercise_library/presentation/widgets/exercise_substitutions_sheet.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/exercise_video_section.dart';
-import 'package:aedify/features/lift_log/presentation/widgets/exercise_history_section.dart';
-import 'package:aedify/shared/components/app_badge.dart';
-import 'package:aedify/shared/components/app_text_field.dart';
+import 'package:aedify/shared/components/app_page_parts.dart';
+import 'package:aedify/shared/components/app_segmented_tabs.dart';
+import 'package:aedify/shared/components/app_sheet_panel.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -19,7 +22,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
-/// A focused exercise guide with local preferences and optional spoken steps.
+/// Tabs on the exercise page. Performance opens the history page.
+enum _DetailTab { guide, performance, notes }
+
+/// An exercise's guide, muscles, instructions, private notes and local
+/// preferences (ExerciseDetail design).
 class ExerciseDetailScreen extends ConsumerStatefulWidget {
   const ExerciseDetailScreen({super.key, required this.exerciseId});
 
@@ -31,19 +38,31 @@ class ExerciseDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
-  int _tabIndex = 0;
+  _DetailTab _tab = _DetailTab.guide;
 
   @override
   void didUpdateWidget(covariant ExerciseDetailScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.exerciseId != widget.exerciseId) _tabIndex = 0;
+    if (oldWidget.exerciseId != widget.exerciseId) _tab = _DetailTab.guide;
+  }
+
+  void _selectTab(_DetailTab tab) {
+    if (tab == _DetailTab.performance) {
+      context.pushNamed(
+        AppRoutes.analyticsExerciseHistory().name,
+        pathParameters: {'id': '${widget.exerciseId}'},
+      );
+      return;
+    }
+    setState(() => _tab = tab);
   }
 
   @override
   Widget build(BuildContext context) {
-    final detailAsync = ref.watch(
-      AppProviders.exerciseDetailControllerProvider(widget.exerciseId),
+    final provider = AppProviders.exerciseDetailControllerProvider(
+      widget.exerciseId,
     );
+    final detailAsync = ref.watch(provider);
     final actions = ref.watch(
       AppProviders.exerciseDetailActionsControllerProvider(widget.exerciseId),
     );
@@ -57,16 +76,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
 
     return Scaffold(
       backgroundColor: context.colorScheme.surface,
-      bottomNavigationBar: detail == null
-          ? null
-          : _AvoidAction(
-              detail: detail,
-              isSaving: isSaving,
-              hasError: actions.hasError,
-              onPressed: () => controller.setAvoided(!detail.isSubstitutedOut),
-            ),
       body: SafeArea(
-        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -74,12 +84,25 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
             ),
             child: Column(
               children: [
-                _DetailHeader(
-                  detail: detail,
-                  isSaving: isSaving,
-                  onFavorite: detail == null
-                      ? null
-                      : () => controller.setFavorite(!detail.isFavorite),
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: AppSpacing.marginMobile,
+                    right: AppSpacing.marginMobile,
+                    top: AppSpacing.sm,
+                  ),
+                  child: AppPageHeader(
+                    title: detail?.name ?? AppStrings.exerciseGuide,
+                    trailing: detail == null
+                        ? null
+                        : _FavouriteButton(
+                            isFavorite: detail.isFavorite,
+                            onPressed: isSaving
+                                ? null
+                                : () => controller.setFavorite(
+                                    !detail.isFavorite,
+                                  ),
+                          ),
+                  ),
                 ),
                 Expanded(
                   child: detailAsync.when(
@@ -91,11 +114,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                     error: (_, _) => _DetailMessage(
                       icon: OutlinedSvgAssets.exclamationCircle,
                       title: AppStrings.exerciseDetailLoadFailed,
-                      onRetry: () => ref.invalidate(
-                        AppProviders.exerciseDetailControllerProvider(
-                          widget.exerciseId,
-                        ),
-                      ),
+                      onRetry: () => ref.invalidate(provider),
                     ),
                     data: (detail) => detail == null
                         ? const _DetailMessage(
@@ -105,9 +124,13 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                         : _DetailContent(
                             key: ValueKey(detail.id),
                             detail: detail,
-                            tabIndex: _tabIndex,
-                            onTabChanged: (index) =>
-                                setState(() => _tabIndex = index),
+                            tab: _tab,
+                            onTab: _selectTab,
+                            isSaving: isSaving,
+                            saveFailed: actions.hasError,
+                            onAvoid: () =>
+                                controller.setAvoided(!detail.isSubstitutedOut),
+                            onSaveNotes: controller.saveNotes,
                           ),
                   ),
                 ),
@@ -120,170 +143,128 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   }
 }
 
-class _DetailHeader extends StatelessWidget {
-  const _DetailHeader({
-    required this.detail,
-    required this.isSaving,
-    required this.onFavorite,
-  });
+class _FavouriteButton extends StatelessWidget {
+  const _FavouriteButton({required this.isFavorite, required this.onPressed});
 
-  final ExerciseDetailViewData? detail;
-  final bool isSaving;
-  final VoidCallback? onFavorite;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      child: Row(
-        children: [
-          _DetailIconButton(
-            asset: OutlinedSvgAssets.xMark,
-            label: AppStrings.close,
-            onPressed: () {
-              if (context.canPop()) context.pop();
-            },
-          ),
-          AppWhiteSpace.wSm,
-          Expanded(
-            child: Text(
-              AppStrings.exerciseGuide,
-              textAlign: TextAlign.center,
-              style: ExerciseDetailStyle.label(
-                context,
-              ).copyWith(color: context.colorScheme.onSurfaceVariant),
-            ),
-          ),
-          AppWhiteSpace.wSm,
-          if (detail != null)
-            MergeSemantics(
-              child: Semantics(
-                toggled: detail!.isFavorite,
-                child: _DetailIconButton(
-                  asset: detail!.isFavorite
-                      ? SolidSvgAssets.star
-                      : OutlinedSvgAssets.star,
-                  label: AppStrings.toggleFavorite,
-                  color: ExerciseDetailStyle.accent(context),
-                  onPressed: isSaving ? null : onFavorite,
-                ),
-              ),
-            )
-          else
-            const SizedBox(width: AppExerciseDetailTokens.controlSize),
-        ],
-      ),
-    );
-  }
-}
-
-class _DetailIconButton extends StatelessWidget {
-  const _DetailIconButton({
-    required this.asset,
-    required this.label,
-    required this.onPressed,
-    this.color,
-  });
-
-  final String asset;
-  final String label;
+  final bool isFavorite;
   final VoidCallback? onPressed;
-  final Color? color;
 
   @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: label,
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        minimumSize: const Size.square(AppExerciseDetailTokens.controlSize),
-        backgroundColor: context.colorScheme.surfaceContainerLow,
-      ),
-      icon: SvgPicture.asset(
-        asset,
-        width: AppSizing.iconSm,
-        height: AppSizing.iconSm,
-        colorFilter: ColorFilter.mode(
-          color ?? context.colorScheme.onSurface,
-          BlendMode.srcIn,
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      toggled: isFavorite,
+      child: IconButton(
+        tooltip: AppStrings.toggleFavorite,
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          backgroundColor: context.semanticColors.surface2,
+          fixedSize: const Size.square(AppSizing.minTouchTarget),
+          minimumSize: const Size.square(AppSizing.minTouchTarget),
+        ),
+        icon: SvgPicture.asset(
+          isFavorite ? SolidSvgAssets.star : OutlinedSvgAssets.star,
+          width: AppAccountTokens.headerIcon,
+          height: AppAccountTokens.headerIcon,
+          colorFilter: ColorFilter.mode(
+            context.semanticColors.ember,
+            BlendMode.srcIn,
+          ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _DetailContent extends StatelessWidget {
   const _DetailContent({
     super.key,
     required this.detail,
-    required this.tabIndex,
-    required this.onTabChanged,
+    required this.tab,
+    required this.onTab,
+    required this.isSaving,
+    required this.saveFailed,
+    required this.onAvoid,
+    required this.onSaveNotes,
   });
 
   final ExerciseDetailViewData detail;
-  final int tabIndex;
-  final ValueChanged<int> onTabChanged;
+  final _DetailTab tab;
+  final ValueChanged<_DetailTab> onTab;
+  final bool isSaving;
+  final bool saveFailed;
+  final VoidCallback onAvoid;
+  final Future<void> Function(String) onSaveNotes;
 
   @override
   Widget build(BuildContext context) {
-    return CustomScrollView(
+    const gap = SizedBox(height: AppExerciseDetailTokens.sectionGap);
+    return SingleChildScrollView(
       key: const Key('exercise_detail_scroll_view'),
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    detail.name,
-                    key: const Key('exercise_detail_title'),
-                    style: AppTextStyles.headlineLg.copyWith(
-                      color: context.colorScheme.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                AppWhiteSpace.hMd,
-                _ExerciseSummary(detail: detail),
-                AppWhiteSpace.hLg,
-                _DetailTabs(tabIndex: tabIndex, onChanged: onTabChanged),
-                AppWhiteSpace.hLg,
-                AnimatedSwitcher(
-                  duration: ExerciseDetailStyle.motionDuration(context),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  child: tabIndex == 0
-                      ? _Guidance(
-                          detail: detail,
-                          key: const ValueKey('guidance_tab'),
-                        )
-                      : ExerciseHistorySection(
-                          key: const ValueKey('performance_tab'),
-                          exerciseId: detail.id,
-                          emptyState: const _Performance(),
-                        ),
-                ),
-                AppWhiteSpace.hLg,
-              ],
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.marginMobile,
+        vertical: AppSpacing.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Consumer(
+            builder: (context, ref, _) => ExerciseVideoSection(
+              key: const Key('exercise_detail_video_section'),
+              videos: detail.videos,
+              failureStates: ref.watch(
+                AppProviders.exerciseVideoStateControllerProvider,
+              ),
+              onRetry: () => ref
+                  .read(
+                    AppProviders.exerciseVideoStateControllerProvider.notifier,
+                  )
+                  .resetAll(),
             ),
           ),
-        ),
-      ],
+          gap,
+          _Tags(detail: detail),
+          gap,
+          AppSegmentedTabs(
+            keyPrefix: 'exercise_detail_tab',
+            labels: const [
+              ExerciseDetailStrings.guide,
+              AppStrings.performance,
+              AppStrings.notes,
+            ],
+            selectedIndex: tab.index,
+            onSelected: (index) => onTab(_DetailTab.values[index]),
+          ),
+          gap,
+          if (tab == _DetailTab.notes)
+            ExerciseDetailNotes(
+              key: const Key('exercise_detail_notes_section'),
+              initialNotes: detail.userNotes ?? '',
+              isSaving: isSaving,
+              onSave: onSaveNotes,
+            )
+          else ...[
+            _MusclesWorked(detail: detail),
+            gap,
+            ExerciseDetailInstructions(
+              key: const Key('exercise_detail_instructions_section'),
+              detail: detail,
+            ),
+          ],
+          gap,
+          _Actions(
+            detail: detail,
+            isSaving: isSaving,
+            saveFailed: saveFailed,
+            onAvoid: onAvoid,
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _ExerciseSummary extends StatelessWidget {
-  const _ExerciseSummary({required this.detail});
+class _Tags extends StatelessWidget {
+  const _Tags({required this.detail});
 
   final ExerciseDetailViewData detail;
 
@@ -291,350 +272,124 @@ class _ExerciseSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final labels = [
       if (detail.equipment != null) detail.equipment!.dbValue,
+      if (detail.mechanic != null) detail.mechanic!.dbValue,
+      if (detail.force != null) detail.force!.dbValue,
       if (detail.difficulty != null) detail.difficulty!.dbValue,
-      detail.modality.dbValue,
-    ];
+      if (detail.mechanic == null && detail.force == null)
+        detail.modality.dbValue,
+    ].map(ExerciseDetailStyle.formatLabel).where((l) => l.trim().isNotEmpty);
     return Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
       children: [
-        for (final label in labels)
-          AppBadge(
-            label: ExerciseDetailStyle.formatLabel(label),
-            backgroundColor: context.colorScheme.surfaceContainerLow,
-            foregroundColor: context.colorScheme.onSurfaceVariant,
-            borderRadius: AppRadius.full,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.controlGap,
-              vertical: AppSpacing.xs,
-            ),
-            textStyle: ExerciseDetailStyle.caption(context),
+        for (final label in labels.toSet())
+          _Tag(
+            label: label,
+            background: context.semanticColors.surface2,
+            foreground: context.colorScheme.onSurface,
+            weight: FontWeight.w500,
           ),
       ],
     );
   }
 }
 
-class _DetailTabs extends StatelessWidget {
-  const _DetailTabs({required this.tabIndex, required this.onChanged});
+class _Tag extends StatelessWidget {
+  const _Tag({
+    required this.label,
+    required this.background,
+    required this.foreground,
+    this.weight = FontWeight.w600,
+  });
 
-  final int tabIndex;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.full),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xs,
-          vertical: AppSpacing.xs,
-        ),
-        child: Row(
-          children: [
-            for (var index = 0; index < 2; index++)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: tabIndex == index,
-                  child: Material(
-                    color: tabIndex == index
-                        ? context.theme.brightness == Brightness.dark
-                              ? context.colorScheme.surfaceContainerHigh
-                              : ExerciseDetailStyle.panel(context)
-                        : context.colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(AppRadius.full),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => onChanged(index),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: AppExerciseDetailTokens.controlSize,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.buttonVertical,
-                          ),
-                          child: Text(
-                            index == 0
-                                ? AppStrings.guidance
-                                : AppStrings.performance,
-                            textAlign: TextAlign.center,
-                            style: ExerciseDetailStyle.label(context).copyWith(
-                              color: tabIndex == index
-                                  ? ExerciseDetailStyle.accent(context)
-                                  : context.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Guidance extends ConsumerWidget {
-  const _Guidance({super.key, required this.detail});
-
-  final ExerciseDetailViewData detail;
+  final String label;
+  final Color background;
+  final Color foreground;
+  final FontWeight weight;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final videoStates = ref.watch(
-      AppProviders.exerciseVideoStateControllerProvider,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ExerciseVideoSection(
-          key: const Key('exercise_detail_video_section'),
-          videos: detail.videos,
-          failureStates: videoStates,
-          onRetry: () => ref
-              .read(AppProviders.exerciseVideoStateControllerProvider.notifier)
-              .resetAll(),
-        ),
-        AppWhiteSpace.hXl,
-        ExerciseDetailInstructions(
-          key: const Key('exercise_detail_instructions_section'),
-          detail: detail,
-        ),
-        AppWhiteSpace.hLg,
-        _MetadataDisclosure(
-          key: const Key('exercise_detail_metadata_section'),
-          detail: detail,
-        ),
-        AppWhiteSpace.hLg,
-        const _NotesSection(key: Key('exercise_detail_notes_section')),
-      ],
-    );
-  }
-}
-
-class _MetadataDisclosure extends StatefulWidget {
-  const _MetadataDisclosure({super.key, required this.detail});
-
-  final ExerciseDetailViewData detail;
-
-  @override
-  State<_MetadataDisclosure> createState() => _MetadataDisclosureState();
-}
-
-class _MetadataDisclosureState extends State<_MetadataDisclosure> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final detail = widget.detail;
-    final items =
-        <String>[
-              if (detail.category?.isNotEmpty ?? false) detail.category!,
-              ...detail.muscleGroups.map((group) => group.label),
-              if (detail.force != null) detail.force!.dbValue,
-              if (detail.mechanic != null) detail.mechanic!.dbValue,
-              ...detail.grips,
-            ]
-            .map(ExerciseDetailStyle.formatLabel)
-            .where((item) => item.trim().isNotEmpty)
-            .toSet();
-    final content = !_expanded
-        ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.only(
-              left: AppSpacing.md,
-              right: AppSpacing.md,
-              bottom: AppSpacing.md,
-            ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final item in items)
-                  AppBadge(
-                    label: item,
-                    backgroundColor: context.colorScheme.surfaceContainerHigh,
-                    foregroundColor: context.colorScheme.onSurfaceVariant,
-                    textStyle: ExerciseDetailStyle.caption(context),
-                    borderRadius: AppRadius.full,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.controlGap,
-                      vertical: AppSpacing.xs,
-                    ),
-                  ),
-              ],
-            ),
-          );
-    final duration = ExerciseDetailStyle.motionDuration(context);
-    return Material(
-      color: ExerciseDetailStyle.panel(context),
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            button: true,
-            expanded: _expanded,
-            child: InkWell(
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.md,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        AppStrings.viewDetails,
-                        style: ExerciseDetailStyle.label(context),
-                      ),
-                    ),
-                    SvgPicture.asset(
-                      _expanded
-                          ? OutlinedSvgAssets.chevronUp
-                          : OutlinedSvgAssets.chevronDown,
-                      width: AppSizing.iconSm,
-                      height: AppSizing.iconSm,
-                      colorFilter: ColorFilter.mode(
-                        context.colorScheme.onSurfaceVariant,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if (duration == Duration.zero)
-            content
-          else
-            AnimatedSize(
-              duration: duration,
-              alignment: Alignment.topCenter,
-              curve: Curves.easeOutCubic,
-              child: content,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NotesSection extends StatefulWidget {
-  const _NotesSection({super.key});
-
-  @override
-  State<_NotesSection> createState() => _NotesSectionState();
-}
-
-class _NotesSectionState extends State<_NotesSection> {
-  final TextEditingController _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(AppStrings.notes, style: ExerciseDetailStyle.heading(context)),
-        AppWhiteSpace.hSm,
-        Text(
-          AppStrings.exerciseNotesComingSoon,
-          style: ExerciseDetailStyle.small(context),
-        ),
-        AppWhiteSpace.hMd,
-        AppTextField(
-          key: const Key('exercise_detail_notes_field'),
-          controller: _controller,
-          enabled: false,
-          hintText: AppStrings.typeYourNotesHere,
-          minLines: 2,
-          maxLines: 2,
-          filled: true,
-          fillColor: context.colorScheme.surfaceContainerLow,
-          borderOverride: InputBorder.none,
-          style: ExerciseDetailStyle.body(context),
-        ),
-      ],
-    );
-  }
-}
-
-class _Performance extends StatelessWidget {
-  const _Performance();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('exercise_detail_history_empty_state'),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(AppExerciseDetailTokens.tagRadius),
+    ),
+    child: Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.xl,
+        horizontal: AppExerciseDetailTokens.tagHorizontal,
+        vertical: AppExerciseDetailTokens.tagVertical,
       ),
+      child: Text(
+        label,
+        style: AppTextStyles.labelMd.copyWith(
+          fontSize: AppFontSizes.label,
+          fontWeight: weight,
+          color: foreground,
+        ),
+      ),
+    ),
+  );
+}
+
+class _MusclesWorked extends StatelessWidget {
+  const _MusclesWorked({required this.detail});
+
+  final ExerciseDetailViewData detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colorScheme;
+    final semantic = context.semanticColors;
+    final primary = detail.primaryMuscles.isNotEmpty
+        ? detail.primaryMuscles
+        : detail.muscleGroups.map((g) => g.label).toList();
+    final secondary = detail.secondaryMuscles
+        .where((m) => !primary.contains(m))
+        .toList();
+    return Container(
+      key: const Key('exercise_detail_muscles'),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: ExerciseDetailStyle.panel(context),
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        color: cs.surfaceContainerLowest,
+        border: Border.all(color: semantic.line),
+        borderRadius: BorderRadius.circular(AppExerciseDetailTokens.cardRadius),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SvgPicture.asset(
-            OutlinedSvgAssets.chartBar,
-            width: AppSizing.iconXxl,
-            height: AppSizing.iconXxl,
-            colorFilter: ColorFilter.mode(
-              ExerciseDetailStyle.accent(context),
-              BlendMode.srcIn,
+          Text(
+            AppStrings.musclesWorked,
+            style: AppTextStyles.labelMd.copyWith(
+              fontSize: AppFontSizes.body,
+              fontWeight: FontWeight.w600,
+              color: cs.onSurface,
             ),
           ),
-          AppWhiteSpace.hLg,
-          Text(
-            AppStrings.noHistoryYet,
-            textAlign: TextAlign.center,
-            style: ExerciseDetailStyle.heading(context),
-          ),
-          AppWhiteSpace.hSm,
-          Text(
-            AppStrings.noHistoryHint,
-            textAlign: TextAlign.center,
-            style: ExerciseDetailStyle.body(
-              context,
-            ).copyWith(color: context.colorScheme.onSurfaceVariant),
-          ),
-          AppWhiteSpace.hLg,
-          FilledButton(
-            onPressed: () => context.pushNamed(AppRoutes.chat().name),
-            style: FilledButton.styleFrom(
-              backgroundColor: ExerciseDetailStyle.actionFill(context),
-              foregroundColor: ExerciseDetailStyle.actionForeground(context),
-              minimumSize: const Size.fromHeight(
-                AppExerciseDetailTokens.controlSize,
-              ),
-              textStyle: ExerciseDetailStyle.label(
-                context,
-              ).copyWith(inherit: false),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.buttonVertical,
-              ),
-            ),
-            child: Text(AppStrings.askAiCoach),
+          const SizedBox(height: AppExerciseDetailTokens.innerGap),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final muscle in primary)
+                Semantics(
+                  label: '${AppStrings.primary}: $muscle',
+                  excludeSemantics: true,
+                  child: _Tag(
+                    label: muscle,
+                    background: cs.primary,
+                    foreground: cs.onPrimary,
+                  ),
+                ),
+              for (final muscle in secondary)
+                Semantics(
+                  label: '${AppStrings.secondary}: $muscle',
+                  excludeSemantics: true,
+                  child: _Tag(
+                    label: muscle,
+                    background: semantic.irisSoft,
+                    foreground: semantic.iris,
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -642,135 +397,132 @@ class _Performance extends StatelessWidget {
   }
 }
 
-class _AvoidAction extends StatelessWidget {
-  const _AvoidAction({
+bool _largeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(AppFontSizes.sm) >
+    AppFontSizes.sm * AppExerciseDetailTokens.largeTextBreakpoint;
+
+class _Actions extends ConsumerWidget {
+  const _Actions({
     required this.detail,
     required this.isSaving,
-    required this.hasError,
-    required this.onPressed,
+    required this.saveFailed,
+    required this.onAvoid,
   });
 
   final ExerciseDetailViewData detail;
   final bool isSaving;
-  final bool hasError;
-  final VoidCallback onPressed;
+  final bool saveFailed;
+  final VoidCallback onAvoid;
 
   @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: context.colorScheme.surface,
-      child: SafeArea(
-        top: false,
-        bottom: false,
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppExerciseDetailTokens.maxScreenWidth,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.md,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (hasError) ...[
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        AppErrorStrings.exercisePreferenceSaveFailed,
-                        textAlign: TextAlign.center,
-                        style: ExerciseDetailStyle.small(
-                          context,
-                        ).copyWith(color: context.colorScheme.error),
-                      ),
-                    ),
-                    AppWhiteSpace.hSm,
-                  ],
-                  if (detail.isSubstitutedOut) ...[
-                    Text(
-                      AppStrings.exerciseAvoidedHint,
-                      textAlign: TextAlign.center,
-                      style: ExerciseDetailStyle.caption(context),
-                    ),
-                    AppWhiteSpace.hSm,
-                  ],
-                  MergeSemantics(
-                    child: Semantics(
-                      toggled: detail.isSubstitutedOut,
-                      child: Tooltip(
-                        message: AppStrings.toggleSubstitution,
-                        child: OutlinedButton(
-                          key: const Key('exercise_detail_substitute_action'),
-                          onPressed: isSaving ? null : onPressed,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(
-                              AppExerciseDetailTokens.bottomActionHeight,
-                            ),
-                            foregroundColor: ExerciseDetailStyle.accent(
-                              context,
-                            ),
-                            backgroundColor: ExerciseDetailStyle.panel(context),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                              vertical: AppSpacing.buttonVertical,
-                            ),
-                            side: BorderSide(
-                              color: context.colorScheme.outlineVariant,
-                            ),
-                            shape: const StadiumBorder(),
-                            textStyle: ExerciseDetailStyle.label(
-                              context,
-                            ).copyWith(inherit: false),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (isSaving)
-                                SizedBox(
-                                  width: AppSizing.iconSm,
-                                  height: AppSizing.iconSm,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: AppSizing.strokeWidth,
-                                    semanticsLabel: AppStrings.loading,
-                                  ),
-                                )
-                              else
-                                SvgPicture.asset(
-                                  detail.isSubstitutedOut
-                                      ? OutlinedSvgAssets.arrowPath
-                                      : OutlinedSvgAssets.noSymbol,
-                                  width: AppSizing.iconSm,
-                                  height: AppSizing.iconSm,
-                                  colorFilter: ColorFilter.mode(
-                                    ExerciseDetailStyle.accent(context),
-                                    BlendMode.srcIn,
-                                  ),
-                                ),
-                              AppWhiteSpace.wSm,
-                              Flexible(
-                                child: Text(
-                                  detail.isSubstitutedOut
-                                      ? AppStrings.allowExercise
-                                      : AppStrings.avoidExercise,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cs = context.colorScheme;
+    final semantic = context.semanticColors;
+    final label = AppTextStyles.labelMd.copyWith(
+      inherit: false,
+      fontSize: AppFontSizes.sm,
+      fontWeight: FontWeight.w600,
+    );
+    const shape = StadiumBorder();
+    const size = Size.fromHeight(AppExerciseDetailTokens.actionHeight);
+    const padding = EdgeInsets.symmetric(horizontal: AppSpacing.sm);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (saveFailed) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              AppErrorStrings.exercisePreferenceSaveFailed,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodySm.copyWith(color: cs.error),
             ),
           ),
+          AppWhiteSpace.hSm,
+        ],
+        if (detail.isSubstitutedOut) ...[
+          Text(
+            AppStrings.exerciseAvoidedHint,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodySm.copyWith(color: cs.onSurfaceVariant),
+          ),
+          AppWhiteSpace.hSm,
+        ],
+        Builder(
+          builder: (context) {
+            final substitutions = FilledButton(
+              key: const Key('exercise_detail_substitutions'),
+              onPressed: () => AppSheetPanel.show<void>(
+                context,
+                ExerciseSubstitutionsSheet(detail: detail),
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: semantic.surface2,
+                foregroundColor: cs.onSurface,
+                minimumSize: size,
+                padding: padding,
+                shape: shape,
+                textStyle: label,
+              ),
+              child: const Text(
+                AppStrings.substitutions,
+                textAlign: TextAlign.center,
+              ),
+            );
+            final avoid = MergeSemantics(
+              child: Semantics(
+                toggled: detail.isSubstitutedOut,
+                child: OutlinedButton(
+                  key: const Key('exercise_detail_substitute_action'),
+                  onPressed: isSaving ? null : onAvoid,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: detail.isSubstitutedOut
+                        ? cs.onSurface
+                        : semantic.ember,
+                    minimumSize: size,
+                    padding: padding,
+                    shape: shape,
+                    side: BorderSide(color: semantic.line),
+                    textStyle: label,
+                  ),
+                  child: isSaving
+                      ? SizedBox.square(
+                          dimension: AppSizing.iconSm,
+                          child: CircularProgressIndicator(
+                            strokeWidth: AppSizing.strokeWidth,
+                            semanticsLabel: AppStrings.loading,
+                          ),
+                        )
+                      : Text(
+                          detail.isSubstitutedOut
+                              ? AppStrings.allowExercise
+                              : AppStrings.avoidExercise,
+                          textAlign: TextAlign.center,
+                        ),
+                ),
+              ),
+            );
+            if (_largeText(context)) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  substitutions,
+                  const SizedBox(height: AppExerciseDetailTokens.innerGap),
+                  avoid,
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: substitutions),
+                const SizedBox(width: AppExerciseDetailTokens.innerGap),
+                Expanded(child: avoid),
+              ],
+            );
+          },
         ),
-      ),
+      ],
     );
   }
 }
@@ -784,6 +536,7 @@ class _DetailMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = context.colorScheme;
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
@@ -795,30 +548,26 @@ class _DetailMessage extends StatelessWidget {
             icon,
             width: AppSizing.iconXxl,
             height: AppSizing.iconXxl,
-            colorFilter: ColorFilter.mode(
-              context.colorScheme.onSurfaceVariant,
-              BlendMode.srcIn,
-            ),
+            colorFilter: ColorFilter.mode(cs.onSurfaceVariant, BlendMode.srcIn),
           ),
           AppWhiteSpace.hMd,
           Text(
             title,
             textAlign: TextAlign.center,
-            style: ExerciseDetailStyle.heading(context),
+            style: AppTextStyles.headlineSm.copyWith(
+              fontSize: AppFontSizes.headline,
+              color: cs.onSurface,
+            ),
           ),
           if (onRetry != null) ...[
             AppWhiteSpace.hMd,
             FilledButton(
               onPressed: onRetry,
               style: FilledButton.styleFrom(
-                backgroundColor: ExerciseDetailStyle.actionFill(context),
-                foregroundColor: ExerciseDetailStyle.actionForeground(context),
                 minimumSize: const Size.fromHeight(
-                  AppExerciseDetailTokens.controlSize,
+                  AppExerciseDetailTokens.actionHeight,
                 ),
-                textStyle: ExerciseDetailStyle.label(
-                  context,
-                ).copyWith(inherit: false),
+                shape: const StadiumBorder(),
               ),
               child: const Text(AppStrings.tryAgain),
             ),

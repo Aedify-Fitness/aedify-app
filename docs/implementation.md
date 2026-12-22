@@ -1,5 +1,36 @@
 # Aedify — Implementation Status
 
+## 2026-12-22 — Exercise library pass G (Exercise detail, Exercise history)
+
+**Completed**
+- Exercise detail matches the ExerciseDetail design.
+- Per-exercise private notes are saved (`ExerciseNotesRepository`, `ExerciseDao.setUserNotes`).
+- Substitutions are local lists from the same main muscle group (`SimilarExercises`).
+- "Play audio" reads all steps (`playAll`).
+- Exercise history matches the ExerciseHistory design (`ExerciseHistoryOverview`, `ExerciseHistoryChart`, 1M/3M/6M/All).
+
+**Decisions**
+- Performance is a link to the history page (as drawn), not an inline tab.
+- Best tiles follow the chosen range.
+- Secondary muscles appear only when stored. Library data has none; pass H stores them for custom exercises.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean outside test/_preview.
+- New and updated tests:
+  - Detail screen: 23 tests.
+  - Analytics screens: 28.
+  - `exercise_history_overview_test`: 5.
+  - Notes repository and similar-exercise ranking: 2.
+  - `playAll`: 2.
+- Full suite: 2,304 tests passed (including git-excluded previews).
+- Previews reviewed in light, dark and 320 px at 2× text.
+
+**Next**
+- Pass H: custom exercise page, with new fields for primary/secondary muscles, mechanic, one side and demo media.
+- Pass I: search empty, filters, add-exercise picker.
+- Pass J: body map.
+- Pass K: workout sheets.
+
 ## 2026-12-22 — Recover workout and Ready to publish dialogs
 
 - Completed: DlgRecover and DlgPublished, the two dialogs left from the Dialogs v2 pass, built as new behaviour with the user's approval.

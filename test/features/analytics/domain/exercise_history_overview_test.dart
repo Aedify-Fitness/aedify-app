@@ -1,0 +1,147 @@
+import 'package:aedify/features/analytics/domain/exercise_history_overview.dart';
+import 'package:aedify/features/lift_log/domain/exercise_history_session.dart';
+import 'package:aedify/features/lift_log/domain/workout_history_exercise_item.dart';
+import 'package:aedify/features/lift_log/domain/workout_history_set_item.dart';
+import 'package:aedify/shared/domain/exercise_logging_type.dart';
+import 'package:aedify/shared/domain/set_type.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final now = DateTime(2026, 12, 20, 12);
+
+  WorkoutHistorySetItem set(
+    double? kg,
+    int? reps, {
+    SetType type = SetType.working,
+    bool completed = true,
+    bool skipped = false,
+    int index = 0,
+  }) => WorkoutHistorySetItem(
+    id: 'set-$index-$kg-$reps',
+    setIndex: index,
+    setType: type,
+    completed: completed,
+    skipped: skipped,
+    actualWeightKg: kg,
+    actualReps: reps,
+    loggingType: kg == null
+        ? ExerciseLoggingType.repsOnly
+        : ExerciseLoggingType.repsWeight,
+  );
+
+  ExerciseHistorySession session(
+    String id,
+    DateTime date,
+    List<WorkoutHistorySetItem> sets,
+  ) => ExerciseHistorySession(
+    sessionId: id,
+    workoutName: 'Push',
+    completedAt: date,
+    exercises: [
+      WorkoutHistoryExerciseItem(
+        id: 'member-$id',
+        exerciseId: 4,
+        exerciseName: 'Bench press',
+        sortOrder: 0,
+        sets: sets,
+      ),
+    ],
+  );
+
+  test('counts completed working sets only', () {
+    final overview = ExerciseHistoryOverview.from(
+      [
+        session('a', now, [
+          set(40, 10, type: SetType.warmup),
+          set(80, 8, index: 1),
+          set(85, 5, index: 2, skipped: true),
+          set(90, null, index: 3, completed: false),
+        ]),
+      ],
+      range: ExerciseHistoryRange.allTime,
+      now: now,
+    );
+
+    final only = overview.sessions.single;
+    expect(only.sets, hasLength(1));
+    expect(only.topSetKg, 80);
+    expect(only.volumeKg, 640);
+    expect(only.bestEstimatedMaxKg, closeTo(80 * (1 + 8 / 30), 1e-9));
+  });
+
+  test('e1RM ignores sets over 10 reps but they still count as reps', () {
+    final overview = ExerciseHistoryOverview.from(
+      [
+        session('a', now, [set(60, 12)]),
+      ],
+      range: ExerciseHistoryRange.allTime,
+      now: now,
+    );
+
+    expect(overview.bestEstimatedMax, isNull);
+    expect(overview.estimatedMaxTrend, isEmpty);
+    expect(overview.topSetTrend.single.kg, 60);
+    expect(overview.mostReps!.reps, 12);
+    expect(overview.mostReps!.weightKg, 60);
+  });
+
+  test('finds each best with its date and keeps the earliest on ties', () {
+    final early = now.subtract(const Duration(days: 20));
+    final mid = now.subtract(const Duration(days: 10));
+    final overview = ExerciseHistoryOverview.from(
+      [
+        session('late', now, [set(85, 3), set(80, 8, index: 1)]),
+        session('early', early, [set(85, 3), set(70, 12, index: 1)]),
+        session('mid', mid, [set(85, 4), set(60, 10, index: 1)]),
+      ],
+      range: ExerciseHistoryRange.allTime,
+      now: now,
+    );
+
+    expect(overview.sessions.map((s) => s.sessionId), ['late', 'mid', 'early']);
+    expect(overview.heaviestSet!.weightKg, 85);
+    expect(overview.heaviestSet!.reps, 4);
+    expect(overview.heaviestSet!.date, mid);
+    expect(overview.mostReps!.reps, 12);
+    expect(overview.mostReps!.date, early);
+    expect(overview.bestVolume!.valueKg, 85 * 3 + 70 * 12);
+    expect(overview.bestVolume!.date, early);
+    expect(overview.bestEstimatedMax!.date, now);
+    expect(overview.estimatedMaxTrend.first.date, early);
+  });
+
+  test('ranges cut off by calendar month and all time keeps everything', () {
+    final history = [
+      session('now', now, [set(80, 5)]),
+      session('two-months', DateTime(2026, 10, 15), [set(80, 5)]),
+      session('five-months', DateTime(2026, 7, 21), [set(80, 5)]),
+      session('old', DateTime(2025, 1, 1), [set(80, 5)]),
+    ];
+    int count(ExerciseHistoryRange range) => ExerciseHistoryOverview.from(
+      history,
+      range: range,
+      now: now,
+    ).sessions.length;
+
+    expect(count(ExerciseHistoryRange.oneMonth), 1);
+    expect(count(ExerciseHistoryRange.threeMonths), 2);
+    expect(count(ExerciseHistoryRange.sixMonths), 3);
+    expect(count(ExerciseHistoryRange.allTime), 4);
+  });
+
+  test('reps-only sets report reps without weight or e1RM', () {
+    final overview = ExerciseHistoryOverview.from(
+      [
+        session('a', now, [set(null, 15)]),
+      ],
+      range: ExerciseHistoryRange.allTime,
+      now: now,
+    );
+
+    expect(overview.mostReps!.reps, 15);
+    expect(overview.mostReps!.weightKg, isNull);
+    expect(overview.heaviestSet, isNull);
+    expect(overview.bestVolume, isNull);
+    expect(overview.bestEstimatedMax, isNull);
+  });
+}

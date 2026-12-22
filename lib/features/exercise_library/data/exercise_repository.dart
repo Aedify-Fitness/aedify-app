@@ -140,6 +140,7 @@ class DriftExerciseRepository implements ExerciseRepository {
         equipmentValue: exercise.equipment,
         forceValue: exercise.force,
       ),
+      userNotes: exercise.userNotes,
     );
   }
 
@@ -220,6 +221,7 @@ class DriftExerciseRepository implements ExerciseRepository {
         equipmentValue: exercise.equipment,
         forceValue: exercise.force,
       ),
+      userNotes: exercise.userNotes,
     );
   }
 

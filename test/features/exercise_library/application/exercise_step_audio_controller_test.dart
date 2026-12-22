@@ -181,5 +181,41 @@ void main() {
       expect(stepState, isNotNull);
       expect(stepState!.phase, ExerciseStepAudioPhase.idle);
     });
+
+    test('playAll reads numbered steps once, then returns to idle', () async {
+      await controller.playAll(
+        exerciseId: 1,
+        steps: const ['Lie down.', 'Press.'],
+        describeStep: (n, t) => 'Step $n. $t',
+      );
+
+      expect(ttsService.lastSpokenText, 'Step 1. Lie down. Step 2. Press.');
+      final state = container.read(
+        AppProviders.exerciseStepAudioControllerProvider,
+      );
+      expect(
+        state[ExerciseStepAudioController.allStepsKey(1)]!.phase,
+        ExerciseStepAudioPhase.idle,
+      );
+    });
+
+    test('playAll reports unavailable TTS without speaking', () async {
+      ttsService.setAvailable(false);
+      await controller.playAll(
+        exerciseId: 1,
+        steps: const ['Lie down.'],
+        describeStep: (n, t) => t,
+      );
+
+      expect(ttsService.lastSpokenText, isNull);
+      expect(
+        container
+            .read(
+              AppProviders.exerciseStepAudioControllerProvider,
+            )[ExerciseStepAudioController.allStepsKey(1)]!
+            .phase,
+        ExerciseStepAudioPhase.unavailable,
+      );
+    });
   });
 }

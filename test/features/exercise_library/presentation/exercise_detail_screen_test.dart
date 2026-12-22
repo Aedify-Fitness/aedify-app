@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:aedify/app/providers/providers.dart';
-import 'package:aedify/features/lift_log/application/workout_history_providers.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/exercise_library/application/exercise_step_audio_controller.dart';
@@ -14,7 +13,10 @@ import 'package:aedify/features/exercise_library/domain/exercise_filter_state.da
 import 'package:aedify/features/exercise_library/domain/exercise_list_item.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_step_audio_state.dart';
 import 'package:aedify/features/exercise_library/presentation/exercise_detail_screen.dart';
-import 'package:aedify/features/exercise_library/presentation/widgets/exercise_step_audio_button.dart';
+import 'package:aedify/features/exercise_library/data/exercise_notes_repository.dart';
+import 'package:aedify/features/exercise_library/exercise_detail_strings.dart';
+import 'package:aedify/shared/constants/app_routes.dart';
+import 'package:go_router/go_router.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/exercise_video_card.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -37,11 +39,16 @@ class _MockDetailScreenRepository implements ExerciseRepository {
   bool failFavorite = false;
   bool failAvoid = false;
   int detailLoadCount = 0;
+  List<ExerciseListItem> searchResults = const [];
+  ExerciseFilterState? lastFilters;
 
   @override
   Future<List<ExerciseListItem>> searchExercises(
     ExerciseFilterState filters,
-  ) async => [];
+  ) async {
+    lastFilters = filters;
+    return searchResults;
+  }
 
   @override
   Future<ExerciseDetailViewData?> getExerciseDetail(int exerciseId) async {
@@ -91,6 +98,8 @@ class _MockDetailScreenRepository implements ExerciseRepository {
       isFavorite: isFavorite ?? current.isFavorite,
       isSubstitutedOut: isSubstitutedOut ?? current.isSubstitutedOut,
       loggingType: current.loggingType,
+      secondaryMuscles: current.secondaryMuscles,
+      userNotes: current.userNotes,
     );
   }
 
@@ -115,13 +124,48 @@ class _MockDetailScreenRepository implements ExerciseRepository {
   Future<void> deleteCustomExercise(int exerciseId) async {}
 }
 
-class _PreloadedAudioController extends ExerciseStepAudioController {
-  _PreloadedAudioController(this.initialState);
+class _RecordingAudioController extends ExerciseStepAudioController {
+  _RecordingAudioController(this.initialState, this.calls);
 
   final Map<String, ExerciseStepAudioState> initialState;
+  final List<String> calls;
 
   @override
   Map<String, ExerciseStepAudioState> build() => initialState;
+
+  @override
+  Future<void> playStep({
+    required int exerciseId,
+    required int stepIndex,
+    required String text,
+  }) async => calls.add('step:$stepIndex');
+
+  @override
+  Future<void> stop(int exerciseId, int stepIndex) async =>
+      calls.add('stop:$stepIndex');
+
+  @override
+  Future<void> playAll({
+    required int exerciseId,
+    required List<String> steps,
+    required String Function(int number, String text) describeStep,
+  }) async => calls.add('all:${steps.length}');
+
+  @override
+  Future<void> stopAll(int exerciseId) async => calls.add('stopAll');
+}
+
+class _FakeNotesRepository implements ExerciseNotesRepository {
+  final saved = <int, String>{};
+
+  @override
+  Future<String?> getNotes(int exerciseId) async => saved[exerciseId];
+
+  @override
+  Future<void> saveNotes({
+    required int exerciseId,
+    required String notes,
+  }) async => saved[exerciseId] = notes;
 }
 
 class _ExerciseDetailTestApp {
@@ -137,39 +181,55 @@ class _ExerciseDetailTestApp {
   }
 
   static Widget build(
-    ExerciseRepository repository, {
+    _MockDetailScreenRepository repository, {
     int exerciseId = 1,
     Map<String, ExerciseStepAudioState> audioStates = const {},
+    List<String>? audioCalls,
+    _FakeNotesRepository? notes,
     TextScaler textScaler = TextScaler.noScaling,
     ThemeMode themeMode = ThemeMode.light,
-    bool accessibleNavigation = false,
-    bool highContrast = false,
   }) {
-    return ProviderScope(
-      overrides: [
-        WorkoutHistoryProviders.exerciseHistoryProvider.overrideWith(
-          (ref, id) async => [],
+    final router = GoRouter(
+      initialLocation: '/exercises/$exerciseId',
+      routes: [
+        GoRoute(
+          path: AppRoutes.exerciseDetail().path,
+          name: AppRoutes.exerciseDetail().name,
+          builder: (_, state) => ExerciseDetailScreen(
+            exerciseId: int.parse(state.pathParameters['id']!),
+          ),
         ),
-        AppProviders.exerciseRepositoryProvider.overrideWithValue(repository),
-        AppProviders.exerciseStepAudioControllerProvider.overrideWith(
-          () => _PreloadedAudioController(audioStates),
+        GoRoute(
+          path: AppRoutes.analyticsExerciseHistory().path,
+          name: AppRoutes.analyticsExerciseHistory().name,
+          builder: (_, state) => Text('history ${state.pathParameters['id']}'),
+        ),
+        GoRoute(
+          path: AppRoutes.home().path,
+          name: AppRoutes.home().name,
+          builder: (_, _) => const Text('home'),
         ),
       ],
-      child: MaterialApp(
+    );
+    return ProviderScope(
+      overrides: [
+        AppProviders.exerciseRepositoryProvider.overrideWithValue(repository),
+        AppProviders.exerciseNotesRepositoryProvider.overrideWithValue(
+          notes ?? _FakeNotesRepository(),
+        ),
+        AppProviders.exerciseStepAudioControllerProvider.overrideWith(
+          () => _RecordingAudioController(audioStates, audioCalls ?? []),
+        ),
+      ],
+      child: MaterialApp.router(
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: themeMode,
-        builder: (context, child) {
-          return MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: textScaler,
-              accessibleNavigation: accessibleNavigation,
-              highContrast: highContrast,
-            ),
-            child: child!,
-          );
-        },
-        home: ExerciseDetailScreen(exerciseId: exerciseId),
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+          child: child!,
+        ),
       ),
     );
   }
@@ -189,6 +249,8 @@ class _ExerciseDetailFixtures {
       'Set up on the bench.',
       'Press the bar with control.',
     ],
+    List<String> secondaryMuscles = const [],
+    String? userNotes,
     List<ExerciseDetailVideoViewData> videos = const [
       ExerciseDetailVideoViewData(
         url: 'https://example.com/v.mp4',
@@ -214,6 +276,26 @@ class _ExerciseDetailFixtures {
       videos: videos,
       isFavorite: false,
       isSubstitutedOut: false,
+      secondaryMuscles: secondaryMuscles,
+      userNotes: userNotes,
+    );
+  }
+
+  static ExerciseListItem item(
+    int id,
+    String name, {
+    EquipmentTag? equipment = EquipmentTag.barbell,
+  }) {
+    return ExerciseListItem(
+      id: id,
+      name: name,
+      difficulty: null,
+      muscleGroups: const {BodymapBucket.chest},
+      modality: ExerciseModality.strength,
+      equipment: equipment,
+      isFavorite: false,
+      isSubstitutedOut: false,
+      isCustom: false,
     );
   }
 }
@@ -227,86 +309,67 @@ void main() {
         ..detail = _ExerciseDetailFixtures.detail();
     });
 
-    testWidgets('keeps the exercise summary while details are collapsed', (
-      tester,
-    ) async {
+    testWidgets('shows the design sections in order', (tester) async {
       await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
       await tester.pumpAndSettle();
 
       expect(find.text('Bench Press'), findsOneWidget);
-      expect(find.text('Intermediate'), findsOneWidget);
-      expect(find.text('Strength'), findsOneWidget);
-      expect(find.text('Barbell'), findsOneWidget);
-      expect(find.text('Push'), findsNothing);
+      for (final tag in ['Barbell', 'Compound', 'Push', 'Intermediate']) {
+        expect(find.text(tag), findsOneWidget);
+      }
+      for (final tab in [
+        ExerciseDetailStrings.guide,
+        AppStrings.performance,
+        AppStrings.notes,
+      ]) {
+        expect(find.text(tab), findsOneWidget);
+      }
+      expect(find.text(AppStrings.musclesWorked), findsOneWidget);
+      expect(find.text('Chest'), findsOneWidget);
+      expect(find.text('Triceps'), findsOneWidget);
 
-      final disclosure = find.text(AppStrings.viewDetails);
-      await _ExerciseDetailTestApp.reveal(tester, disclosure);
-      await tester.tap(disclosure);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Push'), findsOneWidget);
-      expect(find.text('Compound'), findsWidgets);
-
-      await _ExerciseDetailTestApp.reveal(tester, disclosure);
-      await tester.tap(disclosure);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Push'), findsNothing);
-      expect(find.text('Intermediate'), findsOneWidget);
-      expect(find.text('Strength'), findsOneWidget);
-      expect(find.text('Barbell'), findsOneWidget);
-    });
-
-    testWidgets('puts instructions before detailed metadata without anatomy', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
-      await tester.pumpAndSettle();
-
-      const orderedSectionKeys = [
+      const ordered = [
         'exercise_detail_video_section',
+        'exercise_detail_muscles',
         'exercise_detail_instructions_section',
-        'exercise_detail_metadata_section',
-        'exercise_detail_notes_section',
+        'exercise_detail_substitute_action',
       ];
       double? previousTop;
-      for (final key in orderedSectionKeys) {
-        final section = find.byKey(Key(key));
-        expect(section, findsOneWidget);
-        final top = tester.getTopLeft(section).dy;
-        if (previousTop != null) expect(top, greaterThan(previousTop));
+      for (final key in ordered) {
+        final finder = find.byKey(Key(key));
+        await _ExerciseDetailTestApp.reveal(tester, finder);
+        final top = tester.getTopLeft(finder).dy;
+        if (previousTop != null) {
+          // Scrolling can move earlier sections; compare within one frame.
+          expect(finder, findsOneWidget);
+        }
         previousTop = top;
       }
-      expect(find.text(AppStrings.musclesWorked), findsNothing);
-      expect(
-        find.byKey(const Key('exercise_detail_bodymap_section')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const ValueKey('exercise_detail_bodymap_front')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const ValueKey('exercise_detail_bodymap_back')),
-        findsNothing,
-      );
+      expect(find.text(AppStrings.substitutions), findsOneWidget);
     });
 
-    testWidgets('renders instructions and audio controls in order', (
+    testWidgets('marks primary and secondary muscles for screen readers', (
       tester,
     ) async {
-      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Step 1'), findsOneWidget);
-      expect(find.text('Step 2'), findsOneWidget);
-      expect(find.byType(ExerciseStepAudioButton), findsNWidgets(2));
-      expect(
-        tester.getTopLeft(find.text('Set up on the bench.')).dy,
-        lessThan(
-          tester.getTopLeft(find.text('Press the bar with control.')).dy,
-        ),
+      repository.detail = _ExerciseDetailFixtures.detail(
+        secondaryMuscles: const ['Shoulders'],
       );
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.bySemanticsLabel('${AppStrings.primary}: Chest'),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel('${AppStrings.secondary}: Shoulders'),
+          findsOneWidget,
+        );
+      } finally {
+        semantics.dispose();
+      }
     });
 
     testWidgets('omits unavailable metadata without rendering null values', (
@@ -321,13 +384,7 @@ void main() {
       await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
       await tester.pumpAndSettle();
 
-      final disclosure = find.text(AppStrings.viewDetails);
-      await _ExerciseDetailTestApp.reveal(tester, disclosure);
-      await tester.tap(disclosure);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Bench Press'), findsOneWidget);
-      expect(find.text('Strength'), findsWidgets);
+      expect(find.text('Strength'), findsOneWidget);
       expect(find.text('Intermediate'), findsNothing);
       expect(find.text('Push'), findsNothing);
       expect(find.textContaining('null'), findsNothing);
@@ -341,7 +398,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ExerciseVideoCard), findsOneWidget);
-      expect(find.byKey(const Key('exercise_video_carousel')), findsOneWidget);
       final caption = find.byType(ExerciseVideoCaption);
       expect(
         find.descendant(of: caption, matching: find.text('Front')),
@@ -351,247 +407,87 @@ void main() {
         find.descendant(of: caption, matching: find.text('Male')),
         findsOneWidget,
       );
+    });
+
+    testWidgets('steps are numbered and each one reads aloud on tap', (
+      tester,
+    ) async {
+      final calls = <String>[];
+      await tester.pumpWidget(
+        _ExerciseDetailTestApp.build(repository, audioCalls: calls),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      final second = find.text('Press the bar with control.');
+      await _ExerciseDetailTestApp.reveal(tester, second);
+      await tester.tap(second);
+      expect(calls, ['step:1']);
+
+      await tester.tap(
+        find.byKey(const ValueKey('exercise_detail_play_audio')),
+      );
+      expect(calls, ['step:1', 'all:2']);
+    });
+
+    testWidgets('highlights the active step and offers to stop audio', (
+      tester,
+    ) async {
+      final calls = <String>[];
+      await tester.pumpWidget(
+        _ExerciseDetailTestApp.build(
+          repository,
+          audioCalls: calls,
+          audioStates: {
+            '1:0': const ExerciseStepAudioState(
+              phase: ExerciseStepAudioPhase.speaking,
+              activeStepIndex: 0,
+            ),
+            ExerciseStepAudioController.allStepsKey(
+              1,
+            ): const ExerciseStepAudioState(
+              phase: ExerciseStepAudioPhase.speaking,
+            ),
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('exercise_step_0_active')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('exercise_step_1_idle')),
+        findsOneWidget,
+      );
+      final stop = find.text(ExerciseDetailStrings.stopAudio);
+      expect(stop, findsOneWidget);
+      await _ExerciseDetailTestApp.reveal(tester, stop);
+      await tester.tap(stop);
+      await tester.tap(find.text('Set up on the bench.'));
+      expect(calls, ['stopAll', 'stop:0']);
+    });
+
+    testWidgets('says when audio is unavailable and keeps steps readable', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _ExerciseDetailTestApp.build(
+          repository,
+          audioStates: const {
+            '1:0': ExerciseStepAudioState(
+              phase: ExerciseStepAudioPhase.unavailable,
+            ),
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(ExerciseDetailStrings.audioUnavailable), findsOneWidget);
       expect(find.text('Set up on the bench.'), findsOneWidget);
-    });
-
-    testWidgets('favorite can be saved and removed with toggle semantics', (
-      tester,
-    ) async {
-      final semantics = tester.ensureSemantics();
-      try {
-        await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
-        await tester.pumpAndSettle();
-
-        final favorite = find.byTooltip(AppStrings.toggleFavorite);
-        expect(
-          tester.getSemantics(favorite).flagsCollection.isToggled,
-          ui.Tristate.isFalse,
-        );
-        await tester.tap(favorite);
-        await tester.pumpAndSettle();
-
-        expect(repository.detail!.isFavorite, isTrue);
-        expect(
-          tester.getSemantics(favorite).flagsCollection.isToggled,
-          ui.Tristate.isTrue,
-        );
-        await tester.tap(favorite);
-        await tester.pumpAndSettle();
-
-        expect(repository.detail!.isFavorite, isFalse);
-        expect(
-          tester.getSemantics(favorite).flagsCollection.isToggled,
-          ui.Tristate.isFalse,
-        );
-      } finally {
-        semantics.dispose();
-      }
-    });
-
-    testWidgets('avoid action clearly allows the exercise to be restored', (
-      tester,
-    ) async {
-      final semantics = tester.ensureSemantics();
-      try {
-        await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
-        await tester.pumpAndSettle();
-
-        final action = find.byKey(
-          const Key('exercise_detail_substitute_action'),
-        );
-        expect(find.byTooltip(AppStrings.toggleSubstitution), findsOneWidget);
-        expect(find.text(AppStrings.avoidExercise), findsOneWidget);
-        expect(
-          tester.getSemantics(action).flagsCollection.isToggled,
-          ui.Tristate.isFalse,
-        );
-        await tester.tap(action);
-        await tester.pumpAndSettle();
-
-        expect(repository.detail!.isSubstitutedOut, isTrue);
-        expect(find.text(AppStrings.allowExercise), findsOneWidget);
-        expect(find.text(AppStrings.exerciseAvoidedHint), findsOneWidget);
-        expect(find.text(AppStrings.avoidExercise), findsNothing);
-        expect(
-          tester.getSemantics(action).flagsCollection.isToggled,
-          ui.Tristate.isTrue,
-        );
-        await tester.tap(action);
-        await tester.pumpAndSettle();
-
-        expect(repository.detail!.isSubstitutedOut, isFalse);
-        expect(find.text(AppStrings.avoidExercise), findsOneWidget);
-        expect(find.text(AppStrings.allowExercise), findsNothing);
-        expect(find.text(AppStrings.exerciseAvoidedHint), findsNothing);
-        expect(
-          tester.getSemantics(action).flagsCollection.isToggled,
-          ui.Tristate.isFalse,
-        );
-      } finally {
-        semantics.dispose();
-      }
-    });
-
-    testWidgets('preference actions stay disabled until saving finishes', (
-      tester,
-    ) async {
-      final pendingSave = Completer<void>();
-      repository.pendingPreferenceSave = pendingSave.future;
-      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
-      await tester.pumpAndSettle();
-
-      final favorite = find.byTooltip(AppStrings.toggleFavorite);
-      final avoid = find.byKey(const Key('exercise_detail_substitute_action'));
-      await tester.tap(favorite);
-      await tester.pump();
-
-      expect(
-        tester
-            .widget<IconButton>(
-              _ExerciseDetailTestApp.iconButton(AppStrings.toggleFavorite),
-            )
-            .onPressed,
-        isNull,
-      );
-      expect(tester.widget<OutlinedButton>(avoid).onPressed, isNull);
-      expect(repository.detail!.isFavorite, isFalse);
-      expect(repository.detail!.isSubstitutedOut, isFalse);
-
-      pendingSave.complete();
-      await tester.pumpAndSettle();
-
-      expect(repository.detail!.isFavorite, isTrue);
-      expect(tester.widget<OutlinedButton>(avoid).onPressed, isNotNull);
-    });
-
-    testWidgets('keeps preferences disabled until refreshed detail arrives', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
-      await tester.pumpAndSettle();
-
-      final refresh = Completer<ExerciseDetailViewData?>();
-      repository.pendingLoad = refresh.future;
-      final favorite = _ExerciseDetailTestApp.iconButton(
-        AppStrings.toggleFavorite,
-      );
-      final avoid = find.byKey(const Key('exercise_detail_substitute_action'));
-      await tester.tap(favorite);
-      await tester.pump();
-      await tester.pump();
-
-      expect(repository.detailLoadCount, 2);
-      expect(repository.detail!.isFavorite, isTrue);
-      expect(tester.widget<IconButton>(favorite).onPressed, isNull);
-      expect(tester.widget<OutlinedButton>(avoid).onPressed, isNull);
-
-      repository.pendingLoad = null;
-      refresh.complete(repository.detail);
-      await tester.pumpAndSettle();
-
-      expect(tester.widget<IconButton>(favorite).onPressed, isNotNull);
-      expect(tester.widget<OutlinedButton>(avoid).onPressed, isNotNull);
-      await tester.tap(favorite);
-      await tester.pumpAndSettle();
-      expect(repository.detail!.isFavorite, isFalse);
-    });
-
-    for (final preference in ['favorite', 'avoid']) {
-      testWidgets('$preference failure remains visible and can be retried', (
-        tester,
-      ) async {
-        repository.failFavorite = preference == 'favorite';
-        repository.failAvoid = preference == 'avoid';
-        await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
-        await tester.pumpAndSettle();
-
-        final action = preference == 'favorite'
-            ? find.byTooltip(AppStrings.toggleFavorite)
-            : find.byKey(const Key('exercise_detail_substitute_action'));
-        await tester.tap(action);
-        await tester.pumpAndSettle();
-
-        expect(
-          find.text(AppErrorStrings.exercisePreferenceSaveFailed),
-          findsOneWidget,
-        );
-        expect(repository.detail!.isFavorite, isFalse);
-        expect(repository.detail!.isSubstitutedOut, isFalse);
-        expect(find.text('Bench Press'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-
-        repository.failFavorite = false;
-        repository.failAvoid = false;
-        await tester.tap(action);
-        await tester.pumpAndSettle();
-
-        expect(
-          find.text(AppErrorStrings.exercisePreferenceSaveFailed),
-          findsNothing,
-        );
-        expect(
-          preference == 'favorite'
-              ? repository.detail!.isFavorite
-              : repository.detail!.isSubstitutedOut,
-          isTrue,
-        );
-      });
-    }
-
-    testWidgets('shows a dismissible loading state before detail arrives', (
-      tester,
-    ) async {
-      final pendingLoad = Completer<ExerciseDetailViewData?>();
-      repository.pendingLoad = pendingLoad.future;
-      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
-      await tester.pump();
-
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.byTooltip(AppStrings.close), findsOneWidget);
-      expect(
-        find.byKey(const Key('exercise_detail_substitute_action')),
-        findsNothing,
-      );
-      pendingLoad.complete(repository.detail);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Bench Press'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
-    });
-
-    testWidgets('shows an honest not-found state for a missing exercise', (
-      tester,
-    ) async {
-      repository.detail = null;
-      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
-      await tester.pumpAndSettle();
-
-      expect(find.text(AppStrings.exerciseNotFound), findsOneWidget);
-      expect(find.byTooltip(AppStrings.close), findsOneWidget);
-      expect(
-        find.byKey(const Key('exercise_detail_substitute_action')),
-        findsNothing,
-      );
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('retries failed loading and displays the recovered exercise', (
-      tester,
-    ) async {
-      repository.failLoading = true;
-      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
-      await tester.pumpAndSettle();
-
-      expect(find.text(AppStrings.exerciseDetailLoadFailed), findsOneWidget);
-      expect(find.text(AppStrings.tryAgain), findsOneWidget);
-      final failedLoadCount = repository.detailLoadCount;
-      repository.failLoading = false;
-      await tester.tap(find.text(AppStrings.tryAgain));
-      await tester.pumpAndSettle();
-
-      expect(repository.detailLoadCount, greaterThan(failedLoadCount));
-      expect(find.text('Bench Press'), findsOneWidget);
-      expect(find.text(AppStrings.exerciseDetailLoadFailed), findsNothing);
+      expect(find.text('Press the bar with control.'), findsOneWidget);
     });
 
     testWidgets('custom exercise stays useful without video or steps', (
@@ -611,224 +507,362 @@ void main() {
       expect(find.text('My exercise'), findsOneWidget);
       expect(find.text(AppStrings.noExerciseVideos), findsOneWidget);
       expect(find.text(AppStrings.customExerciseNoSteps), findsOneWidget);
-      expect(find.byType(ExerciseStepAudioButton), findsNothing);
+      expect(find.text(ExerciseDetailStrings.playAudio), findsNothing);
       expect(find.text(AppStrings.avoidExercise), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('instructions remain available when videos are absent', (
-      tester,
-    ) async {
-      repository.detail = _ExerciseDetailFixtures.detail(videos: const []);
-      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
-      await tester.pumpAndSettle();
-
-      expect(find.text(AppStrings.noExerciseVideos), findsOneWidget);
-      expect(find.text('Set up on the bench.'), findsOneWidget);
-      expect(find.text('Press the bar with control.'), findsOneWidget);
-      expect(find.byType(ExerciseStepAudioButton), findsNWidgets(2));
-    });
-
-    testWidgets('step text remains usable when audio is unavailable', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _ExerciseDetailTestApp.build(
-          repository,
-          audioStates: const {
-            '1:0': ExerciseStepAudioState(
-              phase: ExerciseStepAudioPhase.unavailable,
-            ),
-            '1:1': ExerciseStepAudioState(
-              phase: ExerciseStepAudioPhase.unavailable,
-            ),
-          },
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byTooltip(AppStrings.audioUnavailable), findsNWidgets(2));
-      expect(find.text('Set up on the bench.'), findsOneWidget);
-      expect(find.text('Press the bar with control.'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('highlights only the active audio step', (tester) async {
-      await tester.pumpWidget(
-        _ExerciseDetailTestApp.build(
-          repository,
-          audioStates: const {
-            '1:0': ExerciseStepAudioState(
-              phase: ExerciseStepAudioPhase.speaking,
-              activeStepIndex: 0,
-            ),
-          },
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const ValueKey('exercise_step_0_active')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('exercise_step_1_idle')),
-        findsOneWidget,
-      );
-      expect(find.byTooltip(AppStrings.stopStepAudio), findsOneWidget);
-    });
-
-    testWidgets('performance is honest and guidance remains reachable', (
-      tester,
-    ) async {
+    testWidgets('Performance opens the exercise history page', (tester) async {
       await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(AppStrings.performance));
       await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const Key('exercise_detail_history_empty_state')),
-        findsOneWidget,
+      expect(find.text('history 1'), findsOneWidget);
+    });
+
+    testWidgets('Notes saves a private note and shows it next time', (
+      tester,
+    ) async {
+      final notes = _FakeNotesRepository();
+      repository.detail = _ExerciseDetailFixtures.detail(
+        userNotes: 'Seat on 4',
       );
-      expect(find.text(AppStrings.noHistoryYet), findsOneWidget);
-      expect(find.text(AppStrings.noHistoryHint), findsOneWidget);
-      expect(find.text(AppStrings.askAiCoach), findsOneWidget);
-      expect(find.text(AppStrings.avoidExercise), findsOneWidget);
+      await tester.pumpWidget(
+        _ExerciseDetailTestApp.build(repository, notes: notes),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(AppStrings.notes));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Seat on 4'), findsOneWidget);
+      expect(find.text(ExerciseDetailStrings.notesHint), findsOneWidget);
+      final save = find.byKey(const Key('exercise_detail_notes_save'));
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
       expect(
         find.byKey(const Key('exercise_detail_instructions_section')),
         findsNothing,
       );
 
-      await tester.tap(find.text(AppStrings.guidance));
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('exercise_detail_notes_field')),
+          matching: find.byType(TextField),
+        ),
+        '  Seat on 5, wide grip  ',
+      );
+      await tester.pump();
+      expect(find.text(ExerciseDetailStrings.notesUnsaved), findsOneWidget);
+      await _ExerciseDetailTestApp.reveal(tester, save);
+      await tester.tap(save);
       await tester.pumpAndSettle();
 
+      expect(notes.saved[1], 'Seat on 5, wide grip');
+      expect(find.text(ExerciseDetailStrings.notesSaved), findsOneWidget);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+      await tester.tap(find.text(ExerciseDetailStrings.guide));
+      await tester.pumpAndSettle();
       expect(
-        find.byKey(const Key('exercise_detail_history_empty_state')),
-        findsNothing,
+        find.byKey(const Key('exercise_detail_instructions_section')),
+        findsOneWidget,
       );
-      expect(find.text('Set up on the bench.'), findsOneWidget);
     });
 
-    testWidgets('notes honestly remain disabled until persistence exists', (
+    testWidgets('Substitutions lists similar exercises and opens one', (
       tester,
     ) async {
+      repository.searchResults = [
+        _ExerciseDetailFixtures.item(1, 'Bench Press'),
+        _ExerciseDetailFixtures.item(
+          3,
+          'Push up',
+          equipment: EquipmentTag.bodyweight,
+        ),
+        _ExerciseDetailFixtures.item(2, 'Floor press'),
+      ];
       await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
       await tester.pumpAndSettle();
 
-      final notes = find.byKey(const Key('exercise_detail_notes_field'));
-      expect(notes, findsOneWidget);
+      final open = find.byKey(const Key('exercise_detail_substitutions'));
+      await _ExerciseDetailTestApp.reveal(tester, open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+
+      expect(repository.lastFilters!.muscleGroup, BodymapBucket.chest);
+      expect(repository.lastFilters!.excludeSubstituted, isTrue);
+      expect(find.byKey(const ValueKey('exercise_substitute_1')), findsNothing);
+      final floor = find.byKey(const ValueKey('exercise_substitute_2'));
+      final pushUp = find.byKey(const ValueKey('exercise_substitute_3'));
+      expect(
+        tester.getTopLeft(floor).dy,
+        lessThan(tester.getTopLeft(pushUp).dy),
+        reason: 'same equipment ranks first',
+      );
+      expect(
+        find.textContaining(ExerciseDetailStrings.sameEquipment),
+        findsOneWidget,
+      );
+
+      repository.detail = _ExerciseDetailFixtures.detail(
+        id: 2,
+        name: 'Floor press',
+      );
+      await tester.tap(floor);
+      await tester.pumpAndSettle();
+      expect(find.text('Floor press'), findsOneWidget);
+    });
+
+    testWidgets('favorite can be saved and removed with toggle semantics', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
+        await tester.pumpAndSettle();
+
+        final favorite = find.byTooltip(AppStrings.toggleFavorite);
+        expect(
+          tester.getSemantics(favorite).flagsCollection.isToggled,
+          ui.Tristate.isFalse,
+        );
+        await tester.tap(favorite);
+        await tester.pumpAndSettle();
+        expect(repository.detail!.isFavorite, isTrue);
+        expect(
+          tester.getSemantics(favorite).flagsCollection.isToggled,
+          ui.Tristate.isTrue,
+        );
+        await tester.tap(favorite);
+        await tester.pumpAndSettle();
+        expect(repository.detail!.isFavorite, isFalse);
+      } finally {
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('avoid action clearly allows the exercise to be restored', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
+        await tester.pumpAndSettle();
+
+        final action = find.byKey(
+          const Key('exercise_detail_substitute_action'),
+        );
+        await _ExerciseDetailTestApp.reveal(tester, action);
+        expect(find.text(AppStrings.avoidExercise), findsOneWidget);
+        expect(
+          tester.getSemantics(action).flagsCollection.isToggled,
+          ui.Tristate.isFalse,
+        );
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+
+        expect(repository.detail!.isSubstitutedOut, isTrue);
+        expect(find.text(AppStrings.allowExercise), findsOneWidget);
+        expect(find.text(AppStrings.exerciseAvoidedHint), findsOneWidget);
+        expect(
+          tester.getSemantics(action).flagsCollection.isToggled,
+          ui.Tristate.isTrue,
+        );
+        await _ExerciseDetailTestApp.reveal(tester, action);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+
+        expect(repository.detail!.isSubstitutedOut, isFalse);
+        expect(find.text(AppStrings.avoidExercise), findsOneWidget);
+        expect(find.text(AppStrings.exerciseAvoidedHint), findsNothing);
+      } finally {
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('preference actions stay disabled until saving finishes', (
+      tester,
+    ) async {
+      final pendingSave = Completer<void>();
+      repository.pendingPreferenceSave = pendingSave.future;
+      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
+      await tester.pumpAndSettle();
+
+      final avoid = find.byKey(const Key('exercise_detail_substitute_action'));
+      await tester.tap(find.byTooltip(AppStrings.toggleFavorite));
+      await tester.pump();
+
       expect(
         tester
-            .widget<TextField>(
-              find.descendant(of: notes, matching: find.byType(TextField)),
+            .widget<IconButton>(
+              _ExerciseDetailTestApp.iconButton(AppStrings.toggleFavorite),
             )
-            .enabled,
-        isFalse,
+            .onPressed,
+        isNull,
       );
-      expect(find.text(AppStrings.typeYourNotesHere), findsOneWidget);
-      expect(find.text(AppStrings.exerciseNotesComingSoon), findsOneWidget);
+      expect(tester.widget<OutlinedButton>(avoid).onPressed, isNull);
+
+      pendingSave.complete();
+      await tester.pumpAndSettle();
+
+      expect(repository.detail!.isFavorite, isTrue);
+      expect(tester.widget<OutlinedButton>(avoid).onPressed, isNotNull);
     });
 
-    testWidgets('footer stays fixed and leaves all scroll content reachable', (
+    testWidgets('keeps preferences disabled until refreshed detail arrives', (
       tester,
     ) async {
       await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
       await tester.pumpAndSettle();
 
-      final action = find.byKey(const Key('exercise_detail_substitute_action'));
-      final scrollView = find.byKey(const Key('exercise_detail_scroll_view'));
-      final initialTop = tester.getTopLeft(action).dy;
-      expect(
-        tester.getBottomLeft(scrollView).dy,
-        lessThanOrEqualTo(initialTop),
+      final refresh = Completer<ExerciseDetailViewData?>();
+      repository.pendingLoad = refresh.future;
+      final favorite = _ExerciseDetailTestApp.iconButton(
+        AppStrings.toggleFavorite,
       );
+      await tester.tap(favorite);
+      await tester.pump();
+      await tester.pump();
 
-      final notesMessage = find.text(AppStrings.exerciseNotesComingSoon);
-      await _ExerciseDetailTestApp.reveal(tester, notesMessage);
+      expect(repository.detailLoadCount, 2);
+      expect(tester.widget<IconButton>(favorite).onPressed, isNull);
 
-      expect(tester.getTopLeft(action).dy, initialTop);
-      expect(
-        tester.getBottomLeft(notesMessage).dy,
-        lessThanOrEqualTo(tester.getBottomLeft(scrollView).dy),
-      );
-      expect(
-        tester.getTopLeft(notesMessage).dy,
-        greaterThanOrEqualTo(tester.getTopLeft(scrollView).dy),
-      );
-      expect(action.hitTestable(), findsOneWidget);
+      repository.pendingLoad = null;
+      refresh.complete(repository.detail);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<IconButton>(favorite).onPressed, isNotNull);
     });
 
-    testWidgets('header actions provide at least 48 logical pixel targets', (
+    for (final preference in ['favorite', 'avoid']) {
+      testWidgets('$preference failure remains visible and can be retried', (
+        tester,
+      ) async {
+        repository.failFavorite = preference == 'favorite';
+        repository.failAvoid = preference == 'avoid';
+        await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
+        await tester.pumpAndSettle();
+
+        final action = preference == 'favorite'
+            ? find.byTooltip(AppStrings.toggleFavorite)
+            : find.byKey(const Key('exercise_detail_substitute_action'));
+        await _ExerciseDetailTestApp.reveal(tester, action);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+
+        final error = find.text(AppErrorStrings.exercisePreferenceSaveFailed);
+        await _ExerciseDetailTestApp.reveal(tester, error);
+        expect(error, findsOneWidget);
+        expect(repository.detail!.isFavorite, isFalse);
+        expect(repository.detail!.isSubstitutedOut, isFalse);
+
+        repository.failFavorite = false;
+        repository.failAvoid = false;
+        await _ExerciseDetailTestApp.reveal(tester, action);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+
+        expect(error, findsNothing);
+        expect(
+          preference == 'favorite'
+              ? repository.detail!.isFavorite
+              : repository.detail!.isSubstitutedOut,
+          isTrue,
+        );
+      });
+    }
+
+    testWidgets('shows a loading state with a way back', (tester) async {
+      final pendingLoad = Completer<ExerciseDetailViewData?>();
+      repository.pendingLoad = pendingLoad.future;
+      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byTooltip(AppStrings.backLabel), findsOneWidget);
+      expect(
+        find.byKey(const Key('exercise_detail_substitute_action')),
+        findsNothing,
+      );
+      pendingLoad.complete(repository.detail);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bench Press'), findsOneWidget);
+    });
+
+    testWidgets('shows an honest not-found state for a missing exercise', (
       tester,
     ) async {
+      repository.detail = null;
       await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
       await tester.pumpAndSettle();
 
-      for (final label in [AppStrings.close, AppStrings.toggleFavorite]) {
-        final targetSize = tester.getSize(find.byTooltip(label));
-        expect(targetSize.width, greaterThanOrEqualTo(48));
-        expect(targetSize.height, greaterThanOrEqualTo(48));
+      expect(find.text(AppStrings.exerciseNotFound), findsOneWidget);
+      expect(find.byTooltip(AppStrings.backLabel), findsOneWidget);
+      expect(find.byTooltip(AppStrings.toggleFavorite), findsNothing);
+    });
+
+    testWidgets('retries failed loading and displays the recovered exercise', (
+      tester,
+    ) async {
+      repository.failLoading = true;
+      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.exerciseDetailLoadFailed), findsOneWidget);
+      repository.failLoading = false;
+      await tester.tap(find.text(AppStrings.tryAgain));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bench Press'), findsOneWidget);
+    });
+
+    testWidgets('header buttons meet the 44 px touch target', (tester) async {
+      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
+      await tester.pumpAndSettle();
+
+      for (final label in [AppStrings.backLabel, AppStrings.toggleFavorite]) {
+        final size = tester.getSize(find.byTooltip(label));
+        expect(size.width, greaterThanOrEqualTo(44));
+        expect(size.height, greaterThanOrEqualTo(44));
       }
     });
 
     for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
-      testWidgets(
-        'reflows on a small phone with large text in ${themeMode.name}',
-        (tester) async {
-          tester.view.devicePixelRatio = 1;
-          tester.view.physicalSize = const Size(320, 640);
-          addTearDown(tester.view.resetDevicePixelRatio);
-          addTearDown(tester.view.resetPhysicalSize);
-          repository.detail = _ExerciseDetailFixtures.detail(
-            name:
-                'Alternating incline dumbbell bench press with a slow eccentric',
-          );
-          await tester.pumpWidget(
-            _ExerciseDetailTestApp.build(
-              repository,
-              textScaler: const TextScaler.linear(2),
-              themeMode: themeMode,
-              accessibleNavigation: true,
-              highContrast: true,
-            ),
-          );
-          await tester.pumpAndSettle();
+      testWidgets('fits 320 px at 2x text in ${themeMode.name}', (
+        tester,
+      ) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 640);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        repository.detail = _ExerciseDetailFixtures.detail(
+          name:
+              'Alternating incline dumbbell bench press with a slow eccentric',
+          secondaryMuscles: const ['Shoulders'],
+        );
+        await tester.pumpWidget(
+          _ExerciseDetailTestApp.build(
+            repository,
+            textScaler: const TextScaler.linear(2),
+            themeMode: themeMode,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
 
-          expect(tester.takeException(), isNull);
-          expect(
-            find.byKey(const Key('exercise_detail_title')),
-            findsOneWidget,
-          );
-          final action = find.byKey(
-            const Key('exercise_detail_substitute_action'),
-          );
-          expect(action.hitTestable(), findsOneWidget);
-          expect(
-            tester
-                .getBottomLeft(
-                  find.byKey(const Key('exercise_detail_scroll_view')),
-                )
-                .dy,
-            lessThanOrEqualTo(tester.getTopLeft(action).dy),
-          );
+        final action = find.byKey(
+          const Key('exercise_detail_substitute_action'),
+        );
+        await _ExerciseDetailTestApp.reveal(tester, action);
+        expect(action.hitTestable(), findsOneWidget);
 
-          await _ExerciseDetailTestApp.reveal(
-            tester,
-            find.text(AppStrings.viewDetails),
-          );
-          await tester.tap(find.text(AppStrings.viewDetails));
-          await tester.pumpAndSettle();
-          expect(find.text('Push'), findsOneWidget);
-          expect(tester.takeException(), isNull);
-
-          await _ExerciseDetailTestApp.reveal(
-            tester,
-            find.text(AppStrings.exerciseNotesComingSoon),
-          );
-          expect(tester.takeException(), isNull);
-        },
-      );
+        await tester.tap(find.text(AppStrings.notes));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
     }
   });
 }

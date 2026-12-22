@@ -142,6 +142,69 @@ class ExerciseStepAudioController
     }
   }
 
+  /// State key for reading every step of [exerciseId] in one go.
+  static String allStepsKey(int exerciseId) => '$exerciseId:all';
+
+  /// Reads all [steps] aloud as one utterance, numbered, then returns to idle.
+  Future<void> playAll({
+    required int exerciseId,
+    required List<String> steps,
+    required String Function(int number, String text) describeStep,
+  }) async {
+    final key = allStepsKey(exerciseId);
+    if (steps.isEmpty) return;
+    try {
+      final ttsService = ref.read(AppProviders.exerciseTtsServiceProvider);
+      if (!await ttsService.isAvailable()) {
+        state = {
+          ...state,
+          key: const ExerciseStepAudioState(
+            phase: ExerciseStepAudioPhase.unavailable,
+            errorCode: AppErrorCodes.ttsUnavailable,
+            errorMessage: AppErrorStrings.ttsUnavailableMessage,
+          ),
+        };
+        return;
+      }
+      state = {
+        ...state,
+        key: const ExerciseStepAudioState(
+          phase: ExerciseStepAudioPhase.speaking,
+        ),
+      };
+      final text = [
+        for (final (index, step) in steps.indexed)
+          describeStep(index + 1, step),
+      ].join(' ');
+      await ttsService.speak(text);
+      if (!ref.mounted) return;
+      if (state[key]?.phase == ExerciseStepAudioPhase.speaking) {
+        state = {...state, key: const ExerciseStepAudioState.idle()};
+      }
+    } catch (e) {
+      _logger.error('playAll — failed', error: e);
+      if (!ref.mounted) return;
+      state = {
+        ...state,
+        key: const ExerciseStepAudioState(
+          phase: ExerciseStepAudioPhase.failed,
+          errorCode: AppErrorCodes.audioPlaybackFailed,
+          errorMessage: AppErrorStrings.audioPlaybackFailedMessage,
+        ),
+      };
+    }
+  }
+
+  /// Stops reading all steps of [exerciseId].
+  Future<void> stopAll(int exerciseId) async {
+    final ttsService = ref.read(AppProviders.exerciseTtsServiceProvider);
+    await ttsService.stop();
+    state = {
+      ...state,
+      allStepsKey(exerciseId): const ExerciseStepAudioState.idle(),
+    };
+  }
+
   Future<void> stop(int exerciseId, int stepIndex) async {
     final key = _key(exerciseId, stepIndex);
     final ttsService = ref.read(AppProviders.exerciseTtsServiceProvider);

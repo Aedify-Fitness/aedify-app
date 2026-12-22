@@ -60,6 +60,7 @@ import 'package:aedify/features/exercise_library/application/exercise_video_stat
 import 'package:aedify/features/exercise_library/domain/custom_exercise_editor_mode.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_view_data.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_step_audio_state.dart';
+import 'package:aedify/features/exercise_library/data/exercise_notes_repository.dart';
 import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_download_service.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_source.dart';
@@ -310,6 +311,11 @@ class AppProviders {
       identityService: ref.read(customExerciseIdentityServiceProvider),
     );
   });
+
+  static final exerciseNotesRepositoryProvider =
+      Provider<ExerciseNotesRepository>((ref) {
+        return DriftExerciseNotesRepository(ref.read(appDatabaseProvider));
+      });
 
   static final customExerciseIdentityServiceProvider =
       Provider<CustomExerciseIdentityService>((ref) {

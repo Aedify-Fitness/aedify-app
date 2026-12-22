@@ -147,6 +147,24 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// Stores the user's private note for one exercise; null clears it.
+  Future<void> setUserNotes({
+    required int exerciseId,
+    required String? userNotes,
+  }) async {
+    await (update(exercises)..where((t) => t.id.equals(exerciseId))).write(
+      ExercisesCompanion(
+        userNotes: Value(userNotes),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<String?> getUserNotes(int exerciseId) async {
+    final row = await getExerciseById(exerciseId);
+    return row?.userNotes;
+  }
+
   Future<
     Map<int, ({bool isFavorite, bool isSubstitutedOut, String? userNotes})>
   >

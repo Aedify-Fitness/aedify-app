@@ -1,0 +1,44 @@
+import 'package:aedify/features/analytics/domain/exercise_history_overview.dart';
+
+/// Copy for one exercise's history page (ExerciseHistory design).
+abstract final class ExerciseHistoryStrings {
+  static String title(String exerciseName) => '$exerciseName history';
+
+  static String range(ExerciseHistoryRange range) => switch (range) {
+    ExerciseHistoryRange.oneMonth => '1M',
+    ExerciseHistoryRange.threeMonths => '3M',
+    ExerciseHistoryRange.sixMonths => '6M',
+    ExerciseHistoryRange.allTime => 'All',
+  };
+
+  static String rangeLabel(ExerciseHistoryRange range) => switch (range) {
+    ExerciseHistoryRange.oneMonth => 'Last month',
+    ExerciseHistoryRange.threeMonths => 'Last 3 months',
+    ExerciseHistoryRange.sixMonths => 'Last 6 months',
+    ExerciseHistoryRange.allTime => 'All time',
+  };
+
+  static const estimatedMax = 'e1RM';
+  static const topSet = 'Top set';
+  static const profileMax = 'Profile 1RM';
+  static const bestEstimatedMax = 'Best e1RM';
+  static const heaviestSet = 'Heaviest set';
+  static const mostReps = 'Most reps';
+  static const bestVolume = 'Best volume';
+  static const empty = 'No sessions in this range yet.';
+  static const chartEmpty =
+      'Log weighted sets of 1–10 reps to see your estimated 1RM.';
+  static const workingSetsOnly =
+      'Working sets only. Open a session to see warm-ups.';
+
+  static String chartSummary(String first, String last) =>
+      'Estimated 1RM went from $first to $last';
+  static String sessionLabel(String date, String sets, String e1rm) =>
+      '$date. $sets. $e1rm';
+  static String weightTimesReps(String weight, int reps) => '$weight × $reps';
+  static String compactSet(String weight, int reps) => '$weight×$reps';
+  static String repsOnly(int reps) => '$reps reps';
+  static String seconds(int seconds) => '$seconds s';
+  static String meters(String meters) => '$meters m';
+  static const setSeparator = ' · ';
+}

@@ -1,26 +1,32 @@
-import 'package:aedify/features/analytics/application/strength_baseline_providers.dart';
-import 'package:aedify/features/analytics/application/strength_baseline_trend.dart';
-import 'package:aedify/features/analytics/presentation/widgets/strength_baseline_panel.dart';
-import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
-import 'package:aedify/features/analytics/analytics_strings.dart';
+import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
-import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
+import 'package:aedify/features/analytics/application/strength_baseline_providers.dart';
+import 'package:aedify/features/analytics/domain/exercise_history_overview.dart';
+import 'package:aedify/features/analytics/analytics_strings.dart';
+import 'package:aedify/features/analytics/exercise_history_strings.dart';
 import 'package:aedify/features/analytics/presentation/analytics_format.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_components.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_plateau_panel.dart';
-import 'package:aedify/features/analytics/presentation/widgets/analytics_records_panel.dart';
-import 'package:aedify/features/analytics/presentation/widgets/analytics_trend_chart.dart';
-import 'package:aedify/features/lift_log/presentation/widgets/workout_history_exercise_card.dart';
+import 'package:aedify/features/analytics/presentation/widgets/exercise_history_chart.dart';
+import 'package:aedify/features/analytics/stats_strings.dart';
 import 'package:aedify/features/lift_log/workout_history_strings.dart';
+import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
+import 'package:aedify/shared/components/app_page_parts.dart';
+import 'package:aedify/shared/components/app_segmented_tabs.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
+import 'package:aedify/shared/theme/app_text_styles.dart';
+import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+/// One exercise's history: e1RM and top-set trend, bests and sessions
+/// (ExerciseHistory design). Built from completed working sets on device.
 class AnalyticsExerciseHistoryScreen extends ConsumerStatefulWidget {
   const AnalyticsExerciseHistoryScreen({super.key, required this.exerciseId});
   final int? exerciseId;
@@ -31,53 +37,68 @@ class AnalyticsExerciseHistoryScreen extends ConsumerStatefulWidget {
 
 class _AnalyticsExerciseHistoryScreenState
     extends ConsumerState<AnalyticsExerciseHistoryScreen> {
-  AnalyticsRange _range = AnalyticsRange.fourWeeks;
-  void _refresh() =>
-      AnalyticsViewProviders.refresh(ref, exerciseId: widget.exerciseId);
+  ExerciseHistoryRange _range = ExerciseHistoryRange.threeMonths;
+
+  void _refresh() {
+    final id = widget.exerciseId;
+    AnalyticsViewProviders.refresh(ref, exerciseId: id);
+    if (id != null) {
+      ref.invalidate(AppProviders.exerciseDetailControllerProvider(id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final id = widget.exerciseId;
     if (id == null) {
       return AnalyticsPage(
         onRefresh: () async {},
-        children: [
-          AnalyticsHeader(
-            title: AppStrings.analytics,
-            onRefresh: () {},
-            onBack: context.pop,
-          ),
-          const AnalyticsMessage(message: AppErrorStrings.notFoundMessage),
+        children: const [
+          AppPageHeader(title: AppStrings.analytics),
+          AnalyticsMessage(message: AppErrorStrings.notFoundMessage),
         ],
       );
     }
-    final data = ref.watch(
-      AnalyticsViewProviders.dataProvider((range: _range, exerciseId: id)),
-    );
+    final history = ref.watch(AnalyticsViewProviders.historyProvider(id));
     final units = ref.watch(AnalyticsViewProviders.unitsProvider);
-    final view = data.asData?.value;
     final baseline = ref
         .watch(StrengthBaselineProviders.baselines)
         .asData
         ?.value
         .where((b) => b.exerciseId == id)
         .firstOrNull;
+    final detailName = ref
+        .watch(AppProviders.exerciseDetailControllerProvider(id))
+        .asData
+        ?.value
+        ?.name;
+    final sessions = history.asData?.value;
+    final name =
+        detailName ??
+        baseline?.exerciseName ??
+        sessions
+            ?.expand((s) => s.exercises)
+            .where((e) => e.exerciseId == id)
+            .firstOrNull
+            ?.exerciseName ??
+        WorkoutHistoryStrings.exerciseReference(id);
     final now = ref.watch(PlateauProviders.clockProvider)();
+
     final children = <Widget>[
-      AnalyticsHeader(
-        title:
-            baseline?.exerciseName ??
-            view?.exerciseNames[id] ??
-            WorkoutHistoryStrings.exerciseReference(id),
-        subtitle: AnalyticsStrings.localWorkingSets,
-        onRefresh: _refresh,
-        onBack: context.pop,
-      ),
-      AnalyticsRangePicker(
-        range: _range,
-        onChanged: (range) => setState(() => _range = range),
+      AppPageHeader(title: ExerciseHistoryStrings.title(name)),
+      AppSegmentedTabs(
+        keyPrefix: 'exercise_history_range',
+        height: AppSegmentedTabsTokens.compactHeight,
+        labels: [
+          for (final r in ExerciseHistoryRange.values)
+            ExerciseHistoryStrings.range(r),
+        ],
+        selectedIndex: _range.index,
+        onSelected: (i) =>
+            setState(() => _range = ExerciseHistoryRange.values[i]),
       ),
     ];
-    if (data.hasError || units.hasError) {
+    if (history.hasError || units.hasError) {
       children.add(
         AnalyticsMessage(
           message: AppErrorStrings.analyticsLoadFailed,
@@ -86,147 +107,306 @@ class _AnalyticsExerciseHistoryScreenState
           onAction: _refresh,
         ),
       );
-    } else if (view == null || units.isLoading) {
+    } else if (sessions == null || units.isLoading) {
       children.add(const AnalyticsLoading());
     } else {
       final unit = units.requireValue;
+      final overview = ExerciseHistoryOverview.from(
+        sessions,
+        range: _range,
+        now: now,
+      );
+      final from = _range.start(now);
+      final showProfile =
+          baseline != null &&
+          !baseline.recordedAt.isAfter(now) &&
+          (from == null || !baseline.recordedAt.isBefore(from));
       children.addAll([
-        StrengthBaselinePanel(unit: unit, exerciseId: id),
-        AnalyticsTrendChart(
-          title: baseline == null
-              ? AnalyticsStrings.estimatedStrength
-              : AnalyticsStrings.strengthHistory,
-          hint: baseline == null
-              ? AnalyticsStrings.estimatedStrengthHint
-              : AnalyticsStrings.strengthBaselineHint,
-          emptyMessage: AnalyticsStrings.noStrengthEstimate,
-          points: StrengthBaselineTrend.merge(
-            view.strengthTrend,
-            baseline,
-            range: _range,
-            now: now,
+        ExerciseHistoryChart(
+          estimatedMax: overview.estimatedMaxTrend,
+          topSet: overview.topSetTrend,
+          profileMax: showProfile
+              ? (date: baseline.recordedAt, kg: baseline.weightKg)
+              : null,
+          unit: unit,
+        ),
+        _BestsGrid(overview: overview, unit: unit),
+        AnalyticsPlateauPanel(exerciseId: id, names: {id: name}),
+        Semantics(
+          header: true,
+          child: Text(
+            AnalyticsStrings.sessions,
+            style: AppTextStyles.headlineSm.copyWith(
+              fontSize: AppFontSizes.headline,
+              fontWeight: FontWeight.w600,
+              color: context.colorScheme.onSurface,
+            ),
           ),
-          unit: unit,
         ),
-        AnalyticsTrendChart(
-          title: AnalyticsStrings.sessionVolume,
-          hint: AnalyticsStrings.volumeHint,
-          emptyMessage: AnalyticsStrings.noWeightedVolume,
-          points: view.sessionVolume,
-          unit: unit,
-          volume: true,
-        ),
-        AnalyticsRecordsPanel(
-          title: AnalyticsStrings.allTimeBests,
-          records: view.records.current,
-          unit: unit,
-        ),
-        if (view.estimates.estimates.any(
-          (estimate) => !estimate.isAnchorCandidate,
-        ))
-          _LowConfidenceEstimates(data: view, unit: unit),
-        AnalyticsPlateauPanel(exerciseId: id, names: view.exerciseNames),
-        const AnalyticsSectionTitle(AnalyticsStrings.loggedSets),
-        Text(
-          AnalyticsStrings.historyIncludesWarmups,
-          style: AnalyticsStyles.small(context),
-        ),
-        _SavedSetHistory(exerciseId: id, unit: unit),
+        if (overview.sessions.isEmpty)
+          AnalyticsMessage(message: ExerciseHistoryStrings.empty)
+        else
+          Column(
+            key: const Key('exercise_history_sessions'),
+            children: [
+              for (final (index, session) in overview.sessions.indexed) ...[
+                if (index > 0)
+                  const SizedBox(height: AppExerciseHistoryTokens.gap),
+                _SessionRow(session: session, unit: unit),
+              ],
+            ],
+          ),
+        AnalyticsCaption(ExerciseHistoryStrings.workingSetsOnly),
       ]);
     }
     return AnalyticsPage(onRefresh: () async => _refresh(), children: children);
   }
 }
 
-class _LowConfidenceEstimates extends StatelessWidget {
-  const _LowConfidenceEstimates({required this.data, required this.unit});
-  final AnalyticsViewData data;
+/// Display helpers for weights on this page ("82.5 kg", "2,540 kg").
+abstract final class _Weights {
+  static String number(double kg, PreferredUnit unit) {
+    final value = unit.toDisplayWeight(kg);
+    return NumberFormat.decimalPatternDigits(
+      decimalDigits: value == value.roundToDouble() ? 0 : 1,
+    ).format(value);
+  }
+
+  static String weight(double kg, PreferredUnit unit) =>
+      '${number(kg, unit)} ${unit.weightUnit}';
+
+  static String volume(double kg, PreferredUnit unit) =>
+      '${NumberFormat.decimalPattern().format(unit.toDisplayWeight(kg).round())} ${unit.weightUnit}';
+
+  static String set(ExerciseHistorySetSummary set, PreferredUnit unit) {
+    final reps = set.reps ?? 0;
+    final weight = set.weightKg ?? 0;
+    if (weight > 0 && reps > 0) {
+      return ExerciseHistoryStrings.compactSet(number(weight, unit), reps);
+    }
+    if (reps > 0) return ExerciseHistoryStrings.repsOnly(reps);
+    if ((set.durationSeconds ?? 0) > 0) {
+      return ExerciseHistoryStrings.seconds(set.durationSeconds!);
+    }
+    final meters = set.distanceMeters ?? 0;
+    return ExerciseHistoryStrings.meters(
+      NumberFormat.decimalPatternDigits(decimalDigits: 0).format(meters),
+    );
+  }
+}
+
+class _BestsGrid extends StatelessWidget {
+  const _BestsGrid({required this.overview, required this.unit});
+
+  final ExerciseHistoryOverview overview;
   final PreferredUnit unit;
+
   @override
-  Widget build(BuildContext context) => AnalyticsPanel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    String setValue(ExerciseHistoryBest best) => best.weightKg == null
+        ? ExerciseHistoryStrings.repsOnly(best.reps!)
+        : ExerciseHistoryStrings.weightTimesReps(
+            _Weights.weight(best.weightKg!, unit),
+            best.reps!,
+          );
+    final tiles = [
+      (
+        ExerciseHistoryStrings.bestEstimatedMax,
+        overview.bestEstimatedMax,
+        (ExerciseHistoryBest b) => _Weights.weight(b.valueKg!, unit),
+      ),
+      (ExerciseHistoryStrings.heaviestSet, overview.heaviestSet, setValue),
+      (ExerciseHistoryStrings.mostReps, overview.mostReps, setValue),
+      (
+        ExerciseHistoryStrings.bestVolume,
+        overview.bestVolume,
+        (ExerciseHistoryBest b) => _Weights.volume(b.valueKg!, unit),
+      ),
+    ];
+    Widget tile(int i) {
+      final (label, best, format) = tiles[i];
+      return _BestTile(
+        key: ValueKey('exercise_history_best_$i'),
+        label: label,
+        value: best == null
+            ? AppStrings.onboardingReviewEmptyValue
+            : format(best),
+        date: best == null
+            ? StatsStrings.notLogged
+            : AnalyticsFormat.dayMonth(best.date),
+      );
+    }
+
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(AppFontSizes.sm) >
+        AppFontSizes.sm * AppSegmentedTabsTokens.largeTextScale;
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < tiles.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppExerciseHistoryTokens.gap),
+            tile(i),
+          ],
+        ],
+      );
+    }
+    return Column(
       children: [
-        const AnalyticsSectionTitle(AnalyticsStrings.highRepEstimates),
-        AppWhiteSpace.hSm,
-        Text(
-          AnalyticsStrings.highRepHint,
-          style: AnalyticsStyles.small(context),
-        ),
-        for (final estimate
-            in data.estimates.estimates
-                .where((item) => !item.isAnchorCandidate)
-                .toList()
-                .reversed
-                .take(5))
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        for (var row = 0; row < 2; row++) ...[
+          if (row > 0) const SizedBox(height: AppExerciseHistoryTokens.gap),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  AnalyticsStrings.estimateValue(
-                    AnalyticsFormat.number(
-                      unit.toDisplayWeight(estimate.estimatedWeightKg),
-                    ),
-                    unit.weightUnit,
-                  ),
-                  style: AnalyticsStyles.body(context),
-                ),
-                Text(
-                  '${AnalyticsStrings.lowConfidence} · ${AnalyticsFormat.date(estimate.performedAt)}',
-                  style: AnalyticsStyles.small(context),
-                ),
+                Expanded(child: tile(row * 2)),
+                const SizedBox(width: AppExerciseHistoryTokens.gap),
+                Expanded(child: tile(row * 2 + 1)),
               ],
             ),
           ),
+        ],
       ],
-    ),
-  );
+    );
+  }
 }
 
-class _SavedSetHistory extends ConsumerWidget {
-  const _SavedSetHistory({required this.exerciseId, required this.unit});
-  final int exerciseId;
-  final PreferredUnit unit;
+class _BestTile extends StatelessWidget {
+  const _BestTile({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.date,
+  });
+
+  final String label;
+  final String value;
+  final String date;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(AnalyticsViewProviders.historyProvider(exerciseId))
-      .when(
-        loading: () => const AnalyticsLoading(),
-        error: (_, _) => AnalyticsMessage(
-          message: AppStrings.workoutHistoryLoadFailed,
-          error: true,
-          action: AppStrings.retry,
-          onAction: () => ref.invalidate(
-            AnalyticsViewProviders.historyProvider(exerciseId),
+  Widget build(BuildContext context) {
+    final cs = context.colorScheme;
+    final small = AppTextStyles.bodySm.copyWith(
+      fontSize: AppFontSizes.xs,
+      color: cs.onSurfaceVariant,
+    );
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.all(AppExerciseHistoryTokens.tilePadding),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerLowest,
+          border: Border.all(color: context.semanticColors.line),
+          borderRadius: BorderRadius.circular(
+            AppExerciseHistoryTokens.tileRadius,
           ),
         ),
-        data: (sessions) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (sessions.isEmpty)
-              Text(
-                AnalyticsStrings.noSavedSets,
-                style: AnalyticsStyles.small(context),
+            Text(label, style: small),
+            AppWhiteSpace.hXs,
+            Text(
+              value,
+              style: AppTextStyles.headlineSm.copyWith(
+                fontSize: AppFontSizes.xl,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
-            for (final session in sessions) ...[
-              Text(
-                '${session.workoutName} · ${AnalyticsFormat.date(session.completedAt)}',
-                style: AnalyticsStyles.label(context),
-              ),
-              AppWhiteSpace.hMd,
-              for (final exercise in session.exercises)
-                WorkoutHistoryExerciseCard(
-                  item: exercise,
-                  unit: unit,
-                  onTap: () => context.pushNamed(
-                    AppRoutes.workoutHistoryDetail().name,
-                    pathParameters: {'sessionId': session.sessionId},
-                  ),
-                ),
-            ],
+            ),
+            AppWhiteSpace.hXs,
+            Text(date, style: small),
           ],
         ),
-      );
+      ),
+    );
+  }
+}
+
+class _SessionRow extends StatelessWidget {
+  const _SessionRow({required this.session, required this.unit});
+
+  final ExerciseHistorySessionSummary session;
+  final PreferredUnit unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colorScheme;
+    final date =
+        '${DateFormat.E().format(session.completedAt.toLocal())} ${AnalyticsFormat.dayMonth(session.completedAt)}';
+    final sets = session.sets
+        .map((s) => _Weights.set(s, unit))
+        .join(ExerciseHistoryStrings.setSeparator);
+    final e1rm = session.bestEstimatedMaxKg == null
+        ? ''
+        : _Weights.weight(session.bestEstimatedMaxKg!, unit);
+    return Semantics(
+      button: true,
+      label: ExerciseHistoryStrings.sessionLabel(date, sets, e1rm),
+      excludeSemantics: true,
+      child: Material(
+        color: cs.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: context.semanticColors.line),
+          borderRadius: BorderRadius.circular(
+            AppExerciseHistoryTokens.rowRadius,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('exercise_history_session_${session.sessionId}'),
+          onTap: () => context.pushNamed(
+            AppRoutes.workoutHistoryDetail().name,
+            pathParameters: {'sessionId': session.sessionId},
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.roomy,
+              vertical: AppSpacing.controlGap,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        date,
+                        style: AppTextStyles.labelMd.copyWith(
+                          fontSize: AppFontSizes.body,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        sets,
+                        style: AppTextStyles.bodySm.copyWith(
+                          fontSize: AppFontSizes.label,
+                          color: cs.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (e1rm.isNotEmpty) ...[
+                  AppWhiteSpace.wControlGap,
+                  Text(
+                    e1rm,
+                    style: AppTextStyles.labelMd.copyWith(
+                      fontSize: AppFontSizes.body,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
