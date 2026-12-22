@@ -35,6 +35,15 @@ class _FakeSavedWorkoutRepository implements SavedWorkoutRepository {
   Future<void> archiveSavedWorkout(String id) async {}
 
   @override
+  Future<void> setSavedWorkoutFavorite(
+    String id, {
+    required bool isFavorite,
+  }) async {}
+
+  @override
+  Future<void> restoreSavedWorkout(String id) async {}
+
+  @override
   Future<void> deleteSavedWorkout(String id) async {}
 }
 

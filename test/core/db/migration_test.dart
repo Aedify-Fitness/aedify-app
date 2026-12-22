@@ -9,6 +9,47 @@ import 'package:path/path.dart' as p;
 void main() {
   group('Migration', () {
     test(
+      'v22 upgrade keeps saved workouts and defaults them to not favourite',
+      () async {
+        final root = await Directory.systemTemp.createTemp('favourite_v23_');
+        addTearDown(() => root.delete(recursive: true));
+        final file = File(p.join(root.path, 'fixture.sqlite'));
+        final original = AppDatabase(NativeDatabase(file));
+        final now = DateTime.utc(2026, 12, 20);
+        await original
+            .into(original.savedWorkouts)
+            .insert(
+              SavedWorkoutsCompanion.insert(
+                id: 'upper',
+                name: 'Upper A',
+                source: 'manual',
+                creationMethod: 'manual',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await original.customStatement(
+          'ALTER TABLE saved_workouts DROP COLUMN is_favorite',
+        );
+        await original.customStatement('PRAGMA user_version = 22');
+        await original.close();
+
+        final upgraded = AppDatabase(NativeDatabase(file));
+        addTearDown(upgraded.close);
+        final row =
+            (await upgraded.select(upgraded.savedWorkouts).get()).single;
+        expect(row.id, 'upper');
+        expect(row.name, 'Upper A');
+        expect(row.isFavorite, isFalse);
+        expect(
+          (await upgraded.select(upgraded.schemaMigrationsLog).get()).any(
+            (m) => m.fromVersion == 22 && m.toVersion == 23,
+          ),
+          isTrue,
+        );
+      },
+    );
+    test(
       'v20 measurement upgrade preserves historical values and adds nullable manual metrics',
       () async {
         final root = await Directory.systemTemp.createTemp('measurement_v21_');
@@ -63,7 +104,7 @@ void main() {
         );
         expect(
           (await upgraded.select(upgraded.schemaMigrationsLog).get()).any(
-            (m) => m.fromVersion == 20 && m.toVersion == 22,
+            (m) => m.fromVersion == 20 && m.toVersion == 23,
           ),
           isTrue,
         );
@@ -158,7 +199,7 @@ void main() {
         final logs = await upgraded.select(upgraded.schemaMigrationsLog).get();
         expect(
           logs
-              .where((log) => log.fromVersion == 19 && log.toVersion == 22)
+              .where((log) => log.fromVersion == 19 && log.toVersion == 23)
               .length,
           1,
         );
@@ -274,11 +315,11 @@ void main() {
         expect(
           (await upgraded.customSelect('PRAGMA user_version').getSingle())
               .read<int>('user_version'),
-          22,
+          23,
         );
         final logs = await upgraded.select(upgraded.schemaMigrationsLog).get();
         expect(
-          logs.any((log) => log.fromVersion == 7 && log.toVersion == 22),
+          logs.any((log) => log.fromVersion == 7 && log.toVersion == 23),
           isTrue,
         );
       },
@@ -332,7 +373,7 @@ void main() {
           await upgraded.select(upgraded.workoutSessionExercises).get(),
           isEmpty,
         );
-        expect(upgraded.schemaVersion, 22);
+        expect(upgraded.schemaVersion, 23);
       },
     );
 
@@ -450,7 +491,7 @@ void main() {
       );
       final logs = await upgraded.select(upgraded.schemaMigrationsLog).get();
       expect(
-        logs.any((entry) => entry.fromVersion == 14 && entry.toVersion == 22),
+        logs.any((entry) => entry.fromVersion == 14 && entry.toVersion == 23),
         isTrue,
       );
       await upgraded.close();
@@ -479,7 +520,7 @@ void main() {
       final logRows = await db.select(db.schemaMigrationsLog).get();
       expect(logRows, isNotEmpty);
       expect(logRows.first.fromVersion, equals(0));
-      expect(logRows.first.toVersion, equals(22));
+      expect(logRows.first.toVersion, equals(23));
 
       db.close();
     });

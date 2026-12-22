@@ -160,6 +160,13 @@ abstract final class AppPlanTokens {
   static const double badgeVertical = 3;
   static const double badgeRadius = AppRadius.snug;
   static const double largeTextScale = 1.3;
+
+  // Saved workouts (design `SavedWorkouts`).
+  static const double savedCardRadius = 20;
+  static const double savedCardPadding = AppSpacing.md;
+  static const double savedCardGap = 10;
+  static const double savedTitleTop = AppSpacing.compact;
+  static const double filterGap = AppSpacing.sm;
 }
 
 /// Stats tab v2 (design `Stats`).
@@ -632,7 +639,7 @@ abstract final class AppLibraryTokens {
   static const double shortcutPadding = AppSpacing.md;
   static const double shortcutGap = AppSpacing.compact;
   static const double shortcutIconGap = 18;
-  static const double rowVertical = AppSpacing.compact;
+  static const double rowVertical = AppSpacing.controlGap;
   static const double rowTileSize = 56;
   static const double rowTileRadius = 14;
   static const double rowTileIconSize = 26;
@@ -675,6 +682,23 @@ abstract final class AppWorkoutDetailTokens {
   static const double maxContentWidth = 640;
   static const double controlSize = 48;
   static const double exerciseNumberSize = 36;
+
+  // v2 (design `WorkoutDetail`).
+  static const double headerButton = AppSizing.minTouchTarget;
+  static const double editHorizontal = 14;
+  static const double chipHorizontal = 10;
+  static const double chipVertical = AppSpacing.snug;
+  static const double chipRadius = AppSpacing.sm;
+  static const double rowGap = AppSpacing.sm;
+  static const double rowRadius = 18;
+  static const double rowHorizontal = 14;
+  static const double rowVertical = AppSpacing.controlGap;
+  static const double barWidth = AppSpacing.xs;
+  static const double barRadius = AppSpacing.xxs;
+  static const double tagSize = 32;
+  static const double tagRadius = 10;
+  static const double footerButton = 56;
+  static const int titleMaxLines = 3;
 }
 
 abstract final class AppCustomExerciseEditorTokens {

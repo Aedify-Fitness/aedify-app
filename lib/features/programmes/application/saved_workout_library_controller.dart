@@ -48,6 +48,30 @@ class SavedWorkoutLibraryController
     }
   }
 
+  /// Stars or un-stars a workout, updating the list in place.
+  Future<void> setFavorite(String id, {required bool isFavorite}) async {
+    _logger.info('setFavorite — id: $id, isFavorite: $isFavorite');
+    try {
+      final repo = ref.read(AppProviders.savedWorkoutRepositoryProvider);
+      await repo.setSavedWorkoutFavorite(id, isFavorite: isFavorite);
+      state = AsyncData(await _load());
+    } catch (e) {
+      _logger.error('setFavorite — failure', error: e);
+    }
+  }
+
+  /// Moves an archived workout back to the active list.
+  Future<void> restoreWorkout(String id) async {
+    _logger.info('restoreWorkout — id: $id');
+    try {
+      final repo = ref.read(AppProviders.savedWorkoutRepositoryProvider);
+      await repo.restoreSavedWorkout(id);
+      state = AsyncData(await _load());
+    } catch (e) {
+      _logger.error('restoreWorkout — failure', error: e);
+    }
+  }
+
   Future<void> deleteWorkout(String id) async {
     _logger.info('deleteWorkout — id: $id');
     try {

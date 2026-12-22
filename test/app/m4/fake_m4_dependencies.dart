@@ -74,6 +74,7 @@ class FakeSavedWorkoutRepository implements SavedWorkoutRepository {
         equipmentJson: '[]',
         archivedAt: null,
         imported: false,
+        isFavorite: false,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       ),
@@ -93,6 +94,23 @@ class FakeSavedWorkoutRepository implements SavedWorkoutRepository {
   Future<void> deleteSavedWorkout(String id) async {
     _items.remove(id);
   }
+
+  @override
+  Future<void> setSavedWorkoutFavorite(
+    String id, {
+    required bool isFavorite,
+  }) async {
+    final item = _items[id];
+    if (item == null) return;
+    _items[id] = SavedWorkoutAggregate(
+      savedWorkout: item.savedWorkout.copyWith(isFavorite: isFavorite),
+      exercises: item.exercises,
+      sets: item.sets,
+    );
+  }
+
+  @override
+  Future<void> restoreSavedWorkout(String id) async {}
 }
 
 class FakeProgrammeRepository implements ProgrammeRepository {

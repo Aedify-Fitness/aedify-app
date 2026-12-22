@@ -1,327 +1,232 @@
 import 'package:aedify/features/programmes/domain/saved_workout_list_item.dart';
-import 'package:aedify/features/programmes/presentation/widgets/saved_workout_library_style.dart';
+import 'package:aedify/features/programmes/presentation/plan_strings.dart';
+import 'package:aedify/features/programmes/presentation/widgets/plan_widgets.dart';
+import 'package:aedify/shared/components/app_page_parts.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:aedify/shared/constants/svg_assets_solid.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
+import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-/// Reviews a saved workout and exposes its available session action.
+/// Actions offered from a saved workout card's options menu.
+enum SavedWorkoutCardAction { favourite, edit, archive, restore, delete }
+
+/// v2 saved workout card: name, focus tag, meta line and muscle chips.
+///
+/// The whole card opens the workout; secondary actions live in the menu.
 class SavedWorkoutListTile extends StatelessWidget {
   const SavedWorkoutListTile({
     super.key,
     required this.item,
     required this.onTap,
-    required this.onPlay,
-    required this.onResume,
-    required this.onEdit,
-    required this.onArchive,
-    required this.onDelete,
-    this.activeSessionWorkoutId,
-    this.hasActiveSession = false,
+    required this.onAction,
+    this.now,
   });
 
   final SavedWorkoutListItem item;
   final VoidCallback onTap;
-  final VoidCallback onPlay;
-  final VoidCallback onResume;
-  final VoidCallback onEdit;
-  final VoidCallback onArchive;
-  final VoidCallback onDelete;
-  final String? activeSessionWorkoutId;
-  final bool hasActiveSession;
+  final ValueChanged<SavedWorkoutCardAction> onAction;
+
+  /// Reference time for the "last run" label; defaults to now.
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
-    final isActive = activeSessionWorkoutId == item.id;
-    final blocked =
-        !isActive && (hasActiveSession || activeSessionWorkoutId != null);
-    final duration = item.estimatedDurationMinutes;
-    final modalities = item.modalities
-        .map((value) => value.trim())
-        .where(
-          (value) =>
-              value.isNotEmpty &&
-              value.toLowerCase() != item.focus.trim().toLowerCase(),
-        )
-        .toSet();
-    return Material(
-      key: ValueKey('saved_workout_card_${item.id}'),
-      color: SavedWorkoutLibraryStyle.panel(context),
-      clipBehavior: Clip.antiAlias,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            button: true,
-            child: InkWell(
-              key: ValueKey('saved_workout_open_${item.id}'),
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.md,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (item.focus.trim().isNotEmpty) ...[
-                                Text(
-                                  item.focus,
-                                  style: SavedWorkoutLibraryStyle.label(context)
-                                      .copyWith(
-                                        color: SavedWorkoutLibraryStyle.accent(
-                                          context,
-                                        ),
-                                      ),
-                                ),
-                                AppWhiteSpace.hSm,
-                              ],
-                              Text(
-                                item.name,
-                                style: SavedWorkoutLibraryStyle.title(context),
-                              ),
-                            ],
-                          ),
-                        ),
-                        AppWhiteSpace.wSm,
-                        PopupMenuButton<_WorkoutAction>(
-                          key: ValueKey('saved_workout_menu_${item.id}'),
-                          tooltip: AppStrings.workoutOptions,
-                          style: IconButton.styleFrom(
-                            minimumSize: const Size.square(
-                              AppLibraryTokens.controlSize,
-                            ),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.sm,
-                          ),
-                          color: context.colorScheme.surfaceContainerHigh,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                          ),
-                          popUpAnimationStyle:
-                              MediaQuery.disableAnimationsOf(context)
-                              ? AnimationStyle.noAnimation
-                              : null,
-                          icon: const _LibraryIcon(
-                            asset: OutlinedSvgAssets.ellipsisVertical,
-                          ),
-                          itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: _WorkoutAction.edit,
-                              height: AppLibraryTokens.controlSize,
-                              child: _MenuLabel(
-                                label: AppStrings.editWorkout,
-                                asset: OutlinedSvgAssets.pencil,
-                              ),
-                            ),
-                            PopupMenuItem(
-                              value: _WorkoutAction.archive,
-                              height: AppLibraryTokens.controlSize,
-                              child: _MenuLabel(
-                                label: AppStrings.archiveWorkout,
-                                asset: OutlinedSvgAssets.archiveBox,
-                              ),
-                            ),
-                            PopupMenuItem(
-                              value: _WorkoutAction.delete,
-                              height: AppLibraryTokens.controlSize,
-                              child: _MenuLabel(
-                                label: AppStrings.deleteWorkout,
-                                asset: OutlinedSvgAssets.trash,
-                                destructive: true,
-                              ),
-                            ),
-                          ],
-                          onSelected: (action) {
-                            switch (action) {
-                              case _WorkoutAction.edit:
-                                onEdit();
-                              case _WorkoutAction.archive:
-                                onArchive();
-                              case _WorkoutAction.delete:
-                                onDelete();
-                            }
-                          },
-                        ),
-                      ],
+    final cs = context.colorScheme;
+    final meta = PlanStrings.savedWorkoutMeta(
+      exercises: item.exerciseCount,
+      supersets: item.supersetCount,
+      minutes: item.estimatedDurationMinutes,
+      lastRun: item.lastRunAt == null
+          ? null
+          : PlanStrings.lastRunDay(item.lastRunAt!, now ?? DateTime.now()),
+    );
+    final focus = item.focus.trim();
+    return Semantics(
+      button: true,
+      child: PlanSurface(
+        key: ValueKey('saved_workout_card_${item.id}'),
+        radius: AppPlanTokens.savedCardRadius,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppPlanTokens.savedCardPadding,
+          vertical: AppPlanTokens.savedCardPadding,
+        ),
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      top: AppPlanTokens.savedTitleTop,
                     ),
-                    AppWhiteSpace.hMd,
-                    Wrap(
-                      spacing: AppSpacing.md,
-                      runSpacing: AppSpacing.sm,
+                    child: Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        _Metadata(
-                          label: AppStrings.workoutExerciseTotal(
-                            item.exerciseCount,
+                        Text(
+                          item.name,
+                          style: AppTextStyles.titleMd.copyWith(
+                            fontSize: AppFontSizes.md,
+                            color: cs.onSurface,
                           ),
-                          asset: OutlinedSvgAssets.listBullet,
                         ),
-                        if (duration != null && duration > 0)
-                          _Metadata(
-                            label: AppStrings.workoutDurationEstimate(duration),
-                            asset: OutlinedSvgAssets.clock,
+                        if (item.isFavorite)
+                          Semantics(
+                            label: PlanStrings.favourite,
+                            child: SvgPicture.asset(
+                              SolidSvgAssets.star,
+                              key: ValueKey('saved_workout_star_${item.id}'),
+                              width: AppSizing.iconXs,
+                              height: AppSizing.iconXs,
+                              colorFilter: ColorFilter.mode(
+                                context.semanticColors.ember,
+                                BlendMode.srcIn,
+                              ),
+                            ),
                           ),
                       ],
                     ),
-                    if (modalities.isNotEmpty) ...[
-                      AppWhiteSpace.hSm,
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.xs,
-                        children: [
-                          for (final modality in modalities)
-                            Text(
-                              SavedWorkoutLibraryStyle.formatLabel(modality),
-                              style: SavedWorkoutLibraryStyle.small(context),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(
-              left: AppSpacing.md,
-              right: AppSpacing.md,
-              bottom: AppSpacing.md,
-            ),
-            child: FilledButton(
-              key: ValueKey('saved_workout_action_${item.id}'),
-              onPressed: blocked
-                  ? null
-                  : isActive
-                  ? onResume
-                  : onPlay,
-              style: FilledButton.styleFrom(
-                backgroundColor: SavedWorkoutLibraryStyle.actionFill(context),
-                foregroundColor: SavedWorkoutLibraryStyle.actionForeground(
-                  context,
-                ),
-                disabledBackgroundColor:
-                    context.colorScheme.surfaceContainerHigh,
-                disabledForegroundColor: context.colorScheme.onSurfaceVariant,
-                minimumSize: const Size.fromHeight(
-                  AppLibraryTokens.controlSize,
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.buttonVertical,
-                ),
-                textStyle: SavedWorkoutLibraryStyle.label(
-                  context,
-                ).copyWith(inherit: false),
-                shape: const StadiumBorder(),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _LibraryIcon(
-                    asset: OutlinedSvgAssets.play,
-                    color: blocked
-                        ? context.colorScheme.onSurfaceVariant
-                        : SavedWorkoutLibraryStyle.actionForeground(context),
                   ),
+                ),
+                if (focus.isNotEmpty || item.isArchived) ...[
                   AppWhiteSpace.wSm,
-                  Flexible(
-                    child: Text(
-                      isActive
-                          ? AppStrings.resumeWorkout
-                          : AppStrings.startWorkout,
-                      textAlign: TextAlign.center,
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      top: AppPlanTokens.savedTitleTop,
+                    ),
+                    child: _Tag(
+                      label: item.isArchived ? PlanStrings.archived : focus,
+                      quiet: item.isArchived,
                     ),
                   ),
                 ],
+                _CardMenu(item: item, onSelected: onAction),
+              ],
+            ),
+            AppWhiteSpace.hSm,
+            Text(
+              meta,
+              style: AppTextStyles.labelSm.copyWith(
+                fontWeight: FontWeight.w400,
+                color: cs.onSurfaceVariant,
               ),
             ),
-          ),
-        ],
+            if (item.muscleGroups.isNotEmpty) ...[
+              const SizedBox(height: AppPlanTokens.savedCardGap),
+              Wrap(
+                spacing: AppSpacing.snug,
+                runSpacing: AppSpacing.snug,
+                children: [
+                  for (final muscle in item.muscleGroups)
+                    AppQuietChip(label: muscle),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
-enum _WorkoutAction { edit, archive, delete }
+class _Tag extends StatelessWidget {
+  const _Tag({required this.label, required this.quiet});
 
-class _Metadata extends StatelessWidget {
-  const _Metadata({required this.label, required this.asset});
   final String label;
-  final String asset;
+  final bool quiet;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      _LibraryIcon(asset: asset),
-      AppWhiteSpace.wXs,
-      Flexible(
-        child: Text(label, style: SavedWorkoutLibraryStyle.small(context)),
+  Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppPlanTokens.badgeHorizontal,
+        vertical: AppPlanTokens.badgeVertical,
       ),
-    ],
-  );
-}
-
-class _MenuLabel extends StatelessWidget {
-  const _MenuLabel({
-    required this.label,
-    required this.asset,
-    this.destructive = false,
-  });
-  final String label;
-  final String asset;
-  final bool destructive;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      _LibraryIcon(
-        asset: asset,
-        color: destructive ? context.colorScheme.error : null,
+      decoration: BoxDecoration(
+        color: quiet ? semantic.surface2 : semantic.irisSoft,
+        borderRadius: BorderRadius.circular(AppPlanTokens.badgeRadius),
       ),
-      AppWhiteSpace.wSm,
-      Expanded(
-        child: Text(
-          label,
-          style: SavedWorkoutLibraryStyle.body(context).copyWith(
-            color: destructive
-                ? context.colorScheme.error
-                : context.colorScheme.onSurface,
-          ),
+      child: Text(
+        label,
+        style: AppTextStyles.labelSm.copyWith(
+          fontSize: AppFontSizes.xs,
+          fontWeight: FontWeight.w600,
+          color: quiet ? context.colorScheme.onSurfaceVariant : semantic.iris,
         ),
       ),
-    ],
-  );
+    );
+  }
 }
 
-class _LibraryIcon extends StatelessWidget {
-  const _LibraryIcon({required this.asset, this.color});
-  final String asset;
-  final Color? color;
+class _CardMenu extends StatelessWidget {
+  const _CardMenu({required this.item, required this.onSelected});
+
+  final SavedWorkoutListItem item;
+  final ValueChanged<SavedWorkoutCardAction> onSelected;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SvgPicture.asset(
-      asset,
-      width: AppSizing.iconSm,
-      height: AppSizing.iconSm,
-      colorFilter: ColorFilter.mode(
-        color ?? context.colorScheme.onSurfaceVariant,
-        BlendMode.srcIn,
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: AppSizing.minTouchTarget,
+    child: PopupMenuButton<SavedWorkoutCardAction>(
+      key: ValueKey('saved_workout_menu_${item.id}'),
+      tooltip: AppStrings.workoutOptions,
+      padding: EdgeInsets.zero,
+      popUpAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      icon: SvgPicture.asset(
+        OutlinedSvgAssets.ellipsisHorizontal,
+        width: AppSizing.iconSm,
+        height: AppSizing.iconSm,
+        colorFilter: ColorFilter.mode(
+          context.colorScheme.onSurfaceVariant,
+          BlendMode.srcIn,
+        ),
       ),
+      onSelected: onSelected,
+      itemBuilder: (_) => [
+        if (!item.isArchived)
+          PopupMenuItem(
+            value: SavedWorkoutCardAction.favourite,
+            child: Text(
+              item.isFavorite
+                  ? PlanStrings.removeFromFavourites
+                  : PlanStrings.addToFavourites,
+            ),
+          ),
+        const PopupMenuItem(
+          value: SavedWorkoutCardAction.edit,
+          child: Text(AppStrings.editWorkout),
+        ),
+        if (item.isArchived)
+          const PopupMenuItem(
+            value: SavedWorkoutCardAction.restore,
+            child: Text(PlanStrings.restoreWorkout),
+          )
+        else
+          const PopupMenuItem(
+            value: SavedWorkoutCardAction.archive,
+            child: Text(AppStrings.archiveWorkout),
+          ),
+        PopupMenuItem(
+          value: SavedWorkoutCardAction.delete,
+          child: Text(
+            AppStrings.deleteWorkout,
+            style: AppTextStyles.bodyMd.copyWith(
+              color: context.colorScheme.error,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

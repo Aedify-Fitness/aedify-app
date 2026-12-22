@@ -818,6 +818,7 @@ class AppProviders {
         return ListSavedWorkoutsUseCase(
           savedWorkoutRepository: ref.read(savedWorkoutRepositoryProvider),
           exerciseDao: ref.read(exerciseDaoProvider),
+          workoutSessionDao: ref.read(workoutSessionDaoProvider),
         );
       });
 

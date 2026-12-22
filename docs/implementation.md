@@ -1,5 +1,22 @@
 # Aedify — Implementation Status
 
+## 2026-12-22 — Training v2, pass A (saved workouts, workout detail)
+
+- Completed: the SavedWorkouts and WorkoutDetail designs in light and dark.
+- Decisions (user):
+  - Saved workouts can be favourited: a new local-only column, so the schema is now v23.
+  - History moves into Stats as a tab (pass F).
+  - Home's Start buttons will open the new "Log a workout" page (pass E).
+  - Finish early keeps its reason chips (pass E).
+- Decisions (agent):
+  - The design's "In program" / "Draft" tags have no data behind them. The tag shows the workout's focus instead, or "Archived".
+  - Archived workouts can be restored from the card menu.
+  - Cards no longer start workouts directly.
+  - Workout detail shows Edit only for saved workouts, and Share only when sharing is enabled. It opens the existing share page; there is no per-workout share yet.
+  - The detail title is capped at 3 lines.
+- Verification: format clean, analyze no issues, full host suite 2,123 committed tests passed. Not run: device/native builds.
+- Next: pass B, the workout builder and the Make superset page.
+
 ## 2026-12-18 — Account v2 (Profile, Settings, AI key, capabilities, AI tab)
 
 - Completed: the Account, settings & AI canvas group in light and dark. This covers Profile with its per-row sheets, Settings, the AI key page with the model sheet and delete dialog, Model capabilities, the AI tab coming-soon page, and the shared feature-off page.

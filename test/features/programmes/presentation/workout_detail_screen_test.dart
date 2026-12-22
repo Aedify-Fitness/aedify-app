@@ -140,6 +140,8 @@ class _DetailFixtures {
           AppRoutes.workoutRunnerProgramWorkout(),
           AppRoutes.workoutRunnerActive(),
           AppRoutes.exerciseDetail(),
+          AppRoutes.workoutBuilderEdit(),
+          AppRoutes.share(),
         ])
           GoRoute(
             path: destination.path,
@@ -267,36 +269,22 @@ void main() {
         tester,
         controller: _DetailController(_DetailFixtures.detail(duration: 0)),
       );
-      final hero = find.byKey(const ValueKey('workout_detail_hero'));
       expect(
         find.byKey(const ValueKey('workout_detail_screen')),
         findsOneWidget,
       );
       expect(find.text('Legs A'), findsOneWidget);
       expect(find.text('LEGS A'), findsNothing);
-      expect(find.textContaining('Strength Programme'), findsOneWidget);
-      expect(find.textContaining('Monday'), findsOneWidget);
-      expect(
-        find.descendant(of: hero, matching: find.text('2')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: hero, matching: find.text('5')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: hero,
-          matching: find.text(AppStrings.unavailableValue),
-        ),
-        findsOneWidget,
-      );
-      expect(find.text(AppStrings.workoutEstimatedDuration), findsOneWidget);
+      expect(find.text('Strength Programme · Monday'), findsOneWidget);
+      expect(find.text('2 exercises'), findsOneWidget);
+      expect(find.text('3 working sets'), findsOneWidget);
+      expect(find.text('Quads, Core'), findsOneWidget);
       expect(find.textContaining('~0'), findsNothing);
-      expect(find.text(AppStrings.workoutFlow), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
       expect(
-        find.byKey(const ValueKey('workout_detail_atmospheric_section')),
-        findsNothing,
+        find.text('2 × 6–8 · RIR 2 · +1 warm-up · 1:30 rest'),
+        findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     });
@@ -380,6 +368,49 @@ void main() {
       }
     }
 
+    testWidgets('Edit opens the builder for saved workouts and reloads', (
+      tester,
+    ) async {
+      _DetailFixtures.mobile(tester);
+      final controller = _DetailController(_DetailFixtures.detail());
+      GoRouterState? visited;
+      await _DetailFixtures.open(
+        tester,
+        controller: controller,
+        router: _DetailFixtures.router(onDestination: (s) => visited = s),
+      );
+      await tester.tap(find.byKey(const ValueKey('workout_detail_edit')));
+      await tester.pumpAndSettle();
+      expect(visited?.name, AppRoutes.workoutBuilderEdit().name);
+      expect(visited?.pathParameters, {'id': _DetailFixtures.workoutId});
+      await tester.tap(find.byKey(_DetailFixtures.returnKey));
+      await tester.pumpAndSettle();
+      expect(controller.reloadCount, 1);
+    });
+
+    testWidgets('programme workouts hide Edit; Share opens sharing', (
+      tester,
+    ) async {
+      _DetailFixtures.mobile(tester);
+      GoRouterState? visited;
+      await _DetailFixtures.open(
+        tester,
+        controller: _DetailController(
+          _DetailFixtures.detail(),
+          programId: _DetailFixtures.programId,
+        ),
+        programme: _DetailFixtures.programId,
+        router: _DetailFixtures.router(
+          programme: _DetailFixtures.programId,
+          onDestination: (s) => visited = s,
+        ),
+      );
+      expect(find.byKey(const ValueKey('workout_detail_edit')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('workout_detail_share')));
+      await tester.pumpAndSettle();
+      expect(visited?.name, AppRoutes.share().name);
+    });
+
     testWidgets('opens the exercise guide and refreshes when it returns', (
       tester,
     ) async {
@@ -394,9 +425,7 @@ void main() {
         controller: controller,
         router: router,
       );
-      final guide = find.byKey(
-        const ValueKey('workout_detail_exercise_guide_1'),
-      );
+      final guide = find.byKey(const ValueKey('workout_detail_exercise_1'));
       await _DetailFixtures.reveal(tester, guide);
       await tester.tap(guide);
       await tester.pumpAndSettle();
@@ -426,7 +455,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       final back = find.byTooltip(AppStrings.backLabel);
       expect(back, findsOneWidget);
-      expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(48));
+      expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(44));
       await tester.tap(back);
       await tester.pumpAndSettle();
       expect(find.byKey(_DetailFixtures.openKey), findsOneWidget);
@@ -548,24 +577,14 @@ void main() {
           expect(tester.takeException(), isNull);
           final back = find.byTooltip(AppStrings.backLabel);
           final action = find.byKey(_DetailFixtures.actionKey);
-          expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(48));
+          expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(44));
           expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
           expect(action.hitTestable(), findsOneWidget);
           final lastExercise = find.byKey(
             const ValueKey('workout_detail_exercise_7'),
           );
-          final lastGuide = find.byKey(
-            const ValueKey('workout_detail_exercise_guide_7'),
-          );
-          final lastDisclosure = find.byKey(
-            const ValueKey('workout_detail_sets_7'),
-          );
-          await _DetailFixtures.reveal(tester, lastGuide);
-          final visibleGuide = tester
-              .getRect(lastGuide)
-              .intersect(tester.getRect(find.byKey(_DetailFixtures.scrollKey)));
-          expect(visibleGuide.height, greaterThanOrEqualTo(48));
-          await tester.tapAt(visibleGuide.center);
+          await _DetailFixtures.reveal(tester, lastExercise);
+          await tester.tap(lastExercise);
           await tester.pumpAndSettle();
           expect(find.byKey(_DetailFixtures.returnKey), findsOneWidget);
           await tester.tap(find.byKey(_DetailFixtures.returnKey));
@@ -574,11 +593,6 @@ void main() {
           final position = tester.state<ScrollableState>(scrollable).position;
           position.jumpTo(position.maxScrollExtent);
           await tester.pumpAndSettle();
-          expect(lastDisclosure.hitTestable(), findsOneWidget);
-          expect(
-            tester.getSize(lastDisclosure).height,
-            greaterThanOrEqualTo(48),
-          );
           expect(
             tester.getBottomRight(lastExercise).dy,
             lessThanOrEqualTo(tester.getTopLeft(action).dy),

@@ -35,6 +35,24 @@ class _FakeSavedWorkoutRepository implements SavedWorkoutRepository {
   Future<void> deleteSavedWorkout(String id) async {
     lastDeletedId = id;
   }
+
+  String? lastFavoriteId;
+  bool? lastFavoriteValue;
+  String? lastRestoredId;
+
+  @override
+  Future<void> setSavedWorkoutFavorite(
+    String id, {
+    required bool isFavorite,
+  }) async {
+    lastFavoriteId = id;
+    lastFavoriteValue = isFavorite;
+  }
+
+  @override
+  Future<void> restoreSavedWorkout(String id) async {
+    lastRestoredId = id;
+  }
 }
 
 void main() {
@@ -84,6 +102,28 @@ void main() {
           .deleteWorkout('w1');
 
       expect(repo.lastDeletedId, equals('w1'));
+    });
+
+    test('setFavorite and restoreWorkout call repository', () async {
+      final container = createContainer();
+      final repo =
+          container.read(AppProviders.savedWorkoutRepositoryProvider)
+              as _FakeSavedWorkoutRepository;
+      final controller = container.read(
+        AppProviders.savedWorkoutLibraryControllerProvider.notifier,
+      );
+      await controller.future;
+
+      await controller.setFavorite('w1', isFavorite: true);
+      expect(repo.lastFavoriteId, 'w1');
+      expect(repo.lastFavoriteValue, isTrue);
+
+      await controller.restoreWorkout('w2');
+      expect(repo.lastRestoredId, 'w2');
+      expect(
+        container.read(AppProviders.savedWorkoutLibraryControllerProvider),
+        isA<AsyncData<Object?>>(),
+      );
     });
 
     test('handles load failure gracefully', () async {

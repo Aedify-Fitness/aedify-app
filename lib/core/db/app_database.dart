@@ -82,7 +82,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? AppDatabase._openConnection());
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,7 +90,7 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
       await _createProgressMediaIndexes();
       await _seedSchemaMeta(m);
-      await _logMigration(m, fromVersion: 0, toVersion: 22);
+      await _logMigration(m, fromVersion: 0, toVersion: schemaVersion);
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -255,6 +255,14 @@ class AppDatabase extends _$AppDatabase {
             'AND source_set_log_id IS NULL',
             [lift.exerciseId, lift.anchorId, lift.legacyExerciseId],
           );
+        }
+      }
+      if (from < 23) {
+        final columns = (await customSelect(
+          'PRAGMA table_info(saved_workouts)',
+        ).get()).map((row) => row.read<String>('name')).toSet();
+        if (!columns.contains('is_favorite')) {
+          await m.addColumn(savedWorkouts, savedWorkouts.isFavorite);
         }
       }
       if (from < to) {

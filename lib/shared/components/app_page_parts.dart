@@ -50,11 +50,20 @@ class AppPageHeader extends StatelessWidget {
     required this.title,
     this.trailing,
     this.showBack = true,
+    this.onBack,
+    this.titleMaxLines,
   });
 
   final String title;
+
+  /// Caps the title for pages whose title is user data (e.g. a workout
+  /// name); the full title stays available to screen readers.
+  final int? titleMaxLines;
   final Widget? trailing;
   final bool showBack;
+
+  /// Overrides the default back behaviour ([goBack]).
+  final VoidCallback? onBack;
 
   static void goBack(BuildContext context) {
     if (context.canPop()) {
@@ -73,17 +82,23 @@ class AppPageHeader extends StatelessWidget {
             key: const ValueKey<String>('app_page_back'),
             asset: OutlinedSvgAssets.chevronBack,
             tooltip: AppStrings.backLabel,
-            onPressed: () => goBack(context),
+            onPressed: onBack ?? () => goBack(context),
           ),
           AppWhiteSpace.wMd,
         ],
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(
-              title,
-              style: AppTextStyles.headlineMd.copyWith(
-                color: context.colorScheme.onSurface,
+            label: titleMaxLines == null ? null : title,
+            child: ExcludeSemantics(
+              excluding: titleMaxLines != null,
+              child: Text(
+                title,
+                maxLines: titleMaxLines,
+                overflow: titleMaxLines == null ? null : TextOverflow.ellipsis,
+                style: AppTextStyles.headlineMd.copyWith(
+                  color: context.colorScheme.onSurface,
+                ),
               ),
             ),
           ),

@@ -20483,6 +20483,21 @@ class $SavedWorkoutsTable extends SavedWorkouts
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isFavoriteMeta = const VerificationMeta(
+    'isFavorite',
+  );
+  @override
+  late final GeneratedColumn<bool> isFavorite = GeneratedColumn<bool>(
+    'is_favorite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_favorite" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _deletedAtMeta = const VerificationMeta(
     'deletedAt',
   );
@@ -20519,6 +20534,7 @@ class $SavedWorkoutsTable extends SavedWorkouts
     createdAt,
     updatedAt,
     archivedAt,
+    isFavorite,
     deletedAt,
   ];
   @override
@@ -20722,6 +20738,12 @@ class $SavedWorkoutsTable extends SavedWorkouts
         archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
       );
     }
+    if (data.containsKey('is_favorite')) {
+      context.handle(
+        _isFavoriteMeta,
+        isFavorite.isAcceptableOrUnknown(data['is_favorite']!, _isFavoriteMeta),
+      );
+    }
     if (data.containsKey('deleted_at')) {
       context.handle(
         _deletedAtMeta,
@@ -20829,6 +20851,10 @@ class $SavedWorkoutsTable extends SavedWorkouts
         DriftSqlType.dateTime,
         data['${effectivePrefix}archived_at'],
       ),
+      isFavorite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_favorite'],
+      )!,
       deletedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
@@ -20866,6 +20892,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? archivedAt;
+  final bool isFavorite;
   final DateTime? deletedAt;
   const SavedWorkout({
     required this.id,
@@ -20891,6 +20918,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     required this.createdAt,
     required this.updatedAt,
     this.archivedAt,
+    required this.isFavorite,
     this.deletedAt,
   });
   @override
@@ -20951,6 +20979,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     if (!nullToAbsent || archivedAt != null) {
       map['archived_at'] = Variable<DateTime>(archivedAt);
     }
+    map['is_favorite'] = Variable<bool>(isFavorite);
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
@@ -21009,6 +21038,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
       archivedAt: archivedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(archivedAt),
+      isFavorite: Value(isFavorite),
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
@@ -21058,6 +21088,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
+      isFavorite: serializer.fromJson<bool>(json['isFavorite']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
     );
   }
@@ -21094,6 +21125,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'archivedAt': serializer.toJson<DateTime?>(archivedAt),
+      'isFavorite': serializer.toJson<bool>(isFavorite),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
     };
   }
@@ -21122,6 +21154,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> archivedAt = const Value.absent(),
+    bool? isFavorite,
     Value<DateTime?> deletedAt = const Value.absent(),
   }) => SavedWorkout(
     id: id ?? this.id,
@@ -21165,6 +21198,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
+    isFavorite: isFavorite ?? this.isFavorite,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
   );
   SavedWorkout copyWithCompanion(SavedWorkoutsCompanion data) {
@@ -21224,6 +21258,9 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
       archivedAt: data.archivedAt.present
           ? data.archivedAt.value
           : this.archivedAt,
+      isFavorite: data.isFavorite.present
+          ? data.isFavorite.value
+          : this.isFavorite,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
   }
@@ -21254,6 +21291,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('archivedAt: $archivedAt, ')
+          ..write('isFavorite: $isFavorite, ')
           ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
@@ -21284,6 +21322,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     createdAt,
     updatedAt,
     archivedAt,
+    isFavorite,
     deletedAt,
   ]);
   @override
@@ -21314,6 +21353,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.archivedAt == this.archivedAt &&
+          other.isFavorite == this.isFavorite &&
           other.deletedAt == this.deletedAt);
 }
 
@@ -21341,6 +21381,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> archivedAt;
+  final Value<bool> isFavorite;
   final Value<DateTime?> deletedAt;
   final Value<int> rowid;
   const SavedWorkoutsCompanion({
@@ -21367,6 +21408,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.archivedAt = const Value.absent(),
+    this.isFavorite = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -21394,6 +21436,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     required DateTime createdAt,
     required DateTime updatedAt,
     this.archivedAt = const Value.absent(),
+    this.isFavorite = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -21426,6 +21469,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? archivedAt,
+    Expression<bool>? isFavorite,
     Expression<DateTime>? deletedAt,
     Expression<int>? rowid,
   }) {
@@ -21460,6 +21504,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (archivedAt != null) 'archived_at': archivedAt,
+      if (isFavorite != null) 'is_favorite': isFavorite,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -21489,6 +21534,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? archivedAt,
+    Value<bool>? isFavorite,
     Value<DateTime?>? deletedAt,
     Value<int>? rowid,
   }) {
@@ -21520,6 +21566,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       archivedAt: archivedAt ?? this.archivedAt,
+      isFavorite: isFavorite ?? this.isFavorite,
       deletedAt: deletedAt ?? this.deletedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -21607,6 +21654,9 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     if (archivedAt.present) {
       map['archived_at'] = Variable<DateTime>(archivedAt.value);
     }
+    if (isFavorite.present) {
+      map['is_favorite'] = Variable<bool>(isFavorite.value);
+    }
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
@@ -21642,6 +21692,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('archivedAt: $archivedAt, ')
+          ..write('isFavorite: $isFavorite, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -41617,6 +41668,7 @@ typedef $$SavedWorkoutsTableCreateCompanionBuilder =
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> archivedAt,
+      Value<bool> isFavorite,
       Value<DateTime?> deletedAt,
       Value<int> rowid,
     });
@@ -41645,6 +41697,7 @@ typedef $$SavedWorkoutsTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> archivedAt,
+      Value<bool> isFavorite,
       Value<DateTime?> deletedAt,
       Value<int> rowid,
     });
@@ -41770,6 +41823,11 @@ class $$SavedWorkoutsTableFilterComposer
 
   ColumnFilters<DateTime> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -41903,6 +41961,11 @@ class $$SavedWorkoutsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
     column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
@@ -42019,6 +42082,11 @@ class $$SavedWorkoutsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 }
@@ -42077,6 +42145,7 @@ class $$SavedWorkoutsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> archivedAt = const Value.absent(),
+                Value<bool> isFavorite = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SavedWorkoutsCompanion(
@@ -42103,6 +42172,7 @@ class $$SavedWorkoutsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 archivedAt: archivedAt,
+                isFavorite: isFavorite,
                 deletedAt: deletedAt,
                 rowid: rowid,
               ),
@@ -42131,6 +42201,7 @@ class $$SavedWorkoutsTableTableManager
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> archivedAt = const Value.absent(),
+                Value<bool> isFavorite = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SavedWorkoutsCompanion.insert(
@@ -42157,6 +42228,7 @@ class $$SavedWorkoutsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 archivedAt: archivedAt,
+                isFavorite: isFavorite,
                 deletedAt: deletedAt,
                 rowid: rowid,
               ),

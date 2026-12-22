@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/programmes/presentation/widgets/archive_item_dialog.dart';
 import 'package:aedify/features/programmes/presentation/widgets/delete_item_dialog.dart';
+import 'package:aedify/features/programmes/application/saved_workout_library_controller.dart';
+import 'package:aedify/features/programmes/presentation/plan_strings.dart';
 import 'package:aedify/features/programmes/presentation/widgets/saved_workout_list_tile.dart';
+import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/components/create_action_fab.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
@@ -16,10 +19,41 @@ import 'package:aedify/features/programmes/presentation/widgets/saved_workout_li
 import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:aedify/shared/widgets/app_bottom_navigation_scope.dart';
 
-class SavedWorkoutLibraryScreen extends ConsumerWidget {
+/// Which saved workouts the list shows.
+enum SavedWorkoutFilter {
+  all(AppStrings.filterAll),
+  favourites(PlanStrings.favourites),
+  archived(PlanStrings.archived);
+
+  const SavedWorkoutFilter(this.label);
+
+  final String label;
+
+  bool matches(SavedWorkoutListItem item) => switch (this) {
+    SavedWorkoutFilter.all => !item.isArchived,
+    SavedWorkoutFilter.favourites => !item.isArchived && item.isFavorite,
+    SavedWorkoutFilter.archived => item.isArchived,
+  };
+}
+
+class SavedWorkoutLibraryScreen extends ConsumerStatefulWidget {
   const SavedWorkoutLibraryScreen({super.key, this.embedded = false});
 
   final bool embedded;
+
+  @override
+  ConsumerState<SavedWorkoutLibraryScreen> createState() =>
+      _SavedWorkoutLibraryScreenState();
+}
+
+class _SavedWorkoutLibraryScreenState
+    extends ConsumerState<SavedWorkoutLibraryScreen> {
+  SavedWorkoutFilter _filter = SavedWorkoutFilter.all;
+
+  bool get embedded => widget.embedded;
+
+  SavedWorkoutLibraryController get _controller =>
+      ref.read(AppProviders.savedWorkoutLibraryControllerProvider.notifier);
 
   double _bottomClearance(BuildContext context) => embedded
       ? AppBottomNavigationScope.contentClearance(
@@ -34,8 +68,54 @@ class SavedWorkoutLibraryScreen extends ConsumerWidget {
   void _create(BuildContext context) =>
       context.pushNamed(AppRoutes.workoutBuilderCreate().name);
 
+  void _onAction(SavedWorkoutListItem item, SavedWorkoutCardAction action) {
+    switch (action) {
+      case SavedWorkoutCardAction.favourite:
+        _controller.setFavorite(item.id, isFavorite: !item.isFavorite);
+      case SavedWorkoutCardAction.edit:
+        context.pushNamed(
+          AppRoutes.workoutBuilderEdit().name,
+          pathParameters: {'id': item.id},
+        );
+      case SavedWorkoutCardAction.restore:
+        _controller.restoreWorkout(item.id);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(PlanStrings.workoutRestored)),
+        );
+      case SavedWorkoutCardAction.archive:
+        showDialog(
+          context: context,
+          builder: (_) => ArchiveItemDialog(
+            title: AppStrings.archiveSavedWorkoutConfirm,
+            message: '',
+            confirmLabel: AppStrings.archiveWorkout,
+            onConfirm: () {
+              _controller.archiveWorkout(item.id);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text(AppStrings.savedWorkoutArchived)),
+              );
+            },
+          ),
+        );
+      case SavedWorkoutCardAction.delete:
+        showDialog(
+          context: context,
+          builder: (_) => DeleteItemDialog(
+            title: AppStrings.deleteSavedWorkoutConfirm,
+            message: '',
+            onConfirm: () {
+              _controller.deleteWorkout(item.id);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text(AppStrings.workoutDeleted)),
+              );
+            },
+          ),
+        );
+    }
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final asyncState = ref.watch(
       AppProviders.savedWorkoutLibraryControllerProvider,
     );
@@ -67,11 +147,7 @@ class SavedWorkoutLibraryScreen extends ConsumerWidget {
               error: true,
               heading: AppStrings.workoutLibraryLoadFailed,
               icon: OutlinedSvgAssets.exclamationCircle,
-              onRetry: () => ref
-                  .read(
-                    AppProviders.savedWorkoutLibraryControllerProvider.notifier,
-                  )
-                  .reload(),
+              onRetry: _controller.reload,
             ),
             data: (state) {
               if (state.isLoading) {
@@ -87,13 +163,7 @@ class SavedWorkoutLibraryScreen extends ConsumerWidget {
                   icon: OutlinedSvgAssets.exclamationCircle,
                   heading:
                       state.errorMessage ?? AppStrings.workoutLibraryLoadFailed,
-                  onRetry: () => ref
-                      .read(
-                        AppProviders
-                            .savedWorkoutLibraryControllerProvider
-                            .notifier,
-                      )
-                      .reload(),
+                  onRetry: _controller.reload,
                 );
               }
               if (state.isEmpty) {
@@ -104,87 +174,17 @@ class SavedWorkoutLibraryScreen extends ConsumerWidget {
                   icon: OutlinedSvgAssets.clipboardDocumentList,
                 );
               }
-              final activeSessionAsync = ref.watch(
-                AppProviders.activeWorkoutSessionProvider,
-              );
-              final activeSession = activeSessionAsync.asData?.value;
-
+              final visible = state.items.where(_filter.matches).toList();
               return _ListView(
-                items: state.items,
+                items: visible,
+                filter: _filter,
                 bottomClearance: clearance,
-                hasActiveSession:
-                    activeSessionAsync.isLoading ||
-                    activeSessionAsync.hasError ||
-                    activeSession != null,
-                activeSessionWorkoutId: activeSession?.savedWorkoutId,
-                onTap: (id) {
-                  context.pushNamed(
-                    AppRoutes.workoutDetail().name,
-                    pathParameters: {'workoutId': id},
-                  );
-                },
-                onPlay: (id) {
-                  context.pushNamed(
-                    AppRoutes.workoutRunnerSavedWorkout().name,
-                    pathParameters: {'id': id},
-                  );
-                },
-                onResume: () {
-                  context.pushNamed(AppRoutes.workoutRunnerActive().name);
-                },
-                onEdit: (id) {
-                  context.pushNamed(
-                    AppRoutes.workoutBuilderEdit().name,
-                    pathParameters: {'id': id},
-                  );
-                },
-                onArchive: (id) {
-                  showDialog(
-                    context: context,
-                    builder: (_) => ArchiveItemDialog(
-                      title: AppStrings.archiveSavedWorkoutConfirm,
-                      message: '',
-                      confirmLabel: AppStrings.archiveWorkout,
-                      onConfirm: () {
-                        ref
-                            .read(
-                              AppProviders
-                                  .savedWorkoutLibraryControllerProvider
-                                  .notifier,
-                            )
-                            .archiveWorkout(id);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(AppStrings.savedWorkoutArchived),
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                },
-                onDelete: (id) {
-                  showDialog(
-                    context: context,
-                    builder: (_) => DeleteItemDialog(
-                      title: AppStrings.deleteSavedWorkoutConfirm,
-                      message: '',
-                      onConfirm: () {
-                        ref
-                            .read(
-                              AppProviders
-                                  .savedWorkoutLibraryControllerProvider
-                                  .notifier,
-                            )
-                            .deleteWorkout(id);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(AppStrings.workoutDeleted),
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                },
+                onFilter: (filter) => setState(() => _filter = filter),
+                onTap: (id) => context.pushNamed(
+                  AppRoutes.workoutDetail().name,
+                  pathParameters: {'workoutId': id},
+                ),
+                onAction: _onAction,
               );
             },
           ),
@@ -317,56 +317,145 @@ class _LibraryMessage extends StatelessWidget {
 class _ListView extends StatelessWidget {
   const _ListView({
     required this.items,
+    required this.filter,
     required this.bottomClearance,
-    required this.hasActiveSession,
-    required this.activeSessionWorkoutId,
+    required this.onFilter,
     required this.onTap,
-    required this.onPlay,
-    required this.onResume,
-    required this.onEdit,
-    required this.onArchive,
-    required this.onDelete,
+    required this.onAction,
   });
 
   final List<SavedWorkoutListItem> items;
+  final SavedWorkoutFilter filter;
   final double bottomClearance;
-  final bool hasActiveSession;
-  final String? activeSessionWorkoutId;
+  final ValueChanged<SavedWorkoutFilter> onFilter;
   final ValueChanged<String> onTap;
-  final ValueChanged<String> onPlay;
-  final VoidCallback onResume;
-  final ValueChanged<String> onEdit;
-  final ValueChanged<String> onArchive;
-  final ValueChanged<String> onDelete;
+  final void Function(SavedWorkoutListItem, SavedWorkoutCardAction) onAction;
 
   @override
-  Widget build(BuildContext context) => ListView.builder(
-    key: const Key('saved_workout_library_list'),
-    padding: EdgeInsets.only(
-      left: AppSpacing.md,
-      top: AppSpacing.md,
-      right: AppSpacing.md,
-      bottom: bottomClearance,
-    ),
-    itemCount: items.length,
-    itemBuilder: (context, index) {
-      final item = items[index];
-      return Padding(
-        padding: EdgeInsets.only(
-          bottom: index < items.length - 1 ? AppSpacing.md : 0,
-        ),
-        child: SavedWorkoutListTile(
-          item: item,
-          hasActiveSession: hasActiveSession,
-          activeSessionWorkoutId: activeSessionWorkoutId,
-          onTap: () => onTap(item.id),
-          onPlay: () => onPlay(item.id),
-          onResume: onResume,
-          onEdit: () => onEdit(item.id),
-          onArchive: () => onArchive(item.id),
-          onDelete: () => onDelete(item.id),
-        ),
-      );
-    },
-  );
+  Widget build(BuildContext context) {
+    final emptyCopy = switch (filter) {
+      SavedWorkoutFilter.favourites => (
+        PlanStrings.noFavouritesYet,
+        PlanStrings.noFavouritesHint,
+      ),
+      SavedWorkoutFilter.archived => (
+        PlanStrings.noArchivedWorkouts,
+        PlanStrings.noArchivedHint,
+      ),
+      SavedWorkoutFilter.all => (
+        AppStrings.noSavedWorkoutsYet,
+        AppStrings.noSavedWorkoutsYetHint,
+      ),
+    };
+    return ListView.builder(
+      key: const Key('saved_workout_library_list'),
+      padding: EdgeInsets.only(
+        left: AppSpacing.marginMobile,
+        top: AppPlanTokens.sectionGap,
+        right: AppSpacing.marginMobile,
+        bottom: bottomClearance,
+      ),
+      itemCount: items.isEmpty ? 2 : items.length + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: AppPlanTokens.sectionGap),
+            child: _FilterChips(selected: filter, onSelected: onFilter),
+          );
+        }
+        if (items.isEmpty) {
+          return Padding(
+            key: ValueKey('saved_workout_filter_empty_${filter.name}'),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+            child: Column(
+              children: [
+                Text(
+                  emptyCopy.$1,
+                  textAlign: TextAlign.center,
+                  style: SavedWorkoutLibraryStyle.heading(context),
+                ),
+                AppWhiteSpace.hSm,
+                Text(
+                  emptyCopy.$2,
+                  textAlign: TextAlign.center,
+                  style: SavedWorkoutLibraryStyle.body(context),
+                ),
+              ],
+            ),
+          );
+        }
+        final item = items[index - 1];
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: index < items.length ? AppPlanTokens.listGap : 0,
+          ),
+          child: SavedWorkoutListTile(
+            item: item,
+            onTap: () => onTap(item.id),
+            onAction: (action) => onAction(item, action),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _FilterChips extends StatelessWidget {
+  const _FilterChips({required this.selected, required this.onSelected});
+
+  final SavedWorkoutFilter selected;
+  final ValueChanged<SavedWorkoutFilter> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colorScheme;
+    return Semantics(
+      label: PlanStrings.filterWorkouts,
+      container: true,
+      child: Wrap(
+        spacing: AppPlanTokens.filterGap,
+        runSpacing: AppPlanTokens.filterGap,
+        children: [
+          for (final filter in SavedWorkoutFilter.values)
+            MergeSemantics(
+              child: Semantics(
+                selected: filter == selected,
+                inMutuallyExclusiveGroup: true,
+                child: TextButton(
+                  key: ValueKey('saved_workout_filter_${filter.name}'),
+                  onPressed: () => onSelected(filter),
+                  style: TextButton.styleFrom(
+                    foregroundColor: filter == selected
+                        ? cs.surface
+                        : cs.onSurface,
+                    backgroundColor: filter == selected
+                        ? cs.onSurface
+                        : cs.surfaceContainerLowest,
+                    minimumSize: const Size(
+                      AppLibraryTokens.chipHeight,
+                      AppLibraryTokens.chipHeight,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppLibraryTokens.chipHorizontal,
+                    ),
+                    textStyle: AppTextStyles.labelMd.copyWith(
+                      fontSize: AppFontSizes.sm,
+                      fontWeight: FontWeight.w500,
+                      inherit: false,
+                    ),
+                    shape: StadiumBorder(
+                      side: filter == selected
+                          ? BorderSide.none
+                          : BorderSide(color: context.semanticColors.line),
+                    ),
+                  ),
+                  child: Text(filter.label),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

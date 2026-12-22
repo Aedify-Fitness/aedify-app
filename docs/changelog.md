@@ -1,5 +1,24 @@
 # Aedify — Changelog
 
+## 2026-12-22 — Training v2 (pass A): saved workouts and workout detail
+
+- **Database v23** (`core/db/tables/saved_workouts.dart`, `app_database.dart`): saved workouts gain `is_favorite` (default false), added by an idempotent migration from v22. The fresh-install migration log now records `schemaVersion` instead of a hardcoded 22. Saving a workout keeps its favourite flag (the row is rewritten on save).
+- **Saved workout data**: the repository adds `setSavedWorkoutFavorite` and `restoreSavedWorkout` (archived → active). `ListSavedWorkoutsUseCase` now adds favourite, superset count, the top 3 muscle groups and the last completed run to each list item. The controller adds `setFavorite` and `restoreWorkout`, which update the list without a loading flash.
+- **Saved workouts tab** (`saved_workout_library_screen.dart`, `widgets/saved_workout_list_tile.dart`):
+  - All / Favourites / Archived filter chips. All now hides archived workouts.
+  - Cards show the name, a star when favourite, a focus tag (or "Archived"), a meta line ("6 exercises · 2 supersets · ~55 min · last run Thu") and muscle chips.
+  - The options menu has Add to / Remove from favourites, Edit, Archive (Restore when archived) and Delete.
+  - Removed from the card: the Start / Resume button. You start from the workout detail page, which already handles an active session.
+- **Workout detail** (`workout_detail_screen.dart`, `widgets/workout_detail_exercise_flow.dart`):
+  - v2 header with the workout name and an Edit pill (saved workouts only; returning reloads the page).
+  - Summary chips: exercises, ~minutes and working sets, plus the focus. Programme name and day show as a line above the chips.
+  - Exercise rows are numbered 1, 2, A1, A2…, with an iris bar for superset members. Each row has a one-line prescription ("4 × 6–8 · RPE 8 · 2:30 rest"; superset members say "superset" and the last one shows "rest after pair").
+  - Footer: Share (when sharing is enabled) and Start / Resume workout.
+  - Removed: the expandable per-set details and the "Workout flow" heading.
+- `AppPageHeader` gains optional `onBack` and `titleMaxLines`.
+- Tests: new card, filter, controller, repository and v22→v23 migration tests. The workout detail screen and exercise flow tests were rewritten. `library_card_actions_test.dart` was removed (it covered the old card's Start button). Schema-version expectations were moved to 23.
+- Verification: `dart format .` clean, `flutter analyze` no issues, full host suite 2,123 committed tests passed. Reviewed light and dark previews. Not run: device/native builds.
+
 ## 2026-12-18 — Account v2: Profile, Settings, AI key, capabilities, AI tab
 
 - **AI tab** (`ai_trainer_chat/presentation/ai_chat_screen.dart`): shows the designed "Coming soon" page with Add / Manage your API key. A missing or unsupported key no longer redirects the tab. Switched-off AI, import, sharing and progress routes now share one designed page (`app/router/feature_off_screen.dart`).

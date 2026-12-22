@@ -21,6 +21,23 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
     return {for (final r in rows) r.id: r.modality};
   }
 
+  /// Bodymap muscle-group labels (e.g. `Chest`) for each exercise id.
+  Future<Map<int, List<String>>> getMuscleGroupsByIds(List<int> ids) async {
+    if (ids.isEmpty) return {};
+    final rows = await (select(exercises)..where((t) => t.id.isIn(ids))).get();
+    return {for (final r in rows) r.id: _decodeLabels(r.muscleGroupsJson)};
+  }
+
+  static List<String> _decodeLabels(String json) {
+    try {
+      final decoded = jsonDecode(json);
+      if (decoded is! List) return const [];
+      return decoded.whereType<String>().toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<List<Exercise>> searchExercises({
     String? query,
     String? muscleGroup,

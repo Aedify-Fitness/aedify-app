@@ -1,4 +1,6 @@
 import 'package:aedify/shared/constants/app_strings.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 /// Copy for the Plan tab (programmes and saved workouts).
 abstract final class PlanStrings {
@@ -32,6 +34,44 @@ abstract final class PlanStrings {
         ? count
         : '$count · $minutes ${AppStrings.durationUnit}';
   }
+
+  // Saved workouts (design `SavedWorkouts`).
+  static const favourites = 'Favourites';
+  static const favourite = 'Favourite';
+  static const archived = 'Archived';
+  static const addToFavourites = 'Add to favourites';
+  static const removeFromFavourites = 'Remove from favourites';
+  static const restoreWorkout = 'Restore workout';
+  static const workoutRestored = 'Workout restored.';
+  static const noFavouritesYet = 'No favourites yet';
+  static const noFavouritesHint =
+      'Open a workout\'s options and choose Add to favourites.';
+  static const noArchivedWorkouts = 'No archived workouts';
+  static const noArchivedHint = 'Workouts you archive are kept here.';
+  static const filterWorkouts = 'Filter saved workouts';
+
+  static String lastRunDay(DateTime at, DateTime now) {
+    final local = at.toLocal();
+    final days = DateUtils.dateOnly(
+      now.toLocal(),
+    ).difference(DateUtils.dateOnly(local)).inDays;
+    if (days == 0) return 'today';
+    if (days > 0 && days < 7) return DateFormat.E().format(local);
+    return DateFormat('d MMM').format(local);
+  }
+
+  static String savedWorkoutMeta({
+    required int exercises,
+    required int supersets,
+    required int? minutes,
+    required String? lastRun,
+  }) => joined([
+    '$exercises ${exercises == 1 ? 'exercise' : 'exercises'}',
+    if (supersets > 0)
+      '$supersets ${supersets == 1 ? 'superset' : 'supersets'}',
+    if (minutes != null && minutes > 0) '~$minutes ${AppStrings.durationUnit}',
+    if (lastRun != null) 'last run $lastRun',
+  ]);
 
   static String joined(Iterable<String> parts) =>
       parts.where((part) => part.isNotEmpty).join(' · ');

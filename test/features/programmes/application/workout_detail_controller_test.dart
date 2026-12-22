@@ -94,6 +94,7 @@ class _Fixtures {
         goalTagsJson: '[]',
         equipmentJson: '[]',
         imported: false,
+        isFavorite: false,
         createdAt: now,
         updatedAt: now,
       ),
