@@ -319,8 +319,7 @@ class HomeNoProgrammeHero extends StatelessWidget {
           key: const Key('home_just_log_workout_button'),
           label: HomeStrings.justLogWorkout,
           height: AppSizing.homeHeroSecondaryHeight,
-          onPressed: () =>
-              context.pushNamed(AppRoutes.workoutRunnerStandalone().name),
+          onPressed: () => context.pushNamed(AppRoutes.logWorkout().name),
         ),
       ],
     );

@@ -19,7 +19,8 @@ import 'package:aedify/features/workout_execution/domain/workout_runner_mode.dar
 import 'package:aedify/features/workout_execution/domain/workout_runner_session_view_data.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_item.dart';
 import 'package:aedify/features/workout_execution/presentation/finish_early_session_complete_screen.dart';
-import 'package:aedify/features/workout_execution/presentation/widgets/exit_workout_sheet.dart';
+import 'package:aedify/features/workout_execution/presentation/finish_workout_strings.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/finish_workout_sheet.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/rest_timer_widget.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_duration_timer.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_runner_screen.dart';
@@ -470,6 +471,21 @@ Widget _routerApp({
     ),
   );
 }
+
+GoRouter _runnerRouter() => GoRouter(
+  routes: [
+    GoRoute(
+      path: '/',
+      builder: (_, _) =>
+          const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
+    ),
+    GoRoute(
+      path: AppRoutes.programmes().path,
+      name: AppRoutes.programmes().name,
+      builder: (_, _) => const Scaffold(body: Text('plan')),
+    ),
+  ],
+);
 
 void _setViewport(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -1339,28 +1355,65 @@ void main() {
 
     await _pumpLoaded(
       tester,
-      _testApp(
-        dependencies: dependencies,
-        home: const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
-      ),
+      _routerApp(dependencies: dependencies, router: _runnerRouter()),
     );
 
     await tester.tap(
       find.byKey(const ValueKey<String>('workout_runner_close_button')),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(ExitWorkoutSheet), findsOneWidget);
-    expect(find.text(AppStrings.exitWorkoutTitle), findsOneWidget);
+    expect(find.byType(FinishWorkoutSheet), findsOneWidget);
+    expect(find.byKey(const ValueKey('finish_workout_pause')), findsOneWidget);
 
-    await tester.tapAt(const Offset(4, 4));
+    await tester.tap(find.byKey(const ValueKey('app_sheet_close')));
     await tester.pumpAndSettle();
-    expect(find.byType(ExitWorkoutSheet), findsNothing);
+    expect(find.byType(FinishWorkoutSheet), findsNothing);
 
     await tester.tap(
       find.byKey(const ValueKey<String>('workout_runner_finish')),
     );
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.finishWorkoutEarly), findsOneWidget);
+    expect(find.byType(FinishWorkoutSheet), findsOneWidget);
+    expect(find.byKey(const ValueKey('finish_workout_pause')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('finish_workout_keep')));
+    await tester.pumpAndSettle();
+    expect(find.byType(FinishWorkoutSheet), findsNothing);
+  });
+
+  testWidgets('Discard asks first, then abandons the session', (tester) async {
+    _setViewport(tester, const Size(390, 844));
+    final dependencies = _TestDependencies();
+
+    await _pumpLoaded(
+      tester,
+      _routerApp(dependencies: dependencies, router: _runnerRouter()),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('workout_runner_finish')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(FinishWorkoutStrings.title), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('finish_workout_discard')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.cancelWorkoutMessage), findsOneWidget);
+    expect(dependencies.abandon.lastAbandonedId, isNull);
+    await tester.tap(find.text(AppStrings.cancel));
+    await tester.pumpAndSettle();
+    expect(dependencies.abandon.lastAbandonedId, isNull);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('workout_runner_finish')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish_workout_discard')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(FilledButton, AppStrings.cancelWorkout),
+    );
+    await tester.pumpAndSettle();
+    expect(dependencies.abandon.lastAbandonedId, isNotNull);
+    expect(find.text('plan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('paused state retains runner and exposes Continue', (
@@ -1676,7 +1729,7 @@ void main() {
       find.byKey(const ValueKey<String>('workout_runner_finish')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.finishAndSaveSession));
+    await tester.tap(find.byKey(const ValueKey('finish_workout_save')));
     await tester.pumpAndSettle();
 
     expect(dependencies.start.calls, 1);
@@ -1759,7 +1812,7 @@ void main() {
             findsOneWidget,
           );
           expect(find.byType(WorkoutRunnerScreen), findsNothing);
-          expect(find.byType(ExitWorkoutSheet), findsNothing);
+          expect(find.byType(FinishWorkoutSheet), findsNothing);
           expect(dependencies.load.sessionToReturn, same(recoveredSession));
           expect(dependencies.load.sessionToReturn!.durationSeconds, 120);
           expect(
@@ -1769,7 +1822,7 @@ void main() {
           expect(dependencies.start.calls, 0);
         } else {
           expect(find.byType(WorkoutRunnerScreen), findsOneWidget);
-          expect(find.byType(ExitWorkoutSheet), findsOneWidget);
+          expect(find.byType(FinishWorkoutSheet), findsOneWidget);
           expect(dependencies.start.calls, 1);
         }
         expect(dependencies.save.lastSavedSession, isNull);

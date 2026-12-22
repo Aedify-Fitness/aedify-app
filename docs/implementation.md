@@ -1,5 +1,23 @@
 # Aedify — Implementation Status
 
+## 2026-12-22 — Training v2, pass E (Log a workout, Finish early)
+
+- Completed: the Launch ("Log a workout") and ExitSheet ("Finish early?") designs in light and dark.
+- Decisions (user):
+  - All start buttons (Home, Stats, Lift log) open Log a workout. "Empty workout" keeps the instant start.
+  - With a workout in progress, the dark card becomes a Resume card.
+  - One sheet for both runner entry points, keeping the reason chips; back / swipe adds "Pause and leave".
+  - Discard asks for confirmation first.
+- Decisions (agent):
+  - Start, resume and repeat replace the Log a workout page in the back stack; the saved-workout library is a normal push.
+  - "Repeat a recent session" shows the 3 newest completed sessions and is hidden when there are none.
+  - The saved-workout row says "Pick one of your templates" if the count cannot be loaded.
+  - When every set is logged, the sheet says "Finish workout?" and hides the reasons.
+  - Volume uses the Complete screen's format (e.g. "7.68K kg"), not the design's "3.9 t".
+  - The Discard confirmation is the existing dialog; its v2 restyle (DlgCancelWorkout) is still to do.
+- Verification: `dart format .`; `flutter analyze` (issues only in the git-excluded preview folder); full `flutter test` passed (2,109 committed tests). Light, dark and 320px-at-2× previews reviewed.
+- Known follow-ups: pass F (History tab in Stats, History detail); dialog restyles including DlgCancelWorkout; the shared header's mid-word title break at 2× text.
+
 ## 2026-12-22 — Training v2, pass D (programme calendar)
 
 - Completed: the ProgrammeCal design in light and dark (header with options, three tiles, week × day grid with legend, dark Today card).

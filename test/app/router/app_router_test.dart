@@ -9,6 +9,7 @@ import 'package:aedify/app/guard/guard_state.dart';
 import 'package:aedify/app/router/app_router.dart';
 import 'package:aedify/app/router/bottom_nav_shell.dart';
 import 'package:aedify/core/db/app_database.dart';
+import 'package:aedify/features/workout_execution/presentation/log_workout_screen.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_runner_screen.dart';
 import 'package:aedify/features/workout_execution/domain/workout_launch_strings.dart';
 import 'package:aedify/features/programmes/presentation/programme_builder_screen.dart';
@@ -130,6 +131,9 @@ void main() {
         await tester.ensureVisible(manualLog);
         await tester.pumpAndSettle();
         await tester.tap(manualLog);
+        await tester.pumpAndSettle();
+        expect(find.byType(LogWorkoutScreen), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('log_workout_empty')));
         await tester.pumpAndSettle();
         expect(find.byType(WorkoutRunnerScreen), findsOneWidget);
         expect(router.canPop(), isTrue);

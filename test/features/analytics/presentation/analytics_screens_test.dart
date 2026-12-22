@@ -127,8 +127,8 @@ void main() {
           ),
         ),
         GoRoute(
-          path: AppRoutes.workoutRunnerStandalone().path,
-          name: AppRoutes.workoutRunnerStandalone().name,
+          path: AppRoutes.logWorkout().path,
+          name: AppRoutes.logWorkout().name,
           builder: (_, _) => const Scaffold(body: Text('Test workout entry')),
         ),
         GoRoute(

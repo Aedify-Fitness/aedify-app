@@ -181,6 +181,45 @@ abstract final class AppProgrammeReviewTokens {
   static const double workloadTrackHeight = 8;
 }
 
+/// Finish early sheet (ExitSheet.dc.html).
+abstract final class AppFinishWorkoutTokens {
+  static const double tileGap = AppSpacing.sm;
+  static const double tileRadius = 14;
+  static const double tilePadding = AppSpacing.sm + AppSpacing.xs;
+  static const double primaryHeight = 56;
+  static const double secondaryHeight = 48;
+  static const double textHeight = AppSizing.minTouchTarget;
+  static const double largeTextScale = 1.3;
+}
+
+/// Log a workout page (Launch.dc.html).
+abstract final class AppLogWorkoutTokens {
+  static const double pagePadding = 20;
+  static const double gap = AppSpacing.md;
+  static const double heroRadius = 24;
+  static const double heroPadding = 18;
+  static const double heroGap = 14;
+  static const double heroMuted = 0.8;
+  static const double heroTracking = 0.06;
+  static const double heroButtonHeight = AppSizing.minTouchTarget;
+  static const double heroButtonPadding = 18;
+  static const double optionRadius = 20;
+  static const double optionPadding = AppSpacing.md;
+  static const double optionGap = 14;
+  static const double optionIcon = AppSizing.minTouchTarget;
+  static const double optionIconRadius = 14;
+  static const double optionGlyph = 22;
+  static const double chevron = 18;
+  static const double recentGap = AppSpacing.sm;
+  static const double recentRadius = 18;
+  static const double recentPaddingV = AppSpacing.sm + AppSpacing.xs;
+  static const double recentPaddingH = 14;
+  static const double repeatHeight = 36;
+  static const double repeatPadding = AppSpacing.sm + AppSpacing.xs;
+  static const double sectionTop = 6;
+  static const double disabledOpacity = 0.55;
+}
+
 /// Programme calendar (ProgrammeCal.dc.html).
 abstract final class AppProgrammeCalendarTokens {
   static const double maxContentWidth = 640;

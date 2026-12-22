@@ -217,8 +217,7 @@ class HomeQuickActions extends StatelessWidget {
                 key: const Key('home_manual_log_action'),
                 icon: OutlinedSvgAssets.plus,
                 label: AppStrings.manualLog,
-                onTap: () =>
-                    context.pushNamed(AppRoutes.workoutRunnerStandalone().name),
+                onTap: () => context.pushNamed(AppRoutes.logWorkout().name),
               ),
               _QuickAction(
                 key: const Key('home_log_bodyweight_action'),

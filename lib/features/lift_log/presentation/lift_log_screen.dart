@@ -103,8 +103,7 @@ class _HistoryHeader extends StatelessWidget {
           AppWhiteSpace.hMd,
           FilledButton(
             key: const Key('lift_log_standalone_workout'),
-            onPressed: () =>
-                context.pushNamed(AppRoutes.workoutRunnerStandalone().name),
+            onPressed: () => context.pushNamed(AppRoutes.logWorkout().name),
             child: const Text(AppStrings.logWorkout),
           ),
         ],

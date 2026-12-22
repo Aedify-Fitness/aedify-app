@@ -1,5 +1,23 @@
 # Aedify — Changelog
 
+## 2026-12-22 — Training v2 (pass E): Log a workout and the Finish early sheet
+
+- **Log a workout page** (new `workout_execution/presentation/log_workout_screen.dart`, `log_workout_strings.dart`, `application/log_workout_providers.dart`, `domain/log_workout_overview.dart`; route `AppRoutes.logWorkout()` at `/workout/log`):
+  - v2 header, then a dark card: "From your program" with today's programme workout and "Start scheduled workout", or "In progress" with the active session and "Resume".
+  - Option rows: Empty workout (the existing instant start), From a saved workout (shows the template count and opens the saved-workout library), and Generate with AI (shown dimmed, "Coming soon", cannot be tapped).
+  - "Repeat a recent session" lists the 3 newest completed sessions with a Repeat button (the existing repeat route).
+  - Starting, resuming or repeating replaces this page, so leaving the runner returns to where it was opened. Browsing saved workouts returns to it.
+  - Each data source is optional: if one fails to load, only its part of the page is hidden.
+  - Home's start buttons (including first-run "Just log a workout"), the Stats empty state and the Lift log now open this page instead of starting an empty workout straight away.
+- **Finish early sheet** (new `widgets/finish_workout_sheet.dart`, `finish_workout_strings.dart`; `workout_runner_screen.dart`):
+  - One v2 sheet replaces both the Exit sheet (back / close / iOS edge swipe) and the Finish early dialog (Finish button).
+  - It shows "You've logged X of Y sets…", Time / Sets / Volume tiles, the reason chips (kept), Finish and save, Keep training and Discard workout. When every set is logged it reads "Finish workout?" and hides the reasons.
+  - Opened from back / close / swipe it also offers "Pause and leave".
+  - Discard asks first with the existing Cancel workout confirmation; before, Abandon discarded immediately.
+  - The selected reason is still saved as the session note.
+  - Removed `exit_workout_sheet.dart`, `finish_early_dialog.dart` and the exit sheet's test.
+- **Tests**: new tests for the Log a workout page (10), its data provider (2) and the sheet (5); a runner test for Discard; router, Stats and runner tests updated for the new routes and sheet.
+
 ## 2026-12-22 — Training v2 (pass D): programme calendar
 
 - **Calendar page** (`programmes/presentation/programme_calendar_screen.dart`, new `programme_calendar_strings.dart`, new `widgets/programme_calendar_grid.dart`):

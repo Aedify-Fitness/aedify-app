@@ -70,8 +70,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 ? AnalyticsStrings.emptyRangeHint
                 : AnalyticsStrings.emptyHint,
             action: AppStrings.logWorkout,
-            onAction: () =>
-                context.pushNamed(AppRoutes.workoutRunnerStandalone().name),
+            onAction: () => context.pushNamed(AppRoutes.logWorkout().name),
           ),
         );
       } else {

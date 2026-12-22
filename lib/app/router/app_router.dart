@@ -23,6 +23,7 @@ import 'package:aedify/features/exercise_library/presentation/exercise_detail_sc
 import 'package:aedify/features/bodymap/presentation/bodymap_screen.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_session_view_data.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_runner_screen.dart';
+import 'package:aedify/features/workout_execution/presentation/log_workout_screen.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_launch_screen.dart';
 import 'package:aedify/features/workout_execution/presentation/finish_early_session_complete_screen.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_complete_screen.dart';
@@ -280,6 +281,11 @@ class AppRouter {
           builder: (context, state) => AnalyticsExerciseHistoryScreen(
             exerciseId: int.tryParse(state.pathParameters['id'] ?? ''),
           ),
+        ),
+        GoRoute(
+          path: AppRoutes.logWorkout().path,
+          name: AppRoutes.logWorkout().name,
+          builder: (context, state) => const LogWorkoutScreen(),
         ),
         GoRoute(
           path: AppRoutes.workoutRunnerStandalone().path,

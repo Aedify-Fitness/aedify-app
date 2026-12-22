@@ -102,6 +102,8 @@ class AppRoutes {
   );
 
   // Workout runner
+  factory AppRoutes.logWorkout() =>
+      AppRoutes._(path: '/workout/log', name: 'logWorkout');
   factory AppRoutes.workoutRunnerStandalone() =>
       AppRoutes._(path: '/workout/new', name: 'workoutRunnerStandalone');
   factory AppRoutes.workoutRunnerRepeat() => AppRoutes._(

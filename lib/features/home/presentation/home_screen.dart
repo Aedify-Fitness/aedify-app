@@ -226,8 +226,7 @@ class _FirstRunChecklist extends ConsumerWidget {
       checkInDone: checkIn.asData?.value ?? false,
       onProfile: () => context.pushNamed(AppRoutes.profile().name),
       onProgramme: () => StatefulNavigationShell.of(context).goBranch(2),
-      onWorkout: () =>
-          context.pushNamed(AppRoutes.workoutRunnerStandalone().name),
+      onWorkout: () => context.pushNamed(AppRoutes.logWorkout().name),
       onCheckIn: () => context.pushNamed(AppRoutes.progressCapture().name),
     );
   }
