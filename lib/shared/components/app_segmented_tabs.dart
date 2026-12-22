@@ -1,3 +1,4 @@
+import 'package:aedify/shared/components/app_word_fit_text.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
@@ -72,7 +73,7 @@ class AppSegmentedTabs extends StatelessWidget {
                               vertical: AppSpacing.xs,
                             ),
                             child: Center(
-                              child: Text(
+                              child: AppWordFitText(
                                 label,
                                 textAlign: TextAlign.center,
                                 style: AppTextStyles.labelMd.copyWith(

@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_view_data.dart';
+import 'package:aedify/features/exercise_library/custom_exercise_strings.dart';
 import 'package:aedify/features/exercise_library/exercise_detail_strings.dart';
+import 'package:aedify/features/exercise_library/presentation/widgets/custom_exercise_demo_media_view.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/exercise_detail_instructions.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/exercise_detail_notes.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/exercise_detail_style.dart';
@@ -94,13 +98,50 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                     title: detail?.name ?? AppStrings.exerciseGuide,
                     trailing: detail == null
                         ? null
-                        : _FavouriteButton(
-                            isFavorite: detail.isFavorite,
-                            onPressed: isSaving
-                                ? null
-                                : () => controller.setFavorite(
-                                    !detail.isFavorite,
-                                  ),
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (detail.isCustom) ...[
+                                AppRoundButton(
+                                  key: const Key('exercise_detail_edit'),
+                                  asset: OutlinedSvgAssets.pencil,
+                                  tooltip: CustomExerciseStrings.editTitle,
+                                  onPressed: () async {
+                                    await context.pushNamed(
+                                      AppRoutes.customExerciseEdit().name,
+                                      pathParameters: {'id': '${detail.id}'},
+                                    );
+                                    // Names and muscles may have changed, and
+                                    // the exercise may have been deleted.
+                                    ref.invalidate(provider);
+                                    unawaited(
+                                      ref
+                                          .read(
+                                            AppProviders
+                                                .exerciseSearchControllerProvider
+                                                .notifier,
+                                          )
+                                          .reload(),
+                                    );
+                                    final fresh = await ref.read(
+                                      provider.future,
+                                    );
+                                    if (fresh == null && context.mounted) {
+                                      AppPageHeader.goBack(context);
+                                    }
+                                  },
+                                ),
+                                AppWhiteSpace.wSm,
+                              ],
+                              _FavouriteButton(
+                                isFavorite: detail.isFavorite,
+                                onPressed: isSaving
+                                    ? null
+                                    : () => controller.setFavorite(
+                                        !detail.isFavorite,
+                                      ),
+                              ),
+                            ],
                           ),
                   ),
                 ),
@@ -207,20 +248,40 @@ class _DetailContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Consumer(
-            builder: (context, ref, _) => ExerciseVideoSection(
-              key: const Key('exercise_detail_video_section'),
-              videos: detail.videos,
-              failureStates: ref.watch(
-                AppProviders.exerciseVideoStateControllerProvider,
+          if (detail.demoMedia case final media?)
+            AspectRatio(
+              key: const Key('exercise_detail_demo_media'),
+              aspectRatio: AppCustomExerciseEditorTokens.demoAspectRatio,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(
+                  AppCustomExerciseEditorTokens.demoRadius,
+                ),
+                child: ColoredBox(
+                  color: context.semanticColors.surface2,
+                  child: CustomExerciseDemoMediaView(
+                    media: media,
+                    placeholder: const SizedBox.expand(),
+                  ),
+                ),
               ),
-              onRetry: () => ref
-                  .read(
-                    AppProviders.exerciseVideoStateControllerProvider.notifier,
-                  )
-                  .resetAll(),
+            )
+          else
+            Consumer(
+              builder: (context, ref, _) => ExerciseVideoSection(
+                key: const Key('exercise_detail_video_section'),
+                videos: detail.videos,
+                failureStates: ref.watch(
+                  AppProviders.exerciseVideoStateControllerProvider,
+                ),
+                onRetry: () => ref
+                    .read(
+                      AppProviders
+                          .exerciseVideoStateControllerProvider
+                          .notifier,
+                    )
+                    .resetAll(),
+              ),
             ),
-          ),
           gap,
           _Tags(detail: detail),
           gap,
@@ -275,6 +336,7 @@ class _Tags extends StatelessWidget {
       if (detail.mechanic != null) detail.mechanic!.dbValue,
       if (detail.force != null) detail.force!.dbValue,
       if (detail.difficulty != null) detail.difficulty!.dbValue,
+      if (detail.isUnilateral) CustomExerciseStrings.oneSide,
       if (detail.mechanic == null && detail.force == null)
         detail.modality.dbValue,
     ].map(ExerciseDetailStyle.formatLabel).where((l) => l.trim().isNotEmpty);

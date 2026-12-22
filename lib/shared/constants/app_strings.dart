@@ -996,23 +996,9 @@ class AppStrings {
   static const missingSession = 'Workout session not found.';
 
   // V1-M4-006 — custom exercise editor
-  static const customExercise = 'Custom exercise';
-  static const customExercises = 'Custom exercises';
   static const createCustomExercise = 'Create custom exercise';
   static const editCustomExercise = 'Edit custom exercise';
-  static const customExerciseEditorHint =
-      'Make it yours. Define the movement, then choose how to track it.';
-  static const customExerciseEditHint =
-      'Refine the details you use each time you train.';
-  static const customExerciseSetup = 'Training setup';
-  static const customExerciseMuscleGroupsHint =
-      'Choose one or more areas this exercise trains.';
-  static const customExerciseNameAndMusclesRequired =
-      'An exercise name and muscle group are required.';
-  static const customExerciseName = 'Exercise name';
-  static const customExerciseNameHint = 'Single-arm landmine press';
   static const customExerciseSaved = 'Custom exercise saved.';
-  static const customExerciseDeleted = 'Custom exercise deleted.';
   static const customExerciseSaveFailed = 'Could not save the custom exercise.';
   static const customExerciseLoadFailed = 'Could not load the custom exercise.';
   static const customExerciseDeleteFailed =
@@ -1022,15 +1008,7 @@ class AppStrings {
       'sense.';
   static const customExerciseMissingFields =
       'Please complete the required custom exercise fields.';
-  static const customExerciseMuscleGroups = 'Muscle groups';
-  static const customExerciseModality = 'Modality';
-  static const customExerciseEquipment = 'Equipment';
-  static const customExerciseDifficulty = 'Difficulty';
-  static const customExerciseSteps = 'Instructions';
-  static const customExerciseAddStep = 'Add instruction';
   static const customExerciseNoSteps = 'No instructions added.';
-  static const customExerciseUseInWorkout = 'Use in workout';
-  static const customExerciseUseInProgramme = 'Use in programme';
   static const noCustomExercisesYet = 'No custom exercises yet.';
   static const noCustomExercisesYetHint =
       'Create a custom exercise when the built-in library does not match your setup.';
@@ -1039,30 +1017,8 @@ class AppStrings {
       'Discard your changes and leave this custom exercise?';
   static const customExerciseDelete = 'Delete exercise';
   static const customExerciseDiscard = 'Discard';
-  static const customExerciseRemoveStep = 'Remove step';
-  static const customExerciseLoggingType = 'Tracking';
-  static const customExerciseLoggingTypeDesc =
-      'How would you like to track this exercise?';
-  static const customExerciseLoggingTypeRepsOnly = 'Reps only';
-  static const customExerciseLoggingTypeRepsOnlyDesc = 'Simple volume tracking';
-  static const customExerciseLoggingTypeWeightReps = 'Weight & reps';
-  static const customExerciseLoggingTypeWeightRepsDesc =
-      'Standard strength tracking';
-  static const customExerciseLoggingTypeDuration = 'Duration';
-  static const customExerciseLoggingTypeDurationDesc = 'Time-based tracking';
   static const createExercise = 'Create exercise';
-  static const customExercisePrimaryMuscleGroup = 'Primary Muscle Group';
-  static const customExerciseInstructionsHint =
-      'Describe the movement, cues, and safety tips...';
   static const customExerciseInstructionsOptional = 'Optional';
-  static const customExerciseAddCueList = 'Add cue list';
-  static const customExerciseUseText = 'Use free text';
-  static const customExerciseNameLabel = 'Exercise name';
-  static const customExerciseNameHintPlaceholder = 'e.g., Cable Face Pulls';
-  static const customExerciseEquipmentSelect = 'Select equipment';
-  static const customExerciseInstructionsLabel = 'Instructions & form notes';
-  static const customExerciseStepHint =
-      'e.g., Stand with feet shoulder-width apart';
 
   // Programme calendar
   static const programmeCalendar = 'Programme Calendar';

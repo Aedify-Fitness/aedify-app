@@ -265,7 +265,7 @@ void main() {
         expect(await fixture.select(fixture.setLogs).get(), isEmpty);
         expect(
           (await fixture.select(fixture.schemaMigrationsLog).get()).where(
-            (m) => m.fromVersion == 21 && m.toVersion == 23,
+            (m) => m.fromVersion == 21 && m.toVersion == 24,
           ),
           hasLength(1),
         );

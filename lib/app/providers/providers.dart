@@ -60,6 +60,8 @@ import 'package:aedify/features/exercise_library/application/exercise_video_stat
 import 'package:aedify/features/exercise_library/domain/custom_exercise_editor_mode.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_view_data.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_step_audio_state.dart';
+import 'package:aedify/features/exercise_library/data/custom_exercise_media_picker.dart';
+import 'package:aedify/features/exercise_library/data/custom_exercise_media_store.dart';
 import 'package:aedify/features/exercise_library/data/exercise_notes_repository.dart';
 import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_download_service.dart';
@@ -890,6 +892,7 @@ class AppProviders {
       Provider<SaveCustomExerciseUseCase>((ref) {
         return SaveCustomExerciseUseCase(
           exerciseRepository: ref.read(exerciseRepositoryProvider),
+          mediaStore: ref.read(customExerciseMediaStoreProvider),
         );
       });
 
@@ -897,8 +900,26 @@ class AppProviders {
       Provider<DeleteCustomExerciseUseCase>((ref) {
         return DeleteCustomExerciseUseCase(
           exerciseRepository: ref.read(exerciseRepositoryProvider),
+          mediaStore: ref.read(customExerciseMediaStoreProvider),
         );
       });
+
+  /// On-device storage for custom exercise demo photos and videos.
+  static final customExerciseMediaStoreProvider =
+      Provider<CustomExerciseMediaStore>((ref) {
+        return LocalCustomExerciseMediaStore(
+          ref.read(localFileStoreProvider),
+          // Looked up only when needed, so building a use case never opens
+          // the database.
+          referencedPaths: () =>
+              ref.read(exerciseDaoProvider).getDemoMediaPaths(),
+        );
+      });
+
+  static final customExerciseMediaPickerProvider =
+      Provider<CustomExerciseMediaPicker>(
+        (ref) => ImagePickerCustomExerciseMediaPicker(),
+      );
 
   static final customExerciseEditorControllerProvider =
       AsyncNotifierProvider.family<

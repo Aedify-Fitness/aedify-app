@@ -82,7 +82,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? AppDatabase._openConnection());
 
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -263,6 +263,23 @@ class AppDatabase extends _$AppDatabase {
         ).get()).map((row) => row.read<String>('name')).toSet();
         if (!columns.contains('is_favorite')) {
           await m.addColumn(savedWorkouts, savedWorkouts.isFavorite);
+        }
+      }
+      if (from < 24) {
+        final columns = (await customSelect(
+          'PRAGMA table_info(exercises)',
+        ).get()).map((row) => row.read<String>('name')).toSet();
+        if (!columns.contains('secondary_muscles_json')) {
+          await m.addColumn(exercises, exercises.secondaryMusclesJson);
+        }
+        if (!columns.contains('is_unilateral')) {
+          await m.addColumn(exercises, exercises.isUnilateral);
+        }
+        if (!columns.contains('demo_media_path')) {
+          await m.addColumn(exercises, exercises.demoMediaPath);
+        }
+        if (!columns.contains('demo_media_type')) {
+          await m.addColumn(exercises, exercises.demoMediaType);
         }
       }
       if (from < to) {

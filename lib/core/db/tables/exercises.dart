@@ -14,6 +14,10 @@ class Exercises extends Table {
   TextColumn get difficulty => text().nullable()();
   TextColumn get primaryMusclesJson => text()();
   TextColumn get muscleGroupsJson => text()();
+
+  /// Custom exercises only: body-map regions trained secondarily. Library
+  /// exercises leave it null because the dataset has no secondary muscles.
+  TextColumn get secondaryMusclesJson => text().nullable()();
   TextColumn get category => text().nullable()();
   TextColumn get modality => text()();
   TextColumn get loggingType => text().nullable()();
@@ -27,6 +31,16 @@ class Exercises extends Table {
   BoolColumn get isSubstitutedOut =>
       boolean().withDefault(const Constant(false))();
   TextColumn get userNotes => text().nullable()();
+
+  /// Custom exercises only: trained one side at a time.
+  BoolColumn get isUnilateral => boolean().withDefault(const Constant(false))();
+
+  /// Custom exercises only: managed relative path of an on-device demo photo
+  /// or video. Never exported, shared or uploaded.
+  TextColumn get demoMediaPath => text().nullable()();
+
+  /// `photo` or `video` when [demoMediaPath] is set.
+  TextColumn get demoMediaType => text().nullable()();
 
   BoolColumn get importedFromShare =>
       boolean().withDefault(const Constant(false))();

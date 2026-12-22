@@ -205,6 +205,7 @@ class _Fixtures {
     stepsJson: '[]',
     isFavorite: false,
     isSubstitutedOut: false,
+    isUnilateral: false,
     importedFromShare: false,
     createdAt: now,
     updatedAt: now,

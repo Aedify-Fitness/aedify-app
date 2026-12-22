@@ -18,12 +18,14 @@ class AppWordFitText extends StatelessWidget {
     required this.style,
     this.maxLines,
     this.overflow,
+    this.textAlign,
   });
 
   final String text;
   final TextStyle style;
   final int? maxLines;
   final TextOverflow? overflow;
+  final TextAlign? textAlign;
 
   @override
   Widget build(BuildContext context) => _WordFit(
@@ -31,7 +33,13 @@ class AppWordFitText extends StatelessWidget {
     style: style,
     textScaler: MediaQuery.textScalerOf(context),
     textDirection: Directionality.of(context),
-    child: Text(text, style: style, maxLines: maxLines, overflow: overflow),
+    child: Text(
+      text,
+      style: style,
+      maxLines: maxLines,
+      overflow: overflow,
+      textAlign: textAlign,
+    ),
   );
 }
 

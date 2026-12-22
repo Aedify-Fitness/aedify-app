@@ -7,6 +7,7 @@ import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/exercise_library/application/exercise_step_audio_controller.dart';
 import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_seed.dart';
+import 'package:aedify/features/exercise_library/domain/custom_exercise_demo_media.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_view_data.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_video_view_data.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_filter_state.dart';
@@ -100,6 +101,9 @@ class _MockDetailScreenRepository implements ExerciseRepository {
       loggingType: current.loggingType,
       secondaryMuscles: current.secondaryMuscles,
       userNotes: current.userNotes,
+      isCustom: current.isCustom,
+      isUnilateral: current.isUnilateral,
+      demoMedia: current.demoMedia,
     );
   }
 
@@ -209,6 +213,14 @@ class _ExerciseDetailTestApp {
           name: AppRoutes.home().name,
           builder: (_, _) => const Text('home'),
         ),
+        GoRoute(
+          path: AppRoutes.customExerciseEdit().path,
+          name: AppRoutes.customExerciseEdit().name,
+          builder: (context, state) => TextButton(
+            onPressed: () => context.pop(true),
+            child: Text('edit ${state.pathParameters['id']}'),
+          ),
+        ),
       ],
     );
     return ProviderScope(
@@ -251,6 +263,9 @@ class _ExerciseDetailFixtures {
     ],
     List<String> secondaryMuscles = const [],
     String? userNotes,
+    bool isCustom = false,
+    bool isUnilateral = false,
+    CustomExerciseDemoMedia? demoMedia,
     List<ExerciseDetailVideoViewData> videos = const [
       ExerciseDetailVideoViewData(
         url: 'https://example.com/v.mp4',
@@ -278,6 +293,9 @@ class _ExerciseDetailFixtures {
       isSubstitutedOut: false,
       secondaryMuscles: secondaryMuscles,
       userNotes: userNotes,
+      isCustom: isCustom,
+      isUnilateral: isUnilateral,
+      demoMedia: demoMedia,
     );
   }
 
@@ -510,6 +528,52 @@ void main() {
       expect(find.text(ExerciseDetailStrings.playAudio), findsNothing);
       expect(find.text(AppStrings.avoidExercise), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('custom exercise shows its demo, one side and secondary '
+        'muscles, and opens the editor', (tester) async {
+      repository.detail = _ExerciseDetailFixtures.detail(
+        id: -3,
+        name: 'Landmine press',
+        isCustom: true,
+        isUnilateral: true,
+        secondaryMuscles: const ['Triceps'],
+        demoMedia: const CustomExerciseDemoMedia.pending(
+          type: DemoMediaType.video,
+          pendingSourcePath: '/demo.mp4',
+        ),
+      );
+      await tester.pumpWidget(
+        _ExerciseDetailTestApp.build(repository, exerciseId: -3),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('exercise_detail_demo_media')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('exercise_detail_video_section')),
+        findsNothing,
+      );
+      expect(find.text('One Side'), findsOneWidget);
+      expect(find.text('Triceps'), findsOneWidget);
+
+      final loadsBefore = repository.detailLoadCount;
+      await tester.tap(find.byKey(const Key('exercise_detail_edit')));
+      await tester.pumpAndSettle();
+      expect(find.text('edit -3'), findsOneWidget);
+      await tester.tap(find.text('edit -3'));
+      await tester.pumpAndSettle();
+      // Back on the detail page, which reloaded the edited exercise.
+      expect(find.text('Landmine press'), findsOneWidget);
+      expect(repository.detailLoadCount, greaterThan(loadsBefore));
+    });
+
+    testWidgets('library exercises have no edit button', (tester) async {
+      await tester.pumpWidget(_ExerciseDetailTestApp.build(repository));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('exercise_detail_edit')), findsNothing);
     });
 
     testWidgets('Performance opens the exercise history page', (tester) async {

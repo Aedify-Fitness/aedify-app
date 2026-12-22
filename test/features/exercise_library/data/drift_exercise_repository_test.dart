@@ -6,10 +6,12 @@ import 'package:aedify/core/db/daos/exercise_dao.dart';
 import 'package:aedify/core/db/daos/exercise_video_dao.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
+import 'package:aedify/features/exercise_library/domain/custom_exercise_demo_media.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_seed.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_filter_state.dart';
 import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/shared/domain/exercise_difficulty.dart';
+import 'package:aedify/shared/domain/exercise_mechanic.dart';
 import 'package:aedify/shared/domain/exercise_modality.dart';
 import 'package:aedify/shared/domain/exercise_video_angle.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -393,6 +395,65 @@ void main() {
       final benchPress = await repository.getExerciseDetail(1);
       expect(benchPress, isNotNull);
       expect(benchPress!.name, 'Bench Press');
+    });
+
+    test('custom exercises store secondary muscles, mechanic, one side '
+        'and demo media', () async {
+      final id = await repository.createCustomExercise(
+        const CustomExerciseSeed(
+          name: 'Landmine press',
+          muscleGroups: {BodymapBucket.shoulders},
+          secondaryMuscleGroups: {BodymapBucket.triceps, BodymapBucket.chest},
+          modality: ExerciseModality.strength,
+          equipment: EquipmentTag.barbell,
+          mechanic: ExerciseMechanic.compound,
+          isUnilateral: true,
+          demoMedia: CustomExerciseDemoMedia.saved(
+            type: DemoMediaType.video,
+            savedPath: 'media/custom_exercise_demos/a.mp4',
+          ),
+        ),
+      );
+      final detail = (await repository.getCustomExerciseDetail(id))!;
+      expect(detail.isCustom, isTrue);
+      expect(detail.muscleGroups, {BodymapBucket.shoulders});
+      // Stored in body-map order.
+      expect(detail.secondaryMuscles, ['Chest', 'Triceps']);
+      expect(detail.mechanic, ExerciseMechanic.compound);
+      expect(detail.isUnilateral, isTrue);
+      expect(
+        detail.demoMedia,
+        const CustomExerciseDemoMedia.saved(
+          type: DemoMediaType.video,
+          savedPath: 'media/custom_exercise_demos/a.mp4',
+        ),
+      );
+      expect(await exerciseDao.getDemoMediaPaths(), {
+        'media/custom_exercise_demos/a.mp4',
+      });
+
+      await repository.updateCustomExercise(
+        exerciseId: id,
+        seed: const CustomExerciseSeed(
+          name: 'Landmine press',
+          muscleGroups: {BodymapBucket.shoulders},
+          modality: ExerciseModality.strength,
+          mechanic: ExerciseMechanic.isolation,
+        ),
+      );
+      final updated = (await repository.getCustomExerciseDetail(id))!;
+      expect(updated.secondaryMuscles, isEmpty);
+      expect(updated.mechanic, ExerciseMechanic.isolation);
+      expect(updated.isUnilateral, isFalse);
+      expect(updated.demoMedia, isNull);
+      expect(await exerciseDao.getDemoMediaPaths(), isEmpty);
+    });
+
+    test('library exercises have no secondary muscles or demo media', () async {
+      final detail = (await repository.getExerciseDetail(1))!;
+      expect(detail.secondaryMuscles, isEmpty);
+      expect(detail.isUnilateral, isFalse);
+      expect(detail.demoMedia, isNull);
     });
   });
 }

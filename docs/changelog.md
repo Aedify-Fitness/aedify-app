@@ -1,5 +1,44 @@
 # Aedify — Changelog
 
+## 2026-12-22 — Exercise library pass H (Custom exercise page)
+
+- **New / Edit exercise** (design CustomExercise; `custom_exercise_editor_screen.dart`, `custom_exercise_editor_sections.dart`):
+  - One scrolling page in the v2 style, with Save in the header. The old bottom action bar and the seven separate editor widgets are removed.
+  - Sections, in order:
+    - Demo slot ("Optional · stays on device").
+    - Large name field.
+    - Strength / Cardio / Mobility tabs (Mobility saves as flexibility).
+    - Muscles worked card with a body figure.
+    - Equipment tiles: bodyweight plus the onboarding gear list.
+    - How you log it: Weight × reps, Reps only or Time, with examples in the user's unit.
+    - Compound / Isolation tabs and a One side switch.
+    - Numbered instruction cards with Add step.
+    - Preview in your library.
+    - Delete, when editing.
+  - "Edit on body map" (or tapping the card) opens a Muscles worked sheet. It shows live front and back figures with Primary and Secondary chips. A muscle can't be both.
+  - Difficulty is no longer shown, because the design has no control for it. An existing value is kept on edit.
+- **New stored fields** (Drift schema 24, `exercises` table, custom exercises only):
+  - `secondary_muscles_json`: body-map labels.
+  - `is_unilateral`: one side.
+  - `demo_media_path`: managed relative path.
+  - `demo_media_type`: photo or video.
+  - Mechanic uses the existing column.
+  - `muscle_groups_json` stays primary-only, so search and filters behave as before.
+  - The migration adds each column only if it is missing and keeps all rows.
+- **Demo photo / video** (`CustomExerciseMediaStore`, `CustomExerciseMediaPicker`):
+  - Take or choose a photo, or record or choose a video (up to 60 s).
+  - Limits: photo 25 MB, video 100 MB.
+  - The file is copied into app-private storage (`media/custom_exercise_demos/`) only when the exercise is saved.
+  - The old file is deleted when the media is replaced or removed, or the exercise is deleted. Unreferenced copies are swept after each save.
+  - Demo media stays on the device: it is not exported, shared or sent to AI.
+  - The iOS camera, microphone and photo-library prompts now mention exercise demos.
+- **Exercise detail:**
+  - Custom exercises show their demo in the video slot, a "One side" tag and their secondary muscles.
+  - A new Edit button opens the editor. Custom exercises could not be edited from anywhere before.
+- New `BodymapFigure`: colours the generated body-map SVG by primary and secondary bucket. Pass J will reuse it.
+- `AppWordFitText` gains `textAlign`. `AppSegmentedTabs` labels now shrink instead of breaking mid-word at large text.
+- Removed 36 unused custom-exercise strings. Page text lives in `CustomExerciseStrings`.
+
 ## 2026-12-22 — Exercise library pass G (Exercise detail, Exercise history)
 
 - **Exercise detail** (design ExerciseDetail; `exercise_detail_screen.dart`):

@@ -1,21 +1,27 @@
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/exercise_library/application/custom_exercise_editor_controller.dart';
 import 'package:aedify/features/exercise_library/application/custom_exercise_editor_phase.dart';
+import 'package:aedify/features/exercise_library/application/custom_exercise_editor_state.dart';
+import 'package:aedify/features/exercise_library/custom_exercise_strings.dart';
+import 'package:aedify/features/exercise_library/data/custom_exercise_media_picker.dart';
+import 'package:aedify/features/exercise_library/domain/custom_exercise_demo_media.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_editor_mode.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_validation_error.dart';
+import 'package:aedify/features/exercise_library/presentation/library_strings.dart';
+import 'package:aedify/features/exercise_library/presentation/widgets/custom_exercise_editor_sections.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/custom_exercise_editor_style.dart';
-import 'package:aedify/features/exercise_library/presentation/widgets/custom_exercise_equipment_difficulty_section.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/custom_exercise_error_banner.dart';
-import 'package:aedify/features/exercise_library/presentation/widgets/custom_exercise_instructions_section.dart';
-import 'package:aedify/features/exercise_library/presentation/widgets/custom_exercise_logging_type_picker.dart';
-import 'package:aedify/features/exercise_library/presentation/widgets/custom_exercise_modality_section.dart';
-import 'package:aedify/features/exercise_library/presentation/widgets/custom_exercise_muscle_group_picker.dart';
-import 'package:aedify/features/exercise_library/presentation/widgets/custom_exercise_name_field.dart';
+import 'package:aedify/features/exercise_library/presentation/widgets/custom_exercise_muscles_sheet.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/delete_custom_exercise_dialog.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/discard_custom_exercise_changes_dialog.dart';
+import 'package:aedify/shared/components/app_list_tile.dart';
+import 'package:aedify/shared/components/app_page_parts.dart';
+import 'package:aedify/shared/components/app_sheet_panel.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
@@ -120,6 +126,48 @@ class _CustomExerciseEditorScreenState
     _controller.save();
   }
 
+  Future<void> _editMuscles(CustomExerciseEditorState state) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final result = await CustomExerciseMusclesSheet.show(
+      context,
+      primary: state.draft.muscleGroups,
+      secondary: state.draft.secondaryMuscleGroups,
+    );
+    if (result == null || !mounted) return;
+    _controller.setMuscles(
+      primary: result.primary,
+      secondary: result.secondary,
+    );
+  }
+
+  Future<void> _editDemo(CustomExerciseEditorState state) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final choice = await AppSheetPanel.show<_DemoChoice>(
+      context,
+      _DemoSheet(hasMedia: state.draft.demoMedia != null),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == _DemoChoice.remove) {
+      _controller.removeDemoMedia();
+      return;
+    }
+    final failure = await _controller.pickDemoMedia(
+      type: choice.type!,
+      source: choice.source!,
+    );
+    if (failure == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(switch (failure) {
+          DemoMediaPickFailure.denied => CustomExerciseStrings.demoDenied,
+          DemoMediaPickFailure.tooLarge => CustomExerciseStrings.demoTooLarge,
+          DemoMediaPickFailure.unavailable =>
+            CustomExerciseStrings.demoUnavailable,
+        }),
+      ),
+    );
+  }
+
   void _revealErrors() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
@@ -169,6 +217,9 @@ class _CustomExerciseEditorScreenState
     final saved = state?.phase == CustomExerciseEditorPhase.saved;
     final deleted = state?.phase == CustomExerciseEditorPhase.deleted;
     final showForm = state != null && !saved && !deleted && !state.isLoading;
+    final usesKilograms =
+        ref.watch(AnalyticsViewProviders.unitsProvider).asData?.value !=
+        PreferredUnit.imperial;
 
     return PopScope(
       canPop: !busy && (state?.isDirty != true),
@@ -185,19 +236,6 @@ class _CustomExerciseEditorScreenState
       child: Scaffold(
         key: const Key('custom_exercise_editor_screen'),
         backgroundColor: context.colorScheme.surface,
-        bottomNavigationBar: showForm
-            ? Padding(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.viewInsetsOf(context).bottom,
-                ),
-                child: _EditorActions(
-                  mode: widget.mode,
-                  isSaving: busy,
-                  onSave: _save,
-                  onDiscard: _requestClose,
-                ),
-              )
-            : null,
         body: SafeArea(
           bottom: false,
           child: Center(
@@ -207,12 +245,22 @@ class _CustomExerciseEditorScreenState
               ),
               child: Column(
                 children: [
-                  _EditorHeader(
-                    onBack: busy ? null : _requestClose,
-                    showDelete:
-                        widget.mode == CustomExerciseEditorMode.edit &&
-                        showForm,
-                    onDelete: busy ? null : _confirmDelete,
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      left: AppCustomExerciseEditorTokens.pageHorizontal,
+                      right: AppCustomExerciseEditorTokens.pageHorizontal,
+                      top: AppCustomExerciseEditorTokens.pageTop,
+                      bottom: AppSpacing.sm,
+                    ),
+                    child: AppPageHeader(
+                      title: widget.mode == CustomExerciseEditorMode.create
+                          ? CustomExerciseStrings.newTitle
+                          : CustomExerciseStrings.editTitle,
+                      onBack: busy ? () {} : _requestClose,
+                      trailing: showForm
+                          ? _SaveButton(busy: busy, onSave: _save)
+                          : null,
+                    ),
                   ),
                   Expanded(
                     child: asyncState.when(
@@ -234,119 +282,17 @@ class _CustomExerciseEditorScreenState
                             actionLabel: AppStrings.done,
                           );
                         }
-                        return SingleChildScrollView(
-                          key: const Key('custom_exercise_editor_scroll'),
-                          controller: _scrollController,
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: AppSpacing.md,
-                          ),
-                          child: AbsorbPointer(
-                            absorbing: busy,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (state.phase ==
-                                        CustomExerciseEditorPhase.failure &&
-                                    state.errorMessage != null) ...[
-                                  CustomExerciseErrorBanner(
-                                    message: state.errorMessage!,
-                                    onRetry: () =>
-                                        state.errorCode == 'delete_failed'
-                                        ? _controller.delete()
-                                        : _controller.save(),
-                                  ),
-                                  AppWhiteSpace.hLg,
-                                ],
-                                if (state.hasValidationErrors) ...[
-                                  const CustomExerciseErrorBanner(
-                                    message:
-                                        AppStrings.customExerciseMissingFields,
-                                  ),
-                                  AppWhiteSpace.hLg,
-                                ],
-                                _EditorIntroduction(
-                                  mode: widget.mode,
-                                  child: CustomExerciseNameField(
-                                    initialValue: state.draft.name,
-                                    onChanged: _controller.rename,
-                                    enabled: !busy,
-                                    errorText: state.validationErrors
-                                        .where(
-                                          (error) =>
-                                              error.scope ==
-                                              CustomExerciseValidationScope
-                                                  .name,
-                                        )
-                                        .map((error) => error.message)
-                                        .firstOrNull,
-                                  ),
-                                ),
-                                AppWhiteSpace.hXl,
-                                CustomExerciseMuscleGroupPicker(
-                                  selected: state.draft.muscleGroups,
-                                  onToggle: _controller.toggleMuscleGroup,
-                                  enabled: !busy,
-                                  errorText: state.validationErrors
-                                      .where(
-                                        (error) =>
-                                            error.scope ==
-                                            CustomExerciseValidationScope
-                                                .muscleGroups,
-                                      )
-                                      .map((error) => error.message)
-                                      .firstOrNull,
-                                ),
-                                AppWhiteSpace.hXl,
-                                Semantics(
-                                  header: true,
-                                  child: Text(
-                                    AppStrings.customExerciseSetup,
-                                    style: CustomExerciseEditorStyle.heading(
-                                      context,
-                                    ),
-                                  ),
-                                ),
-                                AppWhiteSpace.hMd,
-                                CustomExerciseEquipmentDifficultySection(
-                                  equipment: state.draft.equipment,
-                                  onEquipmentChanged: _controller.setEquipment,
-                                  difficulty: state.draft.difficulty,
-                                  onDifficultyChanged:
-                                      _controller.setDifficulty,
-                                  enabled: !busy,
-                                ),
-                                AppWhiteSpace.hLg,
-                                CustomExerciseModalitySection(
-                                  modality: state.draft.modality,
-                                  onChanged: _controller.setModality,
-                                  enabled: !busy,
-                                ),
-                                AppWhiteSpace.hXl,
-                                CustomExerciseLoggingTypePicker(
-                                  selected: state.draft.loggingType,
-                                  onChanged: _controller.setLoggingType,
-                                  enabled: !busy,
-                                ),
-                                AppWhiteSpace.hXl,
-                                CustomExerciseInstructionsSection(
-                                  steps: state.draft.steps,
-                                  onAddStep: _controller.addStep,
-                                  onUpdateStep: (index, value) => _controller
-                                      .updateStep(index: index, value: value),
-                                  onRemoveStep: _controller.removeStep,
-                                  validationErrors: state.validationErrors,
-                                  enabled: !busy,
-                                ),
-                                AppWhiteSpace.hLg,
-                                SizedBox(
-                                  height: MediaQuery.paddingOf(context).bottom,
-                                ),
-                              ],
-                            ),
-                          ),
+                        return _EditorForm(
+                          state: state,
+                          busy: busy,
+                          usesKilograms: usesKilograms,
+                          scrollController: _scrollController,
+                          controller: _controller,
+                          onEditMuscles: () => _editMuscles(state),
+                          onEditDemo: () => _editDemo(state),
+                          onDelete: widget.mode == CustomExerciseEditorMode.edit
+                              ? _confirmDelete
+                              : null,
                         );
                       },
                     ),
@@ -361,259 +307,292 @@ class _CustomExerciseEditorScreenState
   }
 }
 
-class _EditorHeader extends StatelessWidget {
-  const _EditorHeader({
-    required this.onBack,
-    required this.showDelete,
+class _EditorForm extends StatelessWidget {
+  const _EditorForm({
+    required this.state,
+    required this.busy,
+    required this.usesKilograms,
+    required this.scrollController,
+    required this.controller,
+    required this.onEditMuscles,
+    required this.onEditDemo,
     required this.onDelete,
   });
 
-  final VoidCallback? onBack;
-  final bool showDelete;
+  final CustomExerciseEditorState state;
+  final bool busy;
+  final bool usesKilograms;
+  final ScrollController scrollController;
+  final CustomExerciseEditorController controller;
+  final VoidCallback onEditMuscles;
+  final VoidCallback onEditDemo;
   final VoidCallback? onDelete;
 
+  String? _error(CustomExerciseValidationScope scope) => state.validationErrors
+      .where((error) => error.scope == scope)
+      .map((error) => error.message)
+      .firstOrNull;
+
+  static String _capitalised(String value) =>
+      value.isEmpty ? value : '${value[0].toUpperCase()}${value.substring(1)}';
+
+  String _previewMeta() {
+    final draft = state.draft;
+    final equipment = CustomExerciseEquipmentTiles.options
+        .where((option) => option.$1 == draft.equipment)
+        .map((option) => option.$2)
+        .firstOrNull;
+    final mechanic = draft.mechanic;
+    final primary = draft.muscleGroups.isEmpty
+        ? null
+        : draft.muscleGroups.first.label;
+    return _capitalised(
+      LibraryStrings.meta([
+        ?equipment,
+        if (mechanic != null)
+          CustomExerciseStrings.mechanic(mechanic).toLowerCase(),
+        ?primary?.toLowerCase(),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
+    final draft = state.draft;
+    const gap = SizedBox(height: AppCustomExerciseEditorTokens.sectionGap);
+    const inner = SizedBox(height: AppCustomExerciseEditorTokens.innerGap);
+    return SingleChildScrollView(
+      key: const Key('custom_exercise_editor_scroll'),
+      controller: scrollController,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: EdgeInsets.only(
+        left: AppCustomExerciseEditorTokens.pageHorizontal,
+        right: AppCustomExerciseEditorTokens.pageHorizontal,
+        top: AppSpacing.sm,
+        bottom:
+            AppCustomExerciseEditorTokens.pageBottom +
+            MediaQuery.paddingOf(context).bottom +
+            MediaQuery.viewInsetsOf(context).bottom,
       ),
-      child: Row(
-        children: [
-          IconButton(
-            key: const Key('custom_exercise_back_action'),
-            tooltip: AppStrings.backLabel,
-            onPressed: onBack,
-            constraints: const BoxConstraints(
-              minWidth: AppCustomExerciseEditorTokens.controlSize,
-              minHeight: AppCustomExerciseEditorTokens.controlSize,
-            ),
-            style: IconButton.styleFrom(
-              backgroundColor: context.colorScheme.surfaceContainerLow,
-            ),
-            icon: SvgPicture.asset(
-              OutlinedSvgAssets.arrowLeft,
-              width: AppSizing.iconMd,
-              height: AppSizing.iconMd,
-              colorFilter: ColorFilter.mode(
-                context.colorScheme.onSurface,
-                BlendMode.srcIn,
+      child: AbsorbPointer(
+        absorbing: busy,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (state.phase == CustomExerciseEditorPhase.failure &&
+                state.errorMessage != null) ...[
+              CustomExerciseErrorBanner(
+                message: state.errorMessage!,
+                onRetry: () => state.errorCode == 'delete_failed'
+                    ? controller.delete()
+                    : controller.save(),
               ),
-            ),
-          ),
-          AppWhiteSpace.wSm,
-          Expanded(
-            child: Text(
-              AppStrings.customExercise,
-              textAlign: TextAlign.center,
-              style: CustomExerciseEditorStyle.label(context),
-            ),
-          ),
-          AppWhiteSpace.wSm,
-          if (showDelete)
-            IconButton(
-              tooltip: AppStrings.customExerciseDelete,
-              onPressed: onDelete,
-              constraints: const BoxConstraints(
-                minWidth: AppCustomExerciseEditorTokens.controlSize,
-                minHeight: AppCustomExerciseEditorTokens.controlSize,
+              gap,
+            ],
+            if (state.hasValidationErrors) ...[
+              const CustomExerciseErrorBanner(
+                message: AppStrings.customExerciseMissingFields,
               ),
-              icon: SvgPicture.asset(
-                OutlinedSvgAssets.trash,
-                width: AppSizing.iconMd,
-                height: AppSizing.iconMd,
-                colorFilter: ColorFilter.mode(
-                  context.colorScheme.error,
-                  BlendMode.srcIn,
+              gap,
+            ],
+            CustomExerciseDemoSlot(media: draft.demoMedia, onTap: onEditDemo),
+            gap,
+            CustomExerciseNameAndType(
+              initialName: draft.name,
+              onNameChanged: controller.rename,
+              modality: draft.modality,
+              onModalityChanged: controller.setModality,
+              errorText: _error(CustomExerciseValidationScope.name),
+            ),
+            gap,
+            CustomExerciseSectionHeader(
+              title: CustomExerciseStrings.musclesWorked,
+              actionLabel: CustomExerciseStrings.editOnBodyMap,
+              actionKey: const ValueKey('custom_exercise_edit_muscles'),
+              onAction: onEditMuscles,
+            ),
+            inner,
+            CustomExerciseMusclesCard(
+              primary: draft.muscleGroups,
+              secondary: draft.secondaryMuscleGroups,
+              onEdit: onEditMuscles,
+              errorText: _error(CustomExerciseValidationScope.muscleGroups),
+            ),
+            gap,
+            const CustomExerciseSectionHeader(
+              title: CustomExerciseStrings.equipment,
+              trailingText: CustomExerciseStrings.pickOne,
+            ),
+            inner,
+            CustomExerciseEquipmentTiles(
+              selected: draft.equipment,
+              onSelected: controller.setEquipment,
+            ),
+            gap,
+            const CustomExerciseSectionHeader(
+              title: CustomExerciseStrings.howYouLogIt,
+            ),
+            inner,
+            CustomExerciseLoggingSection(
+              loggingType: draft.loggingType,
+              onLoggingTypeChanged: controller.setLoggingType,
+              mechanic: draft.mechanic,
+              onMechanicChanged: controller.setMechanic,
+              isUnilateral: draft.isUnilateral,
+              onUnilateralChanged: controller.setUnilateral,
+              usesKilograms: usesKilograms,
+            ),
+            gap,
+            const CustomExerciseSectionHeader(
+              title: CustomExerciseStrings.instructions,
+              trailingText: CustomExerciseStrings.optional,
+            ),
+            inner,
+            CustomExerciseStepCards(
+              steps: draft.steps,
+              onAdd: controller.addStep,
+              onChanged: (index, value) =>
+                  controller.updateStep(index: index, value: value),
+              onRemove: controller.removeStep,
+              errorIndexes: {
+                for (final error in state.validationErrors) ?error.stepIndex,
+              },
+            ),
+            gap,
+            const CustomExerciseSectionHeader(
+              title: CustomExerciseStrings.previewInLibrary,
+            ),
+            inner,
+            CustomExerciseLibraryPreview(
+              name: draft.name.trim().isEmpty
+                  ? CustomExerciseStrings.previewNamePlaceholder
+                  : draft.name.trim(),
+              meta: _previewMeta(),
+              media: draft.demoMedia,
+            ),
+            if (onDelete != null) ...[
+              gap,
+              TextButton(
+                key: const Key('custom_exercise_delete_action'),
+                onPressed: busy ? null : onDelete,
+                style: TextButton.styleFrom(
+                  foregroundColor: context.colorScheme.error,
+                  minimumSize: const Size.fromHeight(AppSizing.minTouchTarget),
+                  textStyle: AppTextStyles.labelMd,
                 ),
+                child: const Text(CustomExerciseStrings.deleteExercise),
               ),
-            )
-          else
-            const SizedBox(width: AppCustomExerciseEditorTokens.controlSize),
-        ],
-      ),
-    );
-  }
-}
-
-class _EditorIntroduction extends StatelessWidget {
-  const _EditorIntroduction({required this.mode, required this.child});
-  final CustomExerciseEditorMode mode;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final create = mode == CustomExerciseEditorMode.create;
-    return Container(
-      key: const Key('custom_exercise_editor_intro'),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.lg,
-      ),
-      decoration: BoxDecoration(
-        color: context.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              create
-                  ? AppStrings.createCustomExercise
-                  : AppStrings.editCustomExercise,
-              style: AppTextStyles.headlineLg.copyWith(
-                color: context.colorScheme.onSurface,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          AppWhiteSpace.hSm,
-          Text(
-            create
-                ? AppStrings.customExerciseEditorHint
-                : AppStrings.customExerciseEditHint,
-            style: CustomExerciseEditorStyle.small(context),
-          ),
-          AppWhiteSpace.hLg,
-          child,
-          AppWhiteSpace.hMd,
-          Text(
-            AppStrings.customExerciseNameAndMusclesRequired,
-            style: CustomExerciseEditorStyle.caption(context),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EditorActions extends StatelessWidget {
-  const _EditorActions({
-    required this.mode,
-    required this.isSaving,
-    required this.onSave,
-    required this.onDiscard,
-  });
-  final CustomExerciseEditorMode mode;
-  final bool isSaving;
-  final VoidCallback onSave;
-  final VoidCallback onDiscard;
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = CustomExerciseEditorStyle.actionForeground(context);
-    return ColoredBox(
-      color: context.colorScheme.surface,
-      child: SafeArea(
-        top: false,
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppCustomExerciseEditorTokens.maxContentWidth,
-            ),
-            child: Padding(
-              key: const Key('custom_exercise_editor_actions'),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.controlGap,
-              ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final save = FilledButton(
-                    key: const Key('custom_exercise_primary_action'),
-                    onPressed: isSaving ? null : onSave,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: CustomExerciseEditorStyle.actionFill(
-                        context,
-                      ),
-                      foregroundColor: foreground,
-                      disabledBackgroundColor:
-                          context.colorScheme.surfaceContainerHigh,
-                      disabledForegroundColor:
-                          context.colorScheme.onSurfaceVariant,
-                      minimumSize: const Size.fromHeight(
-                        AppCustomExerciseEditorTokens.controlSize +
-                            AppSpacing.sm,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.md,
-                      ),
-                      textStyle: CustomExerciseEditorStyle.label(
-                        context,
-                      ).copyWith(inherit: false),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (isSaving) ...[
-                          SizedBox(
-                            width: AppSizing.iconSm,
-                            height: AppSizing.iconSm,
-                            child: CircularProgressIndicator(
-                              strokeWidth: AppSizing.strokeWidth,
-                              semanticsLabel: AppStrings.loading,
-                            ),
-                          ),
-                          AppWhiteSpace.wSm,
-                        ],
-                        Flexible(
-                          child: Text(
-                            mode == CustomExerciseEditorMode.create
-                                ? AppStrings.createExercise
-                                : AppStrings.save,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                  final discard = TextButton(
-                    key: const Key('custom_exercise_discard_action'),
-                    onPressed: isSaving ? null : onDiscard,
-                    style: TextButton.styleFrom(
-                      foregroundColor: context.colorScheme.onSurfaceVariant,
-                      minimumSize: const Size.fromHeight(
-                        AppCustomExerciseEditorTokens.controlSize,
-                      ),
-                      textStyle: CustomExerciseEditorStyle.label(
-                        context,
-                      ).copyWith(inherit: false),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.controlGap,
-                      ),
-                    ),
-                    child: const Text(AppStrings.customExerciseDiscard),
-                  );
-                  final largeText =
-                      MediaQuery.textScalerOf(context).scale(AppFontSizes.sm) >
-                      AppFontSizes.sm *
-                          AppCustomExerciseEditorTokens.largeTextBreakpoint;
-                  return largeText
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [save, AppWhiteSpace.hXs, discard],
-                        )
-                      : Row(
-                          children: [
-                            Expanded(child: discard),
-                            AppWhiteSpace.wSm,
-                            Expanded(flex: 2, child: save),
-                          ],
-                        );
-                },
-              ),
-            ),
-          ),
+            ],
+          ],
         ),
       ),
+    );
+  }
+}
+
+class _SaveButton extends StatelessWidget {
+  const _SaveButton({required this.busy, required this.onSave});
+
+  final bool busy;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colorScheme;
+    return FilledButton(
+      key: const Key('custom_exercise_primary_action'),
+      onPressed: busy ? null : onSave,
+      style: FilledButton.styleFrom(
+        backgroundColor: cs.primary,
+        foregroundColor: cs.onPrimary,
+        minimumSize: const Size(
+          AppSizing.minTouchTarget,
+          AppCustomExerciseEditorTokens.saveButtonHeight,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        shape: const StadiumBorder(),
+        textStyle: AppTextStyles.labelMd.copyWith(
+          fontSize: AppFontSizes.body,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      child: busy
+          ? SizedBox.square(
+              dimension: AppSizing.iconSm,
+              child: CircularProgressIndicator(
+                strokeWidth: AppSizing.strokeWidth,
+                color: cs.onSurfaceVariant,
+                semanticsLabel: AppStrings.loading,
+              ),
+            )
+          : const Text(AppStrings.save),
+    );
+  }
+}
+
+enum _DemoChoice {
+  takePhoto(DemoMediaType.photo, DemoMediaSource.camera),
+  choosePhoto(DemoMediaType.photo, DemoMediaSource.gallery),
+  recordVideo(DemoMediaType.video, DemoMediaSource.camera),
+  chooseVideo(DemoMediaType.video, DemoMediaSource.gallery),
+  remove(null, null);
+
+  const _DemoChoice(this.type, this.source);
+
+  final DemoMediaType? type;
+  final DemoMediaSource? source;
+}
+
+class _DemoSheet extends StatelessWidget {
+  const _DemoSheet({required this.hasMedia});
+
+  final bool hasMedia;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(_DemoChoice choice, String title, String asset) =>
+        AppListTile(
+          key: ValueKey('custom_exercise_demo_${choice.name}'),
+          title: title,
+          leadingAsset: asset,
+          onTap: () => context.pop(choice),
+        );
+    return AppSheetPanel(
+      title: CustomExerciseStrings.demoSheetTitle,
+      subtitle: CustomExerciseStrings.demoSheetSubtitle,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            option(
+              _DemoChoice.takePhoto,
+              CustomExerciseStrings.takePhoto,
+              OutlinedSvgAssets.camera,
+            ),
+            option(
+              _DemoChoice.choosePhoto,
+              CustomExerciseStrings.choosePhoto,
+              OutlinedSvgAssets.photo,
+            ),
+            option(
+              _DemoChoice.recordVideo,
+              CustomExerciseStrings.recordVideo,
+              OutlinedSvgAssets.videoCamera,
+            ),
+            option(
+              _DemoChoice.chooseVideo,
+              CustomExerciseStrings.chooseVideo,
+              OutlinedSvgAssets.playCircle,
+            ),
+            if (hasMedia)
+              option(
+                _DemoChoice.remove,
+                CustomExerciseStrings.removeDemo,
+                OutlinedSvgAssets.trash,
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -961,6 +961,44 @@ abstract final class AppCustomExerciseEditorTokens {
   static const double controlSize = 48;
   static const double ordinalSize = 32;
   static const double largeTextBreakpoint = 1.3;
+
+  // v2 layout (design CustomExercise).
+  static const double pageTop = 12;
+  static const double pageHorizontal = 20;
+  static const double pageBottom = 32;
+  static const double sectionGap = 22;
+  static const double innerGap = 10;
+  static const double saveButtonHeight = 44;
+  static const double demoAspectRatio = 16 / 9;
+  static const double demoRadius = 22;
+  static const double demoBadgeHeight = 32;
+  static const double demoBadgeInset = 12;
+  static const double demoBadgeIcon = 14;
+  static const double demoPlayIcon = 28;
+  static const double nameHeight = 60;
+  static const double nameRadius = 16;
+  static const double nameBorder = 2;
+  static const double segmentHeight = 40;
+  static const double segmentRadius = 14;
+  static const double segmentInnerRadius = 10;
+  static const double segmentPadding = 4;
+  static const double cardRadius = 20;
+  static const double tileRadius = 16;
+  static const double figureWidth = 96;
+  static const double figureHeight = 180;
+  static const double muscleChipHeight = 30;
+  static const double muscleChipRadius = 8;
+  static const double equipmentTileWidth = 76;
+  static const double equipmentTileHeight = 80;
+  static const double equipmentIcon = 22;
+  static const double selectedBorder = 2;
+  static const double stepBadge = 26;
+  static const double addStepHeight = 48;
+  static const double previewThumb = 52;
+  static const double previewThumbRadius = 14;
+  static const double previewRadius = 18;
+  static const double tagRadius = 6;
+  static const double sheetFigureHeight = 220;
 }
 
 class AppWhiteSpace {

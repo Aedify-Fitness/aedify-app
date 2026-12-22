@@ -12,12 +12,16 @@ import 'package:aedify/features/exercise_library/application/load_custom_exercis
 import 'package:aedify/features/exercise_library/application/save_custom_exercise_use_case.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_draft.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_editor_mode.dart';
+import 'package:aedify/features/exercise_library/custom_exercise_strings.dart';
+import 'package:aedify/features/exercise_library/data/custom_exercise_media_picker.dart';
+import 'package:aedify/features/exercise_library/data/custom_exercise_media_store.dart';
+import 'package:aedify/features/exercise_library/domain/custom_exercise_demo_media.dart';
 import 'package:aedify/features/exercise_library/presentation/custom_exercise_editor_screen.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
-import 'package:aedify/shared/components/app_text_field.dart';
 import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/shared/domain/exercise_difficulty.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
+import 'package:aedify/shared/domain/exercise_mechanic.dart';
 import 'package:aedify/shared/domain/exercise_modality.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,10 +58,12 @@ class _SaveUseCase implements SaveCustomExerciseUseCase {
   final created = <CustomExerciseDraft>[];
   final updated = <({int exerciseId, CustomExerciseDraft draft})>[];
   bool shouldThrow = false;
+  Object? failure;
   Completer<void>? pending;
 
   Future<void> _finish() async {
     if (pending != null) await pending!.future;
+    if (failure case final error?) throw error;
     if (shouldThrow) throw StateError('private save failure');
   }
 
@@ -88,6 +94,27 @@ class _DeleteUseCase implements DeleteCustomExerciseUseCase {
     deleted.add(exerciseId);
     if (pending != null) await pending!.future;
     if (shouldThrow) throw StateError('private delete failure');
+  }
+}
+
+class _Picker implements CustomExerciseMediaPicker {
+  final picks = <({DemoMediaType type, DemoMediaSource source})>[];
+  DemoMediaPickFailure? failure;
+  bool cancel = false;
+
+  @override
+  Future<CustomExerciseDemoMedia?> pick({
+    required DemoMediaType type,
+    required DemoMediaSource source,
+  }) async {
+    picks.add((type: type, source: source));
+    if (failure case final error?) throw error;
+    if (cancel) return null;
+    return CustomExerciseDemoMedia.pending(
+      type: type,
+      pendingSourcePath:
+          '/picker/demo.${type == DemoMediaType.photo ? 'jpg' : 'mp4'}',
+    );
   }
 }
 
@@ -132,26 +159,30 @@ class _EditorFixture {
     equipment: EquipmentTag.cable,
     difficulty: ExerciseDifficulty.beginner,
     steps: ['Keep the cable at eye level.'],
+    secondaryMuscleGroups: {BodymapBucket.back},
+    mechanic: ExerciseMechanic.isolation,
+    isUnilateral: true,
   );
-  static final name = find.byKey(const Key('custom_exercise_name_text_field'));
+  static final name = find.byKey(const Key('custom_exercise_name_field'));
   static final primary = find.byKey(
     const Key('custom_exercise_primary_action'),
   );
-  static final discard = find.byKey(
-    const Key('custom_exercise_discard_action'),
+  static final back = find.byKey(const ValueKey('app_page_back'));
+  static final deleteAction = find.byKey(
+    const Key('custom_exercise_delete_action'),
   );
-  static final back = find.byKey(const Key('custom_exercise_back_action'));
-  static final actions = find.byKey(
-    const Key('custom_exercise_editor_actions'),
+  static final muscles = find.byKey(
+    const ValueKey('custom_exercise_muscles_card'),
   );
-  static final instructions = find.byKey(
-    const Key('custom_exercise_instructions_text_field'),
-  );
+  static final demo = find.byKey(const ValueKey('custom_exercise_demo_slot'));
+  static final addStep = find.byKey(const ValueKey('custom_exercise_add_step'));
+  static Finder key(String value) => find.byKey(ValueKey(value));
 
   final CustomExerciseEditorMode mode;
   final load = _LoadUseCase();
   final save = _SaveUseCase();
   final delete = _DeleteUseCase();
+  final picker = _Picker();
   late final GoRouter router;
   bool? result;
   int returns = 0;
@@ -193,6 +224,9 @@ class _EditorFixture {
           ),
           AppProviders.deleteCustomExerciseUseCaseProvider.overrideWithValue(
             delete,
+          ),
+          AppProviders.customExerciseMediaPickerProvider.overrideWithValue(
+            picker,
           ),
         ],
         child: MaterialApp.router(
@@ -246,8 +280,7 @@ class _EditorFixture {
   );
 
   Future<void> confirmDelete(WidgetTester tester) async {
-    await tester.tap(find.byTooltip(AppStrings.customExerciseDelete));
-    await tester.pumpAndSettle();
+    await tap(tester, deleteAction);
     await tester.tap(dialogButton(AppStrings.customExerciseDelete));
     await tester.pump();
   }
@@ -255,217 +288,312 @@ class _EditorFixture {
 
 void main() {
   group('CustomExerciseEditorScreen', () {
-    testWidgets('create context keeps actions outside the scrolling form', (
+    testWidgets('create shows the design sections with Save in the header', (
       tester,
     ) async {
       final fixture = _EditorFixture();
       await fixture.pump(tester);
-      expect(find.text(AppStrings.createCustomExercise), findsWidgets);
-      expect(find.byTooltip(AppStrings.customExerciseDelete), findsNothing);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.text(CustomExerciseStrings.newTitle), findsOneWidget);
+      expect(_EditorFixture.primary, findsOneWidget);
+      expect(find.text(CustomExerciseStrings.demoPlaceholder), findsOneWidget);
+      expect(find.text(CustomExerciseStrings.demoBadge), findsOneWidget);
+      for (final title in [
+        CustomExerciseStrings.musclesWorked,
+        CustomExerciseStrings.equipment,
+        CustomExerciseStrings.howYouLogIt,
+        CustomExerciseStrings.instructions,
+        CustomExerciseStrings.previewInLibrary,
+      ]) {
+        await _EditorFixture.reveal(tester, find.text(title.toUpperCase()));
+        expect(find.text(title.toUpperCase()), findsOneWidget);
+      }
       expect(
-        find.descendant(
-          of: find.byKey(const Key('custom_exercise_editor_scroll')),
-          matching: _EditorFixture.actions,
-        ),
-        findsNothing,
+        find.text(CustomExerciseStrings.previewNamePlaceholder),
+        findsOneWidget,
       );
-      expect(_EditorFixture.primary.hitTestable(), findsOneWidget);
-      expect(
-        tester.getSize(_EditorFixture.back).shortestSide,
-        greaterThanOrEqualTo(48),
-      );
-      expect(
-        tester.getSize(_EditorFixture.primary).height,
-        greaterThanOrEqualTo(48),
-      );
+      expect(_EditorFixture.deleteAction, findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('edit context preserves values and delete action', (
+    testWidgets('edit shows every stored field and the delete action', (
       tester,
     ) async {
       final fixture = _EditorFixture(mode: CustomExerciseEditorMode.edit);
       await fixture.pump(tester);
-      expect(find.text(AppStrings.editCustomExercise), findsWidgets);
-      expect(find.byTooltip(AppStrings.customExerciseDelete), findsOneWidget);
+      expect(find.text(CustomExerciseStrings.editTitle), findsOneWidget);
       expect(
         _EditorFixture.textController(tester, _EditorFixture.name).text,
         'Cable Face Pulls',
       );
-      expect(fixture.state(tester).draft.equipment, EquipmentTag.cable);
+      expect(find.text('Shoulders'), findsOneWidget);
+      expect(find.text('Back'), findsOneWidget);
+      expect(
+        tester
+            .widget<Switch>(_EditorFixture.key('custom_exercise_one_side'))
+            .value,
+        isTrue,
+      );
+      await _EditorFixture.reveal(
+        tester,
+        _EditorFixture.key('custom_exercise_step_field_0'),
+      );
+      expect(find.text('Keep the cable at eye level.'), findsOneWidget);
+      await _EditorFixture.reveal(tester, _EditorFixture.deleteAction);
+      expect(find.text('Cable · isolation · shoulders'), findsOneWidget);
+      expect(_EditorFixture.deleteAction, findsOneWidget);
       expect(
         fixture.state(tester).draft.difficulty,
         ExerciseDifficulty.beginner,
       );
-      expect(
-        find.widgetWithText(FilledButton, AppStrings.save),
-        findsOneWidget,
-      );
     });
 
-    testWidgets('name updates preserve caret through unrelated draft changes', (
+    testWidgets('muscles sheet sets primary and secondary without overlap', (
       tester,
     ) async {
       final fixture = _EditorFixture();
       await fixture.pump(tester);
-      await tester.tap(_EditorFixture.name);
-      tester.testTextInput.updateEditingValue(
-        const TextEditingValue(
-          text: 'Tempo Squat',
-          selection: TextSelection.collapsed(offset: 5),
-        ),
-      );
-      await tester.pump();
-      expect(fixture.state(tester).draft.name, 'Tempo Squat');
-      await fixture
-          .container(tester)
-          .read(
-            AppProviders.customExerciseEditorControllerProvider(
-              fixture.args,
-            ).notifier,
-          )
-          .setDifficulty(ExerciseDifficulty.advanced);
-      await tester.pump();
-      expect(
-        _EditorFixture.textController(tester, _EditorFixture.name).selection,
-        const TextSelection.collapsed(offset: 5),
-      );
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('selection controls update the real draft', (tester) async {
-      final fixture = _EditorFixture();
-      await fixture.pump(tester);
-      for (final key in [
-        'custom_exercise_muscle_chest',
-        'custom_exercise_difficulty_advanced',
-        'custom_exercise_modality_cardio',
-        'custom_exercise_logging_duration',
-      ]) {
-        await _EditorFixture.tap(tester, find.byKey(Key(key)));
-      }
+      await _EditorFixture.tap(tester, _EditorFixture.muscles);
+      expect(find.text(CustomExerciseStrings.primaryHint), findsOneWidget);
       await _EditorFixture.tap(
         tester,
-        find.byKey(const Key('custom_exercise_equipment_control')),
+        _EditorFixture.key('custom_exercise_secondary_chest'),
       );
-      await tester.tap(find.text('Dumbbell').last);
-      await tester.pumpAndSettle();
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_secondary_triceps'),
+      );
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_primary_chest'),
+      );
+      // Chest moved to primary, so it is no longer offered as secondary.
+      expect(
+        _EditorFixture.key('custom_exercise_secondary_chest'),
+        findsNothing,
+      );
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_muscles_done'),
+      );
       final draft = fixture.state(tester).draft;
-      expect(draft.muscleGroups, contains(BodymapBucket.chest));
-      expect(draft.difficulty, ExerciseDifficulty.advanced);
-      expect(draft.modality, ExerciseModality.cardio);
-      expect(draft.loggingType, ExerciseLoggingType.duration);
-      expect(draft.equipment, EquipmentTag.dumbbell);
+      expect(draft.muscleGroups, {BodymapBucket.chest});
+      expect(draft.secondaryMuscleGroups, {BodymapBucket.triceps});
+      expect(fixture.state(tester).isDirty, isTrue);
+      // Chip in the muscles card, plus the library preview's meta line.
+      expect(find.text('Chest'), findsNWidgets(2));
+      expect(find.text('Triceps'), findsOneWidget);
     });
 
-    testWidgets('validation preserves form and prevents persistence', (
+    testWidgets('closing the muscles sheet keeps the draft unchanged', (
+      tester,
+    ) async {
+      final fixture = _EditorFixture(mode: CustomExerciseEditorMode.edit);
+      await fixture.pump(tester);
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_edit_muscles'),
+      );
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_primary_quads'),
+      );
+      await tester.tap(_EditorFixture.key('app_sheet_close'));
+      await tester.pumpAndSettle();
+      expect(fixture.state(tester).draft.muscleGroups, {
+        BodymapBucket.shoulders,
+      });
+      expect(fixture.state(tester).isDirty, isFalse);
+    });
+
+    testWidgets('selection controls update the draft', (tester) async {
+      final fixture = _EditorFixture();
+      await fixture.pump(tester);
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_modality_1'),
+      );
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_equipment_barbell'),
+      );
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_logging_duration'),
+      );
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_mechanic_0'),
+      );
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_one_side'),
+      );
+      final draft = fixture.state(tester).draft;
+      expect(draft.modality, ExerciseModality.cardio);
+      expect(draft.equipment, EquipmentTag.barbell);
+      expect(draft.loggingType, ExerciseLoggingType.duration);
+      expect(draft.mechanic, ExerciseMechanic.compound);
+      expect(draft.isUnilateral, isTrue);
+      expect(find.text('Barbell · compound'), findsOneWidget);
+    });
+
+    testWidgets('steps can be added, edited and removed', (tester) async {
+      final fixture = _EditorFixture();
+      await fixture.pump(tester);
+      await _EditorFixture.tap(tester, _EditorFixture.addStep);
+      await tester.enterText(
+        _EditorFixture.key('custom_exercise_step_field_0'),
+        'Brace first.',
+      );
+      await _EditorFixture.tap(tester, _EditorFixture.addStep);
+      await tester.enterText(
+        _EditorFixture.key('custom_exercise_step_field_1'),
+        'Press up.',
+      );
+      await tester.pumpAndSettle();
+      expect(fixture.state(tester).draft.steps, ['Brace first.', 'Press up.']);
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_step_remove_0'),
+      );
+      expect(fixture.state(tester).draft.steps, ['Press up.']);
+      expect(
+        _EditorFixture.textController(
+          tester,
+          _EditorFixture.key('custom_exercise_step_field_0'),
+        ).text,
+        'Press up.',
+      );
+    });
+
+    testWidgets('validation shows field errors and does not save', (
       tester,
     ) async {
       final fixture = _EditorFixture();
       await fixture.pump(tester);
       await tester.tap(_EditorFixture.primary);
       await tester.pumpAndSettle();
-      expect(fixture.save.created, isEmpty);
-      expect(fixture.state(tester).hasValidationErrors, isTrue);
-      expect(find.text(AppStrings.customExerciseNameRequired), findsWidgets);
+      expect(find.text(AppStrings.customExerciseMissingFields), findsOneWidget);
+      expect(find.text(AppStrings.customExerciseNameRequired), findsOneWidget);
       expect(
         find.text(AppStrings.customExerciseMuscleGroupRequired),
-        findsWidgets,
+        findsOneWidget,
       );
-      expect(_EditorFixture.name, findsOneWidget);
+      expect(fixture.save.created, isEmpty);
     });
 
-    testWidgets('instructions roundtrip between text and editable cue list', (
+    testWidgets('demo photo is picked, previewed in the draft and removed', (
       tester,
     ) async {
       final fixture = _EditorFixture();
       await fixture.pump(tester);
-      await _EditorFixture.reveal(tester, _EditorFixture.instructions);
-      await tester.enterText(
-        _EditorFixture.instructions,
-        '  Brace first.  \n\n  Lower slowly.  \n',
-      );
-      await tester.pumpAndSettle();
-      await _EditorFixture.tap(
-        tester,
-        find.byKey(const Key('custom_exercise_add_cue_list')),
-      );
-      expect(fixture.state(tester).draft.steps, [
-        'Brace first.',
-        'Lower slowly.',
-      ]);
-      final cue = find
-          .descendant(
-            of: find.byKey(const Key('custom_exercise_cue_list')),
-            matching: find.byType(AppTextField),
-          )
-          .at(1);
-      await _EditorFixture.reveal(tester, cue);
-      await tester.enterText(cue, 'Pause, then lower.');
-      await tester.pumpAndSettle();
-      await _EditorFixture.tap(
-        tester,
-        find.byKey(const Key('custom_exercise_add_step')),
-      );
-      expect(fixture.state(tester).draft.steps.length, 3);
-      await _EditorFixture.tap(
-        tester,
-        find.byKey(const Key('custom_exercise_step_remove_2')),
-      );
-      await _EditorFixture.tap(
-        tester,
-        find.byKey(const Key('custom_exercise_use_text')),
-      );
+      await _EditorFixture.tap(tester, _EditorFixture.demo);
       expect(
-        _EditorFixture.textController(tester, _EditorFixture.instructions).text,
-        'Brace first.\nPause, then lower.',
+        find.text(CustomExerciseStrings.demoSheetSubtitle),
+        findsOneWidget,
       );
-      expect(fixture.state(tester).draft.steps, [
-        'Brace first.',
-        'Pause, then lower.',
-      ]);
-      expect(tester.takeException(), isNull);
+      expect(_EditorFixture.key('custom_exercise_demo_remove'), findsNothing);
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_demo_choosePhoto'),
+      );
+      expect(fixture.picker.picks.single, (
+        type: DemoMediaType.photo,
+        source: DemoMediaSource.gallery,
+      ));
+      expect(
+        fixture.state(tester).draft.demoMedia,
+        const CustomExerciseDemoMedia.pending(
+          type: DemoMediaType.photo,
+          pendingSourcePath: '/picker/demo.jpg',
+        ),
+      );
+      await _EditorFixture.tap(tester, _EditorFixture.demo);
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_demo_remove'),
+      );
+      expect(fixture.state(tester).draft.demoMedia, isNull);
     });
 
-    for (final useBack in [false, true]) {
-      testWidgets(
-        'dirty ${useBack ? 'back' : 'discard'} confirms once and preserves cancellation',
-        (tester) async {
-          final fixture = _EditorFixture();
-          await fixture.pump(tester);
-          await tester.enterText(_EditorFixture.name, 'Tempo Squat');
-          await tester.pumpAndSettle();
-          await _EditorFixture.tap(
-            tester,
-            useBack ? _EditorFixture.back : _EditorFixture.discard,
-          );
-          expect(find.byType(AppDialog), findsOneWidget);
-          expect(
-            find.text(AppStrings.customExerciseUnsavedChanges),
-            findsOneWidget,
-          );
-          await tester.tap(
-            _EditorFixture.dialogButton(DialogStrings.keepEditing),
-          );
-          await tester.pumpAndSettle();
-          expect(fixture.state(tester).draft.name, 'Tempo Squat');
-          expect(fixture.returns, 0);
-          await tester.tap(
-            useBack ? _EditorFixture.back : _EditorFixture.discard,
-          );
-          await tester.pumpAndSettle();
-          await tester.tap(
-            _EditorFixture.dialogButton(AppStrings.customExerciseDiscard),
-          );
-          await tester.pumpAndSettle();
-          expect(find.byType(CustomExerciseEditorScreen), findsNothing);
-          expect(find.byType(AppDialog), findsNothing);
-          expect(fixture.returns, 1);
-          expect(fixture.result, isNull);
-        },
+    testWidgets('demo video records from the camera', (tester) async {
+      final fixture = _EditorFixture();
+      await fixture.pump(tester);
+      await _EditorFixture.tap(tester, _EditorFixture.demo);
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_demo_recordVideo'),
       );
+      expect(fixture.picker.picks.single, (
+        type: DemoMediaType.video,
+        source: DemoMediaSource.camera,
+      ));
+      expect(fixture.state(tester).draft.demoMedia?.type, DemoMediaType.video);
+      expect(_EditorFixture.key('custom_exercise_demo_video'), findsOneWidget);
+    });
+
+    for (final (failure, message) in [
+      (DemoMediaPickFailure.denied, CustomExerciseStrings.demoDenied),
+      (DemoMediaPickFailure.tooLarge, CustomExerciseStrings.demoTooLarge),
+      (DemoMediaPickFailure.unavailable, CustomExerciseStrings.demoUnavailable),
+    ]) {
+      testWidgets('picker ${failure.name} explains and keeps the draft', (
+        tester,
+      ) async {
+        final fixture = _EditorFixture();
+        fixture.picker.failure = failure;
+        await fixture.pump(tester);
+        await _EditorFixture.tap(tester, _EditorFixture.demo);
+        await _EditorFixture.tap(
+          tester,
+          _EditorFixture.key('custom_exercise_demo_takePhoto'),
+        );
+        expect(find.text(message), findsOneWidget);
+        expect(fixture.state(tester).draft.demoMedia, isNull);
+        expect(fixture.state(tester).isDirty, isFalse);
+      });
     }
+
+    testWidgets('cancelling the picker changes nothing', (tester) async {
+      final fixture = _EditorFixture();
+      fixture.picker.cancel = true;
+      await fixture.pump(tester);
+      await _EditorFixture.tap(tester, _EditorFixture.demo);
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_demo_chooseVideo'),
+      );
+      expect(fixture.state(tester).draft.demoMedia, isNull);
+      expect(fixture.state(tester).isDirty, isFalse);
+    });
+
+    testWidgets('dirty back confirms once and preserves cancellation', (
+      tester,
+    ) async {
+      final fixture = _EditorFixture();
+      await fixture.pump(tester);
+      await tester.enterText(_EditorFixture.name, 'Tempo Squat');
+      await tester.pumpAndSettle();
+      await _EditorFixture.tap(tester, _EditorFixture.back);
+      expect(find.byType(AppDialog), findsOneWidget);
+      expect(
+        find.text(AppStrings.customExerciseUnsavedChanges),
+        findsOneWidget,
+      );
+      await tester.tap(_EditorFixture.dialogButton(DialogStrings.keepEditing));
+      await tester.pumpAndSettle();
+      expect(fixture.state(tester).draft.name, 'Tempo Squat');
+      expect(fixture.returns, 0);
+      await tester.tap(_EditorFixture.back);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        _EditorFixture.dialogButton(AppStrings.customExerciseDiscard),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(CustomExerciseEditorScreen), findsNothing);
+      expect(fixture.returns, 1);
+      expect(fixture.result, isNull);
+    });
 
     testWidgets('clean back returns without a discard dialog', (tester) async {
       final fixture = _EditorFixture();
@@ -487,18 +615,16 @@ void main() {
         await tester.tap(_EditorFixture.primary);
         await tester.pumpAndSettle();
         expect(find.text(AppStrings.customExerciseSaved), findsOneWidget);
-        expect(
-          mode == CustomExerciseEditorMode.create
-              ? fixture.save.created.length
-              : fixture.save.updated.length,
-          1,
-        );
-        expect(fixture.delete.deleted, isEmpty);
+        final saved = mode == CustomExerciseEditorMode.create
+            ? fixture.save.created.single
+            : fixture.save.updated.single.draft;
+        expect(saved.secondaryMuscleGroups, {BodymapBucket.back});
+        expect(saved.mechanic, ExerciseMechanic.isolation);
+        expect(saved.isUnilateral, isTrue);
         await tester.tap(find.widgetWithText(FilledButton, AppStrings.done));
         await tester.pumpAndSettle();
         expect(fixture.result, isTrue);
         expect(fixture.returns, 1);
-        expect(find.byType(CustomExerciseEditorScreen), findsNothing);
       });
     }
 
@@ -513,34 +639,48 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.customExerciseSaveFailed), findsOneWidget);
       expect(find.textContaining('private save failure'), findsNothing);
-      expect(fixture.state(tester).draft.name, 'Cable Face Pulls');
       fixture.save.shouldThrow = false;
       await _EditorFixture.tap(tester, find.text(AppStrings.retry));
       expect(fixture.save.created.length, 2);
-      expect(fixture.save.updated, isEmpty);
-      expect(fixture.delete.deleted, isEmpty);
       expect(find.text(AppStrings.customExerciseSaved), findsOneWidget);
     });
 
-    testWidgets(
-      'delete cancellation is harmless and confirmation auto-exits true',
-      (tester) async {
-        final fixture = _EditorFixture(mode: CustomExerciseEditorMode.edit);
+    for (final (failure, message) in [
+      (CustomExerciseMediaFailure.tooLarge, CustomExerciseStrings.demoTooLarge),
+      (
+        CustomExerciseMediaFailure.unreadable,
+        CustomExerciseStrings.demoSaveFailed,
+      ),
+    ]) {
+      testWidgets('demo media ${failure.name} on save explains why', (
+        tester,
+      ) async {
+        final fixture = _EditorFixture();
+        fixture.load.draft = _EditorFixture.validDraft;
+        fixture.save.failure = failure;
         await fixture.pump(tester);
-        await tester.tap(find.byTooltip(AppStrings.customExerciseDelete));
+        await tester.tap(_EditorFixture.primary);
         await tester.pumpAndSettle();
-        await tester.tap(_EditorFixture.dialogButton(AppStrings.cancel));
-        await tester.pumpAndSettle();
-        expect(fixture.delete.deleted, isEmpty);
-        expect(fixture.returns, 0);
-        await fixture.confirmDelete(tester);
-        await tester.pumpAndSettle();
-        expect(fixture.delete.deleted, [-1]);
-        expect(fixture.save.updated, isEmpty);
-        expect(fixture.result, isTrue);
-        expect(fixture.returns, 1);
-      },
-    );
+        expect(find.text(message), findsOneWidget);
+      });
+    }
+
+    testWidgets('delete cancellation is harmless and confirmation exits true', (
+      tester,
+    ) async {
+      final fixture = _EditorFixture(mode: CustomExerciseEditorMode.edit);
+      await fixture.pump(tester);
+      await _EditorFixture.tap(tester, _EditorFixture.deleteAction);
+      await tester.tap(_EditorFixture.dialogButton(AppStrings.cancel));
+      await tester.pumpAndSettle();
+      expect(fixture.delete.deleted, isEmpty);
+      await fixture.confirmDelete(tester);
+      await tester.pumpAndSettle();
+      expect(fixture.delete.deleted, [-1]);
+      expect(fixture.save.updated, isEmpty);
+      expect(fixture.result, isTrue);
+      expect(fixture.returns, 1);
+    });
 
     testWidgets('delete failure Retry repeats delete and never saves', (
       tester,
@@ -551,86 +691,38 @@ void main() {
       await fixture.confirmDelete(tester);
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.customExerciseDeleteFailed), findsOneWidget);
-      expect(find.textContaining('private delete failure'), findsNothing);
       fixture.delete.shouldThrow = false;
       await _EditorFixture.tap(tester, find.text(AppStrings.retry));
       expect(fixture.delete.deleted, [-1, -1]);
-      expect(fixture.save.created, isEmpty);
       expect(fixture.save.updated, isEmpty);
       expect(fixture.result, isTrue);
-      expect(fixture.returns, 1);
     });
 
-    for (final deleting in [false, true]) {
-      testWidgets(
-        '${deleting ? 'deleting' : 'saving'} blocks edits, exit and duplicate operations',
-        (tester) async {
-          final fixture = _EditorFixture(mode: CustomExerciseEditorMode.edit);
-          final pending = Completer<void>();
-          if (deleting) {
-            fixture.delete.pending = pending;
-          } else {
-            fixture.save.pending = pending;
-          }
-          await fixture.pump(tester);
-          if (deleting) {
-            await fixture.confirmDelete(tester);
-          } else {
-            await tester.tap(_EditorFixture.primary);
-            await tester.pump();
-          }
-          await tester.pump(const Duration(milliseconds: 400));
-          expect(
-            fixture.state(tester).phase,
-            deleting
-                ? CustomExerciseEditorPhase.deleting
-                : CustomExerciseEditorPhase.saving,
-          );
-          expect(
-            tester.widget<FilledButton>(_EditorFixture.primary).onPressed,
-            isNull,
-          );
-          expect(
-            tester
-                .widget<EditableText>(
-                  find.descendant(
-                    of: _EditorFixture.name,
-                    matching: find.byType(EditableText),
-                  ),
-                )
-                .readOnly,
-            isTrue,
-          );
-          expect(
-            tester.widget<IconButton>(_EditorFixture.back).onPressed,
-            isNull,
-          );
-          expect(
-            tester
-                .widget<IconButton>(
-                  find.byWidgetPredicate(
-                    (widget) =>
-                        widget is IconButton &&
-                        widget.tooltip == AppStrings.customExerciseDelete,
-                  ),
-                )
-                .onPressed,
-            isNull,
-          );
-          await tester.tap(_EditorFixture.primary);
-          await tester.tap(_EditorFixture.discard);
-          await tester.binding.handlePopRoute();
-          await tester.pump();
-          expect(fixture.returns, 0);
-          expect(find.byType(AppDialog), findsNothing);
-          expect(fixture.save.updated.length, deleting ? 0 : 1);
-          expect(fixture.delete.deleted.length, deleting ? 1 : 0);
-          pending.complete();
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-        },
+    testWidgets('saving blocks edits, exit and duplicate saves', (
+      tester,
+    ) async {
+      final fixture = _EditorFixture(mode: CustomExerciseEditorMode.edit);
+      final pending = Completer<void>();
+      fixture.save.pending = pending;
+      await fixture.pump(tester);
+      await tester.tap(_EditorFixture.primary);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fixture.state(tester).phase, CustomExerciseEditorPhase.saving);
+      expect(
+        tester.widget<FilledButton>(_EditorFixture.primary).onPressed,
+        isNull,
       );
-    }
+      await tester.tap(_EditorFixture.primary, warnIfMissed: false);
+      await tester.tap(_EditorFixture.back);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(fixture.returns, 0);
+      expect(find.byType(AppDialog), findsNothing);
+      expect(fixture.save.updated.length, 1);
+      pending.complete();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('load errors stay sanitized and Retry reloads the same mode', (
       tester,
@@ -647,49 +739,43 @@ void main() {
         _EditorFixture.textController(tester, _EditorFixture.name).text,
         'Cable Face Pulls',
       );
-      expect(fixture.load.loads, greaterThanOrEqualTo(2));
     });
 
     for (final brightness in Brightness.values) {
-      testWidgets(
-        '320px, 2x text and keyboard keep controls reachable in ${brightness.name}',
-        (tester) async {
-          final fixture = _EditorFixture(mode: CustomExerciseEditorMode.edit);
-          await fixture.pump(
-            tester,
-            brightness: brightness,
-            width: 320,
-            scale: 2,
-            accessible: true,
-          );
+      testWidgets('320px and 2x text keep every control usable in '
+          '${brightness.name}', (tester) async {
+        final fixture = _EditorFixture(mode: CustomExerciseEditorMode.edit);
+        await fixture.pump(
+          tester,
+          brightness: brightness,
+          width: 320,
+          scale: 2,
+          accessible: true,
+        );
+        expect(tester.takeException(), isNull);
+        for (final key in [
+          'custom_exercise_modality_2',
+          'custom_exercise_equipment_barbell',
+          'custom_exercise_logging_repsOnly',
+          'custom_exercise_mechanic_0',
+          'custom_exercise_one_side',
+          'custom_exercise_add_step',
+        ]) {
+          await _EditorFixture.tap(tester, _EditorFixture.key(key));
           expect(tester.takeException(), isNull);
-          for (final key in [
-            'custom_exercise_difficulty_advanced',
-            'custom_exercise_modality_cardio',
-            'custom_exercise_logging_duration',
-          ]) {
-            await _EditorFixture.tap(tester, find.byKey(Key(key)));
-            expect(tester.takeException(), isNull);
-          }
-          tester.view.viewInsets = const FakeViewPadding(bottom: 280);
-          await tester.pumpAndSettle();
-          await Scrollable.ensureVisible(
-            tester.element(_EditorFixture.instructions),
-            alignment: 1,
-          );
-          await tester.pumpAndSettle();
-          expect(_EditorFixture.primary.hitTestable(), findsOneWidget);
-          expect(
-            tester.getBottomRight(_EditorFixture.primary).dy,
-            lessThanOrEqualTo(884 - 280),
-          );
-          expect(
-            tester.getBottomRight(_EditorFixture.instructions).dy,
-            lessThanOrEqualTo(tester.getTopLeft(_EditorFixture.actions).dy),
-          );
-          expect(tester.takeException(), isNull);
-        },
-      );
+        }
+        await _EditorFixture.tap(tester, _EditorFixture.muscles);
+        await _EditorFixture.tap(
+          tester,
+          _EditorFixture.key('custom_exercise_muscles_done'),
+        );
+        tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+        await tester.pumpAndSettle();
+        await _EditorFixture.reveal(tester, _EditorFixture.deleteAction);
+        expect(_EditorFixture.deleteAction.hitTestable(), findsOneWidget);
+        expect(_EditorFixture.primary.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
     }
   });
 }

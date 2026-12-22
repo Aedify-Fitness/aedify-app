@@ -266,17 +266,26 @@ void main() {
         await tester.tap(find.byKey(const Key('create_action_fab')));
         await tester.pumpAndSettle();
         await tester.enterText(
-          find.byKey(const Key('custom_exercise_name_text_field')),
+          find.byKey(const Key('custom_exercise_name_field')),
           'Custom Bench Press',
         );
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
-        final chest = find.byKey(
-          const ValueKey('custom_exercise_muscle_chest'),
+        final muscles = find.byKey(
+          const ValueKey('custom_exercise_muscles_card'),
         );
-        await tester.ensureVisible(chest);
+        await tester.ensureVisible(muscles);
         await tester.pumpAndSettle();
-        await tester.tap(chest);
+        await tester.tap(muscles);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('custom_exercise_primary_chest')),
+        );
+        await tester.pumpAndSettle();
+        final done = find.byKey(const ValueKey('custom_exercise_muscles_done'));
+        await tester.ensureVisible(done);
+        await tester.pumpAndSettle();
+        await tester.tap(done);
         await tester.pumpAndSettle();
         await tester.ensureVisible(
           find.byKey(const Key('custom_exercise_primary_action')),
@@ -290,7 +299,7 @@ void main() {
 
         await tester.tap(
           returnWithBack
-              ? find.byKey(const Key('custom_exercise_back_action'))
+              ? find.byKey(const ValueKey('app_page_back'))
               : find.text(AppStrings.done),
         );
         await tester.pumpAndSettle();
@@ -319,7 +328,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('create_action_fab')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('custom_exercise_back_action')));
+      await tester.tap(find.byKey(const ValueKey('app_page_back')));
       await tester.pumpAndSettle();
 
       expect(find.byType(ExerciseLibraryScreen), findsOneWidget);

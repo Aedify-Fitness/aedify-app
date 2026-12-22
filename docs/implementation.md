@@ -1,5 +1,43 @@
 # Aedify — Implementation Status
 
+## 2026-12-22 — Exercise library pass H (Custom exercise page)
+
+**Completed**
+- Custom exercise create/edit page matches the CustomExercise design.
+- Stored new fields (user decision "add everything and make sure the app stores them"):
+  - secondary muscles;
+  - compound / isolation;
+  - one side;
+  - demo photo or video, kept on the device.
+- Drift schema 23 → 24.
+- Demo media: on-device store with size limits, cleanup on replace/remove/delete, and an orphan sweep after save.
+- Exercise detail shows custom demo media, the One side tag and an Edit button.
+
+**Decisions**
+- Distance logging is not built. The design draws four logging cards, but `ExerciseLoggingType` has no distance type. Adding one would change the runner, logging and analytics, so it needs the user's approval.
+- Difficulty is removed from the editor UI. Existing values are kept.
+- The body figure is display-only: muscles are picked with chips in the sheet. Tap-to-select on the figure comes with the pass J body map.
+- Mechanic starts unselected. Recovery modality isn't offered.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean outside test/_preview.
+- New and updated tests:
+  - Editor screen: 26.
+  - Controller: 4 new.
+  - Save/delete media handling: 9.
+  - Media store with temp files: 5.
+  - `BodymapFigure`: 3.
+  - Repository round trip: 2.
+  - 23→24 migration: 1.
+  - Detail screen: 2 new.
+- Full suite (app, core, features, shared; previews not included): 2,164 passed on the first run. 4 old migration tests failed because they hard-coded schema 23; I set them to 24 and re-ran them, and they pass. Total: 2,168.
+- Previews reviewed in light, dark and 320 px at 2× text, plus the muscles and demo sheets.
+
+**Next**
+- Pass I: search empty, filters, add-exercise picker.
+- Pass J: body map.
+- Pass K: workout sheets.
+
 ## 2026-12-22 — Exercise library pass G (Exercise detail, Exercise history)
 
 **Completed**

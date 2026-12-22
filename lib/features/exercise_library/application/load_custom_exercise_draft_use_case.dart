@@ -1,3 +1,4 @@
+import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/core/logging/app_logger.dart';
 import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_draft.dart';
@@ -39,6 +40,13 @@ class LoadCustomExerciseDraftUseCase {
       equipment: detail.equipment,
       difficulty: detail.difficulty,
       steps: detail.steps,
+      secondaryMuscleGroups: {
+        for (final bucket in BodymapBucket.values)
+          if (detail.secondaryMuscles.contains(bucket.label)) bucket,
+      },
+      mechanic: detail.mechanic,
+      isUnilateral: detail.isUnilateral,
+      demoMedia: detail.demoMedia,
     );
   }
 }

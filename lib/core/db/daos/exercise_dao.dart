@@ -119,6 +119,18 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
     await (update(exercises)..where((t) => t.id.equals(id))).write(entry);
   }
 
+  /// Managed paths of every stored custom exercise demo photo or video.
+  Future<Set<String>> getDemoMediaPaths() async {
+    final query = selectOnly(exercises)
+      ..addColumns([exercises.demoMediaPath])
+      ..where(exercises.demoMediaPath.isNotNull());
+    final rows = await query.get();
+    return {
+      for (final row in rows)
+        if (row.read(exercises.demoMediaPath) case final String path) path,
+    };
+  }
+
   Future<void> deleteCustomExerciseById(int id) async {
     await (delete(exercises)..where((t) => t.id.equals(id))).go();
   }
