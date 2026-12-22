@@ -1,3 +1,6 @@
+import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:aedify/shared/constants/dialog_strings.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/programmes/domain/programme_list_item.dart';
 import 'package:aedify/features/programmes/presentation/plan_strings.dart';
@@ -6,7 +9,6 @@ import 'package:aedify/features/programmes/presentation/widgets/delete_item_dial
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// Activate / deactivate, archive and delete a programme with the Plan tab's
 /// confirmations. Shared by the Plan cards and the programme calendar.
@@ -44,24 +46,14 @@ abstract final class PlanProgramActions {
         .where((entry) => entry.active && entry.id != id)
         .firstOrNull;
     if (existingActive != null && context.mounted) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text(AppStrings.activateProgramme),
-          content: Text(PlanStrings.deactivationWarning(existingActive.name)),
-          actions: [
-            TextButton(
-              onPressed: () => ctx.pop(false),
-              child: const Text(AppStrings.cancel),
-            ),
-            FilledButton(
-              onPressed: () => ctx.pop(true),
-              child: const Text(AppStrings.activateProgramme),
-            ),
-          ],
-        ),
+      final confirmed = await AppDialog.confirm(
+        context,
+        icon: OutlinedSvgAssets.checkCircle,
+        title: AppStrings.activateProgramme,
+        message: PlanStrings.deactivationWarning(existingActive.name),
+        confirmLabel: AppStrings.activateProgramme,
       );
-      if (confirmed != true) return false;
+      if (!confirmed) return false;
     }
 
     await controller.activateProgramme(id);
@@ -85,7 +77,8 @@ abstract final class PlanProgramActions {
       context: context,
       builder: (_) => ArchiveItemDialog(
         title: AppStrings.archiveProgrammeConfirm,
-        message: '',
+        message: DialogStrings.archiveProgramMessage,
+        confirmLabel: DialogStrings.archiveProgram,
         onConfirm: () async {
           await ref
               .read(AppProviders.programmeLibraryControllerProvider.notifier)
@@ -111,8 +104,8 @@ abstract final class PlanProgramActions {
       context: context,
       builder: (_) => DeleteItemDialog(
         title: AppStrings.deleteProgrammeConfirm,
-        message: '',
-        confirmLabel: AppStrings.deleteProgramme,
+        message: DialogStrings.deleteProgramMessage,
+        confirmLabel: DialogStrings.deleteProgram,
         onConfirm: () async {
           await ref
               .read(AppProviders.programmeLibraryControllerProvider.notifier)

@@ -1,3 +1,4 @@
+import 'package:aedify/shared/constants/dialog_strings.dart';
 import 'package:aedify/features/progress_media/application/progress_reminder_providers.dart';
 import 'package:aedify/features/progress_media/domain/progress_reminder.dart';
 import 'dart:async';
@@ -905,7 +906,7 @@ void main() {
       await tester.tap(find.byTooltip(AppStrings.backLabel));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.progressPhotoDiscard), findsOneWidget);
-      await tester.tap(find.text(AppStrings.cancel));
+      await tester.tap(find.text(DialogStrings.keepEditing));
       await tester.pumpAndSettle();
       expect(find.byType(ProgressMediaScreen), findsOneWidget);
       await tester.tap(find.byTooltip(AppStrings.backLabel));

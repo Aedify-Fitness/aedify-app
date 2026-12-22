@@ -1,3 +1,5 @@
+import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/features/progress_media/application/progress_gallery_providers.dart';
 import 'package:aedify/features/progress_media/application/progress_photo_providers.dart';
 import 'package:aedify/features/progress_media/domain/progress_media.dart';
@@ -10,6 +12,8 @@ import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
+import 'package:aedify/shared/theme/context_extensions.dart';
+import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -237,11 +241,12 @@ class _ProgressNotesDialogState extends ConsumerState<_ProgressNotesDialog> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
-    child: AlertDialog(
-      scrollable: true,
-      title: const Text(AppStrings.progressEditNotes),
-      content: Column(
+    child: AppDialog(
+      icon: OutlinedSvgAssets.pencilSquare,
+      title: AppStrings.progressEditNotes,
+      body: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TextField(
             key: const ValueKey('saved_notes'),
@@ -251,17 +256,29 @@ class _ProgressNotesDialogState extends ConsumerState<_ProgressNotesDialog> {
             maxLines: 5,
             decoration: const InputDecoration(labelText: AppStrings.notes),
           ),
-          if (_error != null) Text(_error!),
+          if (_error != null) ...[
+            AppWhiteSpace.hSm,
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                style: AppTextStyles.bodySm.copyWith(
+                  color: context.colorScheme.error,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: _busy ? null : () => context.pop(),
-          child: const Text(AppStrings.cancel),
-        ),
-        FilledButton(
+        AppDialogAction(
+          label: AppStrings.save,
+          style: AppDialogActionStyle.primary,
           onPressed: _busy ? null : _save,
-          child: const Text(AppStrings.save),
+        ),
+        AppDialogAction(
+          label: AppStrings.cancel,
+          onPressed: _busy ? null : () => context.pop(),
         ),
       ],
     ),

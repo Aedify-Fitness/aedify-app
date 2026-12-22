@@ -1,5 +1,19 @@
 # Aedify — Implementation Status
 
+## 2026-12-22 — Dialogs v2, word-safe page titles
+
+- Completed: the Dlg* designs (CancelWorkout, Unsaved, UnsavedProgram, ActiveProgram, AddWeek, Archive, Delete, DeleteExercise, DiscardExercise, DeleteCheckin, DeleteAllMedia, DeleteKey, Bodyweight, Measurement) in light and dark, through one shared `AppDialog`. Also the follow-up fix for page titles breaking mid-word at 2× text.
+- Not built: DlgRecover (the app has no crash-recovery prompt) and DlgPublished (publishing has no "make active" prompt). Both would be new behaviour.
+- Decisions (agent):
+  - Design copy is used only where it is true. Delete keeps history (soft delete); archived programmes cannot be restored yet, so that promise is left out. "Removed from this device" became "removed from your Plan", because rows with history are soft-deleted.
+  - The cancel-workout message doesn't include the logged-set count shown in the design.
+  - Delete-all progress media needs the acknowledgement box (from the design).
+  - The active-programme warning's Cancel leaves the builder.
+  - Dialogs not in the design (programme-builder confirmations, activate programme, edit notes, discard progress media) use the same shell: ember for destructive actions, iris for neutral ones.
+  - Long title words scale down to fit, instead of moving the title under the back button.
+- Verification: `dart format .` (0 changed); `flutter analyze` (issues only in the git-excluded preview folder); full `flutter test` passed (2,142 committed tests). Dialog and header previews reviewed at 390px light/dark and 320px at 2×. Integration tests were updated but not run (they need a device).
+- Known follow-ups: none from this pass.
+
 ## 2026-12-22 — Training v2, pass F (History tab, History detail, session feel)
 
 - Completed: the LiftLog (Stats → History) and HistoryDetail designs in light and dark, plus the Complete design's "How did it feel?" row.
@@ -15,7 +29,7 @@
   - Older perceived-difficulty values outside 1–4 are ignored, so the tile falls back to Sets.
   - Set rows drop the Working / Warm-up pills and the separate planned line. Warm-ups show W, working sets are numbered from 1, and unlogged sets keep their planned target.
 - Verification: `dart format .` (0 changed); `flutter analyze` (issues only in the git-excluded preview folder); full `flutter test` passed (2,131 committed tests). Light, dark and 320px-at-2× previews reviewed. The integration test only had its route list updated and was not run (it needs a device).
-- Known follow-ups: dialog restyles (DlgCancelWorkout and others); the shared header's mid-word title break at 2× text.
+- Known follow-ups: dialog restyles and the header title break (both done in the next entry).
 
 ## 2026-12-22 — Training v2, pass E (Log a workout, Finish early)
 

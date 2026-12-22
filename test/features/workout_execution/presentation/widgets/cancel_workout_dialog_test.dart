@@ -1,3 +1,4 @@
+import 'package:aedify/features/workout_execution/presentation/finish_workout_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -78,7 +79,7 @@ void main() {
       await tester.tap(find.text('Show'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(AppStrings.cancel));
+      await tester.tap(find.text(FinishWorkoutStrings.keepTraining));
       await tester.pumpAndSettle();
 
       expect(confirmed, isFalse);

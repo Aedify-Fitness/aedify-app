@@ -1,3 +1,5 @@
+import 'package:aedify/shared/constants/dialog_strings.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/features/programmes/presentation/programme_builder_strings.dart';
 import 'package:aedify/features/programmes/presentation/widgets/programme_schedule_sheets.dart';
 import 'package:aedify/features/programmes/presentation/widgets/programme_v2_parts.dart';
@@ -136,12 +138,7 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
     );
     if (widget.mode == ProgrammeBuilderMode.edit && widget.state.draft.active) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          showDialog(
-            context: context,
-            builder: (_) => const ActiveProgrammeWarningDialog(),
-          );
-        }
+        if (mounted) _warnActiveProgramme();
       });
     }
   }
@@ -179,6 +176,15 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
     super.dispose();
   }
 
+  /// Editing the active programme: Cancel leaves the builder.
+  Future<void> _warnActiveProgramme() async {
+    final keepEditing = await showDialog<bool>(
+      context: context,
+      builder: (_) => const ActiveProgrammeWarningDialog(),
+    );
+    if (keepEditing == false && mounted) context.pop();
+  }
+
   ProgrammeBuilderController get _controller =>
       ref.read(widget.provider.notifier);
 
@@ -195,7 +201,9 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
     try {
       discard = await showDialog<bool>(
         context: context,
-        builder: (_) => const DiscardProgrammeChangesDialog(),
+        builder: (_) => DiscardProgrammeChangesDialog(
+          isNew: widget.mode != ProgrammeBuilderMode.edit,
+        ),
       );
     } finally {
       _exitPending = false;
@@ -567,26 +575,18 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
                 false,
           );
       if (removesWorkouts) {
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text(AppStrings.removeBlockTrainingDay),
-            content: Text(
-              AppStrings.removeBlockTrainingDayMessage(day.fullDisplayLabel),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => dialogContext.pop(false),
-                child: const Text(AppStrings.cancel),
-              ),
-              TextButton(
-                onPressed: () => dialogContext.pop(true),
-                child: const Text(AppStrings.continueLabel),
-              ),
-            ],
+        final confirmed = await AppDialog.confirm(
+          context,
+          icon: OutlinedSvgAssets.exclamationTriangle,
+          tone: AppDialogTone.ember,
+          destructive: true,
+          title: AppStrings.removeBlockTrainingDay,
+          message: AppStrings.removeBlockTrainingDayMessage(
+            day.fullDisplayLabel,
           ),
+          confirmLabel: DialogStrings.removeDay,
         );
-        if (confirmed != true || !mounted) return;
+        if (!confirmed || !mounted) return;
       }
     }
     if (mounted) _controller.setBlockTrainingDay(block.id, day, enabled);
@@ -608,32 +608,22 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
         .skip(start + remainingWeeks)
         .take(block.weekCount - remainingWeeks);
     if (!affected.any((week) => week.slots?.isNotEmpty ?? false)) return true;
-    return await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(
-              remainingWeeks == 0
-                  ? AppStrings.removeTrainingBlock
-                  : AppStrings.shortenProgramme,
-            ),
-            content: Text(
-              remainingWeeks == 0
-                  ? AppStrings.removeTrainingBlockMessage
-                  : AppStrings.shortenProgrammeMessage,
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => dialogContext.pop(false),
-                child: const Text(AppStrings.cancel),
-              ),
-              TextButton(
-                onPressed: () => dialogContext.pop(true),
-                child: const Text(AppStrings.continueLabel),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final removing = remainingWeeks == 0;
+    return AppDialog.confirm(
+      context,
+      icon: OutlinedSvgAssets.exclamationTriangle,
+      tone: AppDialogTone.ember,
+      destructive: true,
+      title: removing
+          ? AppStrings.removeTrainingBlock
+          : AppStrings.shortenProgramme,
+      message: removing
+          ? AppStrings.removeTrainingBlockMessage
+          : AppStrings.shortenProgrammeMessage,
+      confirmLabel: removing
+          ? DialogStrings.removeBlock
+          : DialogStrings.shortenProgram,
+    );
   }
 
   Future<void> _resizeTrainingBlock(
@@ -667,24 +657,16 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
     final draft = ref.read(widget.provider).asData?.value.draft;
     final dropped = (draft?.weeks ?? const []).skip(weeks);
     if (dropped.any((week) => week.slots?.isNotEmpty ?? false)) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text(AppStrings.shortenProgramme),
-          content: const Text(AppStrings.shortenProgrammeMessage),
-          actions: [
-            TextButton(
-              onPressed: () => dialogContext.pop(false),
-              child: const Text(AppStrings.cancel),
-            ),
-            TextButton(
-              onPressed: () => dialogContext.pop(true),
-              child: const Text(AppStrings.continueLabel),
-            ),
-          ],
-        ),
+      final confirmed = await AppDialog.confirm(
+        context,
+        icon: OutlinedSvgAssets.exclamationTriangle,
+        tone: AppDialogTone.ember,
+        destructive: true,
+        title: AppStrings.shortenProgramme,
+        message: AppStrings.shortenProgrammeMessage,
+        confirmLabel: DialogStrings.shortenProgram,
       );
-      if (confirmed != true || !mounted) return;
+      if (!confirmed || !mounted) return;
     }
     _controller.setDuration(weeks);
   }
@@ -860,30 +842,18 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
       final day =
           TrainingDay.values[slots[slotIndex].scheduledDayIndex %
               TrainingDay.values.length];
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          scrollable: true,
-          title: const Text(AppStrings.programmeWorkoutScope),
-          content: Text(
-            AppStrings.programmeRepeatWorkoutConfirm(
-              day.fullDisplayLabel,
-              block.name,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => dialogContext.pop(false),
-              child: const Text(AppStrings.programmeCustomDay),
-            ),
-            FilledButton(
-              onPressed: () => dialogContext.pop(true),
-              child: const Text(AppStrings.programmeRepeatInBlock),
-            ),
-          ],
+      final confirmed = await AppDialog.confirm(
+        context,
+        icon: OutlinedSvgAssets.arrowPath,
+        title: AppStrings.programmeWorkoutScope,
+        message: AppStrings.programmeRepeatWorkoutConfirm(
+          day.fullDisplayLabel,
+          block.name,
         ),
+        confirmLabel: AppStrings.programmeRepeatInBlock,
+        cancelLabel: AppStrings.programmeCustomDay,
       );
-      if (confirmed != true || !mounted) return;
+      if (!confirmed || !mounted) return;
     }
     _controller.repeatWorkoutAcrossBlock(
       weekIndex: weekIndex,

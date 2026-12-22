@@ -506,6 +506,23 @@ abstract final class AppStatsHistoryTokens {
   static const double disabledOpacity = 0.38;
 }
 
+/// v2 confirmation dialogs (design: Dlg*).
+abstract final class AppDialogTokens {
+  static const double inset = AppSpacing.lg;
+  static const double radius = 28;
+  static const double padding = AppSpacing.lg;
+  static const double sectionGap = AppSpacing.md;
+  static const double titleGap = AppSpacing.snug;
+  static const double actionsTopGap = AppSpacing.xs;
+  static const double actionGap = AppSpacing.sm;
+  static const double iconSize = 48;
+  static const double iconRadius = AppSpacing.md;
+  static const double primaryHeight = 52;
+  static const double secondaryHeight = 48;
+  static const double maxWidth = 420;
+  static const double optionRadius = AppSpacing.roomy;
+}
+
 abstract final class AppStatsTokens {
   static const double sectionGap = 18;
   static const double segmentHeight = 36;
@@ -980,6 +997,9 @@ class AppSizing {
   static const double iconMd = 24;
   static const double iconLg = 28;
   static const double iconXxl = 48;
+
+  /// Margin kept when shrinking text so its widest word fits one line.
+  static const double wordFitSafety = 0.98;
   static const double divider = 1;
 
   /// Minimum height of primary and secondary filled actions.

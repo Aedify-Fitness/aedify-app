@@ -376,7 +376,7 @@ void main() {
     await tap(tester, 'home_log_bodyweight_action');
     expect(find.byType(TextField), findsNothing);
     units = const AsyncData(PreferredUnit.imperial);
-    await tester.tap(find.widgetWithText(TextButton, AppStrings.retry).last);
+    await tester.tap(find.widgetWithText(FilledButton, AppStrings.retry).last);
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('measurement_bodyweightKg')),

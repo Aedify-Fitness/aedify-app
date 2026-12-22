@@ -296,6 +296,7 @@ void main() {
           Uint8List.fromList([9, 8, 7]),
         );
         await _AcceptanceUi.tap(tester, 'progress_delete_all');
+        await _AcceptanceUi.tap(tester, 'progress_delete_acknowledge');
         await _AcceptanceUi.tap(tester, 'progress_confirm_delete');
         await fixture.container
             .read(ProgressDeletionProviders.controllerProvider.notifier)

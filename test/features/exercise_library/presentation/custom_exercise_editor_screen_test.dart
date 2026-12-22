@@ -1,3 +1,5 @@
+import 'package:aedify/shared/constants/dialog_strings.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'dart:async';
 
 import 'package:aedify/app/providers/providers.dart';
@@ -239,7 +241,7 @@ class _EditorFixture {
       .controller;
 
   static Finder dialogButton(String label) => find.descendant(
-    of: find.byType(AlertDialog),
+    of: find.byType(AppDialog),
     matching: find.widgetWithText(FilledButton, label),
   );
 
@@ -438,12 +440,14 @@ void main() {
             tester,
             useBack ? _EditorFixture.back : _EditorFixture.discard,
           );
-          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(find.byType(AppDialog), findsOneWidget);
           expect(
             find.text(AppStrings.customExerciseUnsavedChanges),
             findsOneWidget,
           );
-          await tester.tap(find.widgetWithText(TextButton, AppStrings.cancel));
+          await tester.tap(
+            _EditorFixture.dialogButton(DialogStrings.keepEditing),
+          );
           await tester.pumpAndSettle();
           expect(fixture.state(tester).draft.name, 'Tempo Squat');
           expect(fixture.returns, 0);
@@ -456,7 +460,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.byType(CustomExerciseEditorScreen), findsNothing);
-          expect(find.byType(AlertDialog), findsNothing);
+          expect(find.byType(AppDialog), findsNothing);
           expect(fixture.returns, 1);
           expect(fixture.result, isNull);
         },
@@ -469,7 +473,7 @@ void main() {
       await tester.tap(_EditorFixture.back);
       await tester.pumpAndSettle();
       expect(find.byType(CustomExerciseEditorScreen), findsNothing);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(AppDialog), findsNothing);
       expect(fixture.returns, 1);
     });
 
@@ -525,7 +529,7 @@ void main() {
         await fixture.pump(tester);
         await tester.tap(find.byTooltip(AppStrings.customExerciseDelete));
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(TextButton, AppStrings.cancel));
+        await tester.tap(_EditorFixture.dialogButton(AppStrings.cancel));
         await tester.pumpAndSettle();
         expect(fixture.delete.deleted, isEmpty);
         expect(fixture.returns, 0);
@@ -618,7 +622,7 @@ void main() {
           await tester.binding.handlePopRoute();
           await tester.pump();
           expect(fixture.returns, 0);
-          expect(find.byType(AlertDialog), findsNothing);
+          expect(find.byType(AppDialog), findsNothing);
           expect(fixture.save.updated.length, deleting ? 0 : 1);
           expect(fixture.delete.deleted.length, deleting ? 1 : 0);
           pending.complete();

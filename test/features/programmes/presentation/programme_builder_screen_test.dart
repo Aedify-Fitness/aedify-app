@@ -1,3 +1,5 @@
+import 'package:aedify/shared/constants/dialog_strings.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import '../../../app/m3/fake_m3_dependencies.dart';
 import 'package:aedify/features/profile/domain/profile_edit_draft.dart';
 import 'package:aedify/features/programmes/domain/programme_training_block_draft.dart';
@@ -147,6 +149,13 @@ class _Fixtures {
   }
 }
 
+Future<void> _openActiveEdit(WidgetTester tester, _Harness harness) async {
+  addTearDown(harness.router.dispose);
+  await tester.pumpWidget(harness.app());
+  await tester.pumpAndSettle();
+  expect(find.text(DialogStrings.activeProgramTitle), findsOneWidget);
+}
+
 class _Load implements LoadProgrammeBuilderDraftUseCase {
   _Load(this.draft);
   final ProgrammeBuilderDraft draft;
@@ -211,14 +220,21 @@ class _ProgrammeWorkoutRepository implements SavedWorkoutRepository {
 }
 
 class _Harness {
-  _Harness({ProgrammeBuilderDraft? draft, this.dark = false, this.scale = 1})
-    : load = _Load(draft ?? _Fixtures.draft());
+  _Harness({
+    ProgrammeBuilderDraft? draft,
+    this.dark = false,
+    this.scale = 1,
+    this.edit = false,
+  }) : load = _Load(draft ?? _Fixtures.draft());
   final _Load load;
   final save = _Save();
   final workouts = _ProgrammeWorkoutRepository();
   final profile = FakeProfileRepository();
   final bool dark;
   final double scale;
+
+  /// Opens the builder in edit mode for programme 'programme'.
+  final bool edit;
   late final router = GoRouter(
     initialLocation: '/builder',
     routes: [
@@ -233,7 +249,9 @@ class _Harness {
         routes: [
           GoRoute(
             path: 'builder',
-            builder: (_, _) => ProgrammeBuilderScreen.create(),
+            builder: (_, _) => edit
+                ? ProgrammeBuilderScreen.edit(programmeId: 'programme')
+                : ProgrammeBuilderScreen.create(),
           ),
         ],
       ),
@@ -324,7 +342,7 @@ class _Driver {
       );
 
   static Finder dialogText(String text) =>
-      find.descendant(of: find.byType(AlertDialog), matching: find.text(text));
+      find.descendant(of: find.byType(AppDialog), matching: find.text(text));
 
   static Future<void> tapFinder(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
@@ -438,6 +456,31 @@ class _Driver {
 }
 
 void main() {
+  group('editing the active programme', () {
+    testWidgets('Continue editing keeps the builder open', (tester) async {
+      final harness = _Harness(
+        edit: true,
+        draft: _Fixtures.draft(assigned: true).copyWith(active: true),
+      );
+      await _openActiveEdit(tester, harness);
+      await tester.tap(find.text(DialogStrings.continueEditing));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProgrammeBuilderScreen), findsOneWidget);
+    });
+
+    testWidgets('Cancel leaves the builder', (tester) async {
+      final harness = _Harness(
+        edit: true,
+        draft: _Fixtures.draft(assigned: true).copyWith(active: true),
+      );
+      await _openActiveEdit(tester, harness);
+      await tester.tap(_Driver.dialogText(AppStrings.cancel));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProgrammeBuilderScreen), findsNothing);
+      expect(find.text('Library'), findsOneWidget);
+    });
+  });
+
   testWidgets(
     'day-card repetition confirms once and hides when the weekday matches across the block',
     (tester) async {
@@ -465,7 +508,7 @@ void main() {
       await _Driver.openDay(tester, 0, 'monday');
       final repeat = find.byKey(const ValueKey('programme_day_repeat_0'));
       await _Driver.tapFinder(tester, repeat);
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(AppDialog), findsOneWidget);
       final before = harness.current(tester);
       await tester.tap(find.text(AppStrings.programmeCustomDay));
       await tester.pumpAndSettle();
@@ -477,7 +520,7 @@ void main() {
         find.widgetWithText(FilledButton, AppStrings.programmeRepeatInBlock),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(AppDialog), findsNothing);
       await _Driver.openDay(tester, 0, 'monday');
       expect(repeat, findsNothing);
       await _Driver.closeSheet(tester);
@@ -562,7 +605,7 @@ void main() {
         await tester.tap(repeat);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(AppDialog), findsNothing);
         expect(_Driver.repeated(tester), isTrue);
         expect(tester.takeException(), isNull);
       },
@@ -610,7 +653,7 @@ void main() {
       final before = harness.current(tester);
       await tester.tap(choose);
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(AppDialog), findsNothing);
       await _Driver.openDay(tester, 0, 'monday');
       expect(
         find.byKey(const ValueKey('programme_day_repeat_0')),
@@ -652,7 +695,7 @@ void main() {
       final beforeDirectRepeat = harness.current(tester);
       await tester.tap(repeat);
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(AppDialog), findsNothing);
       expect(_Driver.repeated(tester), isTrue);
       final directRepeat = harness.current(tester);
       expect(
@@ -821,7 +864,7 @@ void main() {
     expect(_Driver.blockDays(harness, tester), {TrainingDay.monday});
     await tester.tap(monday);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.continueLabel));
+    await tester.tap(find.text(DialogStrings.removeDay));
     await tester.pumpAndSettle();
     expect(harness.current(tester).weeks!.single.slots, isEmpty);
     expect(harness.current(tester).trainingBlocks.single.trainingDays, isEmpty);
@@ -1551,7 +1594,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.unsavedChangesMessage), findsOneWidget);
-      await tester.tap(find.text(AppStrings.cancel));
+      await tester.tap(find.text(DialogStrings.keepEditing));
       await tester.pumpAndSettle();
       expect(find.byType(WorkoutBuilderScreen), findsOneWidget);
       await tester.binding.handlePopRoute();
@@ -1771,7 +1814,7 @@ void main() {
       expect(harness.current(tester).weeks, hasLength(4));
       await tester.tap(decrease);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.continueLabel));
+      await tester.tap(find.text(DialogStrings.shortenProgram));
       await tester.pumpAndSettle();
       expect(harness.current(tester).weeks, hasLength(3));
       expect(harness.current(tester).trainingBlocks.single.weekCount, 3);
@@ -2140,7 +2183,7 @@ void main() {
       await _Driver.tapKey(tester, 'programme_weeks_minus');
       // The new week copies week 1's days, so dropping it asks first.
       expect(find.text(AppStrings.shortenProgrammeMessage), findsOneWidget);
-      await tester.tap(find.text(AppStrings.continueLabel));
+      await tester.tap(find.text(DialogStrings.shortenProgram));
       await tester.pumpAndSettle();
       expect(harness.current(tester).weeks, hasLength(1));
       expect(tester.takeException(), isNull);
@@ -2296,18 +2339,12 @@ void main() {
         harness.current(tester).weeks!.single.slots!.single.template!.id,
         'push',
       );
-      expect(
-        find.text(AppStrings.unsavedProgrammeChangesMessage),
-        findsNothing,
-      );
+      expect(find.text(AppStrings.unsavedProgrammeChanges), findsNothing);
     }
     await tester.dragFrom(const Offset(4, 350), const Offset(180, 0));
     await tester.pumpAndSettle();
-    expect(
-      find.text(AppStrings.unsavedProgrammeChangesMessage),
-      findsOneWidget,
-    );
-    await tester.tap(_Driver.dialogText(AppStrings.cancel));
+    expect(find.text(AppStrings.unsavedProgrammeChanges), findsOneWidget);
+    await tester.tap(_Driver.dialogText(DialogStrings.keepBuilding));
     await tester.pumpAndSettle();
     expect(harness.current(tester).name, 'Summer Strength');
     expect(harness.save.calls, 0);
@@ -2324,11 +2361,8 @@ void main() {
       final back = _Driver.back;
       await tester.tap(back);
       await tester.pumpAndSettle();
-      expect(
-        find.text(AppStrings.unsavedProgrammeChangesMessage),
-        findsOneWidget,
-      );
-      await tester.tap(_Driver.dialogText(AppStrings.cancel));
+      expect(find.text(AppStrings.unsavedProgrammeChanges), findsOneWidget);
+      await tester.tap(_Driver.dialogText(DialogStrings.keepBuilding));
       await tester.pumpAndSettle();
       expect(harness.current(tester).name, 'Summer Strength');
       await tester.tap(back);
@@ -2356,10 +2390,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(ProgrammeBuilderScreen), findsNothing);
         expect(find.text('Library'), findsOneWidget);
-        expect(
-          find.text(AppStrings.unsavedProgrammeChangesMessage),
-          findsNothing,
-        );
+        expect(find.text(AppStrings.unsavedProgrammeChanges), findsNothing);
       },
     );
   }
@@ -2377,7 +2408,7 @@ void main() {
       find.byKey(const ValueKey('programme_builder_scroll_2')),
       findsOneWidget,
     );
-    expect(find.text(AppStrings.unsavedProgrammeChangesMessage), findsNothing);
+    expect(find.text(AppStrings.unsavedProgrammeChanges), findsNothing);
     expect(find.byType(ProgrammeBuilderScreen), findsOneWidget);
   });
 
@@ -2400,10 +2431,7 @@ void main() {
         find.byKey(const ValueKey('programme_builder_scroll_1')),
         findsOneWidget,
       );
-      expect(
-        find.text(AppStrings.unsavedProgrammeChangesMessage),
-        findsNothing,
-      );
+      expect(find.text(AppStrings.unsavedProgrammeChanges), findsNothing);
     }
   });
 
@@ -2465,11 +2493,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(
-      find.text(AppStrings.unsavedProgrammeChangesMessage),
-      findsOneWidget,
-    );
-    await tester.tap(_Driver.dialogText(AppStrings.cancel));
+    expect(find.text(AppStrings.unsavedProgrammeChanges), findsOneWidget);
+    await tester.tap(_Driver.dialogText(DialogStrings.keepBuilding));
     await tester.pumpAndSettle();
     expect(find.byType(ProgrammeBuilderScreen), findsOneWidget);
   });

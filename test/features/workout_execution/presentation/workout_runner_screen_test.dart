@@ -1397,7 +1397,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.cancelWorkoutMessage), findsOneWidget);
     expect(dependencies.abandon.lastAbandonedId, isNull);
-    await tester.tap(find.text(AppStrings.cancel));
+    await tester.tap(find.text(FinishWorkoutStrings.keepTraining).last);
     await tester.pumpAndSettle();
     expect(dependencies.abandon.lastAbandonedId, isNull);
 

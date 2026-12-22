@@ -1,3 +1,4 @@
+import 'package:aedify/shared/constants/dialog_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -87,7 +88,7 @@ class _SavedWorkoutLibraryScreenState
           context: context,
           builder: (_) => ArchiveItemDialog(
             title: AppStrings.archiveSavedWorkoutConfirm,
-            message: '',
+            message: DialogStrings.archiveWorkoutMessage,
             confirmLabel: AppStrings.archiveWorkout,
             onConfirm: () {
               _controller.archiveWorkout(item.id);
@@ -102,7 +103,7 @@ class _SavedWorkoutLibraryScreenState
           context: context,
           builder: (_) => DeleteItemDialog(
             title: AppStrings.deleteSavedWorkoutConfirm,
-            message: '',
+            message: DialogStrings.deleteWorkoutMessage,
             onConfirm: () {
               _controller.deleteWorkout(item.id);
               ScaffoldMessenger.of(context).showSnackBar(

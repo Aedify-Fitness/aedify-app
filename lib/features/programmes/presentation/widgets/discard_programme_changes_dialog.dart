@@ -1,32 +1,36 @@
-import 'package:flutter/material.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
-import 'package:aedify/shared/theme/context_extensions.dart';
+import 'package:aedify/shared/constants/dialog_strings.dart';
+import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+/// Leaving the programme builder with changes (design: DlgUnsavedProgram).
+/// Pops `true` to discard.
 class DiscardProgrammeChangesDialog extends StatelessWidget {
-  const DiscardProgrammeChangesDialog({super.key});
+  const DiscardProgrammeChangesDialog({super.key, this.isNew = false});
+
+  /// A programme that has never been saved.
+  final bool isNew;
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text(AppStrings.unsavedProgrammeChanges),
-      content: const Text(AppStrings.unsavedProgrammeChangesMessage),
+    return AppDialog(
+      icon: OutlinedSvgAssets.exclamationTriangle,
+      tone: AppDialogTone.ember,
+      title: AppStrings.unsavedProgrammeChanges,
+      message: isNew
+          ? DialogStrings.leaveNewProgramMessage
+          : AppStrings.unsavedProgrammeChangesMessage,
       actions: [
-        TextButton(
-          onPressed: () => context.pop(false),
-          child: Text(
-            AppStrings.cancel,
-            style: context.textTheme.labelLarge?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        TextButton(
+        AppDialogAction(
+          label: AppStrings.discardProgrammeChanges,
+          style: AppDialogActionStyle.destructive,
           onPressed: () => context.pop(true),
-          style: TextButton.styleFrom(
-            foregroundColor: context.colorScheme.error,
-          ),
-          child: const Text(AppStrings.discardProgrammeChanges),
+        ),
+        AppDialogAction(
+          label: DialogStrings.keepBuilding,
+          onPressed: () => context.pop(false),
         ),
       ],
     );

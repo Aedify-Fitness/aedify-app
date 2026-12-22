@@ -1,3 +1,4 @@
+import 'package:aedify/shared/components/app_word_fit_text.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
@@ -44,6 +45,8 @@ class AppRoundButton extends StatelessWidget {
 
 /// v2 page header: round back button, 22 px title, optional trailing
 /// button. Back pops, or goes Home when there is nothing to pop.
+///
+/// Long words shrink to fit instead of breaking (see [AppWordFitText]).
 class AppPageHeader extends StatelessWidget {
   const AppPageHeader({
     super.key,
@@ -92,7 +95,7 @@ class AppPageHeader extends StatelessWidget {
             label: titleMaxLines == null ? null : title,
             child: ExcludeSemantics(
               excluding: titleMaxLines != null,
-              child: Text(
+              child: AppWordFitText(
                 title,
                 maxLines: titleMaxLines,
                 overflow: titleMaxLines == null ? null : TextOverflow.ellipsis,

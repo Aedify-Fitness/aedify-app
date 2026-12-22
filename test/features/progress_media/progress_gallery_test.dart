@@ -1,3 +1,4 @@
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/features/progress_media/presentation/progress_checkin_widgets.dart';
 import 'package:aedify/features/progress_media/progress_strings.dart';
 import 'package:aedify/features/progress_media/application/progress_reminder_providers.dart';
@@ -394,7 +395,7 @@ void main() {
     fixture.uiRepository!.failNotes = false;
     await tester.tap(find.text(AppStrings.save));
     await fixture.settle(tester);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(AppDialog), findsNothing);
     expect(find.text('retry-local-note'), findsOneWidget);
   });
   testWidgets(

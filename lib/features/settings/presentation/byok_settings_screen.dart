@@ -1,3 +1,4 @@
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/settings/application/byok_setup_controller.dart';
 import 'package:aedify/features/settings/application/settings_summary_providers.dart';
@@ -926,87 +927,24 @@ class _DeleteKeyDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final semantic = context.semanticColors;
-    return Dialog(
-      backgroundColor: scheme.surfaceContainerLowest,
-      insetPadding: const EdgeInsets.all(AppStatsTokens.dialogInset),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppStatsTokens.dialogRadius),
-        side: BorderSide(color: semantic.line),
-      ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppStatsTokens.dialogPadding),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Container(
-                width: AppStatsTokens.dialogIconSize,
-                height: AppStatsTokens.dialogIconSize,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: semantic.emberSoft,
-                  borderRadius: BorderRadius.circular(
-                    AppStatsTokens.dialogIconRadius,
-                  ),
-                ),
-                child: SvgPicture.asset(
-                  OutlinedSvgAssets.key,
-                  width: AppSizing.iconMd,
-                  height: AppSizing.iconMd,
-                  colorFilter: ColorFilter.mode(
-                    semantic.ember,
-                    BlendMode.srcIn,
-                  ),
-                ),
-              ),
-            ),
-            AppWhiteSpace.hMd,
-            Semantics(
-              header: true,
-              child: Text(
-                AppStrings.deleteKeyTitle,
-                style: AppTextStyles.headlineMd.copyWith(
-                  color: scheme.onSurface,
-                ),
-              ),
-            ),
-            AppWhiteSpace.hSm,
-            Text(
-              AppStrings.deleteKeyConfirmation,
-              style: AppTextStyles.bodyMd.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            AppWhiteSpace.hLg,
-            FilledButton(
-              key: const ValueKey('byok-delete-confirm'),
-              style: AppPillButtons.primary(context).copyWith(
-                backgroundColor: WidgetStatePropertyAll(semantic.ember),
-                foregroundColor: WidgetStatePropertyAll(
-                  scheme.surfaceContainerLowest,
-                ),
-              ),
-              onPressed: () => context.pop(true),
-              child: const Text(AppStrings.deleteKey),
-            ),
-            AppWhiteSpace.hSm,
-            FilledButton(
-              key: const ValueKey('byok-delete-cancel'),
-              style: AppPillButtons.secondary(context).copyWith(
-                minimumSize: const WidgetStatePropertyAll(
-                  Size.fromHeight(AppStatsTokens.secondaryButtonHeight),
-                ),
-              ),
-              onPressed: () => context.pop(false),
-              child: const Text(AppStrings.cancel),
-            ),
-          ],
+    return AppDialog(
+      icon: OutlinedSvgAssets.key,
+      tone: AppDialogTone.ember,
+      title: AppStrings.deleteKeyTitle,
+      message: AppStrings.deleteKeyConfirmation,
+      actions: [
+        AppDialogAction(
+          key: const ValueKey('byok-delete-confirm'),
+          label: AppStrings.deleteKey,
+          style: AppDialogActionStyle.destructive,
+          onPressed: () => context.pop(true),
         ),
-      ),
+        AppDialogAction(
+          key: const ValueKey('byok-delete-cancel'),
+          label: AppStrings.cancel,
+          onPressed: () => context.pop(false),
+        ),
+      ],
     );
   }
 }

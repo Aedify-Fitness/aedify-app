@@ -835,9 +835,9 @@ class AppStrings {
       'Create a workout or reuse one you already have.';
   static const saveProgramme = 'Save programme';
   static const discardProgrammeChanges = 'Discard changes';
-  static const unsavedProgrammeChanges = 'Unsaved changes';
+  static const unsavedProgrammeChanges = 'Leave the program builder?';
   static const unsavedProgrammeChangesMessage =
-      'Discard your changes and leave this programme?';
+      'Your changes are not saved yet. Leaving now discards them.';
   static const noWeeksAdded = 'No weeks added yet.';
   static const noWeeksAddedHint =
       'Add at least one week to build your programme.';
@@ -890,7 +890,8 @@ class AppStrings {
   static const noWorkoutTemplatesAvailable = 'No workout templates available.';
   static const dayTypeLabel = 'Day type';
   static const optionalDescription = 'Optional description';
-  static const addWeekContent = 'Add a new week to your programme.';
+  static const addWeekContent =
+      'Add a new week to your program. You can edit it afterwards.';
   static const createTemplate = 'Create template';
   static const saveTemplate = 'Save template';
   static const programmeTemplateBuilderHint =
@@ -911,7 +912,8 @@ class AppStrings {
   static const completeWorkout = 'Complete workout';
   static const cancelWorkout = 'Cancel workout';
   static const cancelWorkoutMessage =
-      'Cancel this workout? No completed workout will be created.';
+      'No completed workout will be created. The sets you logged in this '
+      'session will be lost.';
   static const recoverWorkout = 'Recover workout';
   static const recoverWorkoutMessage =
       'A workout was still in progress. Resume where you left off?';
@@ -986,11 +988,9 @@ class AppStrings {
   static const sessionSource = 'Source';
   static const workoutHistoryDetails = 'Workout details';
   static const archiveSavedWorkoutConfirm = 'Archive this workout?';
-  static const deleteSavedWorkoutConfirm =
-      'Delete this workout? Completed workout history must be preserved.';
-  static const archiveProgrammeConfirm = 'Archive this programme?';
-  static const deleteProgrammeConfirm =
-      'Delete this programme? Completed workout history must be preserved.';
+  static const deleteSavedWorkoutConfirm = 'Delete this workout?';
+  static const archiveProgrammeConfirm = 'Archive this program?';
+  static const deleteProgrammeConfirm = 'Delete this program?';
   static const historyExerciseList = 'Exercises';
   static const historySetList = 'Sets';
   static const planned = 'Planned';
@@ -1020,7 +1020,8 @@ class AppStrings {
   static const customExerciseDeleteFailed =
       'Could not delete the custom exercise.';
   static const customExerciseDeleteConfirm =
-      'Delete this custom exercise? Existing history must remain understandable.';
+      'Past workouts that used it keep its name, so your history still makes '
+      'sense.';
   static const customExerciseMissingFields =
       'Please complete the required custom exercise fields.';
   static const customExerciseMuscleGroups = 'Muscle groups';

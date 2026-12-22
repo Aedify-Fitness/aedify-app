@@ -1,5 +1,39 @@
 # Aedify — Changelog
 
+## 2026-12-22 — Dialogs v2 and word-safe page titles
+
+- **Shared v2 dialog** (`shared/components/app_dialog.dart`, new `shared/constants/dialog_strings.dart`, `AppDialogTokens`):
+  - `AppDialog` now matches the Dlg* designs: an icon tile (accent, iris or ember), a title, an optional message and body, then full-width stacked pill actions.
+  - Action styles: primary, destructive (ember), secondary (surface 2) and quiet.
+  - The dialog scrolls at large text sizes.
+  - `AppDialog.confirm` gives a two-button yes/no.
+- **Every dialog moved onto it**:
+  - cancel workout;
+  - workout-builder unsaved changes;
+  - custom exercise discard and delete;
+  - programme archive, delete, activate, add week, active-programme warning and leave builder;
+  - programme-builder confirmations (remove day, remove or shorten block, shorten programme, repeat workout scope);
+  - saved-workout archive and delete;
+  - progress media discard, delete and edit notes;
+  - bodyweight loading and retry;
+  - Delete key;
+  - the measurement entry.
+  - No `AlertDialog` remains in `lib/`.
+- **Copy**: titles and messages follow the designs where they describe what the app actually does:
+  - "Cancel workout?", "Delete this program?" and "Leave the program builder?".
+  - Destructive confirmations name the action (Delete program, Remove day, Shorten program). "Keep training" and "Keep editing" replace a bare Cancel where the design does.
+  - Developer-worded messages were replaced, e.g. "Completed workout history must be preserved".
+  - Archive / delete messages say what is kept. Archived programmes have no restore screen, so that dialog doesn't promise one.
+- **Behaviour changes**:
+  - "Delete all progress media?" now needs "I understand my photos cannot be recovered" ticked before "Delete everything" works.
+  - The active-programme warning's Cancel now leaves the builder; before, both buttons just closed the dialog.
+  - Leave-builder text differs for a new and an edited programme.
+  - The active-programme warning no longer shows the same sentence as both title and message.
+- **Page titles** (`shared/components/app_word_fit_text.dart`, `AppPageHeader`):
+  - Titles no longer break inside a word at large text sizes. A word wider than the line is drawn scaled down just enough to fit; other titles are unchanged.
+  - Works inside intrinsic-sizing parents.
+- **Tests**: new `app_dialog_test` (5) and `app_page_header_test` (3), active-programme Cancel/Continue (2) and leave-builder text (1). Dialog tests updated for the new labels; the delete-all tests and the M6 integration tests tick the new box.
+
 ## 2026-12-22 — Training v2 (pass F): History tab in Stats, History detail, session feel
 
 - **History tab in Stats** (`analytics/presentation/analytics_screen.dart`, new `widgets/stats_history_widgets.dart`, new `domain/stats_history_month.dart`, new `domain/stats_tab.dart`, `stats_overview_widgets.dart`, `stats_strings.dart`):

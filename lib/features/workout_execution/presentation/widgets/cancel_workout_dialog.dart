@@ -1,7 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:aedify/features/workout_execution/presentation/finish_workout_strings.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
+import 'package:aedify/shared/constants/dialog_strings.dart';
+import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+/// "Cancel workout?" (design: DlgCancelWorkout).
 class CancelWorkoutDialog extends StatelessWidget {
   const CancelWorkoutDialog({super.key, required this.onConfirm});
 
@@ -9,20 +14,23 @@ class CancelWorkoutDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text(AppStrings.cancelWorkout),
-      content: const Text(AppStrings.cancelWorkoutMessage),
+    return AppDialog(
+      icon: OutlinedSvgAssets.xMark,
+      tone: AppDialogTone.ember,
+      title: DialogStrings.cancelWorkoutTitle,
+      message: AppStrings.cancelWorkoutMessage,
       actions: [
-        TextButton(
-          onPressed: () => context.pop(),
-          child: const Text(AppStrings.cancel),
-        ),
-        FilledButton(
+        AppDialogAction(
+          label: AppStrings.cancelWorkout,
+          style: AppDialogActionStyle.destructive,
           onPressed: () {
             context.pop();
             onConfirm();
           },
-          child: const Text(AppStrings.cancelWorkout),
+        ),
+        AppDialogAction(
+          label: FinishWorkoutStrings.keepTraining,
+          onPressed: () => context.pop(),
         ),
       ],
     );

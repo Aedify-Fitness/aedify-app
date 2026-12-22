@@ -1,3 +1,4 @@
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -255,7 +256,7 @@ void main() {
         await _DeletionSmoke.reveal(tester, deleteVideo);
         await tester.tap(deleteVideo);
         await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(AppDialog), findsOneWidget);
         await _DeletionSmoke.capture(tester, 'video_confirm_light');
         await tester.tap(find.text(AppStrings.cancel));
         await tester.pumpAndSettle();
@@ -315,6 +316,10 @@ void main() {
         await tester.tap(all);
         await tester.pumpAndSettle();
         await _DeletionSmoke.capture(tester, 'all_confirm_dark');
+        await tester.tap(
+          find.byKey(const ValueKey('progress_delete_acknowledge')),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('progress_confirm_delete')));
         await settle();
         expect(await db.select(db.progressMediaSessions).get(), isEmpty);

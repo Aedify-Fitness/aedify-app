@@ -10,10 +10,10 @@ import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
-import 'package:aedify/shared/components/app_sheet_panel.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
+import 'package:aedify/shared/constants/dialog_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 /// Shared canonical-unit measurement entry used by Stats and Home: one
@@ -101,160 +101,104 @@ class _AnalyticsMeasurementDialogState
     final semantic = context.semanticColors;
     return PopScope(
       canPop: !_busy,
-      child: Dialog(
-        backgroundColor: cs.surfaceContainerLowest,
-        insetPadding: const EdgeInsets.all(AppStatsTokens.dialogInset),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppStatsTokens.dialogRadius),
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppStatsTokens.dialogPadding),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  width: AppStatsTokens.dialogIconSize,
-                  height: AppStatsTokens.dialogIconSize,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: cs.primary,
-                    borderRadius: BorderRadius.circular(
-                      AppStatsTokens.dialogIconRadius,
+      child: AppDialog(
+        icon: widget.bodyweightOnly
+            ? OutlinedSvgAssets.scale
+            : OutlinedSvgAssets.ruler,
+        title: widget.bodyweightOnly
+            ? DialogStrings.logBodyweight
+            : StatsStrings.addMeasurement,
+        message: widget.bodyweightOnly
+            ? DialogStrings.bodyweightHint
+            : StatsStrings.measurementSubtitle,
+        body: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!widget.bodyweightOnly) ...[
+              Wrap(
+                spacing: AppStatsTokens.measurementChipGap,
+                runSpacing: AppStatsTokens.measurementChipGap,
+                children: [
+                  for (final metric in BodyMetric.values)
+                    _MetricChip(
+                      metric: metric,
+                      selected: metric == _metric,
+                      onTap: _busy ? null : () => _pick(metric),
                     ),
-                  ),
-                  child: SvgPicture.asset(
-                    OutlinedSvgAssets.ruler,
-                    width: AppSizing.iconMd,
-                    height: AppSizing.iconMd,
-                    colorFilter: ColorFilter.mode(
-                      cs.onPrimary,
-                      BlendMode.srcIn,
-                    ),
-                  ),
-                ),
+                ],
               ),
               AppWhiteSpace.hMd,
+            ],
+            Text(
+              AnalyticsStrings.metric(_metric),
+              style: AppTextStyles.labelSm.copyWith(color: cs.onSurface),
+            ),
+            AppWhiteSpace.hSm,
+            TextField(
+              key: ValueKey('measurement_${_metric.name}'),
+              controller: _text,
+              enabled: !_busy,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              style: AppTextStyles.titleMd.copyWith(color: cs.onSurface),
+              decoration: InputDecoration(
+                constraints: const BoxConstraints(
+                  minHeight: AppStatsTokens.inputHeight,
+                ),
+                suffixText: _unitLabel,
+                suffixStyle: AppTextStyles.labelMd.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
+                filled: true,
+                fillColor: cs.surface,
+                enabledBorder: _border(semantic.line),
+                focusedBorder: _border(
+                  semantic.blueText,
+                  width: AppStatsTokens.inputBorder,
+                ),
+                disabledBorder: _border(semantic.line),
+              ),
+              onSubmitted: (_) => _busy ? null : _save(),
+            ),
+            if (_error != null) ...[
+              AppWhiteSpace.hSm,
               Semantics(
-                header: true,
+                liveRegion: true,
                 child: Text(
-                  widget.bodyweightOnly
-                      ? AppStrings.weight
-                      : StatsStrings.addMeasurement,
-                  style: AppTextStyles.headlineMd.copyWith(color: cs.onSurface),
+                  _error!,
+                  style: AppTextStyles.bodySm.copyWith(color: cs.error),
                 ),
-              ),
-              AppWhiteSpace.hXs,
-              Text(
-                widget.bodyweightOnly
-                    ? AnalyticsStrings.recordedNow
-                    : StatsStrings.measurementSubtitle,
-                style: AppTextStyles.bodySm.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-              if (!widget.bodyweightOnly) ...[
-                AppWhiteSpace.hMd,
-                Wrap(
-                  spacing: AppStatsTokens.measurementChipGap,
-                  runSpacing: AppStatsTokens.measurementChipGap,
-                  children: [
-                    for (final metric in BodyMetric.values)
-                      _MetricChip(
-                        metric: metric,
-                        selected: metric == _metric,
-                        onTap: _busy ? null : () => _pick(metric),
-                      ),
-                  ],
-                ),
-              ],
-              AppWhiteSpace.hMd,
-              Text(
-                AnalyticsStrings.metric(_metric),
-                style: AppTextStyles.labelSm.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-              AppWhiteSpace.hSm,
-              TextField(
-                key: ValueKey('measurement_${_metric.name}'),
-                controller: _text,
-                enabled: !_busy,
-                autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                style: AppTextStyles.titleMd.copyWith(color: cs.onSurface),
-                decoration: InputDecoration(
-                  constraints: const BoxConstraints(
-                    minHeight: AppStatsTokens.inputHeight,
-                  ),
-                  suffixText: _unitLabel,
-                  suffixStyle: AppTextStyles.labelMd.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
-                  filled: true,
-                  fillColor: cs.surface,
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(
-                      AppStatsTokens.inputRadius,
-                    ),
-                    borderSide: BorderSide(color: semantic.line),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(
-                      AppStatsTokens.inputRadius,
-                    ),
-                    borderSide: BorderSide(
-                      color: cs.primary,
-                      width: AppStatsTokens.inputBorder,
-                    ),
-                  ),
-                  disabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(
-                      AppStatsTokens.inputRadius,
-                    ),
-                    borderSide: BorderSide(color: semantic.line),
-                  ),
-                ),
-                onSubmitted: (_) => _busy ? null : _save(),
-              ),
-              if (_error != null) ...[
-                AppWhiteSpace.hSm,
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _error!,
-                    style: AppTextStyles.bodySm.copyWith(color: cs.error),
-                  ),
-                ),
-              ],
-              AppWhiteSpace.hLg,
-              FilledButton(
-                key: const ValueKey('measurement_save'),
-                style: AppPillButtons.primary(context),
-                onPressed: _busy ? null : _save,
-                child: const Text(AppStrings.save),
-              ),
-              AppWhiteSpace.hSm,
-              FilledButton(
-                key: const ValueKey('measurement_cancel'),
-                style: AppPillButtons.secondary(context).copyWith(
-                  minimumSize: const WidgetStatePropertyAll(
-                    Size.fromHeight(AppStatsTokens.secondaryButtonHeight),
-                  ),
-                ),
-                onPressed: _busy ? null : () => context.pop(),
-                child: const Text(AppStrings.cancel),
               ),
             ],
-          ),
+          ],
         ),
+        actions: [
+          AppDialogAction(
+            key: const ValueKey('measurement_save'),
+            label: AppStrings.save,
+            style: AppDialogActionStyle.primary,
+            onPressed: _busy ? null : _save,
+          ),
+          AppDialogAction(
+            key: const ValueKey('measurement_cancel'),
+            label: AppStrings.cancel,
+            onPressed: _busy ? null : () => context.pop(),
+          ),
+        ],
       ),
     );
   }
+
+  static OutlineInputBorder _border(
+    Color color, {
+    double width = AppSizing.divider,
+  }) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(AppStatsTokens.inputRadius),
+    borderSide: BorderSide(color: color, width: width),
+  );
 }
 
 class _MetricChip extends StatelessWidget {

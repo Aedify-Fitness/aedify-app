@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
-import 'package:aedify/shared/theme/app_spacing.dart';
+import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+/// Archive confirmation for a programme or saved workout (design: DlgArchive).
 class ArchiveItemDialog extends StatelessWidget {
   const ArchiveItemDialog({
     super.key,
@@ -19,21 +21,23 @@ class ArchiveItemDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(title),
-      content: Text(message),
+    return AppDialog(
+      icon: OutlinedSvgAssets.archiveBox,
+      tone: AppDialogTone.iris,
+      title: title,
+      message: message,
       actions: [
-        TextButton(
-          onPressed: () => context.pop(),
-          child: const Text(AppStrings.cancel),
-        ),
-        AppWhiteSpace.wSm,
-        FilledButton(
+        AppDialogAction(
+          label: confirmLabel ?? AppStrings.archiveProgramme,
+          style: AppDialogActionStyle.primary,
           onPressed: () {
             onConfirm();
             context.pop();
           },
-          child: Text(confirmLabel ?? AppStrings.archiveProgramme),
+        ),
+        AppDialogAction(
+          label: AppStrings.cancel,
+          onPressed: () => context.pop(),
         ),
       ],
     );

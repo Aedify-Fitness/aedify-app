@@ -1,3 +1,4 @@
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/progress_media/application/progress_deletion_providers.dart';
 import 'package:aedify/features/progress_media/domain/progress_deletion.dart';
@@ -28,12 +29,25 @@ void main() {
         await tester.tap(find.byType(TextButton).first);
         await tester.pumpAndSettle();
         expect(controller.deletes, 0);
-        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(AppDialog), findsOneWidget);
         await tester.tap(find.text(AppStrings.cancel));
         await tester.pumpAndSettle();
         expect(controller.deletes, 0);
         await tester.tap(find.byType(TextButton).first);
         await tester.pumpAndSettle();
+        if (scope == ProgressDeleteScope.all) {
+          // Deleting everything stays disabled until the box is ticked.
+          await tester.tap(
+            find.byKey(const ValueKey('progress_confirm_delete')),
+          );
+          await tester.pumpAndSettle();
+          expect(controller.deletes, 0);
+          expect(find.byType(AppDialog), findsOneWidget);
+          await tester.tap(
+            find.byKey(const ValueKey('progress_delete_acknowledge')),
+          );
+          await tester.pumpAndSettle();
+        }
         await tester.tap(find.byKey(const ValueKey('progress_confirm_delete')));
         await tester.pumpAndSettle();
         expect(controller.deletes, 1);
@@ -139,7 +153,7 @@ void main() {
         await tester.ensureVisible(delete);
         await tester.tap(delete);
         await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(AppDialog), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.tap(find.text(AppStrings.cancel));
         await tester.pumpAndSettle();

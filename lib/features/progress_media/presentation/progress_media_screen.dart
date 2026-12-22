@@ -1,3 +1,5 @@
+import 'package:aedify/shared/constants/dialog_strings.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/features/progress_media/application/progress_photo_providers.dart';
 import 'package:aedify/features/progress_media/domain/progress_media.dart';
 import 'package:aedify/features/progress_media/domain/progress_photo_draft.dart';
@@ -110,28 +112,19 @@ class _ProgressMediaScreenState extends ConsumerState<ProgressMediaScreen> {
         ?.value;
     if (value?.busy ?? false) return;
     if (value != null && value.dirty && !value.saved) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(
-            value.video == null && value.recoveredVideo == null
-                ? AppStrings.progressPhotoDiscard
-                : AppStrings.progressMediaDiscard,
-          ),
-          content: const Text(AppStrings.progressPhotoDiscardHint),
-          actions: [
-            TextButton(
-              onPressed: () => context.pop(false),
-              child: const Text(AppStrings.cancel),
-            ),
-            TextButton(
-              onPressed: () => context.pop(true),
-              child: const Text(AppStrings.discardChanges),
-            ),
-          ],
-        ),
+      final confirmed = await AppDialog.confirm(
+        context,
+        icon: OutlinedSvgAssets.exclamationTriangle,
+        tone: AppDialogTone.ember,
+        destructive: true,
+        title: value.video == null && value.recoveredVideo == null
+            ? AppStrings.progressPhotoDiscard
+            : AppStrings.progressMediaDiscard,
+        message: AppStrings.progressPhotoDiscardHint,
+        confirmLabel: AppStrings.discardChanges,
+        cancelLabel: DialogStrings.keepEditing,
       );
-      if (!mounted || confirmed != true) return;
+      if (!mounted || !confirmed) return;
       if (!await ref
           .read(ProgressPhotoProviders.controllerProvider.notifier)
           .discard()) {
