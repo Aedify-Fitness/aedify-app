@@ -5,6 +5,7 @@ import 'package:aedify/features/programmes/application/programme_calendar_state.
 import 'package:aedify/features/programmes/application/today_workout_resolver.dart';
 import 'package:aedify/features/programmes/domain/programme_aggregate.dart';
 import 'package:aedify/features/programmes/domain/programme_calendar_view_data.dart';
+import 'package:aedify/shared/domain/program_status.dart';
 import 'package:aedify/shared/domain/program_workout_status.dart';
 import 'package:aedify/shared/domain/training_day.dart';
 import 'package:aedify/shared/domain/week_type.dart';
@@ -180,6 +181,10 @@ class ProgrammeCalendarController
       todayWeekNumber: todayWeekNumber,
       todayDayIndex: progressionTodayDayIndex,
       todayWorkoutId: resolution.todayWorkoutId,
+      status: ProgramStatus.fromDb(program.status),
+      startDate: program.startDateLocal == null
+          ? null
+          : DateTime.tryParse(program.startDateLocal!),
     );
   }
 

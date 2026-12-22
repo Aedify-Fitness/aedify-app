@@ -1,3 +1,4 @@
+import 'package:aedify/shared/domain/program_status.dart';
 import 'package:aedify/shared/domain/program_workout_status.dart';
 import 'package:aedify/shared/domain/week_type.dart';
 
@@ -13,6 +14,8 @@ class ProgrammeCalendarViewData {
     required this.todayWeekNumber,
     required this.todayDayIndex,
     this.todayWorkoutId,
+    this.status = ProgramStatus.inactive,
+    this.startDate,
   });
 
   final String name;
@@ -25,6 +28,21 @@ class ProgrammeCalendarViewData {
   final int? todayWeekNumber;
   final int todayDayIndex;
   final String? todayWorkoutId;
+
+  /// Drafts cannot be activated from the options menu.
+  final ProgramStatus status;
+
+  /// Local start date; null until the programme has been started.
+  final DateTime? startDate;
+
+  /// The last day of the programme, when it has a start date.
+  DateTime? get endDate => startDate == null || weeksTotal < 1
+      ? null
+      : startDate!.add(Duration(days: weeksTotal * 7 - 1));
+
+  /// Every training day across all weeks.
+  Iterable<DayViewData> get trainingDays =>
+      weeks.expand((week) => week.days).where((day) => !day.isRestDay);
 }
 
 class WeekViewData {

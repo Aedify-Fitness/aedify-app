@@ -3,9 +3,8 @@ import 'package:aedify/features/programmes/application/plan_overview.dart';
 import 'package:aedify/features/programmes/domain/programme_list_item.dart';
 import 'package:aedify/features/programmes/presentation/plan_strings.dart';
 import 'package:aedify/features/programmes/presentation/saved_workout_library_screen.dart';
-import 'package:aedify/features/programmes/presentation/widgets/archive_item_dialog.dart';
-import 'package:aedify/features/programmes/presentation/widgets/delete_item_dialog.dart';
 import 'package:aedify/features/programmes/presentation/widgets/plan_active_programme.dart';
+import 'package:aedify/features/programmes/presentation/widgets/plan_program_actions.dart';
 import 'package:aedify/features/programmes/presentation/widgets/plan_widgets.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -205,11 +204,16 @@ class _ProgramsPaneState extends ConsumerState<_ProgramsPane> {
           pathParameters: {'id': item.id},
         );
       case PlanProgramAction.toggleActive:
-        _toggleActive(item);
+        PlanProgramActions.toggleActive(
+          context,
+          ref,
+          id: item.id,
+          active: item.active,
+        );
       case PlanProgramAction.archive:
-        _showArchiveDialog(item);
+        PlanProgramActions.archive(context, ref, id: item.id);
       case PlanProgramAction.delete:
-        _showDeleteDialog(item);
+        PlanProgramActions.delete(context, ref, id: item.id);
     }
   }
 
@@ -254,97 +258,6 @@ class _ProgramsPaneState extends ConsumerState<_ProgramsPane> {
       },
     );
   }
-
-  Future<void> _toggleActive(ProgrammeListItem item) async {
-    final controller = ref.read(
-      AppProviders.programmeLibraryControllerProvider.notifier,
-    );
-
-    if (item.active) {
-      await controller.deactivateProgramme(item.id);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.programmeDeactivated)),
-      );
-      return;
-    }
-
-    final items =
-        ref
-            .read(AppProviders.programmeLibraryControllerProvider)
-            .asData
-            ?.value
-            .items ??
-        const <ProgrammeListItem>[];
-    final existingActive = items
-        .where((entry) => entry.active && entry.id != item.id)
-        .firstOrNull;
-    if (existingActive != null && mounted) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text(AppStrings.activateProgramme),
-          content: Text(PlanStrings.deactivationWarning(existingActive.name)),
-          actions: [
-            TextButton(
-              onPressed: () => ctx.pop(false),
-              child: const Text(AppStrings.cancel),
-            ),
-            FilledButton(
-              onPressed: () => ctx.pop(true),
-              child: const Text(AppStrings.activateProgramme),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true) return;
-    }
-
-    await controller.activateProgramme(item.id);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text(AppStrings.programmeActivated)),
-    );
-  }
-
-  void _showArchiveDialog(ProgrammeListItem item) {
-    showDialog<void>(
-      context: context,
-      builder: (_) => ArchiveItemDialog(
-        title: AppStrings.archiveProgrammeConfirm,
-        message: '',
-        onConfirm: () async {
-          await ref
-              .read(AppProviders.programmeLibraryControllerProvider.notifier)
-              .archiveProgramme(item.id);
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text(AppStrings.programmeArchived)),
-          );
-        },
-      ),
-    );
-  }
-
-  void _showDeleteDialog(ProgrammeListItem item) {
-    showDialog<void>(
-      context: context,
-      builder: (_) => DeleteItemDialog(
-        title: AppStrings.deleteProgrammeConfirm,
-        message: '',
-        confirmLabel: AppStrings.deleteProgramme,
-        onConfirm: () async {
-          await ref
-              .read(AppProviders.programmeLibraryControllerProvider.notifier)
-              .deleteProgramme(item.id);
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text(AppStrings.programmeDeleted)),
-          );
-        },
-      ),
-    );
-  }
 }
 
 class _ProgramsList extends ConsumerWidget {
@@ -378,7 +291,9 @@ class _ProgramsList extends ConsumerWidget {
             now: DateTime.now(),
           );
     Widget menuFor(ProgrammeListItem item) => PlanProgramMenu(
-      item: item,
+      id: item.id,
+      active: item.active,
+      canToggle: item.status != ProgramStatus.draft,
       onSelected: (action) => onAction(item, action),
     );
 

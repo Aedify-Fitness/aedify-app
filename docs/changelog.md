@@ -1,5 +1,28 @@
 # Aedify — Changelog
 
+## 2026-12-22 — Training v2 (pass D): programme calendar
+
+- **Calendar page** (`programmes/presentation/programme_calendar_screen.dart`, new `programme_calendar_strings.dart`, new `widgets/programme_calendar_grid.dart`):
+  - v2 header: back, the programme's name, and a round "Program options" (⋯) menu.
+  - Three tiles: Completed (done / total training workouts), Current (Week N, or — when the programme has not started), and Ends (start date + weeks − 1 day, or — with no start date). At large text sizes the tiles stack.
+  - A week × weekday grid with W1…Wn labels (the current week is blue) and a legend. Cell styles:
+    - rest days are dashed;
+    - completed workouts are blue;
+    - today is accent with an outline;
+    - skipped workouts are shown as Missed (ember soft);
+    - planned days in deload weeks are iris soft;
+    - other planned days use surface 2.
+  - Tapping a training cell opens that workout's detail page.
+  - A dark Today card shows the date and today's workout. Open goes to the workout detail; it reads Resume and opens the active session when today's workout is already in progress. It shows "Rest day" with no button when there is no workout today.
+  - The loading, error and empty states and pull-to-refresh are kept.
+  - Removed: the week navigator, the week section with exercise previews, the day card, and the old calendar header with its recovery panel (`programme_week_section.dart`, `programme_day_card.dart`, `programme_calendar_header.dart` and their tests).
+- **Options menu** (new `widgets/plan_program_actions.dart`, `plan_widgets.dart`, `programmes_screen.dart`):
+  - The Plan tab's activate / deactivate, archive and delete flows moved into `PlanProgramActions`, so the Plan cards and the calendar share the same confirmations.
+  - `PlanProgramMenu` now takes an id, the active flag and whether activation is allowed, plus an optional filled style for page headers.
+  - After archiving or deleting from the calendar, the page closes.
+- **View data**: `ProgrammeCalendarViewData` gained `status`, `startDate`, `endDate` and `trainingDays`. The controller reads the programme's status and local start date.
+- **Tests**: the calendar screen tests were rewritten (12 tests: cell-state order, tiles, grid colours, legend, the Today card, rest days, the options menu with drafts, loading/error/empty, named routes for edit, cell, Open and Resume, and 320px at 2× text in light and dark).
+
 ## 2026-12-22 — Training v2 (pass C): 5-step programme builder
 
 - **Shell** (`programmes/presentation/programme_builder_screen.dart`, new `programme_builder_strings.dart`, `widgets/programme_v2_parts.dart`):

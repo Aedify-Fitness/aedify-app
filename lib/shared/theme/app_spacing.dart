@@ -181,12 +181,31 @@ abstract final class AppProgrammeReviewTokens {
   static const double workloadTrackHeight = 8;
 }
 
+/// Programme calendar (ProgrammeCal.dc.html).
 abstract final class AppProgrammeCalendarTokens {
   static const double maxContentWidth = 640;
-  static const double controlSize = 48;
-  static const double weekWidth = 80;
-  static const double dayRailWidth = 48;
-  static const double progressTrackHeight = 6;
+  static const double pagePadding = 20;
+  static const double gap = AppSpacing.md;
+  static const double kpiGap = 10;
+  static const double kpiRadius = 18;
+  static const double kpiPadding = AppSpacing.sm + AppSpacing.xs;
+  static const double gridRadius = 22;
+  static const double gridPadding = AppSpacing.md;
+  static const double gridRowGap = AppSpacing.sm;
+  static const double labelColumn = 40;
+  static const double cellGap = 5;
+  static const double cellHeight = 30;
+  static const double cellRadius = AppSpacing.sm;
+  static const double todayBorder = 2;
+  static const double legendSwatch = AppSpacing.sm + AppSpacing.xs;
+  static const double legendRadius = AppSpacing.xs;
+  static const double legendGap = AppSpacing.sm + AppSpacing.xs;
+  static const double todayRadius = 20;
+  static const double todayPadding = AppSpacing.md;
+  static const double todayMuted = 0.8;
+  static const double openHeight = 40;
+  static const double openPadding = AppSpacing.md;
+  static const double dash = AppSpacing.xs;
 }
 
 abstract final class AppExerciseConfigTokens {

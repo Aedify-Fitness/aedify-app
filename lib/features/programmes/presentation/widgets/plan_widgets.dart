@@ -142,59 +142,72 @@ class PlanSegmentedTabs extends StatelessWidget {
 enum PlanProgramAction { edit, toggleActive, archive, delete }
 
 /// 44 px "…" button with a programme's edit / activate / archive / delete
-/// actions. Drafts cannot be activated.
+/// actions. Drafts cannot be activated ([canToggle] false). [filled] gives
+/// it the round surface used in page headers.
 class PlanProgramMenu extends StatelessWidget {
   const PlanProgramMenu({
     super.key,
-    required this.item,
+    required this.id,
+    required this.active,
+    required this.canToggle,
     required this.onSelected,
+    this.filled = false,
   });
 
-  final ProgrammeListItem item;
+  final String id;
+  final bool active;
+  final bool canToggle;
   final ValueChanged<PlanProgramAction> onSelected;
+  final bool filled;
 
   @override
   Widget build(BuildContext context) {
-    final canToggle = item.status != ProgramStatus.draft;
+    final cs = context.colorScheme;
     return SizedBox.square(
       dimension: AppSizing.minTouchTarget,
-      child: PopupMenuButton<PlanProgramAction>(
-        key: ValueKey('plan_program_menu_${item.id}'),
-        tooltip: PlanStrings.programOptions,
-        padding: EdgeInsets.zero,
-        icon: SvgPicture.asset(
-          OutlinedSvgAssets.ellipsisHorizontal,
-          width: AppSizing.iconSm,
-          height: AppSizing.iconSm,
-          colorFilter: ColorFilter.mode(
-            context.colorScheme.onSurfaceVariant,
-            BlendMode.srcIn,
-          ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: filled ? context.semanticColors.surface2 : null,
         ),
-        onSelected: onSelected,
-        itemBuilder: (_) => [
-          const PopupMenuItem(
-            value: PlanProgramAction.edit,
-            child: Text(AppStrings.edit),
-          ),
-          if (canToggle)
-            PopupMenuItem(
-              value: PlanProgramAction.toggleActive,
-              child: Text(
-                item.active
-                    ? PlanStrings.deactivateProgram
-                    : AppStrings.activateProgramme,
-              ),
+        child: PopupMenuButton<PlanProgramAction>(
+          key: ValueKey('plan_program_menu_$id'),
+          tooltip: PlanStrings.programOptions,
+          padding: EdgeInsets.zero,
+          icon: SvgPicture.asset(
+            OutlinedSvgAssets.ellipsisHorizontal,
+            width: AppSizing.iconSm,
+            height: AppSizing.iconSm,
+            colorFilter: ColorFilter.mode(
+              filled ? cs.onSurface : cs.onSurfaceVariant,
+              BlendMode.srcIn,
             ),
-          const PopupMenuItem(
-            value: PlanProgramAction.archive,
-            child: Text(AppStrings.archiveProgramme),
           ),
-          const PopupMenuItem(
-            value: PlanProgramAction.delete,
-            child: Text(AppStrings.deleteProgramme),
-          ),
-        ],
+          onSelected: onSelected,
+          itemBuilder: (_) => [
+            const PopupMenuItem(
+              value: PlanProgramAction.edit,
+              child: Text(AppStrings.edit),
+            ),
+            if (canToggle)
+              PopupMenuItem(
+                value: PlanProgramAction.toggleActive,
+                child: Text(
+                  active
+                      ? PlanStrings.deactivateProgram
+                      : AppStrings.activateProgramme,
+                ),
+              ),
+            const PopupMenuItem(
+              value: PlanProgramAction.archive,
+              child: Text(AppStrings.archiveProgramme),
+            ),
+            const PopupMenuItem(
+              value: PlanProgramAction.delete,
+              child: Text(AppStrings.deleteProgramme),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,5 +1,24 @@
 # Aedify — Implementation Status
 
+## 2026-12-22 — Training v2, pass D (programme calendar)
+
+- Completed: the ProgrammeCal design in light and dark (header with options, three tiles, week × day grid with legend, dark Today card).
+- Decisions (user):
+  - The Today card's Open goes to the workout detail. It reads Resume when today's session is in progress.
+  - The ⋯ menu matches the Plan card (Edit, Set active / inactive, Archive, Delete) with the same confirmations.
+  - Tapping a training cell opens that day's workout. The week list and exercise previews were removed.
+  - Only skipped workouts show as Missed. Past planned workouts stay Planned.
+- Decisions (agent):
+  - Today wins over Missed. Done wins over Today.
+  - Deload colour applies only to planned days in deload weeks. Done, today and missed keep their own colours.
+  - With no workout today, the Today card shows "Rest day" with no button. It is hidden when the programme has no current week.
+  - The Ends tile shows — when there is no start date.
+  - The KPI tiles stack at large text sizes.
+- Verification: `dart format .` (0 changed); `flutter analyze` (issues only in the git-excluded preview folder); full `flutter test` passed (2,100 committed tests). The light, dark and 320px-at-2× previews were reviewed.
+- Known follow-ups:
+  - The shared `AppPageHeader` breaks a long title mid-word at 2× text on 320px (seen on this page as "Strengt / h").
+  - The rest of the training passes (E: Log a workout and the Finish early sheet; F: History tab and History detail).
+
 ## 2026-12-22 — Training v2, pass C (programme builder)
 
 - Completed: the 5-step ProgramBuilder designs (Details, Blocks, Schedule, Workouts, Review) in light and dark.

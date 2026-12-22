@@ -6,7 +6,10 @@ import 'package:aedify/features/programmes/application/programme_calendar_contro
 import 'package:aedify/features/programmes/application/programme_calendar_state.dart';
 import 'package:aedify/features/programmes/domain/programme_calendar_view_data.dart';
 import 'package:aedify/features/programmes/presentation/programme_calendar_screen.dart';
-import 'package:aedify/features/programmes/presentation/widgets/programme_week_section.dart';
+import 'package:aedify/features/programmes/presentation/programme_calendar_strings.dart';
+import 'package:aedify/features/programmes/presentation/widgets/programme_calendar_grid.dart';
+import 'package:aedify/shared/domain/program_status.dart';
+import 'package:aedify/features/programmes/presentation/plan_strings.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_session_view_data.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -49,7 +52,6 @@ class _CalendarFixtures {
 
   static const programmeId = 'programme-1';
   static const scrollKey = ValueKey('programme_calendar_scroll');
-  static const navigationKey = ValueKey('programme_calendar_week_navigation');
 
   static ProgrammeCalendarState state({
     int weeks = 16,
@@ -57,6 +59,11 @@ class _CalendarFixtures {
     List<int> omittedWeeks = const [],
     String name = 'Strength Programme',
     bool hasTodayWorkout = true,
+    DateTime? startDate,
+    ProgramStatus status = ProgramStatus.active,
+    Set<int> completedWeeks = const {},
+    Set<int> skippedWeeks = const {},
+    Set<int> deloadWeeks = const {},
   }) {
     return ProgrammeCalendarState(
       viewData: ProgrammeCalendarViewData(
@@ -64,7 +71,9 @@ class _CalendarFixtures {
         description: 'Build a steady training habit.',
         weeksTotal: weeks,
         daysPerWeek: 1,
-        isActive: true,
+        isActive: status == ProgramStatus.active,
+        status: status,
+        startDate: startDate,
         todayWeekNumber: currentWeek,
         todayDayIndex: 0,
         todayWorkoutId: hasTodayWorkout && currentWeek != null
@@ -76,7 +85,9 @@ class _CalendarFixtures {
               WeekViewData(
                 weekId: 'week-$number',
                 weekNumber: number,
-                weekType: WeekType.normal,
+                weekType: deloadWeeks.contains(number)
+                    ? WeekType.deload
+                    : WeekType.normal,
                 isCurrentWeek: number == currentWeek,
                 isWeekCompleted: false,
                 isWeekSkipped: false,
@@ -88,7 +99,11 @@ class _CalendarFixtures {
                     title: 'Week $number strength',
                     exerciseCount: 3,
                     durationMinutes: 45,
-                    status: ProgramWorkoutStatus.planned,
+                    status: completedWeeks.contains(number)
+                        ? ProgramWorkoutStatus.completed
+                        : skippedWeeks.contains(number)
+                        ? ProgramWorkoutStatus.skipped
+                        : ProgramWorkoutStatus.planned,
                     isToday: number == currentWeek,
                     isRestDay: false,
                     exercisePreview: const ['Squat', 'Row'],
@@ -175,21 +190,14 @@ class _CalendarFixtures {
     await tester.pumpAndSettle();
   }
 
-  static Future<ProgrammeWeekSection> selectedWeek(WidgetTester tester) async {
-    await reveal(tester, find.byType(ProgrammeWeekSection));
-    return tester.widget<ProgrammeWeekSection>(
-      find.byType(ProgrammeWeekSection),
-    );
-  }
+  static Finder cell(int week, int day) =>
+      find.byKey(ValueKey('programme_calendar_cell_${week}_$day'));
 
-  static Future<void> selectWeek(WidgetTester tester, int number) async {
-    await reveal(tester, find.byKey(navigationKey));
-    final tile = find.byKey(ValueKey('programme_calendar_select_week_$number'));
-    await tester.ensureVisible(tile);
-    await tester.pumpAndSettle();
-    await tester.tap(tile);
-    await tester.pumpAndSettle();
-  }
+  static Color cellColour(WidgetTester tester, int week, int day) => tester
+      .widget<Material>(
+        find.descendant(of: cell(week, day), matching: find.byType(Material)),
+      )
+      .color!;
 
   static GoRouter router({ValueChanged<GoRouterState>? onDestination}) {
     final destinations = [
@@ -233,123 +241,227 @@ class _CalendarFixtures {
 }
 
 void main() {
+  group('CalendarCellState', () {
+    const week = WeekViewData(
+      weekId: 'w',
+      weekNumber: 1,
+      weekType: WeekType.deload,
+      isCurrentWeek: false,
+      isWeekCompleted: false,
+      isWeekSkipped: false,
+      days: [],
+    );
+    DayViewData day({
+      ProgramWorkoutStatus status = ProgramWorkoutStatus.planned,
+      bool today = false,
+      bool rest = false,
+    }) => DayViewData(
+      workoutId: rest ? null : 'x',
+      scheduledDayIndex: 0,
+      dayLabel: 'Monday',
+      title: 'Upper',
+      exerciseCount: 1,
+      durationMinutes: 30,
+      status: status,
+      isToday: today,
+      isRestDay: rest,
+      exercisePreview: const [],
+    );
+
+    test('orders rest, done, today, missed, deload and planned', () {
+      expect(
+        CalendarCellState.of(week, day(rest: true)),
+        CalendarCellState.rest,
+      );
+      expect(
+        CalendarCellState.of(
+          week,
+          day(status: ProgramWorkoutStatus.completed, today: true),
+        ),
+        CalendarCellState.done,
+      );
+      expect(
+        CalendarCellState.of(week, day(today: true)),
+        CalendarCellState.today,
+      );
+      expect(
+        CalendarCellState.of(week, day(status: ProgramWorkoutStatus.skipped)),
+        CalendarCellState.missed,
+      );
+      expect(CalendarCellState.of(week, day()), CalendarCellState.deload);
+      const normal = WeekViewData(
+        weekId: 'n',
+        weekNumber: 2,
+        weekType: WeekType.normal,
+        isCurrentWeek: false,
+        isWeekCompleted: false,
+        isWeekSkipped: false,
+        days: [],
+      );
+      expect(CalendarCellState.of(normal, day()), CalendarCellState.planned);
+    });
+  });
+
   group('ProgrammeCalendarScreen', () {
-    testWidgets('reveals distant current week and can return after selection', (
+    testWidgets('shows progress tiles, the week grid and today', (
       tester,
     ) async {
       _CalendarFixtures.mobile(tester);
-      final controller = _CalendarController(_CalendarFixtures.state());
-      await tester.pumpWidget(
-        _CalendarFixtures.app(
-          controllers: {_CalendarFixtures.programmeId: controller},
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        (await _CalendarFixtures.selectedWeek(tester)).week.weekNumber,
-        12,
-      );
-      await _CalendarFixtures.reveal(
-        tester,
-        find.byKey(_CalendarFixtures.navigationKey),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find
-            .byKey(const ValueKey('programme_calendar_select_week_12'))
-            .hitTestable(),
-        findsOneWidget,
-      );
-      await _CalendarFixtures.selectWeek(tester, 16);
-      expect(
-        (await _CalendarFixtures.selectedWeek(tester)).week.weekNumber,
-        16,
-      );
-      expect(find.text('Week 16 strength'), findsOneWidget);
-      expect((await _CalendarFixtures.selectedWeek(tester)).isExpanded, isTrue);
-
-      final current = find.byKey(
-        const ValueKey('programme_calendar_current_week'),
-      );
-      await _CalendarFixtures.reveal(tester, current);
-      await tester.tap(current);
-      await tester.pumpAndSettle();
-      expect(
-        (await _CalendarFixtures.selectedWeek(tester)).week.weekNumber,
-        12,
-      );
-      expect(current, findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('retains selected week on reload and recovers when removed', (
-      tester,
-    ) async {
-      _CalendarFixtures.mobile(tester);
-      final controller = _CalendarController(_CalendarFixtures.state());
-      await tester.pumpWidget(
-        _CalendarFixtures.app(
-          controllers: {_CalendarFixtures.programmeId: controller},
-        ),
-      );
-      await tester.pumpAndSettle();
-      await _CalendarFixtures.selectWeek(tester, 16);
-
-      tester.state<RefreshIndicatorState>(find.byType(RefreshIndicator)).show();
-      await tester.pumpAndSettle();
-      expect(controller.reloadCount, 1);
-      expect(
-        (await _CalendarFixtures.selectedWeek(tester)).week.weekNumber,
-        16,
-      );
-
-      controller.nextState = _CalendarFixtures.state(omittedWeeks: [16]);
-      await controller.reload();
-      await tester.pumpAndSettle();
-      expect(
-        (await _CalendarFixtures.selectedWeek(tester)).week.weekNumber,
-        12,
-      );
-
-      controller.nextState = _CalendarFixtures.state(
-        currentWeek: null,
-        omittedWeeks: [12],
-      );
-      await controller.reload();
-      await tester.pumpAndSettle();
-      expect((await _CalendarFixtures.selectedWeek(tester)).week.weekNumber, 1);
-    });
-
-    testWidgets('resets selection when programme identity changes', (
-      tester,
-    ) async {
-      _CalendarFixtures.mobile(tester);
-      final programmeId = ValueNotifier(_CalendarFixtures.programmeId);
-      addTearDown(programmeId.dispose);
       await tester.pumpWidget(
         _CalendarFixtures.app(
           controllers: {
             _CalendarFixtures.programmeId: _CalendarController(
-              _CalendarFixtures.state(),
-            ),
-            'programme-2': _CalendarController(
-              _CalendarFixtures.state(currentWeek: 3, name: 'Second Programme'),
+              _CalendarFixtures.state(
+                weeks: 4,
+                currentWeek: 3,
+                startDate: DateTime(2026, 1, 5),
+                completedWeeks: {1},
+                skippedWeeks: {2},
+                deloadWeeks: {4},
+              ),
             ),
           },
-          child: ValueListenableBuilder<String>(
-            valueListenable: programmeId,
-            builder: (context, id, child) =>
-                ProgrammeCalendarScreen(programmeId: id),
-          ),
         ),
       );
       await tester.pumpAndSettle();
-      await _CalendarFixtures.selectWeek(tester, 16);
-      programmeId.value = 'programme-2';
+      expect(find.text('Strength Programme'), findsOneWidget);
+      expect(
+        find.text(ProgrammeCalendarStrings.completion(1, 4)),
+        findsOneWidget,
+      );
+      expect(find.text(ProgrammeCalendarStrings.week(3)), findsOneWidget);
+      // 4 weeks from Mon 5 Jan end on Sun 1 Feb.
+      expect(find.text('1 Feb'), findsOneWidget);
+      for (var week = 1; week <= 4; week++) {
+        expect(
+          find.byKey(ValueKey('programme_calendar_week_$week')),
+          findsOneWidget,
+        );
+        expect(_CalendarFixtures.cell(week, 1), findsOneWidget);
+      }
+      final context = tester.element(_CalendarFixtures.cell(1, 0));
+      Color fill(CalendarCellState state) =>
+          CalendarCellColours.fill(context, state);
+      expect(
+        _CalendarFixtures.cellColour(tester, 1, 0),
+        fill(CalendarCellState.done),
+      );
+      expect(
+        _CalendarFixtures.cellColour(tester, 2, 0),
+        fill(CalendarCellState.missed),
+      );
+      expect(
+        _CalendarFixtures.cellColour(tester, 3, 0),
+        fill(CalendarCellState.today),
+      );
+      expect(
+        _CalendarFixtures.cellColour(tester, 4, 0),
+        fill(CalendarCellState.deload),
+      );
+      for (final label in [
+        ProgrammeCalendarStrings.done,
+        ProgrammeCalendarStrings.today,
+        ProgrammeCalendarStrings.planned,
+        ProgrammeCalendarStrings.deload,
+        ProgrammeCalendarStrings.missed,
+      ]) {
+        expect(find.text(label), findsOneWidget);
+      }
+      final today = find.byKey(const ValueKey('programme_calendar_today'));
+      await _CalendarFixtures.reveal(tester, today);
+      expect(
+        find.descendant(of: today, matching: find.text('Week 3 strength')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: today,
+          matching: find.text(ProgrammeCalendarStrings.open),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('without a start date Ends shows a dash and rest days show', (
+      tester,
+    ) async {
+      _CalendarFixtures.mobile(tester);
+      await tester.pumpWidget(
+        _CalendarFixtures.app(
+          controllers: {
+            _CalendarFixtures.programmeId: _CalendarController(
+              _CalendarFixtures.state(
+                weeks: 2,
+                currentWeek: 1,
+                hasTodayWorkout: false,
+              ),
+            ),
+          },
+        ),
+      );
       await tester.pumpAndSettle();
-      expect(find.text('Second Programme'), findsOneWidget);
-      expect((await _CalendarFixtures.selectedWeek(tester)).week.weekNumber, 3);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('programme_calendar_kpi_ends')),
+          matching: find.text(ProgrammeCalendarStrings.none),
+        ),
+        findsOneWidget,
+      );
+      final today = find.byKey(const ValueKey('programme_calendar_today'));
+      await _CalendarFixtures.reveal(tester, today);
+      expect(
+        find.descendant(
+          of: today,
+          matching: find.text(ProgrammeCalendarStrings.restDay),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('programme_calendar_today_action')),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('options offer edit, activation, archive and delete', (
+      tester,
+    ) async {
+      _CalendarFixtures.mobile(tester);
+      for (final status in [ProgramStatus.active, ProgramStatus.draft]) {
+        await tester.pumpWidget(
+          _CalendarFixtures.app(
+            controllers: {
+              _CalendarFixtures.programmeId: _CalendarController(
+                _CalendarFixtures.state(
+                  weeks: 1,
+                  currentWeek: 1,
+                  status: status,
+                ),
+              ),
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(
+            const ValueKey(
+              'plan_program_menu_${_CalendarFixtures.programmeId}',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(AppStrings.edit), findsOneWidget);
+        expect(
+          find.text(PlanStrings.deactivateProgram),
+          status == ProgramStatus.active ? findsOneWidget : findsNothing,
+        );
+        expect(find.text(AppStrings.archiveProgramme), findsOneWidget);
+        expect(find.text(AppStrings.deleteProgramme), findsOneWidget);
+        await tester.tapAt(const Offset(5, 800));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets(
@@ -380,10 +492,7 @@ void main() {
         await tester.tap(find.text(AppStrings.retry));
         await tester.pumpAndSettle();
         expect(controller.reloadCount, 1);
-        expect(
-          (await _CalendarFixtures.selectedWeek(tester)).week.weekNumber,
-          12,
-        );
+        expect(find.byType(ProgrammeCalendarGrid), findsOneWidget);
 
         controller.fail();
         await tester.pumpAndSettle();
@@ -399,21 +508,17 @@ void main() {
         await tester.tap(find.text(AppStrings.retry));
         await tester.pumpAndSettle();
         expect(controller.reloadCount, 2);
-        await _CalendarFixtures.reveal(
-          tester,
-          find.text(AppStrings.noWeeksAdded),
-        );
         expect(find.text(AppStrings.noWeeksAdded), findsOneWidget);
         expect(
           find.text(AppStrings.programmeEmptyScheduleHint),
           findsOneWidget,
         );
-        expect(find.byType(ProgrammeWeekSection), findsNothing);
+        expect(find.byType(ProgrammeCalendarGrid), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
 
-    for (final destination in ['edit', 'detail', 'start', 'resume']) {
+    for (final destination in ['edit', 'cell', 'open', 'resume']) {
       testWidgets('$destination uses its named route and reloads on return', (
         tester,
       ) async {
@@ -446,21 +551,31 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final Finder action = switch (destination) {
-          'edit' => find.byTooltip(AppStrings.edit),
-          'detail' => find.byKey(const ValueKey('programme_day_workout_0')),
-          'start' => find.text(AppStrings.startTodaysWorkout),
-          _ => find.text(AppStrings.resumeWorkout),
-        };
-        await _CalendarFixtures.reveal(tester, action);
-        await tester.tap(action);
+        if (destination == 'edit') {
+          await tester.tap(
+            find.byKey(
+              const ValueKey(
+                'plan_program_menu_${_CalendarFixtures.programmeId}',
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(AppStrings.edit));
+        } else {
+          final Finder action = switch (destination) {
+            'cell' => _CalendarFixtures.cell(1, 0),
+            'open' => find.text(ProgrammeCalendarStrings.open),
+            _ => find.text(ProgrammeCalendarStrings.resume),
+          };
+          await _CalendarFixtures.reveal(tester, action);
+          await tester.tap(action);
+        }
         await tester.pumpAndSettle();
 
         final expected = switch (destination) {
           'edit' => '/programmes/programme-1/edit',
-          'detail' => '/programmes/programme-1/workouts/workout-1',
-          'start' => '/programmes/programme-1/workouts/workout-1/run',
-          _ => '/workout/active',
+          'resume' => '/workout/active',
+          _ => '/programmes/programme-1/workouts/workout-1',
         };
         expect(visitedLocation, expected);
         await tester.tap(find.byKey(const ValueKey('return_to_calendar')));
@@ -471,6 +586,27 @@ void main() {
       });
     }
 
+    testWidgets('rest cells are not buttons', (tester) async {
+      _CalendarFixtures.mobile(tester);
+      final router = _CalendarFixtures.router();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        _CalendarFixtures.app(
+          controllers: {
+            _CalendarFixtures.programmeId: _CalendarController(
+              _CalendarFixtures.state(weeks: 1, currentWeek: 1),
+            ),
+          },
+          router: router,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(_CalendarFixtures.cell(1, 1));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProgrammeCalendarScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('return_to_calendar')), findsNothing);
+    });
+
     for (final dark in [false, true]) {
       testWidgets(
         'supports 320px and 2x text in ${dark ? 'dark' : 'light'} mode',
@@ -480,7 +616,7 @@ void main() {
             _CalendarFixtures.app(
               controllers: {
                 _CalendarFixtures.programmeId: _CalendarController(
-                  _CalendarFixtures.state(),
+                  _CalendarFixtures.state(startDate: DateTime(2026, 1, 5)),
                 ),
               },
               theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
@@ -489,17 +625,10 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          await _CalendarFixtures.selectWeek(tester, 16);
           await _CalendarFixtures.reveal(
             tester,
-            find.byKey(const ValueKey('programme_day_rest_1')),
+            find.byKey(const ValueKey('programme_calendar_today')),
           );
-          await tester.pumpAndSettle();
-          expect(
-            (await _CalendarFixtures.selectedWeek(tester)).week.weekNumber,
-            16,
-          );
-          expect(find.text(AppStrings.activeRecovery), findsWidgets);
           expect(tester.takeException(), isNull);
         },
       );
