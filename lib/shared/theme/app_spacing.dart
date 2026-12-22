@@ -111,6 +111,68 @@ abstract final class AppProgrammeBuilderTokens {
   static const List<int> durationWeeks = [1, 4, 8, 12];
 }
 
+/// v2 programme builder (designs `ProgBuild*`, `ProgrammeBuilder`).
+abstract final class AppProgrammeV2Tokens {
+  static const double pagePadding = AppSpacing.heroPadding;
+  static const double gap = AppSpacing.md;
+  static const double stepGap = AppSpacing.xs;
+  static const double stepBar = AppSpacing.xs;
+  static const double stepBarRadius = AppSpacing.xxs;
+  static const double stepLabelGap = AppSpacing.snug;
+  static const double introGap = AppSpacing.xs;
+  static const double footerHeight = 56;
+  static const double footerBackHorizontal = 22;
+  static const double footerGap = 10;
+
+  /// Text scale above which the footer and card headers stack.
+  static const double footerStackScale = 1.3;
+  static const int footerLabelLines = 2;
+  static const int headerTitleLines = 2;
+  static const double fieldHeight = 52;
+  static const double fieldRadius = 14;
+  static const double labelGap = AppSpacing.snug;
+  static const double goalHeight = 48;
+  static const double goalRadius = 14;
+  static const double cardRadius = 20;
+  static const double openRadius = 22;
+  static const double openBorder = AppSpacing.xxs;
+  static const double cardPadding = AppSpacing.md;
+  static const double cardVertical = AppSpacing.roomy;
+  static const double stepperButton = 40;
+  static const double stepperSmall = 36;
+  static const double stepperValue = 64;
+  static const double chipHeight = 34;
+  static const double chipHorizontal = AppSpacing.controlGap;
+  static const double blockBar = 32;
+  static const double blockBarGap = 3;
+  static const double blockBarRadius = AppSpacing.sm;
+  static const double blockInnerRadius = AppSpacing.xs;
+  static const double blockLengthWidth = 128;
+  static const double smallFieldHeight = 44;
+  static const double smallFieldRadius = AppSpacing.controlGap;
+  static const double dayCell = 36;
+  static const double dayCellRadius = 10;
+  static const double blockSwatchWidth = 10;
+  static const double blockSwatchHeight = 36;
+  static const double blockSwatchRadius = AppSpacing.xs;
+  static const double rowRadius = 18;
+  static const double dashedRadius = AppSpacing.md;
+  static const double addHeight = 48;
+  static const double dash = AppSpacing.xs;
+  static const double headerPillMax = 96;
+}
+
+/// v2 programme review (design `ProgBuildReview`).
+abstract final class AppReviewV2Tokens {
+  static const double heroPadding = 18;
+  static const double heroRadius = 24;
+  static const double muted = 0.8;
+  static const double tile = 0.18;
+  static const double barMax = 64;
+  static const double barMin = AppSpacing.xs;
+  static const double barFoot = 3;
+}
+
 abstract final class AppProgrammeReviewTokens {
   static const double heroMinHeight = 128;
   static const double badgeOpacity = 0.2;

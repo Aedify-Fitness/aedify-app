@@ -1,5 +1,43 @@
 # Aedify — Changelog
 
+## 2026-12-22 — Training v2 (pass C): 5-step programme builder
+
+- **Shell** (`programmes/presentation/programme_builder_screen.dart`, new `programme_builder_strings.dart`, `widgets/programme_v2_parts.dart`):
+  - v2 header: back key, the title (New / Edit / Duplicate program) and a "Save draft" pill.
+  - Under it, a 5-segment step bar (Details · Blocks · Schedule · Workouts · Review). The segments can be tapped and keep the existing step checks.
+  - A sticky footer with Cancel/Back and the next step's label ("Next: Training blocks"… "Publish program"). At large text sizes the two footer buttons stack.
+  - The floating action surface and the old inline header are gone.
+- **Details** (`widgets/programme_builder_details_page.dart`):
+  - Name, an optional description, goal chips with "More goals", and a Duration stepper that sets the total weeks. The first change creates a block of that length; later changes resize the weeks and ask before dropping weeks that have workouts.
+  - Equipment comes from the profile's equipment when a programme is created. "Edit" opens a chip sheet. The change is saved on the programme draft only, not on the profile.
+  - The controller adds `setEquipment` and `setDuration`.
+- **Blocks** (`widgets/programme_builder_training_blocks.dart`):
+  - A distribution bar sized by week share.
+  - Only one block card is open at a time; the others collapse to a summary row that opens on tap.
+  - The open card has name, a length stepper, focus chips, M–S day cells and progression notes.
+  - Removing a block and shortening it still ask first.
+- **Schedule** (`widgets/programme_builder_schedule.dart`, new `widgets/programme_schedule_sheets.dart`):
+  - A Weeks card with a stepper and an 8-column week grid. A tap selects a week. Tapping the selected week again, or a long press, opens Week options: Duplicate week, Mark as deload / normal, Remove week. Deload weeks are shown in iris with a legend.
+  - Day rows are solid for training days and dashed for rest days. A tap opens a day sheet with Choose a workout, Training day (choose later), Change workout, Repeat in this block, Clear workout and Make it a rest day.
+  - These sheets replace the toggles on each day row and the inline week management.
+- **Workouts** (`widgets/programme_builder_workouts.dart`, new `widgets/programme_exercise_sheet.dart`):
+  - W1…Wn week pills, then a 4-column grid of day slots. Tapping an unassigned slot, or the selected slot, opens the workout picker.
+  - The workout card has Change and Reorder pills, lettered exercise rows ("3 × 8 · RPE 8"), "+ Add exercise" and "Superset", plus the "Repeat in this block" toggle row.
+  - Tapping an exercise opens a sheet that reuses the pass B set grid (type, weight, reps, RPE/RIR, "+ Set", rest for all sets) with notes and Remove exercise.
+  - Adding and removing days moved to the Schedule day sheet.
+- **Review** (`widgets/programme_builder_review.dart`, `application/programme_review_summary.dart`):
+  - A dark hero with Days/week, unique Workouts and Deload.
+  - A Program architecture card with phase colour bars.
+  - A Weekly workload chart of working sets per week, with deload weeks in iris. Below it: intensity with the RIR hint, average working sets and the busiest week.
+  - A "Private (local)." note.
+  - The summary adds `weeklySets`, `deloadWeeks` and `uniqueWorkoutCount`.
+- **Fixes**:
+  - The exercise sheet built its template list untyped and crashed on open. Tests caught it.
+  - At 2× text on a 320 px phone, the footer's Next button wrapped to full screen height. The footer and the workout card header now stack at large text sizes, and the header title is capped at 2 lines.
+- **Removed** (unused after the rewrite): `programme_builder_action_bar`, `programme_builder_section`, `programme_details_section`, `programme_week_card`, `programme_week_management_section`, `programme_weeks_overview`, `programme_workout_slot_card`, `workout_exercise_config_panel`, and the tests of the deleted widgets.
+- Tests: the programme builder screen suite was rewritten for the new UI (54 tests). New tests cover the day and week sheets, week options, the Weeks stepper, the exercise sheet, the Duration stepper and the equipment sheet. The review widget tests were updated.
+- Verification: `dart format .` clean, `flutter analyze` no issues, full host suite 2,123 committed tests passed. That is 14 fewer than pass B, because tests of deleted widgets were removed. Reviewed light and dark previews. Not run: device/native builds.
+
 ## 2026-12-22 — Training v2 (pass B): workout builder and Make superset
 
 - **Workout builder** (`workout_builder/presentation/workout_builder_screen.dart`, new `widgets/builder_set_grid.dart`, `widgets/builder_exercise_cards.dart`, `widgets/builder_sheets.dart`, `workout_builder_strings.dart`):

@@ -7,6 +7,7 @@ import 'package:aedify/features/programmes/domain/programme_builder_workout_slot
 import 'package:aedify/features/programmes/domain/programme_exercise_draft.dart';
 import 'package:aedify/features/programmes/domain/programme_training_block_draft.dart';
 import 'package:aedify/features/programmes/domain/set_prescription_draft.dart';
+import 'package:aedify/features/programmes/presentation/programme_builder_strings.dart';
 import 'package:aedify/features/programmes/presentation/widgets/programme_builder_review.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/creation_method.dart';
@@ -128,26 +129,34 @@ class _Harness {
 }
 
 void main() {
-  testWidgets(
-    'summary badge uses the first programme goal instead of block focus',
-    (tester) async {
-      await tester.pumpWidget(
-        _Harness.wrap(
-          programme: _Harness.draft.copyWith(
-            goalTags: {GoalTag.increaseStrength, GoalTag.buildMuscle},
-          ),
+  testWidgets('hero uses the first programme goal instead of block focus', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _Harness.wrap(
+        programme: _Harness.draft.copyWith(
+          goalTags: {GoalTag.increaseStrength, GoalTag.buildMuscle},
         ),
-      );
-      expect(find.text(AppStrings.strengthGoal.toUpperCase()), findsOneWidget);
-      expect(
-        find.text(AppStrings.programmeReviewPhase('Base').toUpperCase()),
-        findsNothing,
-      );
-    },
-  );
+      ),
+    );
+    final summary = ProgrammeReviewSummary.fromDraft(_Harness.draft);
+    expect(
+      find.text(
+        ProgrammeBuilderStrings.heroMeta(
+          AppStrings.strengthGoal,
+          summary.weekCount,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(AppStrings.programmeReviewPhase('Base').toUpperCase()),
+      findsNothing,
+    );
+  });
 
   testWidgets(
-    'review renders actual summary, phase, publication and workload data',
+    'review renders actual summary, phase, private note and workload data',
     (tester) async {
       await tester.pumpWidget(_Harness.wrap());
       await tester.pumpAndSettle();
@@ -156,26 +165,20 @@ void main() {
         find.text(AppStrings.programmeReviewPhaseName(1, 'Foundation')),
         findsOneWidget,
       );
-      expect(find.text('Bench Press'), findsOneWidget);
-      expect(find.text(AppStrings.programmePrivateLocal), findsOneWidget);
+      expect(find.textContaining('Bench Press'), findsOneWidget);
+      expect(
+        find.textContaining(ProgrammeBuilderStrings.privateLocal),
+        findsOneWidget,
+      );
+      expect(find.text(ProgrammeBuilderStrings.intensity), findsOneWidget);
       expect(find.text('8.0'), findsOneWidget);
       expect(find.text('1.0'), findsOneWidget);
       expect(
         find.text(AppStrings.programmeReviewBusiestWeek(1)),
         findsOneWidget,
       );
-      expect(
-        tester.widget<Scaffold>(find.byType(Scaffold)).bottomNavigationBar,
-        isNull,
-      );
-      expect(find.byType(Image), findsNothing);
+      expect(find.text(ProgrammeBuilderStrings.weekPill(1)), findsOneWidget);
       expect(find.byType(FilledButton), findsNothing);
-      final bars = tester
-          .widgetList<LinearProgressIndicator>(
-            find.byType(LinearProgressIndicator),
-          )
-          .toList();
-      expect(bars.map((bar) => bar.value), [0.8, 1.0]);
       expect(tester.takeException(), isNull);
     },
   );
@@ -188,17 +191,7 @@ void main() {
     expect(find.text('8.0'), findsOneWidget);
     expect(find.text(AppStrings.programmeTargetsNotSet), findsNothing);
     expect(find.text(AppStrings.programmeAverageEstimatedRpe), findsOneWidget);
-    expect(
-      find.text(AppStrings.programmeRpeIncludesRirEstimates),
-      findsOneWidget,
-    );
     expect(find.text(AppStrings.programmeRirEstimateHint), findsOneWidget);
-    final bar = tester
-        .widgetList<LinearProgressIndicator>(
-          find.byType(LinearProgressIndicator),
-        )
-        .first;
-    expect(bar.value, 0.8);
     expect(tester.takeException(), isNull);
   });
 
@@ -208,10 +201,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.programmeTargetsNotSet), findsNWidgets(2));
-    final bars = tester.widgetList<LinearProgressIndicator>(
-      find.byType(LinearProgressIndicator),
-    );
-    expect(bars.every((bar) => bar.value == 0), isTrue);
+    expect(find.text(ProgrammeBuilderStrings.deloadWeeks(0)), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

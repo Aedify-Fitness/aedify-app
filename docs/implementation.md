@@ -1,5 +1,26 @@
 # Aedify — Implementation Status
 
+## 2026-12-22 — Training v2, pass C (programme builder)
+
+- Completed: the 5-step ProgramBuilder designs (Details, Blocks, Schedule, Workouts, Review) in light and dark.
+- Decisions (user):
+  - Tapping an exercise row in Define workouts opens a sheet with the v2 set grid and notes.
+  - Weeks use a grid: tap to select; tap the selected week again or long-press for Duplicate / Deload / Remove; the Weeks stepper adds or removes weeks at the end.
+  - Save draft stays a header pill.
+  - The Duration stepper sets total weeks and blocks are fitted to it. Equipment starts from the profile and Edit opens a chip sheet.
+- Decisions (agent):
+  - Adding and removing training days moved from Define workouts to the Schedule day sheet.
+  - The workout card got a Change pill to pick a different workout.
+  - Review adds an "Average working sets / week" row and a busiest-week caption. It keeps the RIR hint under intensity.
+  - Equipment edits stay on the programme draft and do not change the profile.
+  - At large text sizes the footer buttons and the workout card's pills stack.
+  - The old widgets and their tests were deleted rather than kept unused.
+- Follow-up: the app no longer uses these widgets from earlier passes; only their own tests do. They were not deleted:
+  - `add_week_dialog`, `pattern_deload_painter`, `programme_list_tile`, `programme_template_quick_create_sheet`, `week_selector_pills`
+  - `workout_builder_header`, `workout_exercise_list`, `workout_name_field`
+- Verification: format clean, analyze no issues, full host suite 2,123 committed tests passed. Not run: device/native builds.
+- Next: pass D, the programme calendar.
+
 ## 2026-12-22 — Training v2, pass B (workout builder, Make superset)
 
 - Completed: the WorkoutBuilder and SupersetSelect designs in light and dark.

@@ -38,27 +38,28 @@ abstract final class ProgrammeExerciseConfigAdapter {
     supersetGroupId: exercise.supersetGroupId,
     supersetOrder: exercise.supersetOrder,
     notes: exercise.notes,
-    sets: [
-      for (final set in exercise.sets)
-        workout.SetPrescriptionDraft(
-          id: set.id,
-          setIndex: set.setIndex,
-          setType: set.setType,
-          setIntent: set.setIntent,
-          prescribedRepsMin: set.prescribedRepsMin,
-          prescribedRepsMax: set.prescribedRepsMax,
-          prescribedRepsExact: set.prescribedRepsExact,
-          durationSeconds: set.durationSeconds,
-          distanceMeters: set.distanceMeters,
-          weightPrescriptionType: set.weightPrescriptionType,
-          prescribedWeightKg: set.prescribedWeightKg,
-          prescribedRpeMin: set.prescribedRpeMin,
-          prescribedRpeMax: set.prescribedRpeMax,
-          prescribedRir: set.prescribedRir,
-          restSeconds: set.restSeconds,
-        ),
-    ],
+    sets: [for (final set in exercise.sets) editorSet(set)],
   );
+
+  /// One programme set as the workout editor's set model.
+  static workout.SetPrescriptionDraft editorSet(SetPrescriptionDraft set) =>
+      workout.SetPrescriptionDraft(
+        id: set.id,
+        setIndex: set.setIndex,
+        setType: set.setType,
+        setIntent: set.setIntent,
+        prescribedRepsMin: set.prescribedRepsMin,
+        prescribedRepsMax: set.prescribedRepsMax,
+        prescribedRepsExact: set.prescribedRepsExact,
+        durationSeconds: set.durationSeconds,
+        distanceMeters: set.distanceMeters,
+        weightPrescriptionType: set.weightPrescriptionType,
+        prescribedWeightKg: set.prescribedWeightKg,
+        prescribedRpeMin: set.prescribedRpeMin,
+        prescribedRpeMax: set.prescribedRpeMax,
+        prescribedRir: set.prescribedRir,
+        restSeconds: set.restSeconds,
+      );
 
   static SetPrescriptionDraft applyEdit(
     SetPrescriptionDraft original,

@@ -1,3 +1,5 @@
+import 'package:aedify/features/profile/domain/profile_view_data.dart';
+import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/features/programmes/domain/programme_training_block_draft.dart';
 import 'package:aedify/features/programmes/application/workout_draft_to_programme_template_converter.dart';
 import 'package:aedify/features/workout_builder/domain/workout_builder_draft.dart';
@@ -46,7 +48,16 @@ class ProgrammeBuilderController extends AsyncNotifier<ProgrammeBuilderState> {
       ProgrammeBuilderDraft draft;
       if (mode == ProgrammeBuilderMode.create) {
         draft = await loadUseCase.createEmptyDraft();
-        _profileTrainingDays = await _loadProfileTrainingDays();
+        final profile = await _loadProfile();
+        _profileTrainingDays = Set<TrainingDay>.of(
+          profile?.trainingDays ?? const [],
+        );
+        if ((draft.equipment ?? const {}).isEmpty &&
+            (profile?.equipmentAccess.isNotEmpty ?? false)) {
+          draft = draft.copyWith(
+            equipment: Set<EquipmentTag>.of(profile!.equipmentAccess),
+          );
+        }
       } else if (mode == ProgrammeBuilderMode.duplicate) {
         draft = await loadUseCase.loadDuplicate(programmeId!);
       } else {
@@ -81,16 +92,42 @@ class ProgrammeBuilderController extends AsyncNotifier<ProgrammeBuilderState> {
     }
   }
 
-  Future<Set<TrainingDay>> _loadProfileTrainingDays() async {
+  Future<ProfileViewData?> _loadProfile() async {
     try {
-      final profile = await ref
+      return await ref
           .read(AppProviders.profileRepositoryProvider)
           .getProfile();
-      return Set<TrainingDay>.of(profile?.trainingDays ?? const []);
     } catch (error) {
-      _logger.warn('Profile training days unavailable', error: error);
-      return const {};
+      _logger.warn('Profile defaults unavailable', error: error);
+      return null;
     }
+  }
+
+  /// Sets the equipment this programme may use.
+  void setEquipment(Set<EquipmentTag> equipment) {
+    final current = state.asData?.value;
+    if (current == null || current.isSaving) return;
+    state = AsyncData(
+      current.copyWith(
+        draft: current.draft.copyWith(equipment: Set.of(equipment)),
+        isDirty: true,
+        validationErrors: [],
+      ),
+    );
+  }
+
+  /// Sets the total number of weeks. The first change on an empty programme
+  /// adds a block (with the profile's training days); later changes add or
+  /// drop weeks at the end and fit the last block to the new length.
+  void setDuration(int weeks) {
+    if (weeks < 1) return;
+    final current = state.asData?.value;
+    if (current == null || current.isSaving) return;
+    if ((current.draft.weeks ?? const []).isEmpty) {
+      addTrainingBlock(weekCount: weeks);
+      return;
+    }
+    resizeWeeks(weeks);
   }
 
   Future<void> updateName(String value) async {
@@ -118,13 +155,13 @@ class ProgrammeBuilderController extends AsyncNotifier<ProgrammeBuilderState> {
     );
   }
 
-  void addTrainingBlock() {
+  void addTrainingBlock({int weekCount = 4}) {
     final current = state.asData?.value;
     if (current == null || current.isSaving) return;
     final block = ProgrammeTrainingBlockDraft(
       id: _newId(),
       name: '',
-      weekCount: 4,
+      weekCount: weekCount,
       trainingDays: Set<TrainingDay>.of(_profileTrainingDays),
     );
     final weeks = List<ProgrammeBuilderWeekDraft>.of(current.draft.weeks ?? []);
