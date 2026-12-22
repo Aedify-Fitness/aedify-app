@@ -1,5 +1,26 @@
 # Aedify — Implementation Status
 
+## 2026-12-22 — Recover workout and Ready to publish dialogs
+
+- Completed: DlgRecover and DlgPublished, the two dialogs left from the Dialogs v2 pass, built as new behaviour with the user's approval.
+- User decisions:
+  - Recovery shows only when the app closed mid-workout, not for deliberate pauses.
+  - Finish saves and opens the summary.
+  - Discard asks first.
+  - Publish names the programme that stops being active, with no second confirmation.
+- Agent decisions:
+  - The check runs once per launch, on the first answer about the active session; workouts started later never prompt.
+  - The duration counts up to the last logged set (or uses the stored paused duration).
+  - Finish is hidden with no logged sets, because completing needs at least one.
+  - Dismissing either dialog does nothing.
+  - The publish success message is "Programme activated." when activation actually happened, otherwise "Programme saved.".
+  - The pause marker is a simple preference (no secrets, no private data beyond a session id), so it stays within the storage rules.
+- Known limits:
+  - "Finish and save it" briefly shows the runner before the summary.
+  - A pause on an older build has no marker, so a workout paused before this update gets the prompt once.
+- Verification: `dart format .` (0 changed); `flutter analyze` clean outside the git-excluded preview folder; full `flutter test` passed (2,161 committed tests, 19 new). Previews of both dialogs reviewed in light, dark and 320px at 2× text. Not run on a device.
+- Fixed during verification: pausing awaited the new preference write, which never completes in widget tests and would make Pause wait on non-critical storage. It is now fire-and-forget.
+
 ## 2026-12-22 — Dialogs v2, word-safe page titles
 
 - Completed: the Dlg* designs (CancelWorkout, Unsaved, UnsavedProgram, ActiveProgram, AddWeek, Archive, Delete, DeleteExercise, DiscardExercise, DeleteCheckin, DeleteAllMedia, DeleteKey, Bodyweight, Measurement) in light and dark, through one shared `AppDialog`. Also the follow-up fix for page titles breaking mid-word at 2× text.

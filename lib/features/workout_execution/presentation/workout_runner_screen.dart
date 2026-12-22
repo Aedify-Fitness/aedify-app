@@ -39,17 +39,21 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 class WorkoutRunnerScreen extends ConsumerStatefulWidget {
-  const WorkoutRunnerScreen.resume({super.key, this.launchedSessionId})
-    : mode = WorkoutRunnerMode.resume,
-      savedWorkoutId = null,
-      programId = null,
-      programWorkoutId = null;
+  const WorkoutRunnerScreen.resume({
+    super.key,
+    this.launchedSessionId,
+    this.finishDurationSeconds,
+  }) : mode = WorkoutRunnerMode.resume,
+       savedWorkoutId = null,
+       programId = null,
+       programWorkoutId = null;
 
   const WorkoutRunnerScreen.savedWorkout({
     super.key,
     required this.savedWorkoutId,
   }) : mode = WorkoutRunnerMode.savedWorkout,
        launchedSessionId = null,
+       finishDurationSeconds = null,
        programId = null,
        programWorkoutId = null;
 
@@ -59,6 +63,7 @@ class WorkoutRunnerScreen extends ConsumerStatefulWidget {
     required this.programWorkoutId,
   }) : mode = WorkoutRunnerMode.programWorkout,
        launchedSessionId = null,
+       finishDurationSeconds = null,
        savedWorkoutId = null;
 
   final WorkoutRunnerMode mode;
@@ -66,6 +71,10 @@ class WorkoutRunnerScreen extends ConsumerStatefulWidget {
   final String? programId;
   final String? programWorkoutId;
   final String? launchedSessionId;
+
+  /// When set, the launched session is resumed and immediately finished with
+  /// this duration (the recovery prompt's "Finish and save it").
+  final int? finishDurationSeconds;
 
   @override
   ConsumerState<WorkoutRunnerScreen> createState() =>
@@ -134,14 +143,24 @@ class _WorkoutRunnerScreenState extends ConsumerState<WorkoutRunnerScreen> {
         currentState?.hasRecoveredSession == true &&
         currentState?.session?.sessionId == widget.launchedSessionId) {
       _hasResumedLaunch = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          ref
-              .read(
-                AppProviders.workoutRunnerControllerProvider(argument).notifier,
-              )
-              .resumeRecoveredSession();
-        }
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        final controller = ref.read(
+          AppProviders.workoutRunnerControllerProvider(argument).notifier,
+        );
+        await controller.resumeRecoveredSession();
+        final duration = widget.finishDurationSeconds;
+        if (duration == null || !mounted) return;
+        await controller.completeWorkout(
+          WorkoutRunnerCompletionDraft(
+            sessionId: widget.launchedSessionId!,
+            completedAt: DateTime.now(),
+            durationSeconds: duration,
+            notes: currentState?.session?.notes,
+            energyLevel: currentState?.session?.energyLevel,
+            perceivedDifficulty: currentState?.session?.perceivedDifficulty,
+          ),
+        );
       });
     }
 

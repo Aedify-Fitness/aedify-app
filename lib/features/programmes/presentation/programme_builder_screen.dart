@@ -1,5 +1,6 @@
 import 'package:aedify/shared/constants/dialog_strings.dart';
 import 'package:aedify/shared/components/app_dialog.dart';
+import 'package:aedify/shared/domain/program_status.dart';
 import 'package:aedify/features/programmes/presentation/programme_builder_strings.dart';
 import 'package:aedify/features/programmes/presentation/widgets/programme_schedule_sheets.dart';
 import 'package:aedify/features/programmes/presentation/widgets/programme_v2_parts.dart';
@@ -36,6 +37,7 @@ import 'package:aedify/features/workout_builder/presentation/widgets/add_exercis
 import 'package:aedify/features/programmes/presentation/widgets/programme_builder_error_banner.dart';
 import 'package:aedify/features/programmes/presentation/widgets/discard_programme_changes_dialog.dart';
 import 'package:aedify/features/programmes/presentation/widgets/active_programme_warning_dialog.dart';
+import 'package:aedify/features/programmes/presentation/widgets/publish_programme_dialog.dart';
 import 'package:aedify/features/programmes/presentation/widgets/template_reassignment_bottom_sheet.dart';
 import 'package:aedify/features/programmes/presentation/widgets/programme_superset_editor_sheet.dart';
 import 'package:aedify/shared/domain/training_day.dart';
@@ -267,7 +269,7 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
             onNext: state.isSaving
                 ? null
                 : _step == 4
-                ? _saveProgramme
+                ? _publish
                 : state.hasRequiredDetails && stepErrors.isEmpty
                 ? () => _selectStep(_step + 1)
                 : null,
@@ -758,13 +760,69 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
     await _saveProgramme(asDraft: true);
   }
 
-  Future<void> _saveProgramme({bool asDraft = false}) async {
+  /// Publishing a new or draft programme first asks whether to make it
+  /// active (design: DlgPublished); other saves go straight through.
+  Future<void> _publish() async {
+    final current = ref.read(widget.provider).asData?.value;
+    if (current == null || current.isSaving) return;
+    if (current.draft.status != ProgramStatus.draft) {
+      await _saveProgramme();
+      return;
+    }
+    if (!_controller.checkPublishable()) return;
+    final activeName = await _otherActiveProgrammeName(current.programmeId);
+    if (!mounted) return;
+    final activate = await PublishProgrammeDialog.show(
+      context,
+      programmeName: current.draft.name.trim(),
+      currentActiveName: activeName,
+    );
+    if (activate == null || !mounted) return;
+    await _saveProgramme(activate: activate);
+  }
+
+  Future<String?> _otherActiveProgrammeName(String? programmeId) async {
+    try {
+      final library = await ref.read(
+        AppProviders.programmeLibraryControllerProvider.future,
+      );
+      return library.items
+          .where((item) => item.active && item.id != programmeId)
+          .firstOrNull
+          ?.name;
+    } on Object {
+      // Without the library the dialog simply omits the active programme.
+      return null;
+    }
+  }
+
+  Future<void> _saveProgramme({
+    bool asDraft = false,
+    bool activate = false,
+  }) async {
     _lastSaveWasDraft = asDraft;
+    String? savedId;
     if (asDraft) {
       await _controller.saveDraft();
     } else {
-      await _controller.saveProgramme();
+      savedId = await _controller.saveProgramme();
     }
+    final library = ref.read(
+      AppProviders.programmeLibraryControllerProvider.notifier,
+    );
+    if (activate && savedId != null) {
+      await library.activateProgramme(savedId);
+    }
+    // Activation logs and swallows its own failures: report what happened.
+    final activated =
+        activate &&
+        (ref
+                .read(AppProviders.programmeLibraryControllerProvider)
+                .asData
+                ?.value
+                .items
+                .any((item) => item.id == savedId && item.active) ??
+            false);
     final savedState = ref
         .read(
           AppProviders.programmeBuilderControllerProvider((
@@ -786,6 +844,8 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
           saved
               ? asDraft
                     ? AppStrings.programmeDraftSaved
+                    : activated
+                    ? AppStrings.programmeActivated
                     : AppStrings.programmeSaved
               : AppStrings.programmeSaveFailed,
         ),
@@ -795,7 +855,8 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
 
     final programmeId = widget.state.programmeId;
     setState(() => _allowPop = true);
-    ref.read(AppProviders.programmeLibraryControllerProvider.notifier).reload();
+    // Activating already reloaded the library.
+    if (!activated) library.reload();
     if (programmeId != null) {
       ref
           .read(

@@ -1099,14 +1099,38 @@ class ProgrammeBuilderController extends AsyncNotifier<ProgrammeBuilderState> {
     );
   }
 
-  Future<void> saveDraft() => _save(asDraft: true);
+  Future<void> saveDraft() async {
+    await _save(asDraft: true);
+  }
 
-  Future<void> saveProgramme() => _save(asDraft: false);
+  /// Saves (publishes) the programme. Returns the saved id, or null when it
+  /// did not save.
+  Future<String?> saveProgramme() => _save(asDraft: false);
 
-  Future<void> _save({required bool asDraft}) async {
+  /// Runs the publish validation without saving. When it fails the errors
+  /// are shown exactly as a failed publish shows them; returns whether the
+  /// programme can be published.
+  bool checkPublishable() {
+    final current = state.asData?.value;
+    if (current == null || current.isSaving) return false;
+    final draft = current.draft.copyWith(status: ProgramStatus.inactive);
+    final errors = ref
+        .read(AppProviders.programmeBuilderValidatorProvider)
+        .validate(draft);
+    if (errors.isEmpty) return true;
+    state = AsyncData(
+      current.copyWith(
+        phase: ProgrammeBuilderPhase.editing,
+        validationErrors: errors,
+      ),
+    );
+    return false;
+  }
+
+  Future<String?> _save({required bool asDraft}) async {
     _logger.info('saveProgramme — start, asDraft: $asDraft');
     final current = state.asData?.value;
-    if (current == null || current.isSaving) return;
+    if (current == null || current.isSaving) return null;
     final draft = current.draft.copyWith(
       status: asDraft
           ? ProgramStatus.draft
@@ -1135,7 +1159,7 @@ class ProgrammeBuilderController extends AsyncNotifier<ProgrammeBuilderState> {
           validationErrors: errors,
         ),
       );
-      return;
+      return null;
     }
 
     state = AsyncData(
@@ -1176,6 +1200,7 @@ class ProgrammeBuilderController extends AsyncNotifier<ProgrammeBuilderState> {
           ),
         );
       }
+      return savedId;
     } catch (e) {
       _logger.error('saveProgramme — failure', error: e);
       state = AsyncData(
@@ -1185,6 +1210,7 @@ class ProgrammeBuilderController extends AsyncNotifier<ProgrammeBuilderState> {
           errorMessage: AppStrings.programmeSaveFailed,
         ),
       );
+      return null;
     }
   }
 

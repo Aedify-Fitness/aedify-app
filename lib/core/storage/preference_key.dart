@@ -4,7 +4,11 @@ enum PreferenceKey {
   lastSelectedTab('last_selected_tab'),
   themeMode('theme_mode'),
   lastOpenedLibraryFilter('last_opened_library_filter'),
-  featureFlagOverrides('feature_flag_overrides');
+  featureFlagOverrides('feature_flag_overrides'),
+
+  /// Session id of the workout last paused on purpose (Pause / Pause and
+  /// leave), so the launch recovery prompt can skip it.
+  pausedWorkoutSessionId('paused_workout_session_id');
 
   final String key;
   const PreferenceKey(this.key);

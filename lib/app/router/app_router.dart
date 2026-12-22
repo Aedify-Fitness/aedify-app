@@ -6,6 +6,7 @@ import 'package:aedify/app/feature_flags/feature_flags.dart';
 import 'package:aedify/app/router/bottom_nav_shell.dart';
 import 'package:aedify/features/home/presentation/home_screen.dart';
 import 'package:aedify/features/library/presentation/library_hub_screen.dart';
+import 'package:aedify/features/workout_execution/domain/workout_recovery_launch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -313,11 +314,16 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.workoutRunnerActive().path,
           name: AppRoutes.workoutRunnerActive().name,
-          builder: (context, state) => WorkoutRunnerScreen.resume(
-            launchedSessionId: state.extra is String
-                ? state.extra as String
-                : null,
-          ),
+          builder: (context, state) => switch (state.extra) {
+            final WorkoutRecoveryLaunch launch => WorkoutRunnerScreen.resume(
+              launchedSessionId: launch.sessionId,
+              finishDurationSeconds: launch.durationSeconds,
+            ),
+            final String sessionId => WorkoutRunnerScreen.resume(
+              launchedSessionId: sessionId,
+            ),
+            _ => const WorkoutRunnerScreen.resume(),
+          },
         ),
         GoRoute(
           path: AppRoutes.workoutRunnerSavedWorkout().path,

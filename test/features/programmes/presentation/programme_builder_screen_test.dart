@@ -42,6 +42,7 @@ import 'package:aedify/features/programmes/presentation/widgets/programme_builde
 import 'package:aedify/features/workout_builder/presentation/widgets/builder_set_grid.dart';
 import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
+import 'package:aedify/features/programmes/data/programme_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -186,8 +187,47 @@ class _Workouts implements ListSavedWorkoutsUseCase {
 }
 
 class _Programmes implements ListProgrammesUseCase {
+  final items = <ProgrammeListItem>[];
+
   @override
-  Future<List<ProgrammeListItem>> execute() async => [];
+  Future<List<ProgrammeListItem>> execute() async => [...items];
+}
+
+/// Records activations and reflects them in [_Programmes].
+class _ProgrammeRepository extends Fake implements ProgrammeRepository {
+  _ProgrammeRepository(this.programmes);
+
+  final _Programmes programmes;
+  final activated = <String>[];
+
+  @override
+  Future<void> activateProgramme(String id) async {
+    activated.add(id);
+    final updated = [
+      for (final item in programmes.items)
+        ProgrammeListItem(
+          id: item.id,
+          name: item.name,
+          status: item.status,
+          active: false,
+          weeksTotal: item.weeksTotal,
+          daysPerWeek: item.daysPerWeek,
+          updatedAt: item.updatedAt,
+        ),
+      ProgrammeListItem(
+        id: id,
+        name: 'Training Programme',
+        status: ProgramStatus.active,
+        active: true,
+        weeksTotal: 1,
+        daysPerWeek: 1,
+        updatedAt: DateTime(2026, 12, 1),
+      ),
+    ];
+    programmes.items
+      ..clear()
+      ..addAll(updated);
+  }
 }
 
 class _ProgrammeWorkoutRepository implements SavedWorkoutRepository {
@@ -226,6 +266,8 @@ class _Harness {
     this.scale = 1,
     this.edit = false,
   }) : load = _Load(draft ?? _Fixtures.draft());
+  final programmes = _Programmes();
+  late final programmeRepository = _ProgrammeRepository(programmes);
   final _Load load;
   final save = _Save();
   final workouts = _ProgrammeWorkoutRepository();
@@ -270,8 +312,9 @@ class _Harness {
       AppProviders.listSavedWorkoutsUseCaseProvider.overrideWithValue(
         _Workouts(),
       ),
-      AppProviders.listProgrammesUseCaseProvider.overrideWithValue(
-        _Programmes(),
+      AppProviders.listProgrammesUseCaseProvider.overrideWithValue(programmes),
+      AppProviders.programmeRepositoryProvider.overrideWithValue(
+        programmeRepository,
       ),
       AppProviders.loadProgrammeBuilderDraftUseCaseProvider.overrideWithValue(
         load,
@@ -456,6 +499,120 @@ class _Driver {
 }
 
 void main() {
+  group('publishing a draft programme', () {
+    _Harness draftHarness() => _Harness(
+      draft: _Fixtures.draft(
+        assigned: true,
+      ).copyWith(status: ProgramStatus.draft),
+    );
+
+    Future<void> openPublish(WidgetTester tester, _Harness harness) async {
+      _Driver.viewport(tester, const Size(390, 1000));
+      await _Driver.load(tester, harness);
+      await _Driver.step(tester, 4);
+      await _Driver.tapKey(tester, 'programme_builder_publish');
+    }
+
+    testWidgets('asks before saving, and dismissing saves nothing', (
+      tester,
+    ) async {
+      final harness = draftHarness();
+      await openPublish(tester, harness);
+      expect(find.text(DialogStrings.readyToPublishTitle), findsOneWidget);
+      expect(
+        find.text(
+          DialogStrings.readyToPublishMessage(
+            programName: 'Training Programme',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(harness.save.calls, 0);
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(harness.save.calls, 0);
+      expect(find.byType(ProgrammeBuilderScreen), findsOneWidget);
+    });
+
+    testWidgets('Publish only saves without activating', (tester) async {
+      final harness = draftHarness();
+      await openPublish(tester, harness);
+      await _Driver.tapKey(tester, 'programme_publish_only');
+      expect(harness.save.calls, 1);
+      expect(harness.save.lastDraft!.status, ProgramStatus.inactive);
+      expect(harness.programmeRepository.activated, isEmpty);
+      expect(find.text(AppStrings.programmeSaved), findsOneWidget);
+    });
+
+    testWidgets('Publish and make active activates the saved programme', (
+      tester,
+    ) async {
+      final harness = draftHarness();
+      await openPublish(tester, harness);
+      await _Driver.tapKey(tester, 'programme_publish_activate');
+      expect(harness.save.calls, 1);
+      expect(harness.programmeRepository.activated, ['programme']);
+      expect(find.text(AppStrings.programmeActivated), findsOneWidget);
+    });
+
+    testWidgets('names the programme that stops being active', (tester) async {
+      final harness = draftHarness();
+      harness.programmes.items.add(
+        ProgrammeListItem(
+          id: 'current',
+          name: 'Current plan',
+          status: ProgramStatus.active,
+          active: true,
+          weeksTotal: 4,
+          daysPerWeek: 3,
+          updatedAt: DateTime(2026, 11, 1),
+        ),
+      );
+      await openPublish(tester, harness);
+      expect(
+        find.text(
+          DialogStrings.readyToPublishMessage(
+            programName: 'Training Programme',
+            currentActiveName: 'Current plan',
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an invalid draft shows its errors instead of asking', (
+      tester,
+    ) async {
+      final harness = _Harness(
+        draft: _Fixtures.draft(
+          assigned: true,
+        ).copyWith(status: ProgramStatus.draft, name: ''),
+      );
+      _Driver.viewport(tester, const Size(390, 1000));
+      await _Driver.load(tester, harness);
+      final container = harness.container(tester);
+      final controller = container.read(
+        AppProviders.programmeBuilderControllerProvider(
+          _Harness.argument,
+        ).notifier,
+      );
+      expect(controller.checkPublishable(), isFalse);
+      await tester.pumpAndSettle();
+      expect(find.text(DialogStrings.readyToPublishTitle), findsNothing);
+      expect(
+        container
+            .read(
+              AppProviders.programmeBuilderControllerProvider(
+                _Harness.argument,
+              ),
+            )
+            .requireValue
+            .hasValidationErrors,
+        isTrue,
+      );
+    });
+  });
+
   group('editing the active programme', () {
     testWidgets('Continue editing keeps the builder open', (tester) async {
       final harness = _Harness(

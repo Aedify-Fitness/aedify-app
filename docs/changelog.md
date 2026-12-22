@@ -1,5 +1,24 @@
 # Aedify — Changelog
 
+## 2026-12-22 — Recover workout and Ready to publish dialogs
+
+- **Recover your workout?** (design DlgRecover; `workout_recovery_gate.dart`, `workout_recovery_dialog.dart`, `WorkoutRecoverySummary`, `WorkoutPauseMarker`):
+  - When the app opens on Home and a workout is still in progress, it asks once per launch. Workouts paused on purpose are skipped and keep the Home Resume card.
+  - "Paused on purpose" is the session id kept in a new non-critical preference (`paused_workout_session_id`). It is set when Pause succeeds and cleared on Continue or Resume.
+  - The message gives the workout name, the logged sets, and minutes up to the last logged set. Time the app spent closed is not counted.
+  - Resume workout opens the runner on the session.
+  - Finish and save it saves the workout with the logged sets and that duration, then opens the finish summary (route extra `WorkoutRecoveryLaunch`). It is hidden when no sets were logged.
+  - Discard it asks first with "Cancel workout?". Dismissing the dialog leaves the workout on Home.
+- **Ready to publish** (design DlgPublished; `publish_programme_dialog.dart`):
+  - Publishing a new or draft programme now asks "Publish and make active" or "Publish only". It runs the publish checks first, so an invalid programme shows its errors and no dialog.
+  - If another programme is active, the message names it ("… will stop being active."), with no second confirmation.
+  - Dismissing publishes nothing. Saving an already-published programme is unchanged.
+  - `ProgrammeBuilderController.saveProgramme` now returns the saved id, and the new `checkPublishable()` runs the publish checks without saving.
+- **Tests**:
+  - `workout_recovery_gate_test` (13): summary maths, when it shows, each choice, once per launch, wording.
+  - `workout_recovery_finish_test` (1): in-memory database; the session is saved completed with the recovered duration and the summary opens.
+  - Programme builder "publishing a draft programme" group (5).
+
 ## 2026-12-22 — Dialogs v2 and word-safe page titles
 
 - **Shared v2 dialog** (`shared/components/app_dialog.dart`, new `shared/constants/dialog_strings.dart`, `AppDialogTokens`):

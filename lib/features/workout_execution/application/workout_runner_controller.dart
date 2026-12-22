@@ -9,6 +9,7 @@ import 'package:aedify/core/logging/app_logger.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/workout_execution/application/workout_recovery_providers.dart';
 import 'package:aedify/features/workout_execution/application/workout_runner_phase.dart';
 import 'package:aedify/features/workout_execution/application/workout_runner_state.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_completion_draft.dart';
@@ -162,6 +163,7 @@ class WorkoutRunnerController extends AsyncNotifier<WorkoutRunnerState> {
 
   Future<void> resumeRecoveredSession() async {
     _logger.info('resumeRecoveredSession');
+    unawaited(ref.read(WorkoutRecoveryProviders.pauseMarkerProvider).clear());
     final current = _editableState;
     if (current == null || !current.hasRecoveredSession) return;
     final session = current.session;
@@ -657,6 +659,12 @@ class WorkoutRunnerController extends AsyncNotifier<WorkoutRunnerState> {
       } else if (afterSave != null &&
           afterSave.phase == WorkoutRunnerPhase.ready) {
         state = AsyncData(afterSave.copyWith(phase: WorkoutRunnerPhase.paused));
+        // Non-critical: pausing never waits on the preference write.
+        unawaited(
+          ref
+              .read(WorkoutRecoveryProviders.pauseMarkerProvider)
+              .markPaused(session.sessionId),
+        );
       }
     } finally {
       _finishPauseTransition();
@@ -665,6 +673,9 @@ class WorkoutRunnerController extends AsyncNotifier<WorkoutRunnerState> {
 
   Future<void> continueWorkout() async {
     if (_changingPauseState) return;
+    if (_editableState?.phase == WorkoutRunnerPhase.paused) {
+      unawaited(ref.read(WorkoutRecoveryProviders.pauseMarkerProvider).clear());
+    }
     final current = _editableState;
     if (current == null) return;
     if (current.phase != WorkoutRunnerPhase.paused) return;

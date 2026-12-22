@@ -48,4 +48,43 @@ abstract final class DialogStrings {
   static const logBodyweight = 'Log bodyweight';
   static const bodyweightHint =
       'Weigh in at the same time of day for a steadier trend.';
+
+  // Workout recovery (launch after the app closed mid-workout).
+  static const recoverWorkoutTitle = 'Recover your workout?';
+  static const finishAndSave = 'Finish and save it';
+  static const discardIt = 'Discard it';
+
+  /// "Aedify closed during Upper A. You had logged 9 sets, 24 minutes in."
+  static String recoverWorkoutMessage({
+    required String workoutName,
+    required int loggedSets,
+    required int minutes,
+  }) {
+    final closed = 'Aedify closed during $workoutName.';
+    if (loggedSets == 0) return '$closed You had not logged any sets yet.';
+    final sets = loggedSets == 1 ? '1 set' : '$loggedSets sets';
+    final time = minutes == 1 ? '1 minute' : '$minutes minutes';
+    return '$closed You had logged $sets, $time in.';
+  }
+
+  // Publishing a new programme.
+  static const readyToPublishTitle = 'Ready to publish';
+  static const publishAndActivate = 'Publish and make active';
+  static const publishOnly = 'Publish only';
+
+  /// "Powerbuilding goes to your library on this device. Make it your active
+  /// program now?" plus, when another program is active, that it will stop.
+  static String readyToPublishMessage({
+    required String programName,
+    String? currentActiveName,
+  }) {
+    final name = programName.trim().isEmpty ? 'This program' : programName;
+    final base =
+        '$name goes to your library on this device. Make it your active '
+        'program now?';
+    if (currentActiveName == null || currentActiveName.trim().isEmpty) {
+      return base;
+    }
+    return '$base $currentActiveName will stop being active.';
+  }
 }

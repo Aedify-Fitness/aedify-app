@@ -6,6 +6,7 @@ import 'package:aedify/features/home/presentation/home_training_signals.dart';
 import 'package:aedify/features/home/presentation/widgets/home_hero_surfaces.dart';
 import 'package:aedify/features/home/presentation/widgets/home_overview_cards.dart';
 import 'package:aedify/features/programmes/domain/programme_list_item.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/workout_recovery_gate.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
@@ -186,24 +187,26 @@ class HomeScreen extends ConsumerWidget {
       ],
     ];
 
-    return Scaffold(
-      backgroundColor: context.colorScheme.surface,
-      body: SafeArea(
-        bottom: false,
-        child: ListView.separated(
-          key: const Key('home_scroll_view'),
-          padding: EdgeInsets.only(
-            top: contentTopInset,
-            left: AppSpacing.marginMobile,
-            right: AppSpacing.marginMobile,
-            bottom: AppBottomNavigationScope.contentClearance(
-              context,
-              fallback: AppSizing.navBarHeight + AppSpacing.xxl,
+    return WorkoutRecoveryGate(
+      child: Scaffold(
+        backgroundColor: context.colorScheme.surface,
+        body: SafeArea(
+          bottom: false,
+          child: ListView.separated(
+            key: const Key('home_scroll_view'),
+            padding: EdgeInsets.only(
+              top: contentTopInset,
+              left: AppSpacing.marginMobile,
+              right: AppSpacing.marginMobile,
+              bottom: AppBottomNavigationScope.contentClearance(
+                context,
+                fallback: AppSizing.navBarHeight + AppSpacing.xxl,
+              ),
             ),
+            itemCount: sections.length,
+            separatorBuilder: (_, _) => AppWhiteSpace.hMd,
+            itemBuilder: (_, index) => sections[index],
           ),
-          itemCount: sections.length,
-          separatorBuilder: (_, _) => AppWhiteSpace.hMd,
-          itemBuilder: (_, index) => sections[index],
         ),
       ),
     );
