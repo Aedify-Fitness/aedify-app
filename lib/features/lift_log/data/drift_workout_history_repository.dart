@@ -1,6 +1,7 @@
 import 'package:aedify/core/logging/app_logger.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/features/lift_log/domain/exercise_history_session.dart';
+import 'package:aedify/features/lift_log/domain/session_feel.dart';
 import 'package:aedify/features/lift_log/domain/workout_history_set_correction.dart';
 import 'package:aedify/shared/domain/set_intent.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
@@ -230,6 +231,29 @@ class DriftWorkoutHistoryRepository implements WorkoutHistoryRepository {
           ))
           .write(WorkoutSessionsCompanion(updatedAt: Value(now)));
     });
+  }
+
+  @override
+  Future<void> setSessionFeel({
+    required String sessionId,
+    required int? perceivedDifficulty,
+  }) async {
+    if (!SessionFeel.isValid(perceivedDifficulty)) {
+      throw WorkoutHistoryCorrectionFailure.invalid;
+    }
+    final db = _workoutSessionDao.attachedDatabase;
+    final updated =
+        await (db.update(db.workoutSessions)..where(
+              (table) =>
+                  table.id.equals(sessionId) & table.status.equals('completed'),
+            ))
+            .write(
+              WorkoutSessionsCompanion(
+                perceivedDifficulty: Value(perceivedDifficulty),
+                updatedAt: Value(DateTime.now()),
+              ),
+            );
+    if (updated == 0) throw WorkoutHistoryCorrectionFailure.missing;
   }
 
   static WorkoutHistorySetItem _toSetItem(

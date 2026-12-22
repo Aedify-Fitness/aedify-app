@@ -1,3 +1,4 @@
+import 'package:aedify/features/lift_log/workout_history_strings.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
@@ -91,4 +92,43 @@ class HistoryMetric extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Small ember "PR" badge for exercises that set a new record.
+class HistoryRecordBadge extends StatelessWidget {
+  const HistoryRecordBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: semantic.emberSoft,
+        borderRadius: BorderRadius.circular(
+          AppWorkoutHistoryTokens.badgeRadius,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppWorkoutHistoryTokens.badgeHorizontal,
+          vertical: AppWorkoutHistoryTokens.badgeVertical,
+        ),
+        child: Text(
+          WorkoutHistoryStrings.pr,
+          style: AppTextStyles.labelXs.copyWith(
+            fontSize: AppFontSizes.xs,
+            fontWeight: FontWeight.w600,
+            color: semantic.ember,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+abstract final class HistoryLayout {
+  /// Text scaled past [AppWorkoutHistoryTokens.largeTextScale].
+  static bool largeText(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(AppFontSizes.sm) >
+      AppFontSizes.sm * AppWorkoutHistoryTokens.largeTextScale;
 }

@@ -1,5 +1,22 @@
 # Aedify — Implementation Status
 
+## 2026-12-22 — Training v2, pass F (History tab, History detail, session feel)
+
+- Completed: the LiftLog (Stats → History) and HistoryDetail designs in light and dark, plus the Complete design's "How did it feel?" row.
+- Decisions (user):
+  - History switches in place inside Stats; the Lift log page is removed and its path redirects.
+  - The month card has weekday initials, ‹ › arrows, and trained days that can be tapped.
+  - Share is shown as coming soon (dimmed, not tappable). Nothing is shared.
+  - The runner now asks "How did it feel?" (optional) on the Complete screen, stored as perceived difficulty 1–4. The detail page's third tile shows Feel when set, otherwise Sets.
+- Decisions (agent):
+  - The list shows the selected month's workouts. Tapping a day scrolls to its newest workout.
+  - The record badge counts non-baseline records per session; one record reads "Exercise · Record kind".
+  - Volume uses the Complete screen's format (e.g. "3.18K kg"), not the design's "6.8 t".
+  - Older perceived-difficulty values outside 1–4 are ignored, so the tile falls back to Sets.
+  - Set rows drop the Working / Warm-up pills and the separate planned line. Warm-ups show W, working sets are numbered from 1, and unlogged sets keep their planned target.
+- Verification: `dart format .` (0 changed); `flutter analyze` (issues only in the git-excluded preview folder); full `flutter test` passed (2,131 committed tests). Light, dark and 320px-at-2× previews reviewed. The integration test only had its route list updated and was not run (it needs a device).
+- Known follow-ups: dialog restyles (DlgCancelWorkout and others); the shared header's mid-word title break at 2× text.
+
 ## 2026-12-22 — Training v2, pass E (Log a workout, Finish early)
 
 - Completed: the Launch ("Log a workout") and ExitSheet ("Finish early?") designs in light and dark.

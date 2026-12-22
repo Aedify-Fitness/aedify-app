@@ -1,3 +1,4 @@
+import 'package:aedify/features/lift_log/workout_history_strings.dart';
 import 'dart:async';
 
 import 'package:aedify/app/theme/app_theme.dart';
@@ -226,12 +227,12 @@ void main() {
       await tester.tap(find.text(AppStrings.retry));
       await tester.pumpAndSettle();
       expect(find.text('Bench snapshot'), findsOneWidget);
-      expect(find.text('12 reps'), findsOneWidget);
-      expect(find.text('8 reps'), findsOneWidget);
+      expect(find.text('20 kg × 12'), findsOneWidget);
+      expect(find.text('80 kg × 8'), findsOneWidget);
       expect(find.text('99 reps'), findsNothing);
       expect(find.text('77 reps'), findsNothing);
       expect(find.text(AppStrings.skipped), findsNothing);
-      expect(find.text(AppStrings.warmupSet), findsOneWidget);
+      expect(find.text(WorkoutHistoryStrings.warmupIndex), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey('exercise_history_session_session')),
       );

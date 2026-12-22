@@ -1,6 +1,7 @@
 import 'package:aedify/features/analytics/analytics_strings.dart';
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
 import 'package:aedify/features/analytics/domain/personal_record.dart';
+import 'package:aedify/features/analytics/domain/stats_tab.dart';
 import 'package:aedify/features/analytics/presentation/analytics_format.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_components.dart';
 import 'package:aedify/features/analytics/stats_strings.dart';
@@ -15,8 +16,9 @@ import 'package:flutter/material.dart';
 
 /// "Stats" title, intro line and the Overview / History switch.
 class StatsHeader extends StatelessWidget {
-  const StatsHeader({super.key, required this.onHistory});
-  final VoidCallback onHistory;
+  const StatsHeader({super.key, required this.tab, required this.onTab});
+  final StatsTab tab;
+  final ValueChanged<StatsTab> onTab;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +40,7 @@ class StatsHeader extends StatelessWidget {
         ),
       ],
     );
-    final tabs = _StatsTabs(onHistory: onHistory);
+    final tabs = _StatsTabs(tab: tab, onTab: onTab);
     if (AnalyticsLayout.largeText(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,8 +59,9 @@ class StatsHeader extends StatelessWidget {
 }
 
 class _StatsTabs extends StatelessWidget {
-  const _StatsTabs({required this.onHistory});
-  final VoidCallback onHistory;
+  const _StatsTabs({required this.tab, required this.onTab});
+  final StatsTab tab;
+  final ValueChanged<StatsTab> onTab;
 
   @override
   Widget build(BuildContext context) {
@@ -67,14 +70,14 @@ class _StatsTabs extends StatelessWidget {
       _StatsTab(
         key: const ValueKey('stats_overview_tab'),
         label: StatsStrings.overview,
-        selected: true,
-        onTap: () {},
+        selected: tab == StatsTab.overview,
+        onTap: () => onTab(StatsTab.overview),
       ),
       _StatsTab(
         key: const ValueKey('stats_history_tab'),
         label: AppStrings.historyTab,
-        selected: false,
-        onTap: onHistory,
+        selected: tab == StatsTab.history,
+        onTap: () => onTab(StatsTab.history),
       ),
     ];
     return DecoratedBox(

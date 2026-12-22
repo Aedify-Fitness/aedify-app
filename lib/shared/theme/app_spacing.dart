@@ -28,6 +28,23 @@ abstract final class AppWorkoutHistoryTokens {
   static const double tintOpacity = 0.10;
   static const double sheetHeightFactor = 0.92;
   static const double borderOpacity = 0.45;
+  // v2 detail (HistoryDetail.dc.html).
+  static const double setIndexWidth = 32;
+  static const double setRowVertical = AppSpacing.xxs;
+  static const double effortTopOffset = AppSpacing.xxs;
+  static const double cardRadius = AppSpacing.heroPadding;
+  static const double cardPadding = AppSpacing.md;
+  static const double cardGap = AppSpacing.sm;
+  static const double supersetRadius = 22;
+  static const double tileRadius = 18;
+  static const double tilePadding = AppSpacing.controlGap;
+  static const double tileGap = 10;
+  static const double subtitleIndent = 56;
+  static const double actionHeight = 52;
+  static const double badgeRadius = AppRadius.snug;
+  static const double badgeHorizontal = AppSpacing.sm;
+  static const double badgeVertical = 3;
+  static const double disabledOpacity = 0.6;
 }
 
 class AppSpacing {
@@ -476,6 +493,19 @@ abstract final class AppOnboardingTokens {
   static const double largeTextScale = 1.3;
 }
 
+/// Stats History tab (LiftLog.dc.html): month card and workout cards.
+abstract final class AppStatsHistoryTokens {
+  static const double dayGap = 5;
+  static const double dayRadius = AppSpacing.sm;
+  static const double monthGap = 10;
+  static const double workoutRadius = AppSpacing.heroPadding;
+  static const double workoutPadding = AppSpacing.md;
+  static const double workoutGap = 10;
+  static const double metaGap = AppSpacing.md;
+  static const double titleTopGap = AppSpacing.xs;
+  static const double disabledOpacity = 0.38;
+}
+
 abstract final class AppStatsTokens {
   static const double sectionGap = 18;
   static const double segmentHeight = 36;
@@ -599,6 +629,9 @@ abstract final class AppSessionCompleteTokens {
   static const double recordRowRadius = AppSpacing.md;
   static const double doneHeight = AppSizing.homePrimaryActionHeight;
   static const double shareHeight = AppSpacing.xxl;
+  static const double feelGap = AppSpacing.sm;
+  static const double feelHeight = AppSizing.minTouchTarget;
+  static const double feelRowGap = 10;
 }
 
 abstract final class AppWorkoutRunnerTokens {

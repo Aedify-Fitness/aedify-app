@@ -4,6 +4,7 @@ import 'package:aedify/app/bootstrap/app_bootstrap.dart';
 import 'package:aedify/app/bootstrap/controllers/bootstrap_controller.dart';
 import 'package:aedify/app/feature_flags/feature_flags.dart';
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/analytics/domain/stats_tab.dart';
 import 'package:aedify/features/analytics/presentation/analytics_screen.dart';
 import 'package:aedify/app/guard/guard_state.dart';
 import 'package:aedify/app/router/app_router.dart';
@@ -175,6 +176,30 @@ void main() {
       await testDatabase.close();
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
+    });
+
+    testWidgets('the old lift log path opens Stats on the History tab', (
+      tester,
+    ) async {
+      final router = await pumpApp(
+        tester: tester,
+        onboarding: OnboardingStatus.complete,
+        ai: AiAvailability.available,
+        draft: DraftGuard.clear,
+      );
+      router.goNamed(AppRoutes.liftLog().name);
+      await tester.pumpAndSettle();
+      final uri = router.routeInformationProvider.value.uri;
+      expect(uri.path, AppRoutes.analytics().path);
+      expect(
+        uri.queryParameters[AppRoutes.statsTabQuery],
+        AppRoutes.statsHistoryTab,
+      );
+      expect(
+        tester.widget<AnalyticsScreen>(find.byType(AnalyticsScreen)).initialTab,
+        StatsTab.history,
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets(

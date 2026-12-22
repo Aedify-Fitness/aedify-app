@@ -153,6 +153,8 @@ class AppErrorStrings {
   // Workout execution and history
   static const workoutHistoryCorrectionInvalid =
       'Check the logged results: reps, duration and distance must be positive, weight cannot be negative, and RPE must be 1–10.';
+  static const sessionFeelSaveFailed =
+      "Couldn't save how the workout felt. Try again.";
   static const workoutHistoryCorrectionFailed =
       'Could not save the correction. Try again.';
   static const workoutHistoryCorrectionConflict =

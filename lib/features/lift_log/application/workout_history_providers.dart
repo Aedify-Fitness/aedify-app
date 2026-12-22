@@ -32,6 +32,9 @@ class WorkoutHistoryProviders {
             .listExerciseHistory(id);
       });
 
+  static final feelControllerProvider = AsyncNotifierProvider.autoDispose
+      .family<SessionFeelController, void, String>(SessionFeelController.new);
+
   static final correctionControllerProvider = AsyncNotifierProvider.autoDispose
       .family<WorkoutHistoryCorrectionController, String?, String>(
         (id) => WorkoutHistoryCorrectionController(id),
@@ -82,5 +85,42 @@ class WorkoutHistoryCorrectionController extends AsyncNotifier<String?> {
       }
     }
     return false;
+  }
+}
+
+/// Saves the optional "How did it feel?" rating of a completed session and
+/// refreshes the views that show it. The state is the last save's outcome.
+class SessionFeelController extends AsyncNotifier<void> {
+  SessionFeelController(this.sessionId);
+
+  final String sessionId;
+
+  @override
+  FutureOr<void> build() {}
+
+  /// Sets ([SessionFeel.value]) or clears (null) the rating; false on failure.
+  Future<bool> save(int? perceivedDifficulty) async {
+    if (state.isLoading) return false;
+    state = const AsyncLoading();
+    try {
+      await ref
+          .read(AppProviders.workoutHistoryRepositoryProvider)
+          .setSessionFeel(
+            sessionId: sessionId,
+            perceivedDifficulty: perceivedDifficulty,
+          );
+      if (!ref.mounted) return true;
+      ref.invalidate(
+        WorkoutHistoryProviders.completedSessionProvider(sessionId),
+      );
+      ref.invalidate(
+        AppProviders.workoutHistoryDetailControllerProvider(sessionId),
+      );
+      state = const AsyncData(null);
+      return true;
+    } catch (error, stack) {
+      if (ref.mounted) state = AsyncError(error, stack);
+      return false;
+    }
   }
 }

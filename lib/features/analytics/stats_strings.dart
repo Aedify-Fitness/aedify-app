@@ -5,6 +5,23 @@ import 'package:aedify/features/analytics/domain/personal_record.dart';
 /// `AnalyticsStrings`.
 abstract final class StatsStrings {
   static const overview = 'Overview';
+
+  // History tab.
+  static const weekdayInitials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static const previousMonth = 'Previous month';
+  static const nextMonth = 'Next month';
+  static const noWorkoutsThisMonth = 'No workouts this month.';
+  static String workoutCount(int count) => switch (count) {
+    0 => 'No workouts',
+    1 => '1 workout',
+    _ => '$count workouts',
+  };
+  static String newRecordsBadge(int count) =>
+      count == 1 ? '1 new record' : '$count new records';
+  static String exerciseRecord(String exercise, String kind) =>
+      '$exercise · $kind';
+  static String calendarDaySemantics(String date, bool trained, bool today) =>
+      [date, if (today) 'today', if (trained) 'trained'].join(', ');
   static const rangeLabel = 'Range';
   static const volume = 'Volume';
   static const workingSetsOnDevice = 'Working sets · on this device';

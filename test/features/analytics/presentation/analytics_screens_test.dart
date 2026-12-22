@@ -10,6 +10,7 @@ import 'package:aedify/features/analytics/domain/analytics_insights.dart';
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/analytics/domain/analytics_set_log.dart';
 import 'package:aedify/features/analytics/presentation/analytics_screen.dart';
+import 'package:aedify/features/analytics/presentation/widgets/analytics_components.dart';
 import 'package:aedify/features/analytics/presentation/analytics_exercise_history_screen.dart';
 import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
@@ -132,9 +133,11 @@ void main() {
           builder: (_, _) => const Scaffold(body: Text('Test workout entry')),
         ),
         GoRoute(
-          path: AppRoutes.liftLog().path,
-          name: AppRoutes.liftLog().name,
-          builder: (_, _) => const Scaffold(body: Text('Test history')),
+          path: AppRoutes.workoutHistoryDetail().path,
+          name: AppRoutes.workoutHistoryDetail().name,
+          builder: (_, state) => Scaffold(
+            body: Text('Test detail ${state.pathParameters['sessionId']}'),
+          ),
         ),
       ],
     );
@@ -394,12 +397,175 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('History switch opens the lift log', (tester) async {
-      await pump(tester);
+    WorkoutHistoryListItem workout(String id, DateTime completedAt) =>
+        WorkoutHistoryListItem(
+          sessionId: id,
+          name: 'Fixture $id',
+          source: SessionSource.standalone,
+          completedAt: completedAt,
+          durationSeconds: 3000,
+          exerciseCount: 1,
+        );
+    final history = [
+      workout('session-3', now),
+      workout('session-1', now.subtract(const Duration(days: 2))),
+      workout('session-0', now.subtract(const Duration(days: 3))),
+    ];
+    Future<void> openHistory(WidgetTester tester) async {
       await tester.tap(find.byKey(const ValueKey('stats_history_tab')));
       await tester.pumpAndSettle();
-      expect(find.text('Test history'), findsOneWidget);
+    }
+
+    testWidgets('History switch shows the month and its workouts', (
+      tester,
+    ) async {
+      await pump(tester, workouts: history);
+      await openHistory(tester);
+      expect(find.byKey(const ValueKey('stats_history_month')), findsOneWidget);
+      expect(find.text('October'), findsOneWidget);
+      expect(find.text(StatsStrings.workoutCount(3)), findsOneWidget);
+      // Overview sections are gone.
+      expect(find.byKey(const ValueKey('stats_kpi_sets')), findsNothing);
+      final card = find.byKey(
+        const ValueKey('stats_history_workout_session-1'),
+      );
+      await reveal(tester, card);
+      for (final part in ['50 min', '0.5 t', '1 set', 'Sat 24']) {
+        expect(
+          find.descendant(of: card, matching: find.text(part)),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.descendant(of: card, matching: find.byType(AnalyticsTag)),
+        findsOneWidget,
+      );
+      // The first exposure is a baseline, so no record badge.
+      final baseline = find.byKey(
+        const ValueKey('stats_history_workout_session-0'),
+      );
+      await reveal(tester, baseline);
+      expect(
+        find.descendant(of: baseline, matching: find.byType(AnalyticsTag)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('stats_history_workout_session-3')),
+          matching: find.text(StatsStrings.today),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     });
+
+    testWidgets('trained days are tappable and today is marked', (
+      tester,
+    ) async {
+      await pump(tester, workouts: history);
+      await openHistory(tester);
+      final trained = tester.getSemantics(
+        find.byKey(const ValueKey('stats_history_day_24')),
+      );
+      expect(trained.label, contains('trained'));
+      final today = tester.getSemantics(
+        find.byKey(const ValueKey('stats_history_day_26')),
+      );
+      expect(today.label, contains('today'));
+      final rest = tester.getSemantics(
+        find.byKey(const ValueKey('stats_history_day_25')),
+      );
+      expect(rest.label, isNot(contains('trained')));
+      await tester.tap(find.byKey(const ValueKey('stats_history_day_23')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('month arrows step back to older workouts only', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        workouts: [...history, workout('old', DateTime(2026, 9, 3, 9))],
+      );
+      await openHistory(tester);
+      IconButton arrow(String key) => tester.widget<IconButton>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byType(IconButton),
+        ),
+      );
+      expect(arrow('stats_history_next').onPressed, isNull);
+      await tester.tap(find.byKey(const ValueKey('stats_history_previous')));
+      await tester.pumpAndSettle();
+      expect(find.text('September'), findsOneWidget);
+      expect(find.text(StatsStrings.workoutCount(1)), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('stats_history_workout_old')),
+        findsOneWidget,
+      );
+      expect(arrow('stats_history_previous').onPressed, isNull);
+      await tester.tap(find.byKey(const ValueKey('stats_history_next')));
+      await tester.pumpAndSettle();
+      expect(find.text('October'), findsOneWidget);
+    });
+
+    testWidgets('a month with no workouts says so', (tester) async {
+      await pump(tester, workouts: [workout('old', DateTime(2026, 9, 3, 9))]);
+      await openHistory(tester);
+      expect(find.text(StatsStrings.noWorkoutsThisMonth), findsOneWidget);
+      expect(find.text(StatsStrings.workoutCount(0)), findsOneWidget);
+    });
+
+    testWidgets('no history offers to log a workout', (tester) async {
+      await pump(tester);
+      await openHistory(tester);
+      expect(find.byKey(const ValueKey('stats_history_empty')), findsOneWidget);
+      expect(find.text(AppStrings.noWorkoutHistoryYet), findsOneWidget);
+    });
+
+    testWidgets('a workout card opens its detail', (tester) async {
+      await pump(tester, workouts: history);
+      await openHistory(tester);
+      final card = find.byKey(
+        const ValueKey('stats_history_workout_session-3'),
+      );
+      await reveal(tester, card);
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(find.text('Test detail session-3'), findsOneWidget);
+    });
+
+    testWidgets('See all on Overview switches to History', (tester) async {
+      await pump(tester, workouts: history);
+      final all = find.byKey(const ValueKey('stats_recent_workouts_all'));
+      await reveal(tester, all);
+      await tester.tap(all);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('stats_history_month')), findsOneWidget);
+      // Each tab starts at the top.
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('stats_overview_tab'))).dy,
+        lessThan(200),
+      );
+      await tester.tap(find.byKey(const ValueKey('stats_overview_tab')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('stats_history_month')), findsNothing);
+    });
+
+    for (final dark in [false, true]) {
+      testWidgets('History fits 320 wide at 2x text (dark: $dark)', (
+        tester,
+      ) async {
+        await pump(tester, workouts: history, width: 320, scale: 2, dark: dark);
+        await openHistory(tester);
+        await reveal(
+          tester,
+          find.byKey(const ValueKey('stats_history_workout_session-0')),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('exercise rows show the latest estimate and its change', (
       tester,

@@ -334,6 +334,12 @@ class FakeWorkoutHistoryRepository implements WorkoutHistoryRepository {
       .toList();
 
   @override
+  Future<void> setSessionFeel({
+    required String sessionId,
+    required int? perceivedDifficulty,
+  }) async {}
+
+  @override
   Future<void> correctSession({
     required String sessionId,
     required List<WorkoutHistorySetCorrection> corrections,

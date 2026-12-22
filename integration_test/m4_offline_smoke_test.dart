@@ -7,7 +7,6 @@ import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_seed.dart';
 import 'package:aedify/features/exercise_library/presentation/exercise_detail_screen.dart';
-import 'package:aedify/features/lift_log/presentation/lift_log_screen.dart';
 import 'package:aedify/features/home/presentation/home_screen.dart';
 import 'package:aedify/features/lift_log/presentation/workout_history_detail_screen.dart';
 import 'package:aedify/features/lift_log/workout_history_strings.dart';
@@ -453,11 +452,6 @@ class _M4DeviceHarness {
         path: AppRoutes.home().path,
         name: AppRoutes.home().name,
         builder: (_, _) => const HomeScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.liftLog().path,
-        name: AppRoutes.liftLog().name,
-        builder: (_, _) => const LiftLogScreen(),
       ),
       GoRoute(
         path: AppRoutes.workoutRunnerStandalone().path,

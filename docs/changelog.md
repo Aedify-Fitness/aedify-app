@@ -1,5 +1,27 @@
 # Aedify — Changelog
 
+## 2026-12-22 — Training v2 (pass F): History tab in Stats, History detail, session feel
+
+- **History tab in Stats** (`analytics/presentation/analytics_screen.dart`, new `widgets/stats_history_widgets.dart`, new `domain/stats_history_month.dart`, new `domain/stats_tab.dart`, `stats_overview_widgets.dart`, `stats_strings.dart`):
+  - Overview | History now switches Stats in place. Each tab starts at the top. Overview's "See all" (recent workouts) switches to History.
+  - The month card shows the month name, its workout count, ‹ › arrows, M–S weekday initials and Monday-first day squares: trained days are blue, today is accent. The arrows step back to the oldest month with a workout, and forward no further than this month.
+  - Tapping a trained day scrolls to that day's workout.
+  - "Completed workouts" lists that month's sessions, newest first. Each card shows name, day ("Today" / "Tue 15"), time · volume · sets, and an ember badge when records were set: "N new records", or "Exercise · Record kind" for a single record. Cards open the History detail page.
+  - Empty states: "No workouts this month." for a month with none; no history at all shows "Log a workout".
+- **Lift log page removed** (`lift_log_screen.dart`, `workout_history_list_tile.dart` and their tests). `/lift-log` now redirects to `/analytics?tab=history`, and still hosts the detail route `/lift-log/:sessionId`. `AnalyticsScreen` takes `initialTab` (from `AppRoutes.statsTabQuery`).
+- **History detail restyle** (`lift_log/presentation/workout_history_detail_screen.dart`, `workout_history_exercise_card.dart`, `workout_history_set_row.dart`, `workout_history_superset_group_card.dart`, `history_visuals.dart`, new `domain/workout_history_detail_summary.dart`):
+  - v2 header with the workout name, then "Thu 17 Dec · 09:12–10:04". Times follow the device's 24-hour setting.
+  - Duration / Volume / Feel tiles reuse the Complete screen's tiles and formats. The third tile shows Feel when it was rated, otherwise the logged-set count.
+  - Exercise cards show a PR badge when the session set a non-baseline record for that exercise.
+  - Set rows read "index | 80 kg × 8 | RPE 7", in the user's units. Warm-ups show W and working sets are numbered from 1. Unlogged sets show "Skipped" / "Not logged" with the planned target.
+  - Logged sets stay tappable to correct them; a hint line says so. The exercise-history screens use the same cards.
+  - Pinned bottom actions: Share (dimmed, "Soon", not tappable) and Repeat workout. They stack at large text sizes.
+  - Removed from the page: the source pill, the energy / difficulty pills and the "Logged sets" metric. Session notes are kept as a card.
+- **"How did it feel?" (optional)** on both Complete screens (new `workout_execution/presentation/widgets/session_feel_card.dart`):
+  - Easy / Good / Hard / Brutal is saved straight away to the finished session's existing `perceived_difficulty` column (1–4). Tapping the selected option clears it.
+  - New `WorkoutHistoryRepository.setSessionFeel` (completed sessions only, 1–4 or null) and `SessionFeelController`. A failed save shows a message. No schema change.
+- **Tests**: new History tab tests (8), a router redirect test, a detail-screen rewrite (5), set row (7), exercise card (+2), feel card (4), repository (+2), month helper (3) and summary/feel (2). Existing history tests updated for the new set format.
+
 ## 2026-12-22 — Training v2 (pass E): Log a workout and the Finish early sheet
 
 - **Log a workout page** (new `workout_execution/presentation/log_workout_screen.dart`, `log_workout_strings.dart`, `application/log_workout_providers.dart`, `domain/log_workout_overview.dart`; route `AppRoutes.logWorkout()` at `/workout/log`):

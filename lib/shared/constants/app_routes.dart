@@ -6,6 +6,10 @@ class AppRoutes {
 
   static const String initialRoute = '/startup';
 
+  /// Query parameter that opens Stats on a tab (`/analytics?tab=history`).
+  static const String statsTabQuery = 'tab';
+  static const String statsHistoryTab = 'history';
+
   factory AppRoutes.home() => AppRoutes._(path: '/', name: 'home');
   factory AppRoutes.chat() => AppRoutes._(path: '/chat', name: 'chat');
   factory AppRoutes.share() => AppRoutes._(path: '/share', name: 'share');

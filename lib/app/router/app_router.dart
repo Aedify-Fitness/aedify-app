@@ -34,9 +34,9 @@ import 'package:aedify/features/programmes/presentation/programmes_screen.dart';
 import 'package:aedify/features/programmes/presentation/programme_builder_screen.dart';
 import 'package:aedify/features/programmes/presentation/programme_calendar_screen.dart';
 import 'package:aedify/features/programmes/presentation/workout_detail_screen.dart';
-import 'package:aedify/features/lift_log/presentation/lift_log_screen.dart';
 import 'package:aedify/features/lift_log/presentation/workout_history_detail_screen.dart';
 import 'package:aedify/features/programmes/presentation/saved_workout_library_screen.dart';
+import 'package:aedify/features/analytics/domain/stats_tab.dart';
 import 'package:aedify/features/analytics/presentation/analytics_screen.dart';
 import 'package:aedify/features/analytics/presentation/analytics_exercise_history_screen.dart';
 import 'package:aedify/features/ai_trainer_chat/presentation/ai_chat_screen.dart';
@@ -268,7 +268,13 @@ class AppRouter {
                 GoRoute(
                   path: AppRoutes.analytics().path,
                   name: AppRoutes.analytics().name,
-                  builder: (context, state) => const AnalyticsScreen(),
+                  builder: (context, state) => AnalyticsScreen(
+                    initialTab:
+                        state.uri.queryParameters[AppRoutes.statsTabQuery] ==
+                            AppRoutes.statsHistoryTab
+                        ? StatsTab.history
+                        : StatsTab.overview,
+                  ),
                 ),
               ],
             ),
@@ -420,7 +426,16 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.liftLog().path,
           name: AppRoutes.liftLog().name,
-          builder: (context, state) => const LiftLogScreen(),
+          // History lives in Stats; this path only hosts the detail page.
+          redirect: (context, state) =>
+              state.uri.path == AppRoutes.liftLog().path
+              ? Uri(
+                  path: AppRoutes.analytics().path,
+                  queryParameters: {
+                    AppRoutes.statsTabQuery: AppRoutes.statsHistoryTab,
+                  },
+                ).toString()
+              : null,
           routes: [
             GoRoute(
               path: ':sessionId',

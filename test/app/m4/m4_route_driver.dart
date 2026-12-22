@@ -14,15 +14,6 @@ class M4RouteDriver {
     await tester.pump();
   }
 
-  Future<void> goToLiftLog({
-    required WidgetTester tester,
-    required GoRouter router,
-  }) async {
-    router.goNamed(AppRoutes.liftLog().name);
-    await tester.pump();
-    await tester.pump();
-  }
-
   Future<void> goToWorkoutBuilderCreate({
     required WidgetTester tester,
     required GoRouter router,

@@ -1,9 +1,11 @@
 import 'package:aedify/features/analytics/analytics_strings.dart';
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
+import 'package:aedify/features/analytics/domain/stats_tab.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_components.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_insights_panel.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_plateau_panel.dart';
+import 'package:aedify/features/analytics/presentation/widgets/stats_history_widgets.dart';
 import 'package:aedify/features/analytics/presentation/widgets/stats_overview_widgets.dart';
 import 'package:aedify/features/analytics/presentation/widgets/strength_baseline_panel.dart';
 import 'package:aedify/features/analytics/stats_strings.dart';
@@ -17,15 +19,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Stats tab (design v2): one range control drives every section.
+/// Stats tab (design v2). Overview: one range control drives every section.
+/// History: month calendar and completed workouts.
 class AnalyticsScreen extends ConsumerStatefulWidget {
-  const AnalyticsScreen({super.key});
+  const AnalyticsScreen({super.key, this.initialTab = StatsTab.overview});
+
+  /// The tab shown when the route opens, e.g. from `?tab=history`.
+  final StatsTab initialTab;
   @override
   ConsumerState<AnalyticsScreen> createState() => _AnalyticsScreenState();
 }
 
 class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
   AnalyticsRange _range = AnalyticsRange.fourWeeks;
+  late StatsTab _tab = widget.initialTab;
+
+  @override
+  void didUpdateWidget(AnalyticsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTab != widget.initialTab) _tab = widget.initialTab;
+  }
+
+  void _selectTab(StatsTab tab) => setState(() => _tab = tab);
   void _refresh() => AnalyticsViewProviders.refresh(ref);
   void _exercise(int id) => context.pushNamed(
     AppRoutes.analyticsExerciseHistory().name,
@@ -34,13 +49,22 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final header = StatsHeader(tab: _tab, onTab: _selectTab);
+    if (_tab == StatsTab.history) {
+      return AnalyticsPage(
+        key: const ValueKey(StatsTab.history),
+        tabRoot: true,
+        onRefresh: () async => _refresh(),
+        children: [header, const StatsHistoryTab()],
+      );
+    }
     final data = ref.watch(
       AnalyticsViewProviders.dataProvider((range: _range, exerciseId: null)),
     );
     final units = ref.watch(AnalyticsViewProviders.unitsProvider);
     final now = ref.watch(PlateauProviders.clockProvider)();
     final children = <Widget>[
-      StatsHeader(onHistory: () => context.pushNamed(AppRoutes.liftLog().name)),
+      header,
       AnalyticsRangePicker(
         range: _range,
         onChanged: (range) => setState(() => _range = range),
@@ -111,11 +135,15 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         AnalyticsInsightsPanel(
           range: _range,
           unit: unit,
-          beforeExport: _RecentWorkouts(unit: unit),
+          beforeExport: _RecentWorkouts(
+            unit: unit,
+            onSeeAll: () => _selectTab(StatsTab.history),
+          ),
         ),
       ]);
     }
     return AnalyticsPage(
+      key: const ValueKey(StatsTab.overview),
       tabRoot: true,
       onRefresh: () async => _refresh(),
       children: children,
@@ -124,8 +152,9 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 }
 
 class _RecentWorkouts extends ConsumerWidget {
-  const _RecentWorkouts({required this.unit});
+  const _RecentWorkouts({required this.unit, required this.onSeeAll});
   final PreferredUnit unit;
+  final VoidCallback onSeeAll;
 
   static const _count = 3;
 
@@ -163,7 +192,7 @@ class _RecentWorkouts extends ConsumerWidget {
                 trailing: AnalyticsLink(
                   key: const ValueKey('stats_recent_workouts_all'),
                   label: StatsStrings.seeAll,
-                  onPressed: () => context.pushNamed(AppRoutes.liftLog().name),
+                  onPressed: onSeeAll,
                 ),
               ),
               AppWhiteSpace.hSm,

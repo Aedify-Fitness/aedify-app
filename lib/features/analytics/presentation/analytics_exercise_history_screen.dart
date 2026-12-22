@@ -131,7 +131,7 @@ class _AnalyticsExerciseHistoryScreenState
           AnalyticsStrings.historyIncludesWarmups,
           style: AnalyticsStyles.small(context),
         ),
-        _SavedSetHistory(exerciseId: id),
+        _SavedSetHistory(exerciseId: id, unit: unit),
       ]);
     }
     return AnalyticsPage(onRefresh: () async => _refresh(), children: children);
@@ -186,8 +186,9 @@ class _LowConfidenceEstimates extends StatelessWidget {
 }
 
 class _SavedSetHistory extends ConsumerWidget {
-  const _SavedSetHistory({required this.exerciseId});
+  const _SavedSetHistory({required this.exerciseId, required this.unit});
   final int exerciseId;
+  final PreferredUnit unit;
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref
       .watch(AnalyticsViewProviders.historyProvider(exerciseId))
@@ -218,6 +219,7 @@ class _SavedSetHistory extends ConsumerWidget {
               for (final exercise in session.exercises)
                 WorkoutHistoryExerciseCard(
                   item: exercise,
+                  unit: unit,
                   onTap: () => context.pushNamed(
                     AppRoutes.workoutHistoryDetail().name,
                     pathParameters: {'sessionId': session.sessionId},
