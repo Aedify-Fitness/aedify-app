@@ -1,5 +1,23 @@
 # Aedify — Implementation Status
 
+## 2026-12-22 — Training v2, pass B (workout builder, Make superset)
+
+- Completed: the WorkoutBuilder and SupersetSelect designs in light and dark.
+- Decisions (user):
+  - The set grid adds a Weight column; one Rest button sets the rest for all of an exercise's sets.
+  - Focus and Rest between exercises move to a Workout settings sheet; coach notes move into the open exercise card.
+  - Superset Rounds and rests write through to the linked exercises' sets.
+- Decisions (agent):
+  - The Save pill stays visible and is disabled until the workout can be saved.
+  - Discard leaves the builder in every mode.
+  - Duplicate, Move up / Move down and Remove from superset live in the ⋯ menu of the open card.
+  - Make superset is a route that takes the builder key as `extra`. Without it, the route redirects home.
+  - Make superset is disabled until 2 exercises are unlinked.
+  - Already-linked exercises can't be picked.
+  - Exercises keep the full rep/RPE/RIR/weight/duration parsing they had before.
+- Verification: format clean, analyze no issues, full host suite 2,137 committed tests passed. Not run: device/native builds.
+- Next: pass C, the 5-step programme builder (which still uses `WorkoutExerciseConfigPanel`).
+
 ## 2026-12-22 — Training v2, pass A (saved workouts, workout detail)
 
 - Completed: the SavedWorkouts and WorkoutDetail designs in light and dark.

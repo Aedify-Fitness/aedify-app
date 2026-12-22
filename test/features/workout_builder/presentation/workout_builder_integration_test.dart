@@ -9,6 +9,7 @@ import 'package:aedify/features/workout_builder/application/workout_builder_stat
 import 'package:aedify/features/workout_builder/data/saved_workout_repository.dart';
 import 'package:aedify/features/workout_builder/domain/saved_workout_aggregate.dart';
 import 'package:aedify/features/workout_builder/presentation/workout_builder_screen.dart';
+import 'package:aedify/features/workout_builder/presentation/workout_builder_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/shared/domain/exercise_difficulty.dart';
@@ -126,7 +127,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify initial state: header title and name field
-    expect(find.text(AppStrings.createNewWorkout), findsOneWidget);
+    expect(find.text(WorkoutBuilderStrings.newWorkout), findsOneWidget);
     expect(find.text(AppStrings.workoutNameHint), findsOneWidget);
     final nameField = find.widgetWithText(
       TextField,
@@ -139,7 +140,9 @@ void main() {
     await tester.pump();
 
     // Scroll to find and tap the Add Exercise button
-    final addExerciseFinder = find.text(AppStrings.addExercise);
+    final addExerciseFinder = find.byKey(
+      const ValueKey('workout_builder_add_exercise'),
+    );
     await tester.ensureVisible(addExerciseFinder);
     await tester.pump();
     await tester.tap(addExerciseFinder);

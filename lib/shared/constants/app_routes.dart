@@ -83,6 +83,10 @@ class AppRoutes {
   factory AppRoutes.workoutBuilderEdit() =>
       AppRoutes._(path: '/workouts/:id/edit', name: 'workoutBuilderEdit');
 
+  /// Make superset page; `extra` is the builder's controller key.
+  factory AppRoutes.makeSuperset() =>
+      AppRoutes._(path: '/workout-builder/superset', name: 'makeSuperset');
+
   // Programme builder
   factory AppRoutes.programmeWorkoutBuilderCreate() => AppRoutes._(
     path: '/programmes/workout-template/new',

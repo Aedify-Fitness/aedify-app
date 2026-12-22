@@ -701,6 +701,48 @@ abstract final class AppWorkoutDetailTokens {
   static const int titleMaxLines = 3;
 }
 
+/// v2 workout builder and Make superset page (designs `WorkoutBuilder`,
+/// `SupersetSelect`).
+abstract final class AppBuilderTokens {
+  static const double pagePadding = AppSpacing.heroPadding;
+  static const double sectionGap = AppSpacing.md;
+  static const double saveHorizontal = AppSpacing.md;
+  static const double fieldHeight = 52;
+  static const double fieldRadius = 14;
+  static const double labelGap = AppSpacing.snug;
+  static const double openRadius = 22;
+  static const double openBorder = AppSpacing.xxs;
+  static const double cardPadding = AppSpacing.md;
+  static const double cardGap = AppSpacing.controlGap;
+  static const double rowRadius = 18;
+  static const double rowVertical = AppSpacing.roomy;
+  static const double rowHorizontal = AppSpacing.md;
+  static const double iconGap = AppSpacing.compact;
+  static const double handleSize = 18;
+  static const double setColumn = 34;
+  static const double gridGap = AppSpacing.snug;
+  static const double gridField = 40;
+  static const double gridRadius = 10;
+  static const double gridButtonRadius = AppSpacing.controlGap;
+  static const double groupRadius = 20;
+  static const double groupPadding = 10;
+  static const double groupGap = AppSpacing.snug;
+  static const double memberRadius = 14;
+  static const double tagSize = 30;
+  static const double tagRadius = 9;
+  static const double footerHeight = 52;
+  static const double footerGap = 10;
+  static const double stepperButton = 36;
+  static const double stepperValue = 24;
+  static const double settingsRadius = 20;
+  static const double checkSize = 26;
+  static const double checkRadius = AppSpacing.sm;
+  static const double checkIcon = 14;
+  static const double selectBorder = AppSpacing.xxs;
+  static const double stickyHeight = 56;
+  static const double dash = AppSpacing.xs;
+}
+
 abstract final class AppCustomExerciseEditorTokens {
   static const double maxContentWidth = 640;
   static const double controlSize = 48;

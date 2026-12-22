@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import 'package:aedify/features/workout_builder/domain/exercise_reference.dart';
 import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/features/workout_builder/domain/set_prescription_draft.dart';
+import 'package:aedify/features/workout_builder/domain/superset_settings.dart';
 import 'package:aedify/features/workout_builder/domain/workout_builder_draft.dart';
 import 'package:aedify/features/workout_builder/domain/workout_builder_exercise_draft.dart';
 import 'package:aedify/features/workout_builder/domain/workout_builder_save_request.dart';
@@ -441,6 +442,57 @@ class WorkoutBuilderController extends AsyncNotifier<WorkoutBuilderState> {
       groupId: groupId,
     );
 
+    state = AsyncData(
+      current.copyWith(
+        draft: current.draft.copyWith(exercises: exercises),
+        validationErrors: [],
+      ),
+    );
+  }
+
+  /// Links [selectedExerciseIds] as a new superset and applies [settings].
+  Future<void> createSupersetWithSettings(
+    List<String> selectedExerciseIds,
+    SupersetSettings settings,
+  ) async {
+    final current = state.asData?.value;
+    if (current == null || selectedExerciseIds.length < 2) return;
+    final service = ref.read(
+      AppProviders.workoutBuilderSupersetServiceProvider,
+    );
+    final groupId = _newId();
+    final linked = service.createSuperset(
+      exercises: current.draft.exercises,
+      selectedExerciseIds: selectedExerciseIds,
+      groupId: groupId,
+    );
+    final exercises = service.applySettings(
+      exercises: linked,
+      groupId: groupId,
+      settings: settings,
+      newId: _newId,
+    );
+    state = AsyncData(
+      current.copyWith(
+        draft: current.draft.copyWith(exercises: exercises),
+        validationErrors: [],
+      ),
+    );
+  }
+
+  /// Sets the rest on every set of one exercise.
+  Future<void> setRestForAllSets(String exerciseDraftId, int? seconds) async {
+    final current = state.asData?.value;
+    if (current == null) return;
+    final exercises = current.draft.exercises.map((e) {
+      if (e.id != exerciseDraftId) return e;
+      return e.copyWith(
+        sets: [
+          for (final s in e.sets)
+            seconds == null ? s.clearRest() : s.copyWith(restSeconds: seconds),
+        ],
+      );
+    }).toList();
     state = AsyncData(
       current.copyWith(
         draft: current.draft.copyWith(exercises: exercises),

@@ -27,6 +27,8 @@ import 'package:aedify/features/workout_execution/presentation/workout_launch_sc
 import 'package:aedify/features/workout_execution/presentation/finish_early_session_complete_screen.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_complete_screen.dart';
 import 'package:aedify/features/workout_builder/presentation/workout_builder_screen.dart';
+import 'package:aedify/features/workout_builder/presentation/make_superset_screen.dart';
+import 'package:aedify/features/workout_builder/application/workout_builder_state.dart';
 import 'package:aedify/features/programmes/presentation/programmes_screen.dart';
 import 'package:aedify/features/programmes/presentation/programme_builder_screen.dart';
 import 'package:aedify/features/programmes/presentation/programme_calendar_screen.dart';
@@ -358,6 +360,19 @@ class AppRouter {
             final workoutId = state.pathParameters['workoutId']!;
             return WorkoutDetailScreen(workoutId: workoutId);
           },
+        ),
+        GoRoute(
+          path: AppRoutes.makeSuperset().path,
+          name: AppRoutes.makeSuperset().name,
+          redirect: (context, state) =>
+              state.extra is ({WorkoutBuilderMode mode, String? savedWorkoutId})
+              ? null
+              : AppRoutes.home().path,
+          builder: (context, state) => MakeSupersetScreen(
+            builderKey:
+                state.extra!
+                    as ({WorkoutBuilderMode mode, String? savedWorkoutId}),
+          ),
         ),
         GoRoute(
           path: AppRoutes.workoutBuilderEdit().path,

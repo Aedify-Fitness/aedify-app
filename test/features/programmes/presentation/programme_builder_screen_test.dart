@@ -1677,7 +1677,14 @@ void main() {
             .text,
         isEmpty,
       );
-      expect(find.text(AppStrings.saveTemplate), findsNothing);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('workout_builder_save')),
+            )
+            .onPressed,
+        isNull,
+      );
       expect(tester.takeException(), isNull);
     },
   );

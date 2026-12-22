@@ -1,5 +1,30 @@
 # Aedify — Changelog
 
+## 2026-12-22 — Training v2 (pass B): workout builder and Make superset
+
+- **Workout builder** (`workout_builder/presentation/workout_builder_screen.dart`, new `widgets/builder_set_grid.dart`, `widgets/builder_exercise_cards.dart`, `widgets/builder_sheets.dart`, `workout_builder_strings.dart`):
+  - v2 header with the title (New workout / Edit workout / New template) and a Save pill, which is disabled until the workout can be saved. Back asks before discarding changes, and Discard now leaves the page in every mode (it used to leave only for programme templates).
+  - "Workout name" field, then a "Workout settings" row that opens a sheet with Focus and Rest between exercises. Those two fields used to sit on the page.
+  - Exercises are collapsible cards, one open at a time. Newly added exercises open. A closed card shows "4 sets · 5–7 reps".
+  - The open card has a set grid (Set / Type / Weight / Reps / RPE). Type taps between Warm-up and Working; warm-ups are numbered "W". Reps-only exercises drop Weight; timed exercises show Time. The RPE cell also accepts "RIR 2". A set is removed by swiping it left or through a screen-reader action.
+  - Under the grid: "+ Set", and a Rest button that sets the rest for every set of the exercise (it shows "Rest varies" when the sets differ). Below that is a Notes field. The ⋯ menu has Duplicate, plus Move up / Move down and Remove from superset for superset members. X removes the exercise.
+  - Supersets show as iris boxes: "Superset A · 3 rounds · rest 1:30 after pair", with Unlink, and A1/A2 rows reading "3 × 10–12 · no rest before A2".
+  - Bottom buttons: "+ Add exercise" and "Make superset", which needs 2 unlinked exercises.
+  - Removed: the two-pane list/config layout, the inline superset selection mode, and the per-set Rest column.
+- **Make superset page** (new `make_superset_screen.dart`, route `AppRoutes.makeSuperset()`, the builder's controller key passed as `extra`):
+  - Rows with check boxes. Exercises already linked show dashed, as "Already in Superset A".
+  - Superset settings: a Rounds stepper (it starts at the most working sets among the picked exercises), Rest after each round (default 1:30) and Rest between exercises (default 0:00).
+  - Footer: Cancel and "Link N as Superset B".
+- **Superset settings write through** (`WorkoutBuilderSupersetService.applySettings`, `WorkoutBuilderController.createSupersetWithSettings`, new `domain/superset_settings.dart`):
+  - Rounds sets each linked exercise's working-set count. Extra sets copy the last working set; surplus sets are dropped from the end, and warm-ups are kept.
+  - "Rest between exercises" goes on every set but the last member's; "Rest after each round" goes on the last member's sets.
+  - `SupersetSettings.fromMembers` reads the values back for the header.
+  - No schema change.
+- The controller adds `setRestForAllSets`.
+- The programme builder's inline exercise panel (`WorkoutExerciseConfigPanel`) is unchanged until pass C.
+- Tests: new builder screen tests (cards, set grid, rest, Make superset link, rounds and rests, locked rows, unlink, settings sheet, discard, 320 px at 2× text), superset write-through and read-back tests, and set-field parsing tests. The builder integration test and one programme-builder test were updated for the new header and Save pill.
+- Verification: `dart format .` clean, `flutter analyze` no issues, full host suite 2,137 committed tests passed. Reviewed light and dark previews. Not run: device/native builds.
+
 ## 2026-12-22 — Training v2 (pass A): saved workouts and workout detail
 
 - **Database v23** (`core/db/tables/saved_workouts.dart`, `app_database.dart`): saved workouts gain `is_favorite` (default false), added by an idempotent migration from v22. The fresh-install migration log now records `schemaVersion` instead of a hardcoded 22. Saving a workout keeps its favourite flag (the row is rewritten on save).
