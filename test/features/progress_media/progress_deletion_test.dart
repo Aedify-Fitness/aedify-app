@@ -117,6 +117,24 @@ void main() {
     },
   );
   test(
+    'measurements go to measurement history, and leave it with the check-in',
+    () async {
+      final kept = await f.save();
+      final id = await f.save();
+      final history = await f.db.select(f.db.bodyMeasurements).get();
+      expect(history.map((row) => row.id), unorderedEquals([kept, id]));
+      final row = history.firstWhere((row) => row.id == id);
+      expect(row.waistCm, 80);
+      expect(row.measuredAt.toUtc(), DateTime.utc(2026, 11, 1));
+
+      await f.deletion.deleteSession(id);
+      expect(
+        (await f.db.select(f.db.bodyMeasurements).get()).map((r) => r.id),
+        [kept],
+      );
+    },
+  );
+  test(
     'baseline fallback and latest-date reminder reset are committed together',
     () async {
       final reminderNow = DateTime.utc(2026, 11, 5, 12);

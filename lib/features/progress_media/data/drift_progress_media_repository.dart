@@ -88,6 +88,25 @@ class DriftProgressMediaRepository implements ProgressMediaRepository {
                 rightThighCm: Value(measurements.rightThighCm),
               ),
             );
+        // Measurement history: the same values, so Stats can chart them.
+        await _db
+            .into(_db.bodyMeasurements)
+            .insert(
+              BodyMeasurementsCompanion.insert(
+                id: draft.id,
+                measuredAt: measurements.measuredAt,
+                bodyweightKg: Value(measurements.bodyweightKg),
+                waistCm: Value(measurements.waistCm),
+                chestCm: Value(measurements.chestCm),
+                hipsCm: Value(measurements.hipsCm),
+                leftArmCm: Value(measurements.leftArmCm),
+                rightArmCm: Value(measurements.rightArmCm),
+                leftThighCm: Value(measurements.leftThighCm),
+                rightThighCm: Value(measurements.rightThighCm),
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
       }
       await _db
           .into(_db.progressMediaSessions)

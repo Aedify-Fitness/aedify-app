@@ -1,3 +1,4 @@
+import 'package:aedify/features/progress_media/presentation/progress_checkin_strings.dart';
 import 'package:aedify/shared/constants/dialog_strings.dart';
 import 'package:aedify/features/progress_media/application/progress_reminder_providers.dart';
 import 'package:aedify/features/progress_media/domain/progress_reminder.dart';
@@ -149,6 +150,51 @@ void main() {
       expect(f.db.schemaVersion, 24);
     },
   );
+
+  test(
+    'measurements save with the check-in and to history, in canonical units',
+    () async {
+      final f = await _PhotoFixtures.create(png, units: PreferredUnit.imperial);
+      addTearDown(f.close);
+      await f.controller.pick(
+        ProgressMediaPose.front,
+        ProgressMediaSource.gallery,
+      );
+      f.controller.updateFields(bodyweight: '165.3467');
+      f.controller.updateMeasurement(ProgressCheckinMeasure.waist, '32');
+      f.controller.updateMeasurement(ProgressCheckinMeasure.rightArm, '15,5');
+      f.controller.updateMeasurement(ProgressCheckinMeasure.hips, '');
+      expect(await f.controller.save(), isTrue);
+      final snapshot =
+          (await f.db.select(f.db.progressMeasurementSnapshots).get()).single;
+      expect(snapshot.bodyweightKg, closeTo(75, 0.001));
+      expect(snapshot.waistCm, closeTo(81.28, 0.001));
+      expect(snapshot.rightArmCm, closeTo(39.37, 0.001));
+      expect(snapshot.hipsCm, isNull);
+      final history = (await f.db.select(f.db.bodyMeasurements).get()).single;
+      expect(history.waistCm, snapshot.waistCm);
+      expect(history.bodyweightKg, snapshot.bodyweightKg);
+    },
+  );
+
+  test('bad measurements cannot persist and keep the draft', () async {
+    final f = await _PhotoFixtures.create(png);
+    addTearDown(f.close);
+    await f.controller.pick(
+      ProgressMediaPose.front,
+      ProgressMediaSource.gallery,
+    );
+    for (final value in ['-1', '0', 'bad']) {
+      f.controller.updateMeasurement(ProgressCheckinMeasure.leftThigh, value);
+      expect(await f.controller.save(), isFalse);
+      expect(f.value.failure, ProgressPhotoFailure.measurement);
+      expect(f.value.photos.length, 1);
+    }
+    expect(await f.db.select(f.db.progressMediaSessions).get(), isEmpty);
+    f.controller.updateMeasurement(ProgressCheckinMeasure.leftThigh, '');
+    expect(await f.controller.save(), isTrue);
+    expect(await f.db.select(f.db.bodyMeasurements).get(), isEmpty);
+  });
 
   test(
     'cancel preserves prior photo, replacement cleans old files and remove cleans new ones',
@@ -762,12 +808,92 @@ void main() {
               .onPressed,
           isNotNull,
         );
-        expect(find.text(AppStrings.progressMediaSave), findsOneWidget);
+        expect(find.text(ProgressCheckinStrings.save), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       },
     );
   }
+
+  testWidgets('tiles open the source sheet to add, replace or remove', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = _WidgetPhotoController(png);
+    final container = ProviderContainer(
+      overrides: [
+        ProgressReminderProviders.controllerProvider.overrideWith(
+          _NoReminders.new,
+        ),
+        ProgressPhotoProviders.controllerProvider.overrideWith(
+          () => controller,
+        ),
+      ],
+    );
+    final router = _PhotoFixtures.router();
+    addTearDown(() {
+      container.dispose();
+      router.dispose();
+    });
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: AppTheme.lightTheme,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(ProgressCheckinStrings.views(0, 4)), findsOneWidget);
+    expect(find.text(ProgressCheckinStrings.addVideo), findsOneWidget);
+    expect(find.text(ProgressCheckinStrings.savedLocally), findsOneWidget);
+
+    final front = find.byKey(const ValueKey('photo_choose_front'));
+    await tester.tap(front);
+    await tester.pumpAndSettle();
+    expect(find.text(ProgressCheckinStrings.addPhoto('Front')), findsOneWidget);
+    expect(find.text(ProgressCheckinStrings.opensCamera), findsOneWidget);
+    expect(find.text(ProgressCheckinStrings.poseTip), findsOneWidget);
+    expect(find.byKey(const ValueKey('photo_source_remove')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('photo_source_gallery')));
+    await tester.pumpAndSettle();
+    expect(find.text(ProgressCheckinStrings.views(1, 4)), findsOneWidget);
+
+    await tester.tap(front);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(ProgressCheckinStrings.photoTitle('Front')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('photo_source_remove')));
+    await tester.pumpAndSettle();
+    expect(
+      container
+          .read(ProgressPhotoProviders.controllerProvider)
+          .requireValue
+          .photos,
+      isEmpty,
+    );
+
+    final waist = find.descendant(
+      of: find.byKey(const ValueKey('checkin_measure_waist')),
+      matching: find.byType(TextField),
+    );
+    await tester.ensureVisible(waist);
+    await tester.enterText(waist, '82');
+    expect(
+      container
+          .read(ProgressPhotoProviders.controllerProvider)
+          .requireValue
+          .lengths[ProgressCheckinMeasure.waist],
+      '82',
+    );
+    expect(find.text('Waist (cm)'), findsOneWidget);
+  });
 
   for (final dark in [false, true]) {
     testWidgets(
@@ -809,11 +935,15 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text(AppStrings.progressPhotoIntroduction), findsOneWidget);
+        expect(find.text(ProgressCheckinStrings.newCheckin), findsOneWidget);
         await tester.ensureVisible(
-          find.byKey(const ValueKey('photo_action_front')),
+          find.byKey(const ValueKey('photo_choose_front')),
         );
-        await tester.tap(find.byKey(const ValueKey('photo_action_front')));
+        await tester.tap(find.byKey(const ValueKey('photo_choose_front')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('photo_source_gallery')),
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('photo_source_gallery')));
         await tester.pumpAndSettle();
@@ -890,9 +1020,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.ensureVisible(
-        find.byKey(const ValueKey('photo_action_front')),
+        find.byKey(const ValueKey('photo_choose_front')),
       );
-      await tester.tap(find.byKey(const ValueKey('photo_action_front')));
+      await tester.tap(find.byKey(const ValueKey('photo_choose_front')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('photo_source_camera')));
       await tester.pumpAndSettle();
@@ -1155,6 +1285,14 @@ class _WidgetPhotoController extends ProgressPhotoController {
           ),
         },
       ),
+    );
+  }
+
+  @override
+  Future<void> remove(ProgressMediaPose pose) async {
+    final current = state.requireValue;
+    state = AsyncData(
+      current.copyWith(photos: {...current.photos}..remove(pose)),
     );
   }
 

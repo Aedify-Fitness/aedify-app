@@ -17,6 +17,25 @@ abstract final class AppProgressPhotoTokens {
   static const double controlSize = 48;
 }
 
+/// New check-in page and photo source sheet (designs `ProgCapture`,
+/// `ShPhotoSource`).
+abstract final class AppCaptureTokens {
+  static const double gap = AppSpacing.md;
+  static const double tileGap = 10;
+  static const double tileRadius = 18;
+  static const double tileBorder = 2;
+  static const double tileAspectRatio = 3 / 4;
+  static const double tileIcon = 28;
+  static const double cardRadius = 20;
+  static const double fieldHeight = 44;
+  static const double fieldRadius = 12;
+  static const double fieldLabelGap = AppSpacing.xs;
+  static const double rowPadding = 14;
+  static const double tipRadius = 16;
+  static const double tipPadding = 14;
+  static const double saveHeight = 56;
+}
+
 abstract final class AppWorkoutHistoryTokens {
   static const double controlSize = 48;
   static const double iconTileSize = 40;

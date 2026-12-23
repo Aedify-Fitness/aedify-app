@@ -12,7 +12,8 @@ enum ProgressPhotoFailure implements ProgressMediaDraftFailure {
   tooLarge,
   storage,
   cleanup,
-  bodyweight;
+  bodyweight,
+  measurement;
 
   @override
   String get message => switch (this) {
@@ -23,7 +24,19 @@ enum ProgressPhotoFailure implements ProgressMediaDraftFailure {
     storage => AppErrorStrings.progressMediaUnavailable,
     cleanup => AppErrorStrings.progressPhotoCleanup,
     bodyweight => AppErrorStrings.progressPhotoBodyweight,
+    measurement => AppErrorStrings.progressMeasurementInvalid,
   };
+}
+
+/// Body measurements a check-in can record besides bodyweight, typed in
+/// the user's length unit (cm, or inches for imperial).
+enum ProgressCheckinMeasure {
+  waist,
+  hips,
+  leftArm,
+  rightArm,
+  leftThigh,
+  rightThigh,
 }
 
 /// Short-lived platform selection; no selected paths enter widget state/logs.
@@ -71,11 +84,13 @@ class ProgressPhotoState {
     this.videoPreviewReady = false,
     this.notes = '',
     this.bodyweight = '',
+    Map<ProgressCheckinMeasure, String> lengths = const {},
     this.busy = false,
     this.failure,
     this.cancelled = false,
     this.saved = false,
-  }) : photos = Map.unmodifiable(photos);
+  }) : photos = Map.unmodifiable(photos),
+       lengths = Map.unmodifiable(lengths);
   final PreferredUnit units;
   final Map<ProgressMediaPose, PreparedProgressPhoto> photos;
   final PreparedProgressPhoto? recovered;
@@ -85,6 +100,9 @@ class ProgressPhotoState {
   final bool videoPreviewReady;
   final String notes;
   final String bodyweight;
+
+  /// Typed text per measurement; empty or missing means not measured.
+  final Map<ProgressCheckinMeasure, String> lengths;
   final bool busy;
   final ProgressMediaDraftFailure? failure;
   final bool cancelled;
@@ -95,7 +113,8 @@ class ProgressPhotoState {
       video != null ||
       recoveredVideo != null ||
       notes.isNotEmpty ||
-      bodyweight.isNotEmpty;
+      bodyweight.isNotEmpty ||
+      lengths.values.any((value) => value.isNotEmpty);
   bool get canSave =>
       (photos.isNotEmpty || video != null) &&
       recovered == null &&
@@ -118,6 +137,7 @@ class ProgressPhotoState {
     bool? videoPreviewReady,
     String? notes,
     String? bodyweight,
+    Map<ProgressCheckinMeasure, String>? lengths,
     bool? busy,
     ProgressMediaDraftFailure? failure,
     bool cancelled = false,
@@ -134,6 +154,7 @@ class ProgressPhotoState {
     videoPreviewReady: videoPreviewReady ?? this.videoPreviewReady,
     notes: notes ?? this.notes,
     bodyweight: bodyweight ?? this.bodyweight,
+    lengths: lengths ?? this.lengths,
     busy: busy ?? this.busy,
     failure: failure,
     cancelled: cancelled,

@@ -238,6 +238,7 @@ class ProgressPhotoFileService {
     ProgressVideoLimits videoLimits = const ProgressVideoLimits(),
     required String? notes,
     double? bodyweightKg,
+    ProgressMeasurementSnapshot? measurements,
   }) async {
     final pending = _uncommitted.putIfAbsent(sessionId, () => {});
     try {
@@ -276,6 +277,7 @@ class ProgressPhotoFileService {
           items: items,
           notes: notes,
           bodyweightKg: bodyweightKg,
+          measurements: measurements,
         ),
       );
     } catch (_) {

@@ -119,30 +119,15 @@ class AppStrings {
   static const progressVideoThumbnailMissing =
       'Thumbnail unavailable. You can still preview and save the video.';
   static const progressVideoPreparing = 'Preparing video preview…';
-  static const progressMediaSave = 'Save progress media';
   static const progressMediaDiscard = 'Discard this progress media?';
   static String progressVideoLimitLabel(int seconds) => '$seconds-second limit';
   static String progressVideoDuration(int seconds) => '$seconds seconds';
   static const progressPhotoTitle = 'Progress photos';
-  static const progressPhotoIntroduction = 'Your progress, in perspective.';
-  static const progressPhotoDescription =
-      'Capture the same views over time. Your media stays on this device.';
-  static const progressPhotoGuidance =
-      'Use similar lighting, clothing, camera distance and time of day.';
-  static const progressPhotoPartialHint =
-      'Four views are recommended. You can save a partial set.';
-  static const progressPhotoBaselineHint =
-      'Your first saved session becomes your baseline.';
   static const progressPhotoLeft = 'Left side';
   static const progressPhotoRight = 'Right side';
-  static const progressPhotoAdd = 'Add photo';
-  static const progressPhotoReplace = 'Replace photo';
   static const progressPhotoRemove = 'Remove photo';
-  static const progressPhotoCamera = 'Camera';
-  static const progressPhotoGallery = 'Photo library';
   static const progressPhotoSource = 'Choose a photo source';
   static const progressPhotoDetails = 'Session details';
-  static const progressPhotoSave = 'Save progress photos';
   static const progressPhotoSaved = 'Saved on this device';
   static const progressPhotoSavedHint =
       'Your progress media and session details are saved privately.';
@@ -158,8 +143,6 @@ class AppStrings {
   static const progressPhotoRecoveredSource = 'Where did this photo come from?';
   static const progressPhotoPreviewUnavailable = 'Preview unavailable';
   static String progressPhotoCount(int count) => '$count of 4 views';
-  static String progressPhotoAction(String action, String pose) =>
-      '$action: $pose';
   static String progressPhotoWeight(String unit) => 'Bodyweight ($unit)';
   AppStrings._();
 

@@ -140,6 +140,10 @@ class ProgressMediaDeletionService {
           await (_db.delete(
             _db.progressMeasurementSnapshots,
           )..where((s) => s.id.equals(snapshot))).go();
+          // The check-in's row in measurement history shares its id.
+          await (_db.delete(
+            _db.bodyMeasurements,
+          )..where((m) => m.id.equals(snapshot))).go();
         }
       } else {
         final photos = originals

@@ -1,3 +1,8 @@
+import 'package:aedify/shared/components/app_sheet_panel.dart';
+import 'package:aedify/shared/components/app_text_field.dart';
+import 'package:aedify/shared/components/app_page_parts.dart';
+import 'package:aedify/features/progress_media/presentation/progress_checkin_strings.dart';
+import 'package:aedify/features/progress_media/presentation/progress_checkin_parts.dart';
 import 'package:aedify/shared/constants/dialog_strings.dart';
 import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/features/progress_media/application/progress_photo_providers.dart';
@@ -30,23 +35,42 @@ class _ProgressMediaScreenState extends ConsumerState<ProgressMediaScreen> {
   bool _allowPop = false;
   final _notes = TextEditingController();
   final _weight = TextEditingController();
+  final _lengths = {
+    for (final measure in ProgressCheckinMeasure.values)
+      measure: TextEditingController(),
+  };
   final _errorRegion = GlobalKey();
   @override
   void dispose() {
     _notes.dispose();
     _weight.dispose();
+    for (final controller in _lengths.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
   Future<void> _choose(ProgressMediaPose pose, {bool recovered = false}) async {
-    final source = await ProgressPhotoSourceSheet.show(
-      context,
-      recovered: recovered,
-    );
-    if (!mounted || source == null) return;
     final controller = ref.read(
       ProgressPhotoProviders.controllerProvider.notifier,
     );
+    final added =
+        !recovered &&
+        (ref
+                .read(ProgressPhotoProviders.controllerProvider)
+                .asData
+                ?.value
+                .photos
+                .containsKey(pose) ??
+            false);
+    final source = await ProgressPhotoSourceSheet.show(
+      context,
+      recovered: recovered,
+      pose: recovered ? null : pose,
+      replacing: added,
+      onRemove: added ? () => controller.remove(pose) : null,
+    );
+    if (!mounted || source == null) return;
     if (recovered) {
       controller.assignRecovered(pose, source);
     } else {
@@ -84,6 +108,14 @@ class _ProgressMediaScreenState extends ConsumerState<ProgressMediaScreen> {
       context,
       recovered: recovered,
       video: true,
+      replacing:
+          !recovered &&
+          ref
+                  .read(ProgressPhotoProviders.controllerProvider)
+                  .asData
+                  ?.value
+                  .video !=
+              null,
     );
     if (!mounted || source == null) return;
     final controller = ref.read(
@@ -156,37 +188,49 @@ class _ProgressMediaScreenState extends ConsumerState<ProgressMediaScreen> {
         if (!didPop) _leave();
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text(AppStrings.progressMedia),
-          leading: IconButton(
-            onPressed: busy ? null : _leave,
-            tooltip: AppStrings.backLabel,
-            icon: const ProgressPhotoIcon(OutlinedSvgAssets.arrowLeft),
-          ),
-        ),
+        backgroundColor: context.colorScheme.surface,
         body: SafeArea(
-          top: false,
           child: data.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(AppErrorStrings.progressMediaUnavailable),
-                    TextButton(
-                      onPressed: () {
-                        ref.invalidate(ProgressPhotoProviders.unitsProvider);
-                        ref.invalidate(
-                          ProgressPhotoProviders.controllerProvider,
-                        );
-                      },
-                      child: const Text(AppStrings.retry),
-                    ),
-                  ],
+            error: (_, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.marginMobile,
+                  ),
+                  child: AppPageHeader(
+                    title: ProgressCheckinStrings.newCheckin,
+                    onBack: _leave,
+                  ),
                 ),
-              ),
+                Expanded(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(AppErrorStrings.progressMediaUnavailable),
+                          TextButton(
+                            onPressed: () {
+                              ref.invalidate(
+                                ProgressPhotoProviders.unitsProvider,
+                              );
+                              ref.invalidate(
+                                ProgressPhotoProviders.controllerProvider,
+                              );
+                            },
+                            child: const Text(AppStrings.retry),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
             data: (state) => state.saved
                 ? _ProgressPhotoSaved(onDone: _leave)
@@ -201,219 +245,284 @@ class _ProgressMediaScreenState extends ConsumerState<ProgressMediaScreen> {
     final controller = ref.read(
       ProgressPhotoProviders.controllerProvider.notifier,
     );
-    final dark = context.theme.brightness == Brightness.dark;
-    return SingleChildScrollView(
-      key: const ValueKey('photo_form_scroll'),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.marginMobile,
-        vertical: AppSpacing.lg,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: AppProgressPhotoTokens.maxWidth,
+    final cs = context.colorScheme;
+    final semantic = context.semanticColors;
+    final added = ProgressPhotoLabels.poses.where(state.photos.containsKey);
+    final heading = AppTextStyles.labelMd.copyWith(
+      fontSize: AppFontSizes.lg,
+      color: cs.onSurface,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.marginMobile,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                AppStrings.progressPhotoIntroduction,
-                style: dark
-                    ? AppTextStylesDark.headlineLgMobile
-                    : AppTextStyles.headlineLgMobile,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                AppStrings.progressPhotoDescription,
-                style: dark ? AppTextStylesDark.bodyMd : AppTextStyles.bodyMd,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              const ProgressPhotoPanel(
-                child: Text(AppStrings.progressPhotoGuidance),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                AppStrings.progressPhotoCount(state.photos.length),
-                style: dark ? AppTextStylesDark.labelMd : AppTextStyles.labelMd,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              if (state.busy)
-                const LinearProgressIndicator(
-                  semanticsLabel: AppStrings.progressPhotoWorking,
+          child: AppPageHeader(
+            title: ProgressCheckinStrings.newCheckin,
+            onBack: _leave,
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            key: const ValueKey('photo_form_scroll'),
+            padding: const EdgeInsets.only(
+              left: AppSpacing.marginMobile,
+              right: AppSpacing.marginMobile,
+              top: AppCaptureTokens.gap,
+              bottom: AppSpacing.lg,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppProgressPhotoTokens.maxWidth,
                 ),
-              if (state.failure != null)
-                Padding(
-                  key: _errorRegion,
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      state.failure!.message,
-                      key: const ValueKey('photo_error'),
-                      style: AppTextStyles.bodyMd.copyWith(
-                        color: context.colorScheme.error,
-                      ),
-                    ),
-                  ),
-                ),
-              if (state.cancelled)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-                  child: Text(AppStrings.progressPhotoCancelled),
-                ),
-              if (state.recovered != null)
-                ProgressPhotoPanel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text(
-                        AppStrings.progressPhotoRecovered,
-                        style: AppTextStyles.headlineMd,
-                      ),
-                      const Text(AppStrings.progressPhotoRecoveredHint),
-                      Image.memory(
-                        state.recovered!.preview,
-                        height: AppProgressPhotoTokens.recoveryPreviewHeight,
-                        fit: BoxFit.contain,
-                      ),
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        children: [
-                          for (final pose in ProgressPhotoLabels.poses)
-                            TextButton(
-                              onPressed: state.busy
-                                  ? null
-                                  : () => _choose(pose, recovered: true),
-                              child: Text(ProgressPhotoLabels.pose(pose)),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns =
-                      constraints.maxWidth >=
-                              AppProgressPhotoTokens.twoColumnsMinWidth &&
-                          MediaQuery.textScalerOf(
-                                    context,
-                                  ).scale(AppFontSizes.md) /
-                                  AppFontSizes.md <
-                              AppProgressPhotoTokens.singleColumnTextScale
-                      ? 2
-                      : 1;
-                  final width =
-                      (constraints.maxWidth - AppSpacing.md * (columns - 1)) /
-                      columns;
-                  return Wrap(
-                    spacing: AppSpacing.md,
-                    runSpacing: AppSpacing.lg,
-                    children: [
-                      for (final pose in ProgressPhotoLabels.poses)
-                        SizedBox(
-                          width: width,
-                          child: ProgressPhotoSlot(
-                            pose: pose,
-                            photo: state.photos[pose],
-                            busy: state.busy,
-                            onChoose: () => _choose(pose),
-                            onRemove: () => controller.remove(pose),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              const Text(AppStrings.progressPhotoPartialHint),
-              const SizedBox(height: AppSpacing.xl),
-              ProgressVideoPanel(
-                state: state,
-                onChoose: _chooseVideo,
-                onRemove: () async {
-                  await controller.removeVideo();
-                  await _revealFailure();
-                },
-                onLimit: (seconds) {
-                  controller.setVideoLimit(seconds);
-                  _revealFailure();
-                },
-                onRecovered: () => _chooseVideo(recovered: true),
-                onPreview: (id, ready) =>
-                    controller.videoPreviewResult(id, ready: ready),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              ProgressPhotoPanel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
-                      AppStrings.progressPhotoDetails,
-                      style: AppTextStyles.headlineMd,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextField(
-                      key: const ValueKey('photo_bodyweight'),
-                      controller: _weight,
-                      enabled: !state.busy,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
+                    if (state.busy)
+                      const LinearProgressIndicator(
+                        semanticsLabel: AppStrings.progressPhotoWorking,
                       ),
-                      decoration: InputDecoration(
-                        labelText: AppStrings.progressPhotoWeight(
-                          state.units.weightUnit,
+                    if (state.failure != null)
+                      Padding(
+                        key: _errorRegion,
+                        padding: const EdgeInsets.only(
+                          bottom: AppCaptureTokens.gap,
                         ),
-                        hintText: AppStrings.customExerciseInstructionsOptional,
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            state.failure!.message,
+                            key: const ValueKey('photo_error'),
+                            style: AppTextStyles.bodyMd.copyWith(
+                              color: cs.error,
+                            ),
+                          ),
+                        ),
                       ),
-                      onChanged: (value) =>
-                          controller.updateFields(bodyweight: value),
+                    if (state.cancelled)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: AppCaptureTokens.gap),
+                        child: Text(AppStrings.progressPhotoCancelled),
+                      ),
+                    if (state.recovered != null) ...[
+                      ProgressPhotoPanel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text(
+                              AppStrings.progressPhotoRecovered,
+                              style: AppTextStyles.headlineMd,
+                            ),
+                            const Text(AppStrings.progressPhotoRecoveredHint),
+                            Image.memory(
+                              state.recovered!.preview,
+                              height:
+                                  AppProgressPhotoTokens.recoveryPreviewHeight,
+                              fit: BoxFit.contain,
+                            ),
+                            Wrap(
+                              spacing: AppSpacing.sm,
+                              children: [
+                                for (final pose in ProgressPhotoLabels.poses)
+                                  TextButton(
+                                    onPressed: state.busy
+                                        ? null
+                                        : () => _choose(pose, recovered: true),
+                                    child: Text(ProgressPhotoLabels.pose(pose)),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppCaptureTokens.gap),
+                    ],
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: AppSpacing.sm,
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      children: [
+                        Text(AppStrings.progressPhotos, style: heading),
+                        Text(
+                          ProgressCheckinStrings.views(
+                            added.length,
+                            ProgressPhotoLabels.poses.length,
+                          ),
+                          style: AppTextStyles.bodySm.copyWith(
+                            fontSize: AppFontSizes.sm,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextField(
-                      key: const ValueKey('photo_notes'),
-                      controller: _notes,
-                      enabled: !state.busy,
-                      minLines: 2,
-                      maxLines: 4,
-                      decoration: const InputDecoration(
-                        labelText: AppStrings.notes,
-                        hintText: AppStrings.customExerciseInstructionsOptional,
+                    const SizedBox(height: AppCaptureTokens.tileGap),
+                    _grid(
+                      columns: 2,
+                      children: [
+                        for (final pose in ProgressPhotoLabels.poses)
+                          ProgressPoseTile(
+                            pose: pose,
+                            photo: state.photos[pose],
+                            busy: state.busy,
+                            onTap: () => _choose(pose),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppCaptureTokens.gap),
+                    if (state.video == null && state.recoveredVideo == null)
+                      ProgressAddVideoRow(
+                        onTap: state.busy ? null : _chooseVideo,
+                      )
+                    else
+                      ProgressVideoPanel(
+                        state: state,
+                        onChoose: _chooseVideo,
+                        onRemove: () async {
+                          await controller.removeVideo();
+                          await _revealFailure();
+                        },
+                        onLimit: (seconds) {
+                          controller.setVideoLimit(seconds);
+                          _revealFailure();
+                        },
+                        onRecovered: () => _chooseVideo(recovered: true),
+                        onPreview: (id, ready) =>
+                            controller.videoPreviewResult(id, ready: ready),
                       ),
-                      onChanged: (value) =>
-                          controller.updateFields(notes: value),
+                    const SizedBox(height: AppCaptureTokens.gap),
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerLowest,
+                        border: Border.all(color: semantic.line),
+                        borderRadius: BorderRadius.circular(
+                          AppCaptureTokens.cardRadius,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            ProgressCheckinStrings.measurements,
+                            style: heading.copyWith(
+                              fontSize: AppFontSizes.body,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.controlGap),
+                          _grid(
+                            columns: _wide ? 2 : 1,
+                            children: [
+                              ProgressMeasureField(
+                                key: const ValueKey('photo_bodyweight'),
+                                label: AppStrings.progressPhotoWeight(
+                                  state.units.weightUnit,
+                                ),
+                                controller: _weight,
+                                enabled: !state.busy,
+                                onChanged: (value) =>
+                                    controller.updateFields(bodyweight: value),
+                              ),
+                              for (final measure
+                                  in ProgressCheckinMeasure.values)
+                                ProgressMeasureField(
+                                  key: ValueKey(
+                                    'checkin_measure_${measure.name}',
+                                  ),
+                                  label: ProgressCheckinStrings.measure(
+                                    ProgressMeasureLabels.name(measure),
+                                    state.units.heightUnit,
+                                  ),
+                                  controller: _lengths[measure]!,
+                                  enabled: !state.busy,
+                                  onChanged: (value) => controller
+                                      .updateMeasurement(measure, value),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.controlGap),
+                          AppTextField(
+                            key: const ValueKey('photo_notes'),
+                            controller: _notes,
+                            enabled: !state.busy,
+                            minLines: 2,
+                            maxLines: 4,
+                            labelText: AppStrings.notes,
+                            hintText:
+                                AppStrings.customExerciseInstructionsOptional,
+                            textCapitalization: TextCapitalization.sentences,
+                            onChanged: (value) =>
+                                controller.updateFields(notes: value),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    FilledButton(
+                      key: const ValueKey('photo_save'),
+                      style: AppPillButtons.primary(context).copyWith(
+                        minimumSize: const WidgetStatePropertyAll(
+                          Size.fromHeight(AppCaptureTokens.saveHeight),
+                        ),
+                      ),
+                      onPressed: state.canSave ? _save : null,
+                      child: Text(
+                        state.busy
+                            ? AppStrings.progressPhotoWorking
+                            : ProgressCheckinStrings.save,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      ProgressCheckinStrings.savedLocally,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.bodySm.copyWith(
+                        fontSize: AppFontSizes.sm,
+                        color: cs.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(
-                key: const ValueKey('photo_save'),
-                style: AppButtonStyles.primary(
-                  context,
-                  minimumHeight: AppProgressPhotoTokens.controlSize,
-                ),
-                onPressed: state.canSave ? _save : null,
-                child: Text(
-                  state.busy
-                      ? AppStrings.progressPhotoWorking
-                      : state.video == null
-                      ? AppStrings.progressPhotoSave
-                      : AppStrings.progressMediaSave,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              const Text(
-                AppStrings.progressPhotoBaselineHint,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-            ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
+
+  /// Two columns unless the screen is narrow or the text is large.
+  bool get _wide =>
+      MediaQuery.sizeOf(context).width >=
+          AppProgressPhotoTokens.twoColumnsMinWidth &&
+      MediaQuery.textScalerOf(context).scale(AppFontSizes.md) /
+              AppFontSizes.md <
+          AppProgressPhotoTokens.singleColumnTextScale;
+
+  Widget _grid({required int columns, required List<Widget> children}) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < children.length; i += columns) ...[
+            if (i > 0) const SizedBox(height: AppCaptureTokens.tileGap),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var c = 0; c < columns; c++) ...[
+                  if (c > 0) const SizedBox(width: AppCaptureTokens.tileGap),
+                  Expanded(
+                    child: i + c < children.length
+                        ? children[i + c]
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
+      );
 }
 
 class _ProgressPhotoSaved extends StatelessWidget {

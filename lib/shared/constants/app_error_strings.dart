@@ -51,6 +51,8 @@ class AppErrorStrings {
       'Could not remove the temporary photo. Try again before leaving.';
   static const progressPhotoBodyweight =
       'Enter a positive bodyweight, or leave it empty.';
+  static const progressMeasurementInvalid =
+      'Enter positive measurements, or leave them empty.';
   static const progressMediaInvalid =
       'Check the progress media and measurements before saving.';
   static const progressMediaMissing =
