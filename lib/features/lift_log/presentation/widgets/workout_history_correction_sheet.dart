@@ -1,6 +1,7 @@
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/shared/formatters/distance_formatter.dart';
+import 'package:aedify/shared/formatters/weight_formatter.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/domain/set_effort.dart';
 import 'package:aedify/shared/domain/set_type.dart';
@@ -68,7 +69,7 @@ class _WorkoutHistoryCorrectionSheetState
         ),
       if (type == ExerciseLoggingType.repsWeight)
         AppStrings.actualWeight: TextEditingController(
-          text: item.actualWeightKg?.toString() ?? '',
+          text: WeightFormatter.input(item.actualWeightKg, _unit),
         ),
       if (timed)
         WorkoutHistoryStrings.seconds: TextEditingController(
@@ -108,6 +109,14 @@ class _WorkoutHistoryCorrectionSheetState
     return value == null ? null : _unit.toCanonicalDistance(value);
   }
 
+  /// Typed kg or lb as kg. An untouched field keeps the stored value, so
+  /// rounding for display never changes it.
+  double? _typedWeight(String text) {
+    final original = widget.item.actualWeightKg;
+    if (text.trim() == WeightFormatter.input(original, _unit)) return original;
+    return WeightFormatter.parse(text, _unit);
+  }
+
   /// Distance is optional for timed sets; time is optional for distance sets.
   bool _isOptional(String key) {
     final distanceType =
@@ -135,7 +144,7 @@ class _WorkoutHistoryCorrectionSheetState
           ? int.tryParse(_fields[AppStrings.actualReps]!.text.trim())
           : widget.item.actualReps,
       actualWeightKg: _fields.containsKey(AppStrings.actualWeight)
-          ? double.tryParse(_fields[AppStrings.actualWeight]!.text.trim())
+          ? _typedWeight(_fields[AppStrings.actualWeight]!.text)
           : widget.item.actualWeightKg,
       actualDurationSeconds: _fields.containsKey(WorkoutHistoryStrings.seconds)
           ? int.tryParse(_fields[WorkoutHistoryStrings.seconds]!.text.trim())
@@ -452,7 +461,7 @@ class _CorrectionInput extends StatelessWidget {
     key: ValueKey('history_correction_$label'),
     controller: controller,
     labelText: label == AppStrings.actualWeight
-        ? '$label (${AppStrings.metricWeightUnit})'
+        ? '$label (${unit.weightUnit})'
         : label == WorkoutHistoryStrings.meters
         ? WorkoutHistoryStrings.distanceIn(unit.distanceUnit)
         : label,

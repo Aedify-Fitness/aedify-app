@@ -1,3 +1,4 @@
+import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/shared/domain/workout_session_status.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_policy.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_exercise_item.dart';
@@ -111,6 +112,7 @@ abstract final class WeightSuggestionPolicy {
     required WorkoutRunnerSetItem set,
     required WeightSuggestionTarget target,
     required DateTime now,
+    PreferredUnit unit = PreferredUnit.metric,
   }) {
     if (session.status != WorkoutSessionStatus.inProgress ||
         !evidence.supported ||
@@ -194,6 +196,7 @@ abstract final class WeightSuggestionPolicy {
       reference.strengthKg!,
       target.reps,
       target.rpe,
+      unit: unit,
     );
     if (load == null || load <= 0) return null;
     return WeightSuggestion(

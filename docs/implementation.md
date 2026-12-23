@@ -1,5 +1,36 @@
 # Aedify — Implementation Status
 
+## 2026-12-23 — Set weights follow the unit setting
+
+**Completed**
+- Imperial users see and type pounds on these screens:
+  - workout screen;
+  - builder and programme set grids;
+  - history correction sheet;
+  - weight suggestion.
+- Storage stays in kg.
+- Suggestions round down to 5 lb for imperial (user choice).
+
+**Not changed (unreachable code)**
+- These widgets still say kg, but no screen uses them: `SetPrescriptionEditorRow`, `WorkoutRunnerSetRow`, `CompleteWorkoutSheet`, and `ProgrammeWorkoutDetailController.weightDisplay` (built but never shown). They are candidates for removal.
+- The analytics CSV export keeps `kg` on purpose, because it exports stored values.
+
+**Known limitations**
+- At 2× text the builder grid still clips values in four-cell rows.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean outside test/_preview.
+- New tests:
+  - `weight_formatter_test`: 4, including a lb round trip.
+  - `rpe_load_estimator_test`: 3, for kg and 5 lb rounding.
+  - Builder format: 1. Builder grid: 1.
+  - Runner pounds: 1.
+  - Correction sheet pounds: 1.
+  - Suggestion card in lb: 1.
+- Updated tests: runner heading constants.
+- Previews reviewed: runner and builder in lb at 390 px and at 320 px with 2× text.
+- Full suite (app, core, features, shared): 2,203 passed.
+
 ## 2026-12-23 — Distance logging type
 
 **Completed**

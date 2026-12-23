@@ -1088,7 +1088,7 @@ void main() {
       find.byKey(const Key('workout_runner_weight_input_working-2')),
       findsNothing,
     );
-    expect(find.text(WorkoutRunnerStrings.weightColumn), findsOneWidget);
+    expect(find.text(AppStrings.metricWeightUnit), findsOneWidget);
     expect(find.text(WorkoutRunnerStrings.repsColumn), findsOneWidget);
     expect(
       tester

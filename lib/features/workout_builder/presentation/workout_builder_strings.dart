@@ -8,7 +8,6 @@ abstract final class WorkoutBuilderStrings {
   static const workoutSettingsHint = 'Focus and rest between exercises';
   static const set = 'Set';
   static const type = 'Type';
-  static const weightKg = 'kg';
   static const time = 'Time';
   static const distanceHintMetric = '400';
   static const distanceHintImperial = '440';

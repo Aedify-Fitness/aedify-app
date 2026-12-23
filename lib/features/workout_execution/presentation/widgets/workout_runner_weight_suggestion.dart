@@ -1,3 +1,5 @@
+import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_policy.dart';
@@ -68,6 +70,10 @@ class _WorkoutRunnerWeightSuggestionState
     }
   }
 
+  PreferredUnit get _unit =>
+      ref.read(AnalyticsViewProviders.unitsProvider).asData?.value ??
+      PreferredUnit.metric;
+
   Future<void> _explain(WeightSuggestion suggestion) =>
       AppBottomSheet.show<void>(
         context,
@@ -79,7 +85,7 @@ class _WorkoutRunnerWeightSuggestionState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  WeightSuggestionStrings.suggested(suggestion.weightKg),
+                  WeightSuggestionStrings.suggested(suggestion.weightKg, _unit),
                   style: WorkoutRunnerStyle.heading(context),
                 ),
                 AppWhiteSpace.hSm,
@@ -89,12 +95,12 @@ class _WorkoutRunnerWeightSuggestionState
                 ),
                 AppWhiteSpace.hMd,
                 Text(
-                  WeightSuggestionStrings.reference(suggestion),
+                  WeightSuggestionStrings.reference(suggestion, _unit),
                   style: WorkoutRunnerStyle.body(context),
                 ),
                 AppWhiteSpace.hMd,
                 Text(
-                  WeightSuggestionStrings.calculation(suggestion),
+                  WeightSuggestionStrings.calculation(suggestion, _unit),
                   style: WorkoutRunnerStyle.body(context),
                 ),
                 AppWhiteSpace.hMd,
@@ -130,6 +136,9 @@ class _WorkoutRunnerWeightSuggestionState
         widget.set.setType != SetType.working) {
       return const SizedBox.shrink();
     }
+    final unit =
+        ref.watch(AnalyticsViewProviders.unitsProvider).asData?.value ??
+        PreferredUnit.metric;
     final rememberedTarget = ref.watch(
       WeightSuggestionProviders.targetsProvider(widget.session.sessionId),
     )[widget.exercise.id];
@@ -220,6 +229,7 @@ class _WorkoutRunnerWeightSuggestionState
                                 : WeightSuggestionStrings.noHistory
                           : WeightSuggestionStrings.suggested(
                               suggestion.weightKg,
+                              unit,
                             ),
                       style: AppTextStyles.bodySm.copyWith(
                         color: iris,

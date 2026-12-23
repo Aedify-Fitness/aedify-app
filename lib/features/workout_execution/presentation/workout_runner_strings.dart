@@ -7,7 +7,6 @@ abstract final class WorkoutRunnerStrings {
   static const exerciseOptions = 'Exercise options';
   static const setColumn = 'Set';
   static const targetColumn = 'Target';
-  static const weightColumn = 'kg';
   static const repsColumn = 'Reps';
   static const durationColumn = 'Sec';
   static const rpeColumn = AppStrings.rpe;

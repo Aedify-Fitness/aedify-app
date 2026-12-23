@@ -1,3 +1,7 @@
+import 'package:aedify/shared/domain/unit_conversion.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/shared/constants/app_strings.dart';
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/workout_execution/application/weight_suggestion_providers.dart';
@@ -31,6 +35,7 @@ void main() {
     bool dark = false,
     double scale = 1,
     SetType type = SetType.working,
+    PreferredUnit? unit,
   }) {
     final set = WeightSuggestionFixtures.set(
       targets: targets,
@@ -70,6 +75,10 @@ void main() {
         WeightSuggestionProviders.clockProvider.overrideWithValue(
           () => WeightSuggestionFixtures.now,
         ),
+        if (unit != null)
+          AnalyticsViewProviders.unitsProvider.overrideWithValue(
+            AsyncData(unit),
+          ),
       ],
       child: MaterialApp.router(
         theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
@@ -98,6 +107,25 @@ void main() {
       expect(applied!.target.rpe, 8);
     },
   );
+  testWidgets('imperial suggestions round down to 5 lb and read in pounds', (
+    tester,
+  ) async {
+    WeightSuggestion? applied;
+    await tester.pumpWidget(
+      app(onUse: (value) => applied = value, unit: PreferredUnit.imperial),
+    );
+    await tester.pumpAndSettle();
+    // 95 kg in metric; the same estimate is 210 lb once rounded down to 5 lb.
+    expect(
+      find.text('Suggested 210 ${AppStrings.imperialWeightUnit}'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('runner_use_suggested_weight')));
+    expect(
+      UnitConversion.kilogramsToPounds(applied!.weightKg),
+      closeTo(210, 1e-9),
+    );
+  });
   testWidgets('entered weights and paused logging cannot be overwritten', (
     tester,
   ) async {

@@ -100,4 +100,32 @@ void main() {
       400,
     );
   });
+
+  testWidgets('imperial weight rows show pounds', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: BuilderSetGrid(
+            sets: const [
+              SetPrescriptionDraft(
+                id: 'w',
+                setIndex: 0,
+                setType: SetType.working,
+                prescribedWeightKg: 100,
+                prescribedRepsExact: 5,
+              ),
+            ],
+            loggingType: ExerciseLoggingType.repsWeight,
+            unit: PreferredUnit.imperial,
+            onUpdate: (_) {},
+            onRemove: (_) {},
+            onAdd: () {},
+            onRest: () {},
+          ),
+        ),
+      ),
+    );
+    expect(field(tester, 'builder_weight_w'), '220.46');
+  });
 }

@@ -1,3 +1,5 @@
+import 'package:aedify/shared/formatters/weight_formatter.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/shared/domain/rpe_load_estimator.dart';
 import 'package:aedify/features/workout_execution/domain/weight_suggestion.dart';
 
@@ -28,8 +30,8 @@ abstract final class WeightSuggestionStrings {
       value % 1 == 0 ? value.toInt().toString() : value.toStringAsFixed(1);
   static String target(WeightSuggestionTarget value) =>
       '${value.reps} reps @ RPE ${number(value.rpe)}';
-  static String suggested(double weightKg) =>
-      'Suggested ${number(weightKg)} kg';
+  static String suggested(double weightKg, PreferredUnit unit) =>
+      'Suggested ${WeightFormatter.label(weightKg, unit)}';
   static String setTarget(
     String exercise,
     int index,
@@ -37,19 +39,23 @@ abstract final class WeightSuggestionStrings {
   ) => '$exercise · Set ${index + 1} · ${target(value)}';
   static String date(DateTime value) =>
       '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
-  static String calculation(WeightSuggestion suggestion) =>
-      'Effort-adjusted strength estimate: ${number(suggestion.reference.strengthKg!)} kg. '
-      'Target load before rounding: ${number(RpeLoadEstimator.rawLoad(suggestion.reference.strengthKg!, suggestion.target.reps, suggestion.target.rpe)!)} kg.';
-  static String reference(WeightSuggestion value) {
+  static String calculation(WeightSuggestion suggestion, PreferredUnit unit) =>
+      'Effort-adjusted strength estimate: ${_weight(suggestion.reference.strengthKg!, unit)}. '
+      'Target load before rounding: ${_weight(RpeLoadEstimator.rawLoad(suggestion.reference.strengthKg!, suggestion.target.reps, suggestion.target.rpe)!, unit)}.';
+
+  /// One decimal, in kg or lb.
+  static String _weight(double kilograms, PreferredUnit unit) =>
+      '${number(unit.toDisplayWeight(kilograms))} ${unit.weightUnit}';
+  static String reference(WeightSuggestion value, PreferredUnit unit) {
     final source = value.reference;
     final day = date(source.performedAt.toLocal());
     return switch (source.source) {
       LoadReferenceSource.knownMax =>
-        'Based on your known 1RM: ${number(source.weightKg)} kg · $day',
+        'Based on your known 1RM: ${_weight(source.weightKg, unit)} · $day',
       LoadReferenceSource.currentWorkout =>
-        'Based on your latest logged working set in this workout: ${number(source.weightKg)} kg × ${source.reps} @ RPE ${number(source.rpe!)} · $day',
+        'Based on your latest logged working set in this workout: ${_weight(source.weightKg, unit)} × ${source.reps} @ RPE ${number(source.rpe!)} · $day',
       LoadReferenceSource.history =>
-        'Based on ${value.referenceCount == 1 ? 'a recent working set' : '${value.referenceCount} recent working sets'}. Reference: ${number(source.weightKg)} kg × ${source.reps} @ RPE ${number(source.rpe!)} · $day',
+        'Based on ${value.referenceCount == 1 ? 'a recent working set' : '${value.referenceCount} recent working sets'}. Reference: ${_weight(source.weightKg, unit)} × ${source.reps} @ RPE ${number(source.rpe!)} · $day',
     };
   }
 }

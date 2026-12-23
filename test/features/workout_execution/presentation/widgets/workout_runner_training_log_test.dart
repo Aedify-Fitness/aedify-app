@@ -410,7 +410,7 @@ void main() {
     for (final label in [
       WorkoutRunnerStrings.setColumn,
       WorkoutRunnerStrings.targetColumn,
-      WorkoutRunnerStrings.weightColumn,
+      AppStrings.metricWeightUnit,
       WorkoutRunnerStrings.repsColumn,
     ]) {
       expect(find.text(label), findsOneWidget);
@@ -535,12 +535,12 @@ void main() {
       expect(
         headings[0],
         containsAllInOrder([
-          WorkoutRunnerStrings.weightColumn,
+          AppStrings.metricWeightUnit,
           WorkoutRunnerStrings.repsColumn,
           WorkoutRunnerStrings.rpeColumn,
         ]),
       );
-      expect(headings[1], isNot(contains(WorkoutRunnerStrings.weightColumn)));
+      expect(headings[1], isNot(contains(AppStrings.metricWeightUnit)));
       expect(headings[1], contains(WorkoutRunnerStrings.repsColumn));
       expect(
         headings[2],

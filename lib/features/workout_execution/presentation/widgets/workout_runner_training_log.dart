@@ -11,6 +11,7 @@ import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/shared/formatters/distance_formatter.dart';
+import 'package:aedify/shared/formatters/weight_formatter.dart';
 import 'package:aedify/shared/domain/set_effort.dart';
 import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
@@ -65,7 +66,7 @@ class WorkoutRunnerTrainingLog extends StatefulWidget {
   /// Shown under the set grid (the weight-suggestion hint).
   final Widget? suggestion;
 
-  /// Units distances are typed and shown in. Weights stay in kilograms here.
+  /// Units weights and distances are typed and shown in.
   final PreferredUnit unit;
 
   @override
@@ -545,7 +546,7 @@ abstract final class _RunnerTableLayout {
       switch (column) {
         _RunnerColumn.set => WorkoutRunnerStrings.setColumn,
         _RunnerColumn.target => WorkoutRunnerStrings.targetColumn,
-        _RunnerColumn.weight => WorkoutRunnerStrings.weightColumn,
+        _RunnerColumn.weight => unit.weightUnit,
         _RunnerColumn.reps => WorkoutRunnerStrings.repsColumn,
         _RunnerColumn.duration => WorkoutRunnerStrings.durationColumn,
         _RunnerColumn.distance => unit.distanceUnit,
@@ -986,9 +987,11 @@ class _RunnerMetricCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unit = _RunnerUnitScope.of(context);
-    String show(num value) => column == _RunnerColumn.distance
-        ? DistanceFormatter.input(value.toDouble(), unit)
-        : _RunnerSetFormatting.number(value);
+    String show(num value) => switch (column) {
+      _RunnerColumn.distance => DistanceFormatter.input(value.toDouble(), unit),
+      _RunnerColumn.weight => WeightFormatter.input(value.toDouble(), unit),
+      _ => _RunnerSetFormatting.number(value),
+    };
     final actual = switch (column) {
       _RunnerColumn.weight => set.actualWeightKg,
       _RunnerColumn.reps => set.actualReps,
@@ -1028,7 +1031,7 @@ class _RunnerMetricCell extends StatelessWidget {
       _ => null,
     };
     final name = switch (column) {
-      _RunnerColumn.weight => AppStrings.actualWeight,
+      _RunnerColumn.weight => '${AppStrings.actualWeight} (${unit.weightUnit})',
       _RunnerColumn.reps => AppStrings.actualReps,
       _RunnerColumn.duration =>
         '${AppStrings.actualDuration} (${AppStrings.secondsUnitAbbreviation})',
@@ -1052,9 +1055,10 @@ class _RunnerMetricCell extends StatelessWidget {
       highlighted: highlighted,
       secondary: secondary,
       onChanged: (value) => onUpdate(switch (column) {
+        // Typed in kg or lb; stored in kg.
         _RunnerColumn.weight => _RunnerSetFormatting.withActuals(
           set,
-          weight: value,
+          weight: WeightFormatter.parse(value, unit)?.toString() ?? '',
         ),
         _RunnerColumn.reps => _RunnerSetFormatting.withActuals(
           set,
@@ -1376,11 +1380,11 @@ abstract final class _RunnerSetFormatting {
     }
     final reps = _reps(set);
     final weight = set.prescribedWeightKg;
-    if (weight != null && reps != null) return '${number(weight)} × $reps';
-    if (reps != null) return reps;
-    if (weight != null) {
-      return '${number(weight)} ${AppStrings.metricWeightUnit}';
+    if (weight != null && reps != null) {
+      return '${WeightFormatter.input(weight, unit)} × $reps';
     }
+    if (reps != null) return reps;
+    if (weight != null) return WeightFormatter.label(weight, unit);
     if (set.prescribedDurationSeconds != null) {
       return '${set.prescribedDurationSeconds}${AppStrings.secondsUnitAbbreviation}';
     }
@@ -1513,7 +1517,7 @@ abstract final class _RunnerSetFormatting {
   );
 }
 
-/// Gives the training log's cells the units distances are typed in.
+/// Gives the training log's cells the units weights and distances use.
 class _RunnerUnitScope extends InheritedWidget {
   const _RunnerUnitScope({required this.unit, required super.child});
 

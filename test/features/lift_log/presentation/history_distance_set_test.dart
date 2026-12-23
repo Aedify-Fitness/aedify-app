@@ -266,4 +266,86 @@ void main() {
     expect(set.actualDistanceMeters, 2000);
     expect(set.actualDurationSeconds, 470);
   });
+
+  testWidgets('imperial weight corrections use pounds; untouched stays exact', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final date = DateTime(2026, 12, 20);
+    await db
+        .into(db.workoutSessions)
+        .insert(
+          WorkoutSessionsCompanion.insert(
+            id: 'session',
+            source: 'standalone',
+            name: 'Squat day',
+            startedAt: date,
+            completedAt: Value(date.add(const Duration(hours: 1))),
+            status: 'completed',
+            createdAt: date,
+            updatedAt: date,
+          ),
+        );
+    await db
+        .into(db.workoutSessionExercises)
+        .insert(
+          WorkoutSessionExercisesCompanion.insert(
+            id: 'exercise',
+            workoutSessionId: 'session',
+            exerciseId: 7,
+            exerciseNameSnapshot: 'Squat',
+            sortOrder: 0,
+          ),
+        );
+    await db
+        .into(db.setLogs)
+        .insert(
+          SetLogsCompanion.insert(
+            id: 'set',
+            workoutSessionExerciseId: 'exercise',
+            exerciseId: 7,
+            performedAt: date,
+            setIndex: 0,
+            actualReps: const Value(5),
+            actualWeightKg: const Value(100),
+            completed: const Value(true),
+            createdAt: date,
+            updatedAt: date,
+          ),
+        );
+    final repository = DriftWorkoutHistoryRepository(
+      workoutSessionDao: WorkoutSessionDao(db),
+      workoutSessionExerciseDao: WorkoutSessionExerciseDao(db),
+      setLogDao: SetLogDao(db),
+    );
+    await pump(tester, repository, unit: PreferredUnit.imperial);
+
+    expect(
+      find.text(
+        '${AppStrings.actualWeight} (${AppStrings.imperialWeightUnit})',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<TextField>(field(AppStrings.actualWeight)).controller!.text,
+      '220.46',
+    );
+    await tester.enterText(field(AppStrings.actualReps), '6');
+    await save(tester);
+    var set = (await repository.getSessionDetail(
+      'session',
+    ))!.exercises.single.sets.single;
+    expect(set.actualWeightKg, 100);
+    expect(set.actualReps, 6);
+
+    await tester.tap(find.byKey(const ValueKey('history_correct_set')));
+    await tester.pumpAndSettle();
+    await tester.enterText(field(AppStrings.actualWeight), '225');
+    await save(tester);
+    set = (await repository.getSessionDetail(
+      'session',
+    ))!.exercises.single.sets.single;
+    expect(set.actualWeightKg, closeTo(102.0582, 1e-4));
+  });
 }

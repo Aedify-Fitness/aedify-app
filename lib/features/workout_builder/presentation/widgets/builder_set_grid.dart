@@ -4,6 +4,7 @@ import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/shared/formatters/distance_formatter.dart';
+import 'package:aedify/shared/formatters/weight_formatter.dart';
 import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
@@ -43,8 +44,9 @@ abstract final class BuilderSetFormat {
     return '';
   }
 
-  static String weight(SetPrescriptionDraft set) =>
-      set.prescribedWeightKg == null ? '' : number(set.prescribedWeightKg!);
+  /// Planned weight in kg, or lb with imperial units.
+  static String weight(SetPrescriptionDraft set, PreferredUnit unit) =>
+      WeightFormatter.input(set.prescribedWeightKg, unit);
 
   static String duration(int? seconds) => seconds == null
       ? ''
@@ -95,14 +97,17 @@ abstract final class BuilderSetFormat {
     );
   }
 
+  /// Typed kg (or lb with imperial units), stored as kg.
   static SetPrescriptionDraft? applyWeight(
     SetPrescriptionDraft set,
     String raw,
+    PreferredUnit unit,
   ) {
-    final text = raw.trim();
-    if (text.isEmpty) return set.clearWeight();
-    final value = double.tryParse(text.replaceAll(',', '.'));
-    return value == null ? null : set.copyWith(prescribedWeightKg: value);
+    if (raw.trim().isEmpty) return set.clearWeight();
+    final kilograms = WeightFormatter.parse(raw, unit);
+    return kilograms == null
+        ? null
+        : set.copyWith(prescribedWeightKg: kilograms);
   }
 
   static String distance(SetPrescriptionDraft set, PreferredUnit unit) =>
@@ -157,7 +162,7 @@ class BuilderSetGrid extends StatelessWidget {
   final List<SetPrescriptionDraft> sets;
   final ExerciseLoggingType loggingType;
 
-  /// Units distances are typed in. Weights stay in kilograms here.
+  /// Units weights and distances are typed in.
   final PreferredUnit unit;
   final ValueChanged<SetPrescriptionDraft> onUpdate;
   final ValueChanged<SetPrescriptionDraft> onRemove;
@@ -315,7 +320,7 @@ class _SetRowState extends State<_SetRow> {
   /// the parent rebuilds with the stored set.
   late SetPrescriptionDraft _current = widget.set;
   late final _weight = TextEditingController(
-    text: BuilderSetFormat.weight(widget.set),
+    text: BuilderSetFormat.weight(widget.set, widget.unit),
   );
   late final _reps = TextEditingController(
     text: BuilderSetFormat.reps(widget.set),
@@ -334,7 +339,7 @@ class _SetRowState extends State<_SetRow> {
   void didUpdateWidget(_SetRow oldWidget) {
     super.didUpdateWidget(oldWidget);
     _current = widget.set;
-    _sync(_weight, BuilderSetFormat.weight);
+    _sync(_weight, (s) => BuilderSetFormat.weight(s, widget.unit));
     _sync(_reps, BuilderSetFormat.reps);
     _sync(_effort, BuilderSetFormat.effort);
     _sync(_duration, (s) => BuilderSetFormat.duration(s.durationSeconds));
@@ -357,7 +362,7 @@ class _SetRowState extends State<_SetRow> {
     String Function(SetPrescriptionDraft) format,
   ) {
     final apply = controller == _weight
-        ? BuilderSetFormat.applyWeight
+        ? _applyWeight
         : controller == _reps
         ? BuilderSetFormat.applyReps
         : controller == _effort
@@ -377,6 +382,9 @@ class _SetRowState extends State<_SetRow> {
     _distance.dispose();
     super.dispose();
   }
+
+  SetPrescriptionDraft? _applyWeight(SetPrescriptionDraft set, String raw) =>
+      BuilderSetFormat.applyWeight(set, raw, widget.unit);
 
   SetPrescriptionDraft? _applyDistance(SetPrescriptionDraft set, String raw) =>
       BuilderSetFormat.applyDistance(set, raw, widget.unit);
@@ -415,9 +423,9 @@ class _SetRowState extends State<_SetRow> {
           controller: _weight,
           label:
               '${AppStrings.weight} ${WorkoutBuilderStrings.setLabel(number)}',
-          hint: WorkoutBuilderStrings.weightKg,
+          hint: widget.unit.weightUnit,
           decimal: true,
-          onChanged: (t) => _changed(t, BuilderSetFormat.applyWeight),
+          onChanged: (t) => _changed(t, _applyWeight),
         ),
       if (widget.loggingType == ExerciseLoggingType.distance)
         _FieldCell(

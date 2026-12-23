@@ -216,7 +216,7 @@ void main() {
         WorkoutRunnerStrings.targetColumn,
         ...switch (type) {
           ExerciseLoggingType.repsWeight => [
-            WorkoutRunnerStrings.weightColumn,
+            AppStrings.metricWeightUnit,
             WorkoutRunnerStrings.repsColumn,
           ],
           ExerciseLoggingType.repsOnly => [WorkoutRunnerStrings.repsColumn],
@@ -357,5 +357,38 @@ void main() {
     expect(find.text('328 yd'), findsOneWidget);
     await _ActualEntryFixtures.enter(tester, 'active_distance_field', '440');
     expect(key.currentState!.set.actualDistanceMeters, closeTo(402.336, 0.001));
+  });
+
+  testWidgets('imperial users read and type weight in pounds; kg is stored', (
+    tester,
+  ) async {
+    final key = GlobalKey<_ActualEntryHarnessState>();
+    await _ActualEntryFixtures.pump(
+      tester,
+      _ActualEntryHarness(key: key, unit: PreferredUnit.imperial),
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('workout_runner_table_columns')),
+        matching: find.text(AppStrings.imperialWeightUnit),
+      ),
+      findsOneWidget,
+    );
+    // 40 kg planned reads as 88.18 lb in the hint and the target.
+    final weight = tester.widget<TextField>(
+      find.byKey(const Key('active_weight_field')),
+    );
+    expect(weight.decoration!.hintText, '88.18');
+    expect(find.text('88.18 × 8'), findsOneWidget);
+    await _ActualEntryFixtures.enter(tester, 'active_weight_field', '225');
+    expect(key.currentState!.set.actualWeightKg, closeTo(102.0582, 0.0001));
+    await tester.pump();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('active_weight_field')))
+          .controller!
+          .text,
+      '225',
+    );
   });
 }

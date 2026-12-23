@@ -1,5 +1,17 @@
 # Aedify — Changelog
 
+## 2026-12-23 — Set weights follow the unit setting
+
+- **Weights now follow the profile unit setting.** People with imperial units read and type set weights in pounds in:
+  - the workout screen: column heading, inputs, target column and hints;
+  - the workout builder and programme set grids;
+  - the history correction sheet;
+  - the weight suggestion card and its explanation sheet.
+- Weights are still stored in kilograms. Typed pounds are converted on entry, and shown with up to two decimals, so 225 lb reads back as 225. The correction sheet keeps the stored value when the weight field is untouched.
+- **Weight suggestions round down to 5 lb for imperial users** (user decision); metric stays at 2.5 kg steps. See `RpeLoadEstimator.load(unit:)`.
+- New shared `WeightFormatter` (input, parse, label).
+- Removed the unused `WorkoutBuilderStrings.weightKg` and `WorkoutRunnerStrings.weightColumn` (`kg`).
+
 ## 2026-12-23 — Distance logging type
 
 - **New `ExerciseLoggingType.distance`** (user-approved scope change, follows pass H):
