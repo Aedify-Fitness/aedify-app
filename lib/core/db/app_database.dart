@@ -82,7 +82,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? AppDatabase._openConnection());
 
   @override
-  int get schemaVersion => 24;
+  int get schemaVersion => 25;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -280,6 +280,17 @@ class AppDatabase extends _$AppDatabase {
         }
         if (!columns.contains('demo_media_type')) {
           await m.addColumn(exercises, exercises.demoMediaType);
+        }
+      }
+      if (from < 25) {
+        final columns = (await customSelect(
+          'PRAGMA table_info(progress_media_reminder_settings)',
+        ).get()).map((row) => row.read<String>('name')).toSet();
+        if (!columns.contains('remind_at_minutes')) {
+          await m.addColumn(
+            progressMediaReminderSettings,
+            progressMediaReminderSettings.remindAtMinutes,
+          );
         }
       }
       if (from < to) {

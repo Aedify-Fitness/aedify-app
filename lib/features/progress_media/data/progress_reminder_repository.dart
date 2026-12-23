@@ -11,7 +11,7 @@ class ProgressReminderRepository {
     var revision = 0;
     return _db
         .customSelect(
-          'SELECT r.enabled, r.cadence, r.last_session_at, r.next_reminder_at, r.last_prompted_at, '
+          'SELECT r.enabled, r.cadence, r.last_session_at, r.next_reminder_at, r.last_prompted_at, r.remind_at_minutes, '
           '(SELECT notifications_enabled FROM app_settings LIMIT 1) AS notifications_allowed, '
           '(SELECT COUNT(*) FROM progress_media_sessions WHERE deleted_at IS NULL) AS session_count '
           'FROM (SELECT 1) AS seed LEFT JOIN progress_media_reminder_settings AS r ON r.id = \'default\'',
@@ -49,11 +49,19 @@ class ProgressReminderRepository {
                 lastSessionAt: row.lastSessionAt?.toUtc(),
                 nextReminderAt: row.nextReminderAt?.toUtc(),
                 lastPromptedAt: row.lastPromptedAt?.toUtc(),
+                remindAtMinutes: row.remindAtMinutes,
               ),
       );
     }),
   );
-  Future<void> choose(ProgressReminderCadence cadence, DateTime now) => _safe(
+
+  /// Saves the rhythm and, when given, the time of day ([minutes] after
+  /// midnight), and works out the next reminder from both.
+  Future<void> choose(
+    ProgressReminderCadence cadence,
+    DateTime now, {
+    int? minutes,
+  }) => _safe(
     () => _db.transaction(() async {
       final context = await load();
       final state = context.reminder;
@@ -65,14 +73,16 @@ class ProgressReminderRepository {
           enabled: Value(cadence != ProgressReminderCadence.off),
           cadence: Value(cadence.dbValue),
           lastPromptedAt: Value(state.lastPromptedAt ?? now),
+          remindAtMinutes: minutes == null
+              ? const Value.absent()
+              : Value(minutes),
           nextReminderAt: Value(
-            cadence == ProgressReminderCadence.off
-                ? null
-                : ProgressReminderPolicy.next(
-                    state.lastSessionAt!.toLocal(),
-                    cadence,
-                    now.toLocal(),
-                  ).toUtc(),
+            ProgressReminderPolicy.preview(
+              state.lastSessionAt,
+              cadence,
+              minutes ?? state.minutes,
+              now,
+            )?.toUtc(),
           ),
           updatedAt: Value(now),
         ),

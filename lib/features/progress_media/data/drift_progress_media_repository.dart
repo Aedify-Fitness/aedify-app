@@ -203,8 +203,12 @@ class DriftProgressMediaRepository implements ProgressMediaRepository {
                 reminders?.enabled == true &&
                         (last == null || draft.capturedAt.isAfter(last))
                     ? ProgressReminderPolicy.next(
-                        draft.capturedAt.toLocal(),
-                        ProgressReminderCadence.fromDb(reminders!.cadence!),
+                        ProgressReminderPolicy.anchor(
+                          draft.capturedAt,
+                          reminders!.remindAtMinutes ??
+                              ProgressMediaReminderState.defaultMinutes,
+                        ),
+                        ProgressReminderCadence.fromDb(reminders.cadence!),
                         now.toLocal(),
                       ).toUtc()
                     : reminders?.nextReminderAt,

@@ -255,13 +255,21 @@ class ProgressMediaReminderState {
     this.lastSessionAt,
     this.nextReminderAt,
     this.lastPromptedAt,
+    this.remindAtMinutes,
   });
+
+  /// 08:00, the time reminders fire until the user picks another.
+  static const defaultMinutes = 8 * 60;
 
   final bool enabled;
   final ProgressReminderCadence? cadence;
   final DateTime? lastSessionAt;
   final DateTime? nextReminderAt;
   final DateTime? lastPromptedAt;
+  final int? remindAtMinutes;
+
+  /// Local time of day, in minutes after midnight.
+  int get minutes => remindAtMinutes ?? defaultMinutes;
 
   bool get canPrompt => lastSessionAt != null && lastPromptedAt == null;
 }

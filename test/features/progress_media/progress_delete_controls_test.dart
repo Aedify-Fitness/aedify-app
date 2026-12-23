@@ -1,3 +1,4 @@
+import 'package:aedify/features/progress_media/presentation/progress_checkin_strings.dart';
 import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/progress_media/application/progress_deletion_providers.dart';
@@ -12,6 +13,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
+  test('storage sizes read in KB, MB and GB', () {
+    expect(ProgressStorageFormat.size(0), '0 KB');
+    expect(ProgressStorageFormat.size(940 * 1024), '940 KB');
+    expect(ProgressStorageFormat.size((4.2 * 1024 * 1024).round()), '4.2 MB');
+    expect(ProgressStorageFormat.size(412 * 1024 * 1024), '412 MB');
+    expect(
+      ProgressStorageFormat.size((1.3 * 1024 * 1024 * 1024).round()),
+      '1.3 GB',
+    );
+  });
   for (final scope in ProgressDeleteScope.values) {
     testWidgets(
       '${scope.name} deletion requires explicit confirmation and cancel is a no-op',

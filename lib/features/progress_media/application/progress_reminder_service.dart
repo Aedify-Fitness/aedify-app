@@ -21,11 +21,17 @@ class ProgressReminderService {
   Future<void> _tail = Future.value();
   Future<ProgressReminderView> refresh({
     ProgressReminderCadence? choice,
+    int? minutes,
     bool request = false,
     ProgressReminderEvent? event,
   }) {
     final result = _tail.then(
-      (_) => _refresh(choice: choice, request: request, event: event),
+      (_) => _refresh(
+        choice: choice,
+        minutes: minutes,
+        request: request,
+        event: event,
+      ),
     );
     _tail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return result;
@@ -33,6 +39,7 @@ class ProgressReminderService {
 
   Future<ProgressReminderView> _refresh({
     ProgressReminderCadence? choice,
+    int? minutes,
     bool request = false,
     ProgressReminderEvent? event,
   }) async {
@@ -41,7 +48,7 @@ class ProgressReminderService {
     try {
       final launch = await scheduler.initialize();
       if (choice != null) {
-        await repository.choose(choice, now());
+        await repository.choose(choice, now(), minutes: minutes);
         context = await repository.load();
       }
       if (event != null || launch != null) {
@@ -116,7 +123,8 @@ class ProgressReminderService {
       a.reminder.enabled == b.reminder.enabled &&
       a.reminder.cadence == b.reminder.cadence &&
       a.reminder.nextReminderAt == b.reminder.nextReminderAt &&
-      a.reminder.lastSessionAt == b.reminder.lastSessionAt;
+      a.reminder.lastSessionAt == b.reminder.lastSessionAt &&
+      a.reminder.minutes == b.reminder.minutes;
   Future<void> _act(
     ProgressReminderContext context,
     ProgressReminderEvent event,
@@ -144,7 +152,7 @@ class ProgressReminderService {
     final next = event.action == ProgressReminderAction.snooze
         ? now().add(const Duration(days: 1)).toUtc()
         : ProgressReminderPolicy.next(
-            state.lastSessionAt!.toLocal(),
+            ProgressReminderPolicy.anchor(state.lastSessionAt!, state.minutes),
             state.cadence!,
             now().isAfter(event.due) ? now().toLocal() : event.due.toLocal(),
           ).toUtc();

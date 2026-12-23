@@ -1,7 +1,5 @@
 class AppStrings {
   static const progressStorage = 'Progress storage';
-  static const progressStorageHint =
-      'Saved media stays on this device. Storage totals include registered originals and derived files.';
   static const progressDeleteItem = 'Delete media';
   static const progressDeleteSession = 'Delete check-in';
   static const progressDeleteAll = 'Delete all progress media';
@@ -18,9 +16,6 @@ class AppStrings {
       'This check-in is no longer available.';
   static const progressBackToTimeline = 'Back to check-ins';
   static const progressRetryCleanup = 'Retry cleanup';
-  static String progressStorageSummary(int count, String size) => count == 1
-      ? '1 saved check-in · $size'
-      : '$count saved check-ins · $size';
   static String progressPendingSummary(int count, String size) => count == 1
       ? '1 file awaiting cleanup · $size'
       : '$count files awaiting cleanup · $size';
@@ -29,8 +24,6 @@ class AppStrings {
   static const progressReminderTitle = 'Check-in reminders';
   static const progressReminderPrompt =
       'When would you like your next check-in?';
-  static const progressReminderHint =
-      'Keep a rhythm that suits you. Reminders stay on this device.';
   static const progressReminderTwoWeeks = 'Every 2 weeks';
   static const progressReminderMonthly = 'Monthly';
   static const progressReminderThreeMonths = 'Every 3 months';

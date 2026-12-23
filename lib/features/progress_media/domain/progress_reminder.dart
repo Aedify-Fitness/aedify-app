@@ -62,6 +62,30 @@ class ProgressReminderEvent {
 /// Calendar cadence preserves the original day, clamping only shorter months.
 abstract final class ProgressReminderPolicy {
   static const horizon = 12;
+
+  /// The rhythm's anchor: the last check-in's local date at the reminder
+  /// time ([minutes] after midnight).
+  static DateTime anchor(DateTime lastSessionAt, int minutes) {
+    final local = lastSessionAt.toLocal();
+    return DateTime(
+      local.year,
+      local.month,
+      local.day,
+      minutes ~/ 60,
+      minutes % 60,
+    );
+  }
+
+  /// When the next reminder fires for [cadence] at [minutes], after [now].
+  static DateTime? preview(
+    DateTime? lastSessionAt,
+    ProgressReminderCadence cadence,
+    int minutes,
+    DateTime now,
+  ) => lastSessionAt == null || cadence == ProgressReminderCadence.off
+      ? null
+      : next(anchor(lastSessionAt, minutes), cadence, now.toLocal());
+
   static DateTime advance(
     DateTime anchor,
     ProgressReminderCadence cadence,
@@ -128,7 +152,7 @@ abstract final class ProgressReminderPolicy {
       return const [];
     }
     // Compute against local calendar dates; OS schedules receive UTC instants.
-    final localAnchor = anchor.toLocal();
+    final localAnchor = ProgressReminderPolicy.anchor(anchor, state.minutes);
     var due = first.isAfter(now)
         ? first
         : next(localAnchor, cadence, now).toUtc();

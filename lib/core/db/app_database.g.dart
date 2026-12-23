@@ -31747,6 +31747,17 @@ class $ProgressMediaReminderSettingsTable extends ProgressMediaReminderSettings
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _remindAtMinutesMeta = const VerificationMeta(
+    'remindAtMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> remindAtMinutes = GeneratedColumn<int>(
+    'remind_at_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -31777,6 +31788,7 @@ class $ProgressMediaReminderSettingsTable extends ProgressMediaReminderSettings
     lastSessionAt,
     nextReminderAt,
     lastPromptedAt,
+    remindAtMinutes,
     createdAt,
     updatedAt,
   ];
@@ -31834,6 +31846,15 @@ class $ProgressMediaReminderSettingsTable extends ProgressMediaReminderSettings
         ),
       );
     }
+    if (data.containsKey('remind_at_minutes')) {
+      context.handle(
+        _remindAtMinutesMeta,
+        remindAtMinutes.isAcceptableOrUnknown(
+          data['remind_at_minutes']!,
+          _remindAtMinutesMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -31886,6 +31907,10 @@ class $ProgressMediaReminderSettingsTable extends ProgressMediaReminderSettings
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_prompted_at'],
       ),
+      remindAtMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remind_at_minutes'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -31911,6 +31936,10 @@ class ProgressMediaReminderSettingsRow extends DataClass
   final DateTime? lastSessionAt;
   final DateTime? nextReminderAt;
   final DateTime? lastPromptedAt;
+
+  /// Local time of day reminders fire, in minutes after midnight; null
+  /// means the default (08:00).
+  final int? remindAtMinutes;
   final DateTime createdAt;
   final DateTime updatedAt;
   const ProgressMediaReminderSettingsRow({
@@ -31920,6 +31949,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
     this.lastSessionAt,
     this.nextReminderAt,
     this.lastPromptedAt,
+    this.remindAtMinutes,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -31939,6 +31969,9 @@ class ProgressMediaReminderSettingsRow extends DataClass
     }
     if (!nullToAbsent || lastPromptedAt != null) {
       map['last_prompted_at'] = Variable<DateTime>(lastPromptedAt);
+    }
+    if (!nullToAbsent || remindAtMinutes != null) {
+      map['remind_at_minutes'] = Variable<int>(remindAtMinutes);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -31961,6 +31994,9 @@ class ProgressMediaReminderSettingsRow extends DataClass
       lastPromptedAt: lastPromptedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastPromptedAt),
+      remindAtMinutes: remindAtMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remindAtMinutes),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -31978,6 +32014,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
       lastSessionAt: serializer.fromJson<DateTime?>(json['lastSessionAt']),
       nextReminderAt: serializer.fromJson<DateTime?>(json['nextReminderAt']),
       lastPromptedAt: serializer.fromJson<DateTime?>(json['lastPromptedAt']),
+      remindAtMinutes: serializer.fromJson<int?>(json['remindAtMinutes']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -31992,6 +32029,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
       'lastSessionAt': serializer.toJson<DateTime?>(lastSessionAt),
       'nextReminderAt': serializer.toJson<DateTime?>(nextReminderAt),
       'lastPromptedAt': serializer.toJson<DateTime?>(lastPromptedAt),
+      'remindAtMinutes': serializer.toJson<int?>(remindAtMinutes),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -32004,6 +32042,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
     Value<DateTime?> lastSessionAt = const Value.absent(),
     Value<DateTime?> nextReminderAt = const Value.absent(),
     Value<DateTime?> lastPromptedAt = const Value.absent(),
+    Value<int?> remindAtMinutes = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => ProgressMediaReminderSettingsRow(
@@ -32019,6 +32058,9 @@ class ProgressMediaReminderSettingsRow extends DataClass
     lastPromptedAt: lastPromptedAt.present
         ? lastPromptedAt.value
         : this.lastPromptedAt,
+    remindAtMinutes: remindAtMinutes.present
+        ? remindAtMinutes.value
+        : this.remindAtMinutes,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -32038,6 +32080,9 @@ class ProgressMediaReminderSettingsRow extends DataClass
       lastPromptedAt: data.lastPromptedAt.present
           ? data.lastPromptedAt.value
           : this.lastPromptedAt,
+      remindAtMinutes: data.remindAtMinutes.present
+          ? data.remindAtMinutes.value
+          : this.remindAtMinutes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -32052,6 +32097,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
           ..write('lastSessionAt: $lastSessionAt, ')
           ..write('nextReminderAt: $nextReminderAt, ')
           ..write('lastPromptedAt: $lastPromptedAt, ')
+          ..write('remindAtMinutes: $remindAtMinutes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -32066,6 +32112,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
     lastSessionAt,
     nextReminderAt,
     lastPromptedAt,
+    remindAtMinutes,
     createdAt,
     updatedAt,
   );
@@ -32079,6 +32126,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
           other.lastSessionAt == this.lastSessionAt &&
           other.nextReminderAt == this.nextReminderAt &&
           other.lastPromptedAt == this.lastPromptedAt &&
+          other.remindAtMinutes == this.remindAtMinutes &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -32091,6 +32139,7 @@ class ProgressMediaReminderSettingsCompanion
   final Value<DateTime?> lastSessionAt;
   final Value<DateTime?> nextReminderAt;
   final Value<DateTime?> lastPromptedAt;
+  final Value<int?> remindAtMinutes;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -32101,6 +32150,7 @@ class ProgressMediaReminderSettingsCompanion
     this.lastSessionAt = const Value.absent(),
     this.nextReminderAt = const Value.absent(),
     this.lastPromptedAt = const Value.absent(),
+    this.remindAtMinutes = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -32112,6 +32162,7 @@ class ProgressMediaReminderSettingsCompanion
     this.lastSessionAt = const Value.absent(),
     this.nextReminderAt = const Value.absent(),
     this.lastPromptedAt = const Value.absent(),
+    this.remindAtMinutes = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -32124,6 +32175,7 @@ class ProgressMediaReminderSettingsCompanion
     Expression<DateTime>? lastSessionAt,
     Expression<DateTime>? nextReminderAt,
     Expression<DateTime>? lastPromptedAt,
+    Expression<int>? remindAtMinutes,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -32135,6 +32187,7 @@ class ProgressMediaReminderSettingsCompanion
       if (lastSessionAt != null) 'last_session_at': lastSessionAt,
       if (nextReminderAt != null) 'next_reminder_at': nextReminderAt,
       if (lastPromptedAt != null) 'last_prompted_at': lastPromptedAt,
+      if (remindAtMinutes != null) 'remind_at_minutes': remindAtMinutes,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -32148,6 +32201,7 @@ class ProgressMediaReminderSettingsCompanion
     Value<DateTime?>? lastSessionAt,
     Value<DateTime?>? nextReminderAt,
     Value<DateTime?>? lastPromptedAt,
+    Value<int?>? remindAtMinutes,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -32159,6 +32213,7 @@ class ProgressMediaReminderSettingsCompanion
       lastSessionAt: lastSessionAt ?? this.lastSessionAt,
       nextReminderAt: nextReminderAt ?? this.nextReminderAt,
       lastPromptedAt: lastPromptedAt ?? this.lastPromptedAt,
+      remindAtMinutes: remindAtMinutes ?? this.remindAtMinutes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -32186,6 +32241,9 @@ class ProgressMediaReminderSettingsCompanion
     if (lastPromptedAt.present) {
       map['last_prompted_at'] = Variable<DateTime>(lastPromptedAt.value);
     }
+    if (remindAtMinutes.present) {
+      map['remind_at_minutes'] = Variable<int>(remindAtMinutes.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -32207,6 +32265,7 @@ class ProgressMediaReminderSettingsCompanion
           ..write('lastSessionAt: $lastSessionAt, ')
           ..write('nextReminderAt: $nextReminderAt, ')
           ..write('lastPromptedAt: $lastPromptedAt, ')
+          ..write('remindAtMinutes: $remindAtMinutes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -47532,6 +47591,7 @@ typedef $$ProgressMediaReminderSettingsTableCreateCompanionBuilder =
       Value<DateTime?> lastSessionAt,
       Value<DateTime?> nextReminderAt,
       Value<DateTime?> lastPromptedAt,
+      Value<int?> remindAtMinutes,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -47544,6 +47604,7 @@ typedef $$ProgressMediaReminderSettingsTableUpdateCompanionBuilder =
       Value<DateTime?> lastSessionAt,
       Value<DateTime?> nextReminderAt,
       Value<DateTime?> lastPromptedAt,
+      Value<int?> remindAtMinutes,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -47585,6 +47646,11 @@ class $$ProgressMediaReminderSettingsTableFilterComposer
 
   ColumnFilters<DateTime> get lastPromptedAt => $composableBuilder(
     column: $table.lastPromptedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remindAtMinutes => $composableBuilder(
+    column: $table.remindAtMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -47638,6 +47704,11 @@ class $$ProgressMediaReminderSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get remindAtMinutes => $composableBuilder(
+    column: $table.remindAtMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -47679,6 +47750,11 @@ class $$ProgressMediaReminderSettingsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get lastPromptedAt => $composableBuilder(
     column: $table.lastPromptedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get remindAtMinutes => $composableBuilder(
+    column: $table.remindAtMinutes,
     builder: (column) => column,
   );
 
@@ -47741,6 +47817,7 @@ class $$ProgressMediaReminderSettingsTableTableManager
                 Value<DateTime?> lastSessionAt = const Value.absent(),
                 Value<DateTime?> nextReminderAt = const Value.absent(),
                 Value<DateTime?> lastPromptedAt = const Value.absent(),
+                Value<int?> remindAtMinutes = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -47751,6 +47828,7 @@ class $$ProgressMediaReminderSettingsTableTableManager
                 lastSessionAt: lastSessionAt,
                 nextReminderAt: nextReminderAt,
                 lastPromptedAt: lastPromptedAt,
+                remindAtMinutes: remindAtMinutes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -47763,6 +47841,7 @@ class $$ProgressMediaReminderSettingsTableTableManager
                 Value<DateTime?> lastSessionAt = const Value.absent(),
                 Value<DateTime?> nextReminderAt = const Value.absent(),
                 Value<DateTime?> lastPromptedAt = const Value.absent(),
+                Value<int?> remindAtMinutes = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -47773,6 +47852,7 @@ class $$ProgressMediaReminderSettingsTableTableManager
                 lastSessionAt: lastSessionAt,
                 nextReminderAt: nextReminderAt,
                 lastPromptedAt: lastPromptedAt,
+                remindAtMinutes: remindAtMinutes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

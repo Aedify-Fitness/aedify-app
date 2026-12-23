@@ -14,9 +14,25 @@ class ProgressCleanupStatus {
     this.pendingFiles = 0,
     this.pendingBytes = 0,
     this.retryNeeded = false,
+    this.photoCount = 0,
+    this.photoBytes = 0,
+    this.videoCount = 0,
+    this.videoBytes = 0,
   });
   final int sessionCount;
   final int activeBytes;
+
+  /// Saved originals, split by kind; [otherBytes] is the rest of
+  /// [activeBytes] (thumbnails, extracted frames).
+  final int photoCount;
+  final int photoBytes;
+  final int videoCount;
+  final int videoBytes;
+  int get otherBytes {
+    final rest = activeBytes - photoBytes - videoBytes;
+    return rest < 0 ? 0 : rest;
+  }
+
   final int pendingFiles;
   final int pendingBytes;
   final bool retryNeeded;

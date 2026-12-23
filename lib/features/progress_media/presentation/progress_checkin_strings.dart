@@ -51,3 +51,48 @@ abstract final class ProgressDetailStrings {
   static String metric(String name, String unit) => '$name ($unit)';
   static String labelled(String label, String value) => '$label: $value';
 }
+
+/// Copy for check-in reminders (design `ProgReminders`).
+abstract final class ProgressReminderStrings {
+  static const hint =
+      'A regular check-in makes slow change visible. Pick a rhythm. '
+      'You can snooze or skip any reminder.';
+  static const recommended = 'Recommended';
+  static const time = 'Time';
+  static const timeHint = 'Morning light is most consistent';
+  static String next(String date, String time) => 'Next reminder: $date, $time';
+}
+
+/// Copy for the progress storage page (design `ProgStorage`).
+abstract final class ProgressStorageStrings {
+  static const onDevice = 'on this device';
+  static String photos(int count) => 'Photos · $count';
+  static String videos(int count) => 'Videos · $count';
+  static const thumbnails = 'Thumbnails';
+  static const neverExported = 'Progress media is never included in exports.';
+  static const deleteAllHint =
+      "This can't be undone. Workouts and stats are kept.";
+  static String kb(String size) => '$size KB';
+  static String mb(String size) => '$size MB';
+  static String gb(String size) => '$size GB';
+}
+
+/// Byte sizes for people: "0 KB", "940 KB", "4.2 MB", "412 MB", "1.3 GB".
+abstract final class ProgressStorageFormat {
+  static const _kb = 1024;
+  static const _mb = 1024 * 1024;
+  static const _gb = 1024 * 1024 * 1024;
+
+  static String size(int bytes) {
+    if (bytes < _mb) {
+      return ProgressStorageStrings.kb((bytes / _kb).ceil().toString());
+    }
+    if (bytes < _gb) {
+      final mb = bytes / _mb;
+      return ProgressStorageStrings.mb(
+        mb < 10 ? mb.toStringAsFixed(1) : mb.round().toString(),
+      );
+    }
+    return ProgressStorageStrings.gb((bytes / _gb).toStringAsFixed(1));
+  }
+}
