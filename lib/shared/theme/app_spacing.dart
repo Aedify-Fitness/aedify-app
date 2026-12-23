@@ -837,6 +837,22 @@ abstract final class AppLibraryTokens {
   static const double pickerHeightFactor = 0.9;
 }
 
+/// "Browse by muscle" page (design `Bodymap` / `BodymapBack`).
+abstract final class AppBodymapTokens {
+  static const double figureWidth = 190;
+  static const double figureHeight = 360;
+  static const double cardRadius = 24;
+  static const double cardTop = AppSpacing.md;
+  static const double cardBottom = AppSpacing.controlGap;
+  static const double flipInset = AppSpacing.controlGap;
+  static const double flipHeight = 36;
+  static const double flipIcon = 16;
+  static const double legendSwatch = 12;
+  static const double legendSwatchRadius = 4;
+  static const double legendGap = AppSpacing.md;
+  static const double showHeight = 56;
+}
+
 abstract final class AppExerciseLibraryTokens {
   static const double controlSize = AppLibraryTokens.controlSize;
   static const double maxContentWidth = AppLibraryTokens.maxContentWidth;

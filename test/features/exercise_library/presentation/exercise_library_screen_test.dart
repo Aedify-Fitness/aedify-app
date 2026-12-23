@@ -240,6 +240,59 @@ void main() {
       expect(find.text('Shoulders'), findsOneWidget);
     });
 
+    testWidgets('body-map muscles show as a chip that removes them', (
+      tester,
+    ) async {
+      mockRepository.searchResults = _benchPressItem();
+      await tester.pumpWidget(createTestApp(mockRepository));
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ExerciseLibraryScreen)),
+      );
+      container
+          .read(AppProviders.exerciseSearchControllerProvider.notifier)
+          .updateFilters(
+            const ExerciseFilterState(
+              muscles: {BodymapBucket.back, BodymapBucket.chest},
+            ),
+          );
+      await tester.pumpAndSettle();
+
+      final chip = find.byKey(
+        const ValueKey('exercise_library_filter_bodymap'),
+      );
+      expect(chip, findsOneWidget);
+      // Named in body order, also as the results heading.
+      expect(find.text('Chest, Back'), findsNWidgets(2));
+      expect(mockRepository.searches.last.muscles, hasLength(2));
+
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(chip, findsNothing);
+      expect(mockRepository.searches.last.muscles, isEmpty);
+    });
+
+    testWidgets('a quick chip replaces the body-map muscles', (tester) async {
+      mockRepository.searchResults = _benchPressItem();
+      await tester.pumpWidget(createTestApp(mockRepository));
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(
+            tester.element(find.byType(ExerciseLibraryScreen)),
+          )
+          .read(AppProviders.exerciseSearchControllerProvider.notifier)
+          .updateFilters(
+            const ExerciseFilterState(muscles: {BodymapBucket.glutes}),
+          );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('exercise_library_filter_Back')),
+      );
+      await tester.pumpAndSettle();
+      expect(mockRepository.searches.last.muscles, isEmpty);
+      expect(mockRepository.searches.last.muscleGroup, BodymapBucket.back);
+    });
+
     testWidgets('create exercise FAB exists', (tester) async {
       mockRepository.searchResults = _benchPressItem();
       await tester.pumpWidget(createTestApp(mockRepository));

@@ -6,7 +6,8 @@ import 'package:aedify/shared/domain/exercise_modality.dart';
 
 /// What the exercise list is narrowed to.
 ///
-/// The muscle group and modality come from the quick chips; the sets and
+/// The muscle group and modality come from the quick chips, [muscles] from
+/// the body map (any of them matches); the sets and
 /// switches below them come from the Filters sheet. An empty set means
 /// "any". Choices inside one set widen the list (Barbell or Dumbbell);
 /// different groups narrow it (Barbell and Compound).
@@ -15,6 +16,7 @@ class ExerciseFilterState {
     this.searchQuery = '',
     this.muscleGroup,
     this.modality,
+    this.muscles = const {},
     this.equipment = const {},
     this.difficulties = const {},
     this.mechanics = const {},
@@ -26,6 +28,9 @@ class ExerciseFilterState {
   final String searchQuery;
   final BodymapBucket? muscleGroup;
   final ExerciseModality? modality;
+
+  /// Muscles picked on the body map; an exercise working any of them shows.
+  final Set<BodymapBucket> muscles;
   final Set<EquipmentTag> equipment;
   final Set<ExerciseDifficulty> difficulties;
   final Set<ExerciseMechanic> mechanics;
@@ -51,13 +56,16 @@ class ExerciseFilterState {
       searchQuery.isNotEmpty ||
       muscleGroup != null ||
       modality != null ||
+      muscles.isNotEmpty ||
       hasSheetFilters;
 
-  /// Keeps the search and quick chip; drops everything the sheet sets.
+  /// Keeps the search, quick chip and body-map muscles; drops everything
+  /// the sheet sets.
   ExerciseFilterState withoutSheetFilters() => ExerciseFilterState(
     searchQuery: searchQuery,
     muscleGroup: muscleGroup,
     modality: modality,
+    muscles: muscles,
   );
 
   /// Keeps the search only.
@@ -68,6 +76,7 @@ class ExerciseFilterState {
     String? searchQuery,
     BodymapBucket? muscleGroup,
     ExerciseModality? modality,
+    Set<BodymapBucket>? muscles,
     Set<EquipmentTag>? equipment,
     Set<ExerciseDifficulty>? difficulties,
     Set<ExerciseMechanic>? mechanics,
@@ -81,6 +90,7 @@ class ExerciseFilterState {
       searchQuery: searchQuery ?? this.searchQuery,
       muscleGroup: clearMuscleGroup ? null : muscleGroup ?? this.muscleGroup,
       modality: clearModality ? null : modality ?? this.modality,
+      muscles: muscles ?? this.muscles,
       equipment: equipment ?? this.equipment,
       difficulties: difficulties ?? this.difficulties,
       mechanics: mechanics ?? this.mechanics,

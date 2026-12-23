@@ -213,7 +213,6 @@ class AppStrings {
   static const profile = 'Profile';
   static const sharing = 'Sharing';
   static const filters = 'Filters';
-  static const bodymap = 'Bodymap';
   static const enabled = 'Enabled';
   static const bodymapBack = 'Back';
   static const sexFemale = 'Female';
@@ -305,7 +304,6 @@ class AppStrings {
   static const metricWeightLabel = 'Weight (kg)';
   static const onboardingLimitationKnee = 'Knee';
   static const onboardingLimitationNeck = 'Neck';
-  static const filterMuscleGroup = 'Muscle Group';
   static const onboardingEquipmentBench = 'Bench';
   static const preferredUnits = 'Preferred units';
   static const aiUnsupported = 'AI Not Supported';
@@ -314,7 +312,6 @@ class AppStrings {
   static const shareDisabled = 'Sharing Disabled';
   static const startingApp = 'Starting Aedify…';
   static const toggleFavorite = 'Toggle favorite';
-  static const clearSelection = 'Clear selection';
   static const primaryMuscles = 'Primary muscles';
   static const externalImport = 'External Import';
   static const browseByMuscle = 'Browse by muscle';
@@ -360,7 +357,6 @@ class AppStrings {
   static const onboardingEquipmentPullUpBar = 'Pull-up bar';
   static const onboardingLimitationLowerBack = 'Lower back';
   static const onboardingEquipmentKettlebell = 'Kettlebell';
-  static const bodymapLoadFailed = 'Could not load bodymap.';
   static const onboardingEquipmentNone = 'None / bodyweight';
   static const selectFavorites = 'Select favorite exercises';
   static const exerciseLibrarySyncFailedLabel = 'Sync failed';
@@ -1095,7 +1091,6 @@ class AppStrings {
   static const insightPlaceholder =
       'Personalized training insights are coming in M5. Your workout can still be logged fully offline today.';
   static const exerciseGuide = 'Exercise Guide';
-  static const muscleFocus = 'Muscle Focus';
   static const executionSteps = 'Execution Steps';
   static const substitute = 'Substitute';
   static const previous = 'Previous';

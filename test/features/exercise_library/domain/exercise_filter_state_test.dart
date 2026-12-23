@@ -63,4 +63,16 @@ void main() {
     expect(ExerciseFilterStrings.addCount(0), 'Add exercises');
     expect(ExerciseFilterStrings.addCount(2), 'Add 2 exercises');
   });
+
+  test('body-map muscles count as active and survive a sheet reset', () {
+    const filters = ExerciseFilterState(
+      muscles: {BodymapBucket.chest},
+      favoritesOnly: true,
+    );
+    expect(filters.hasActiveFilters, isTrue);
+    expect(filters.sheetFilterCount, 1);
+    expect(filters.withoutSheetFilters().muscles, {BodymapBucket.chest});
+    expect(filters.withoutFilters().muscles, isEmpty);
+    expect(filters.copyWith(muscles: const {}).hasActiveFilters, isTrue);
+  });
 }

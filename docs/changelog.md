@@ -1,5 +1,21 @@
 # Aedify — Changelog
 
+## 2026-12-23 — Exercise library pass J (Browse by muscle)
+
+- **Browse by muscle** (designs `Bodymap` and `BodymapBack`) replaces the old single-muscle bodymap page.
+  - Front/Back tabs, a figure card with a Flip button and a legend (Selected, Also worked, Tap to add), a "Selected: …" line with Clear, and muscle chips for the side shown.
+  - Several muscles can be picked, on either side. An exercise matches if it works any of them.
+  - Tapping a muscle on the figure toggles it. The chips do the same and are what screen readers use.
+  - "Also worked" (purple) shows other muscles that at least 1 in 10 of the matching exercises also work.
+  - "Show N exercises" counts live and applies the muscles to the Library. They replace the Library's quick chip and keep its search and Filters-sheet choices.
+- **Library:** chosen muscles show as one removable chip ("Chest, Back") and name the results heading. Any quick chip or "Clear filters" removes them. Reopening the page starts from them.
+- **Data:**
+  - `ExerciseFilterState.muscles` (any-of); `ExerciseDao.searchExercises(muscleGroups:)`.
+  - `ExerciseBrowseRepository.muscleOverlap` for "Also worked".
+  - The back drawing's `traps` region now maps to Back, not Shoulders, matching how the dataset groups trap exercises. This also changes the custom-exercise editor's figure.
+- **Dependency:** `path_parsing` ^1.1.0 is now a direct dependency (it was already in the lockfile through `flutter_svg`, same version). It turns the SVG outlines into shapes for tap detection.
+- Removed `BodymapSvgView`, `BodymapBucketChipBar`, `BodymapSideSelector` and five unused strings.
+
 ## 2026-12-23 — Exercise library pass I (Search empty, Filters, Add exercises)
 
 - **Filters sheet** (design `ShFilters`), opened from a new filter button beside the Library search. The button shows a badge with how many filter chips are on.

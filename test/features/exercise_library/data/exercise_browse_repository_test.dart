@@ -126,4 +126,35 @@ void main() {
       containsAll([EquipmentTag.barbell, EquipmentTag.kettlebell]),
     );
   });
+
+  test('muscle overlap counts other muscles the matches work', () async {
+    final repo = container.read(AppProviders.exerciseRepositoryProvider);
+    Future<void> add(
+      String name,
+      Set<BodymapBucket> groups, [
+      Set<BodymapBucket> secondary = const {},
+    ]) => repo.createCustomExercise(
+      CustomExerciseSeed(
+        name: name,
+        muscleGroups: groups,
+        secondaryMuscleGroups: secondary,
+        modality: ExerciseModality.strength,
+        loggingType: ExerciseLoggingType.repsWeight,
+        steps: const [],
+      ),
+    );
+    await add('Press', {BodymapBucket.chest}, {BodymapBucket.triceps});
+    await add('Dip', {BodymapBucket.chest, BodymapBucket.triceps});
+    await add('Row', {BodymapBucket.back}, {BodymapBucket.biceps});
+    await add('Squat', {BodymapBucket.quads});
+
+    final overlap = await repository.muscleOverlap({
+      BodymapBucket.chest,
+      BodymapBucket.back,
+    });
+    expect(overlap.total, 3);
+    expect(overlap.counts, {BodymapBucket.triceps: 2, BodymapBucket.biceps: 1});
+    expect(overlap.common(share: 0.5), {BodymapBucket.triceps});
+    expect(await repository.muscleOverlap(const {}), same(MuscleOverlap.empty));
+  });
 }

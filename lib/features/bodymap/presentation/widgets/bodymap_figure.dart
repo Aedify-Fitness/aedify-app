@@ -1,6 +1,7 @@
 import 'package:aedify/features/bodymap/data/bodymap_asset_contract.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_view_side.dart';
+import 'package:aedify/features/bodymap/presentation/widgets/bodymap_hit_regions.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -40,8 +41,9 @@ class BodymapFigurePalette {
   final Color idleStroke;
 }
 
-/// Read-only body outline with primary muscles in blue and secondary muscles
-/// in iris, drawn from the app's generated body-map SVGs.
+/// Body outline with primary muscles in blue and secondary muscles in iris,
+/// drawn from the app's generated body-map SVGs. Read-only unless [onTap]
+/// is given; then tapping a muscle reports it.
 class BodymapFigure extends StatefulWidget {
   const BodymapFigure({
     super.key,
@@ -51,6 +53,7 @@ class BodymapFigure extends StatefulWidget {
     this.width,
     this.height,
     this.semanticLabel,
+    this.onTap,
   });
 
   /// Opacity of idle region outlines.
@@ -62,6 +65,9 @@ class BodymapFigure extends StatefulWidget {
   final double? width;
   final double? height;
   final String? semanticLabel;
+
+  /// Called with the muscle under a tap. Screen readers use chips instead.
+  final ValueChanged<BodymapBucket>? onTap;
 
   /// The side that shows more of the selected muscles; front on a tie.
   static BodymapViewSide bestSide(
@@ -128,6 +134,9 @@ class BodymapFigure extends StatefulWidget {
 class _BodymapFigureState extends State<BodymapFigure> {
   /// Loaded SVG text by asset path, shared by every figure.
   static final Map<String, String> _loaded = {};
+
+  /// Parsed tap regions by asset path, shared by every figure.
+  static final Map<String, BodymapHitRegions> _regions = {};
   late Future<String> _svg;
 
   @override
@@ -164,7 +173,7 @@ class _BodymapFigureState extends State<BodymapFigure> {
           builder: (context, snapshot) {
             final svg = snapshot.data;
             if (svg == null) return const SizedBox.shrink();
-            return SvgPicture.string(
+            final picture = SvgPicture.string(
               BodymapFigure.recolour(
                 svg: svg,
                 side: widget.side,
@@ -174,6 +183,26 @@ class _BodymapFigureState extends State<BodymapFigure> {
               ),
               fit: BoxFit.contain,
               excludeFromSemantics: true,
+            );
+            final onTap = widget.onTap;
+            if (onTap == null) return picture;
+            final path = BodymapAssetContract.assetPathForSide(widget.side);
+            final regions = _regions[path] ??= BodymapHitRegions.parse(
+              svg,
+              BodymapAssetContract.mappingForSide(widget.side),
+            );
+            return LayoutBuilder(
+              builder: (context, constraints) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) {
+                  final bucket = regions.hit(
+                    details.localPosition,
+                    constraints.biggest,
+                  );
+                  if (bucket != null) onTap(bucket);
+                },
+                child: picture,
+              ),
             );
           },
         ),

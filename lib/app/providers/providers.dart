@@ -357,9 +357,10 @@ class AppProviders {
       >(ExerciseVideoStateController.new);
 
   static final bodymapSelectionControllerProvider =
-      NotifierProvider<BodymapSelectionController, BodymapSelectionState>(
-        BodymapSelectionController.new,
-      );
+      NotifierProvider.autoDispose<
+        BodymapSelectionController,
+        BodymapSelectionState
+      >(BodymapSelectionController.new);
 
   static final candidateExerciseQueryServiceProvider =
       Provider<CandidateExerciseQueryService>((ref) {

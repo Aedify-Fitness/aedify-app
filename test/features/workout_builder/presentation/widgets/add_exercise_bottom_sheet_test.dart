@@ -61,6 +61,10 @@ class _FakeBrowseRepository implements ExerciseBrowseRepository {
   @override
   Future<List<int>> recentExerciseIds({required DateTime since}) async =>
       recent;
+
+  @override
+  Future<MuscleOverlap> muscleOverlap(Set<BodymapBucket> muscles) async =>
+      MuscleOverlap.empty;
 }
 
 void main() {

@@ -43,6 +43,7 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
   Future<List<Exercise>> searchExercises({
     String? query,
     String? muscleGroup,
+    List<String> muscleGroups = const [],
     List<String> equipment = const [],
     List<String> difficulties = const [],
     List<String> mechanics = const [],
@@ -86,16 +87,18 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
     }
 
     final results = await q.get();
+    final anyOf = {for (final group in muscleGroups) group.toLowerCase()};
+    if (muscleGroup == null && anyOf.isEmpty) return results;
 
-    if (muscleGroup != null) {
-      final filtered = results.where((e) {
-        final groups = _decodeJsonList(e.muscleGroupsJson);
-        return groups.any((g) => g.toLowerCase() == muscleGroup.toLowerCase());
-      }).toList();
-      return filtered;
-    }
-
-    return results;
+    return results.where((e) {
+      final groups = {
+        for (final group in _decodeJsonList(e.muscleGroupsJson))
+          group.toLowerCase(),
+      };
+      return (muscleGroup == null ||
+              groups.contains(muscleGroup.toLowerCase())) &&
+          (anyOf.isEmpty || groups.any(anyOf.contains));
+    }).toList();
   }
 
   /// Distinct stored equipment values, for the Filters sheet.

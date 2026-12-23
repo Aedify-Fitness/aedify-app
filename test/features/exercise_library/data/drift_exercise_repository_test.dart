@@ -126,6 +126,29 @@ void main() {
       );
     });
 
+    test('body-map muscles match any of them', () async {
+      final results = await repository.searchExercises(
+        const ExerciseFilterState(
+          muscles: {BodymapBucket.biceps, BodymapBucket.glutes},
+        ),
+      );
+      expect(
+        results.map((e) => e.name),
+        unorderedEquals(['Squat', 'Bicep Curl']),
+      );
+
+      final both = await repository.searchExercises(
+        const ExerciseFilterState(
+          muscleGroup: BodymapBucket.triceps,
+          muscles: {BodymapBucket.chest, BodymapBucket.biceps},
+        ),
+      );
+      expect(
+        both.map((e) => e.name),
+        unorderedEquals(['Bench Press', 'Push Up']),
+      );
+    });
+
     test('filters by equipment', () async {
       final results = await repository.searchExercises(
         const ExerciseFilterState(equipment: {EquipmentTag.barbell}),

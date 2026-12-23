@@ -40,15 +40,16 @@ void main() {
     expect(RegExp('<path ').allMatches(svg).length, 17);
   });
 
-  test('back traps count as shoulders', () {
+  test('back traps count as back, like the dataset', () {
     final svg = BodymapFigure.recolour(
       svg: File(BodymapSvgAssets.back).readAsStringSync(),
       side: BodymapViewSide.back,
-      primary: {BodymapBucket.shoulders},
+      primary: {BodymapBucket.back},
       secondary: const {},
       palette: palette,
     );
     expect(pathFor(svg, 'traps'), contains('fill="#1f5bff"'));
+    expect(pathFor(svg, 'shoulders_l'), contains('fill="#f6f7f9"'));
     expect(pathFor(svg, 'glutes_l'), contains('fill="#f6f7f9"'));
   });
 

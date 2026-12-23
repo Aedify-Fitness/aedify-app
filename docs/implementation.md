@@ -1,5 +1,33 @@
 # Aedify — Implementation Status
 
+## 2026-12-23 — Exercise library pass J (Browse by muscle)
+
+**Completed**
+- Screen: `bodymap_screen.dart`, rewritten to the `Bodymap` / `BodymapBack` designs.
+- Tap detection: `bodymap_hit_regions.dart` parses the SVG `d` outlines with `path_parsing` and maps taps through `BoxFit.contain`. `BodymapFigure` takes an optional `onTap`.
+- State:
+  - `BodymapSelectionController` holds a set of muscles plus the side. It is auto-disposed and starts from the Library's body-map muscles.
+  - `bodymap_results_providers.dart`: live count and "Also worked", keyed by a muscle bitmask.
+- Data: `ExerciseFilterState.muscles`, DAO any-of muscle filter, `ExerciseBrowseRepository.muscleOverlap`.
+- Library: removable body-map chip, results heading, quick chips replace the muscles.
+- Strings in `BodymapStrings`; tokens in `AppBodymapTokens`.
+
+**Decisions made while building (not asked)**
+- Chips include Neck and Feet on both sides, after the design's chips, since the figure can select them. Shoulders, Forearms and Calves show on both sides.
+- Back traps map to Back (per the user's answer, and how the dataset groups trap exercises). In the generated drawing the traps region sits on the outer shoulder caps, so tapping there selects Back.
+- "Also worked" uses muscle groups and custom exercises' secondary muscles, with a 1-in-10 threshold. Library exercises store no separate secondary-muscle list.
+- Applying muscles also clears a Cardio quick chip, so no hidden filter narrows the results.
+- The back button changes nothing in the Library; only "Show N exercises" applies. Showing with nothing chosen removes the body-map muscles.
+
+**Known limitations**
+- The generated body-map SVGs are simple outlines, not the design's anatomical figure, and the body is drawn slightly left of centre.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean outside test/_preview.
+- New or rewritten tests: selection controller (4), hit regions (4, including every mapped muscle being tappable), screen (7), repository overlap (1), DAO any-of (1), filter state (1), Library chip (2). Figure test updated for traps.
+- Previews reviewed: empty, front and back selections, each in light, dark and 320 px at 2× text.
+- Full suite (app, core, features, shared): 2,226 passed.
+
 ## 2026-12-23 — Exercise library pass I (Search empty, Filters, Add exercises)
 
 **Completed**

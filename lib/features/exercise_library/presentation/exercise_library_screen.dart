@@ -134,6 +134,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
         .asData
         ?.value;
     final selectedChip = _FilterChipData.selected(search.filters);
+    final bodymapLabel = LibraryStrings.muscles(search.filters.muscles);
     final content = SafeArea(
       top: !widget.embedded,
       bottom: false,
@@ -190,11 +191,16 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                       _MuscleGroupChips(
                         selectedBucket: search.filters.muscleGroup,
                         selectedModality: search.filters.modality,
+                        bodymapMuscles: search.filters.muscles,
+                        onClearBodymap: () => notifier.updateFilters(
+                          search.filters.copyWith(muscles: const {}),
+                        ),
                         onSelected: (bucket, modality) =>
                             notifier.updateFilters(
                               search.filters.copyWith(
                                 muscleGroup: bucket,
                                 modality: modality,
+                                muscles: const {},
                                 clearMuscleGroup: bucket == null,
                                 clearModality: modality == null,
                               ),
@@ -220,11 +226,12 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                           Semantics(
                             header: true,
                             child: Text(
-                              selectedChip == null ||
-                                      selectedChip.muscleBucket == null &&
-                                          selectedChip.modality == null
-                                  ? LibraryStrings.allExercises
-                                  : selectedChip.label,
+                              bodymapLabel ??
+                                  (selectedChip == null ||
+                                          selectedChip.muscleBucket == null &&
+                                              selectedChip.modality == null
+                                      ? LibraryStrings.allExercises
+                                      : selectedChip.label),
                               style: AppTextStyles.titleMd.copyWith(
                                 color: context.colorScheme.onSurface,
                               ),
@@ -278,9 +285,11 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                       query: search.filters.searchQuery,
                       activeFilters: ExerciseFilterStrings.activeLabels(
                         search.filters,
-                        chip: selectedChip?.isAll ?? true
-                            ? null
-                            : selectedChip!.label,
+                        chip:
+                            bodymapLabel ??
+                            (selectedChip?.isAll ?? true
+                                ? null
+                                : selectedChip!.label),
                       ),
                       onCreate: _creating
                           ? null
@@ -433,6 +442,7 @@ class _SearchField extends StatelessWidget {
 bool _hasFilters(ExerciseFilterState filters) =>
     filters.muscleGroup != null ||
     filters.modality != null ||
+    filters.muscles.isNotEmpty ||
     filters.hasSheetFilters;
 
 class _FilterChipData {
@@ -493,54 +503,66 @@ class _MuscleGroupChips extends StatelessWidget {
   const _MuscleGroupChips({
     required this.selectedBucket,
     required this.selectedModality,
+    required this.bodymapMuscles,
+    required this.onClearBodymap,
     required this.onSelected,
   });
   final BodymapBucket? selectedBucket;
   final ExerciseModality? selectedModality;
+
+  /// Muscles chosen on the body map; shown first as one removable chip.
+  final Set<BodymapBucket> bodymapMuscles;
+  final VoidCallback onClearBodymap;
   final void Function(BodymapBucket?, ExerciseModality?) onSelected;
 
   @override
   Widget build(BuildContext context) {
     final cs = context.colorScheme;
-    final choices = _FilterChipData.items.map((chip) {
-      final selected =
-          chip.muscleBucket == selectedBucket &&
-          chip.modality == selectedModality;
-      return MergeSemantics(
-        child: Semantics(
-          selected: selected,
-          inMutuallyExclusiveGroup: true,
-          child: TextButton(
-            key: ValueKey('exercise_library_filter_${chip.label}'),
-            onPressed: () => onSelected(chip.muscleBucket, chip.modality),
-            style: TextButton.styleFrom(
-              foregroundColor: selected ? cs.surface : cs.onSurface,
-              backgroundColor: selected
-                  ? cs.onSurface
-                  : cs.surfaceContainerLowest,
-              minimumSize: const Size(
-                AppLibraryTokens.chipHeight,
-                AppLibraryTokens.chipHeight,
+    final bodymap = LibraryStrings.muscles(bodymapMuscles);
+    final choices = <Widget>[
+      if (bodymap != null)
+        _BodymapChip(label: bodymap, onClear: onClearBodymap),
+      ..._FilterChipData.items.map((chip) {
+        final selected =
+            bodymap == null &&
+            chip.muscleBucket == selectedBucket &&
+            chip.modality == selectedModality;
+        return MergeSemantics(
+          child: Semantics(
+            selected: selected,
+            inMutuallyExclusiveGroup: true,
+            child: TextButton(
+              key: ValueKey('exercise_library_filter_${chip.label}'),
+              onPressed: () => onSelected(chip.muscleBucket, chip.modality),
+              style: TextButton.styleFrom(
+                foregroundColor: selected ? cs.surface : cs.onSurface,
+                backgroundColor: selected
+                    ? cs.onSurface
+                    : cs.surfaceContainerLowest,
+                minimumSize: const Size(
+                  AppLibraryTokens.chipHeight,
+                  AppLibraryTokens.chipHeight,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppLibraryTokens.chipHorizontal,
+                ),
+                textStyle: AppTextStyles.labelMd.copyWith(
+                  fontSize: AppFontSizes.sm,
+                  fontWeight: FontWeight.w500,
+                  inherit: false,
+                ),
+                shape: StadiumBorder(
+                  side: selected
+                      ? BorderSide.none
+                      : BorderSide(color: context.semanticColors.line),
+                ),
               ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppLibraryTokens.chipHorizontal,
-              ),
-              textStyle: AppTextStyles.labelMd.copyWith(
-                fontSize: AppFontSizes.sm,
-                fontWeight: FontWeight.w500,
-                inherit: false,
-              ),
-              shape: StadiumBorder(
-                side: selected
-                    ? BorderSide.none
-                    : BorderSide(color: context.semanticColors.line),
-              ),
+              child: Text(chip.label),
             ),
-            child: Text(chip.label),
           ),
-        ),
-      );
-    }).toList();
+        );
+      }),
+    ];
     final largeText =
         MediaQuery.textScalerOf(context).scale(AppFontSizes.sm) >
         AppFontSizes.sm * AppExerciseLibraryTokens.largeTextBreakpoint;
@@ -560,6 +582,54 @@ class _MuscleGroupChips extends StatelessWidget {
             choices[index],
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// The body-map choice ("Chest, Back") as a selected chip; tapping it
+/// removes the choice.
+class _BodymapChip extends StatelessWidget {
+  const _BodymapChip({required this.label, required this.onClear});
+  final String label;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colorScheme;
+    return Semantics(
+      button: true,
+      selected: true,
+      excludeSemantics: true,
+      label: LibraryStrings.removeMuscles(label),
+      child: TextButton.icon(
+        key: const ValueKey('exercise_library_filter_bodymap'),
+        onPressed: onClear,
+        iconAlignment: IconAlignment.end,
+        style: TextButton.styleFrom(
+          foregroundColor: cs.surface,
+          backgroundColor: cs.onSurface,
+          minimumSize: const Size(
+            AppLibraryTokens.chipHeight,
+            AppLibraryTokens.chipHeight,
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppLibraryTokens.chipHorizontal,
+          ),
+          textStyle: AppTextStyles.labelMd.copyWith(
+            fontSize: AppFontSizes.sm,
+            fontWeight: FontWeight.w500,
+            inherit: false,
+          ),
+          shape: const StadiumBorder(),
+        ),
+        icon: SvgPicture.asset(
+          OutlinedSvgAssets.xMark,
+          width: AppSizing.iconS,
+          height: AppSizing.iconS,
+          colorFilter: ColorFilter.mode(cs.surface, BlendMode.srcIn),
+        ),
+        label: Text(label),
       ),
     );
   }
