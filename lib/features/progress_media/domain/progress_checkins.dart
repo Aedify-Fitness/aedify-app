@@ -11,6 +11,29 @@ class ProgressDelta {
   final double change;
 }
 
+/// Values in the Compare page's change table, in display order.
+enum ProgressCompareMetric {
+  bodyweight,
+  waist,
+  chest,
+  hips,
+  leftArm,
+  rightArm,
+  leftThigh,
+  rightThigh;
+
+  bool get isWeight => this == bodyweight;
+}
+
+/// One change-table row, in canonical units (kg or cm).
+class ProgressCompareRow {
+  const ProgressCompareRow(this.metric, this.from, this.to);
+  final ProgressCompareMetric metric;
+  final double from;
+  final double to;
+  double get change => to - from;
+}
+
 /// What a check-in holds, for its one-line timeline summary.
 enum ProgressCheckinContent { fourViews, onePose, somePhotos, videoOnly }
 
@@ -53,6 +76,31 @@ abstract final class ProgressCheckins {
             ProgressDelta(metric, to - from),
     ];
   }
+
+  /// A check-in's value for [metric], or null when it wasn't measured.
+  static double? value(
+    ProgressMediaSessionDetails d,
+    ProgressCompareMetric metric,
+  ) => switch (metric) {
+    ProgressCompareMetric.bodyweight => bodyweight(d),
+    ProgressCompareMetric.waist => d.measurements?.waistCm,
+    ProgressCompareMetric.chest => d.measurements?.chestCm,
+    ProgressCompareMetric.hips => d.measurements?.hipsCm,
+    ProgressCompareMetric.leftArm => d.measurements?.leftArmCm,
+    ProgressCompareMetric.rightArm => d.measurements?.rightArmCm,
+    ProgressCompareMetric.leftThigh => d.measurements?.leftThighCm,
+    ProgressCompareMetric.rightThigh => d.measurements?.rightThighCm,
+  };
+
+  /// Change-table rows for metrics recorded in both check-ins.
+  static List<ProgressCompareRow> compareRows(
+    ProgressMediaSessionDetails from,
+    ProgressMediaSessionDetails to,
+  ) => [
+    for (final metric in ProgressCompareMetric.values)
+      if (value(from, metric) case final a?)
+        if (value(to, metric) case final b?) ProgressCompareRow(metric, a, b),
+  ];
 
   /// The first pose (front, back, left, right) photographed in both.
   static ProgressMediaPosePair? coverPair(

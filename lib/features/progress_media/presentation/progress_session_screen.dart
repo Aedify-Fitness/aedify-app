@@ -1,3 +1,11 @@
+import 'package:aedify/shared/components/app_sheet_panel.dart';
+import 'package:aedify/shared/components/app_page_parts.dart';
+import 'package:aedify/features/progress_media/progress_strings.dart';
+import 'package:aedify/features/progress_media/domain/progress_deletion.dart';
+import 'package:aedify/features/progress_media/domain/progress_checkins.dart';
+import 'package:aedify/features/progress_media/presentation/progress_checkin_widgets.dart';
+import 'package:aedify/features/progress_media/presentation/progress_checkin_strings.dart';
+import 'package:aedify/features/progress_media/presentation/progress_checkin_parts.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/features/progress_media/application/progress_gallery_providers.dart';
@@ -29,6 +37,8 @@ class ProgressSessionScreen extends ConsumerStatefulWidget {
 class _ProgressSessionScreenState extends ConsumerState<ProgressSessionScreen> {
   bool _busy = false;
   String? _message;
+  String? _selectedId;
+
   Future<void> _baseline() async {
     setState(() {
       _busy = true;
@@ -45,120 +55,387 @@ class _ProgressSessionScreenState extends ConsumerState<ProgressSessionScreen> {
     }
   }
 
+  /// Photos in front/back/left/right order, then any video.
+  static List<ProgressMediaItem> _media(
+    ProgressMediaSessionDetails details,
+  ) => [
+    for (final pose in ProgressPhotoLabels.poses)
+      ...details.items.where(
+        (i) =>
+            i.file.type == ProgressMediaItemType.photo && i.file.pose == pose,
+      ),
+    ...details.items.where((i) => i.file.type == ProgressMediaItemType.video),
+  ];
+
+  Future<void> _options(
+    ProgressMediaSessionDetails details,
+    ProgressMediaItem? shown,
+  ) async {
+    final scope = await AppSheetPanel.show<ProgressDeleteScope>(
+      context,
+      _SessionOptionsSheet(
+        title: ProgressDetailStrings.title(
+          ProgressCheckinFormat.dayWithYear(details.session.capturedAt),
+        ),
+        shown: shown,
+      ),
+    );
+    if (scope == null || !mounted) return;
+    final item = scope == ProgressDeleteScope.item;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      final result = await ProgressDeleteFlow.run(
+        context,
+        ref,
+        scope: scope,
+        sessionId: widget.sessionId,
+        itemId: item ? shown?.file.id : null,
+        confirmLabel: item
+            ? AppStrings.progressDeleteItem
+            : AppStrings.progressDeleteSession,
+      );
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        if (result != null) {
+          _selectedId = null;
+          _message = result.pending
+              ? AppStrings.progressDeletedPending
+              : AppStrings.progressDeleted;
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _message = ProgressDeletionFailure.unavailable.message;
+        });
+      }
+    }
+  }
+
+  void _compare() => context.pushNamed(
+    AppRoutes.progressCompare().name,
+    extra: widget.sessionId,
+  );
+
   @override
   Widget build(BuildContext context) {
     final provider = ProgressGalleryProviders.detailProvider(widget.sessionId);
+    final details = ref.watch(provider);
+    final loaded = details.asData?.value;
+    final media = loaded == null ? const <ProgressMediaItem>[] : _media(loaded);
+    final shown =
+        media.where((i) => i.file.id == _selectedId).firstOrNull ??
+        media.firstOrNull;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(AppStrings.progressPhotoDetails),
-        actions: [
-          TextButton(
-            onPressed: _busy ? null : () => ref.invalidate(provider),
-            child: const Text(AppStrings.refresh),
+      backgroundColor: context.colorScheme.surface,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.marginMobile,
+              ),
+              child: AppPageHeader(
+                title: loaded == null
+                    ? AppStrings.progressPhotoDetails
+                    : ProgressDetailStrings.title(
+                        ProgressCheckinFormat.dayWithYear(
+                          loaded.session.capturedAt,
+                        ),
+                      ),
+                trailing: loaded == null
+                    ? null
+                    : ProgressHeaderButton(
+                        key: const ValueKey('session_options'),
+                        asset: OutlinedSvgAssets.ellipsisHorizontal,
+                        tooltip: ProgressDetailStrings.options,
+                        onPressed: () {
+                          if (!_busy) _options(loaded, shown);
+                        },
+                      ),
+              ),
+            ),
+            Expanded(
+              child: details.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (_, _) => Center(
+                  child: ProgressGalleryMessage(
+                    message: AppErrorStrings.progressMediaUnavailable,
+                    retry: () => ref.invalidate(provider),
+                  ),
+                ),
+                data: (details) => details == null
+                    ? const _ProgressRemovedSession()
+                    : _body(details, media, shown),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _body(
+    ProgressMediaSessionDetails details,
+    List<ProgressMediaItem> media,
+    ProgressMediaItem? shown,
+  ) {
+    final cs = context.colorScheme;
+    return SingleChildScrollView(
+      key: const ValueKey('session_scroll'),
+      padding: const EdgeInsets.only(
+        left: AppSpacing.marginMobile,
+        right: AppSpacing.marginMobile,
+        top: AppCaptureTokens.gap,
+        bottom: AppSpacing.lg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (shown != null)
+            shown.file.type == ProgressMediaItemType.video
+                ? ProgressSavedVideo(key: ValueKey(shown.file.id), item: shown)
+                : ProgressSavedImage(key: ValueKey(shown.file.id), item: shown),
+          if (media.length > 1) ...[
+            const SizedBox(height: AppCaptureTokens.tileGap),
+            _ViewSwitcher(
+              media: media,
+              selected: shown,
+              onSelected: (item) => setState(() => _selectedId = item.file.id),
+            ),
+          ],
+          if (_message != null) ...[
+            const SizedBox(height: AppCaptureTokens.gap),
+            Semantics(liveRegion: true, child: Text(_message!)),
+          ],
+          const SizedBox(height: AppCaptureTokens.gap),
+          _ProgressSnapshot(details: details),
+          _SessionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      AppStrings.notes,
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontSize: AppFontSizes.body,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    TextButton(
+                      key: const ValueKey('session_edit_notes'),
+                      onPressed: _busy
+                          ? null
+                          : () => showDialog<void>(
+                              context: context,
+                              builder: (_) => _ProgressNotesDialog(
+                                initial: details.session.notes ?? '',
+                                sessionId: widget.sessionId,
+                              ),
+                            ),
+                      child: const Text(AppStrings.progressEditNotes),
+                    ),
+                  ],
+                ),
+                Text(
+                  details.session.notes?.trim().isNotEmpty == true
+                      ? details.session.notes!
+                      : ProgressDetailStrings.noNotes,
+                  style: AppTextStyles.bodyMd.copyWith(
+                    color: details.session.notes?.trim().isNotEmpty == true
+                        ? cs.onSurface
+                        : cs.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          FilledButton(
+            key: const ValueKey('session_compare'),
+            style: AppPillButtons.primary(context).copyWith(
+              minimumSize: const WidgetStatePropertyAll(
+                Size.fromHeight(AppCaptureTokens.saveHeight),
+              ),
+            ),
+            onPressed: _busy ? null : _compare,
+            child: const Text(ProgressDetailStrings.compare),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (details.session.isBaseline)
+            Text(
+              ProgressDetailStrings.isBaseline,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodySm.copyWith(
+                fontSize: AppFontSizes.sm,
+                color: cs.onSurfaceVariant,
+              ),
+            )
+          else
+            FilledButton(
+              key: const ValueKey('session_baseline'),
+              style: AppPillButtons.secondary(context).copyWith(
+                minimumSize: const WidgetStatePropertyAll(
+                  Size.fromHeight(AppCaptureTokens.saveHeight),
+                ),
+              ),
+              onPressed: _busy ? null : _baseline,
+              child: const Text(AppStrings.progressSetBaseline),
+            ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            AppStrings.progressLocal,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodySm.copyWith(
+              fontSize: AppFontSizes.sm,
+              color: cs.onSurfaceVariant,
+            ),
           ),
         ],
       ),
-      body: SafeArea(
-        top: false,
-        child: ref
-            .watch(provider)
-            .when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) => Center(
-                child: ProgressGalleryMessage(
-                  message: AppErrorStrings.progressMediaUnavailable,
-                  retry: () => ref.invalidate(provider),
+    );
+  }
+}
+
+/// Front / Back / Left / Right / Video: which saved media is shown large.
+class _ViewSwitcher extends StatelessWidget {
+  const _ViewSwitcher({
+    required this.media,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<ProgressMediaItem> media;
+  final ProgressMediaItem? selected;
+  final ValueChanged<ProgressMediaItem> onSelected;
+
+  static String _label(ProgressMediaItem item) =>
+      item.file.type == ProgressMediaItemType.video
+      ? ProgressStrings.video
+      : ProgressPhotoLabels.pose(item.file.pose);
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colorScheme;
+    final semantic = context.semanticColors;
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: [
+        for (final item in media)
+          Semantics(
+            selected: item.file.id == selected?.file.id,
+            button: true,
+            inMutuallyExclusiveGroup: true,
+            child: Material(
+              key: ValueKey(
+                'session_view_${item.file.type == ProgressMediaItemType.video ? 'video' : item.file.pose.name}',
+              ),
+              color: item.file.id == selected?.file.id
+                  ? cs.onSurface
+                  : cs.surfaceContainerLowest,
+              shape: StadiumBorder(
+                side: item.file.id == selected?.file.id
+                    ? BorderSide.none
+                    : BorderSide(color: semantic.line),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => onSelected(item),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSizing.minTouchTarget,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(
+                        _label(item),
+                        style: AppTextStyles.labelMd.copyWith(
+                          color: item.file.id == selected?.file.id
+                              ? cs.surface
+                              : cs.onSurface,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              data: (details) => details == null
-                  ? const _ProgressRemovedSession()
-                  : ProgressGalleryBody(
-                      children: [
-                        ProgressGalleryHeading(
-                          ProgressGalleryLabels.session(details.session),
-                        ),
-                        ProgressSessionBadges(session: details.session),
-                        if (_message != null)
-                          Semantics(liveRegion: true, child: Text(_message!)),
-                        if (!details.session.isBaseline)
-                          OutlinedButton(
-                            onPressed: _busy ? null : _baseline,
-                            child: const Text(AppStrings.progressSetBaseline),
-                          ),
-                        const SizedBox(height: AppSpacing.md),
-                        _ProgressSnapshot(details: details),
-                        const ProgressGalleryHeading(AppStrings.notes),
-                        Text(details.session.notes ?? ''),
-                        TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () => showDialog<void>(
-                                  context: context,
-                                  builder: (_) => _ProgressNotesDialog(
-                                    initial: details.session.notes ?? '',
-                                    sessionId: widget.sessionId,
-                                  ),
-                                ),
-                          child: const Text(AppStrings.progressEditNotes),
-                        ),
-                        for (final pose in ProgressPhotoLabels.poses) ...[
-                          if (details.items.any(
-                            (i) =>
-                                i.file.type == ProgressMediaItemType.photo &&
-                                i.file.pose == pose,
-                          )) ...[
-                            ProgressGalleryHeading(
-                              ProgressPhotoLabels.pose(pose),
-                            ),
-                            ProgressSavedImage(
-                              item: details.items.firstWhere(
-                                (i) =>
-                                    i.file.type ==
-                                        ProgressMediaItemType.photo &&
-                                    i.file.pose == pose,
-                              ),
-                            ),
-                            ProgressDeleteButton(
-                              scope: ProgressDeleteScope.item,
-                              sessionId: widget.sessionId,
-                              itemId: details.items
-                                  .firstWhere(
-                                    (i) =>
-                                        i.file.type ==
-                                            ProgressMediaItemType.photo &&
-                                        i.file.pose == pose,
-                                  )
-                                  .file
-                                  .id,
-                            ),
-                          ],
-                        ],
-                        for (final video in details.items.where(
-                          (i) => i.file.type == ProgressMediaItemType.video,
-                        ))
-                          Column(
-                            children: [
-                              ProgressSavedVideo(
-                                key: ValueKey(video.file.id),
-                                item: video,
-                              ),
-                              ProgressDeleteButton(
-                                scope: ProgressDeleteScope.item,
-                                sessionId: widget.sessionId,
-                                itemId: video.file.id,
-                              ),
-                            ],
-                          ),
-                        ProgressDeleteButton(
-                          scope: ProgressDeleteScope.session,
-                          sessionId: widget.sessionId,
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        const Text(AppStrings.progressLocal),
-                      ],
-                    ),
             ),
-      ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Bordered card on the check-in detail page.
+class _SessionCard extends StatelessWidget {
+  const _SessionCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(AppSpacing.md),
+    decoration: BoxDecoration(
+      color: context.colorScheme.surfaceContainerLowest,
+      border: Border.all(color: context.semanticColors.line),
+      borderRadius: BorderRadius.circular(AppCaptureTokens.cardRadius),
+    ),
+    child: child,
+  );
+}
+
+/// Options for one check-in: delete the media shown, or all of it.
+class _SessionOptionsSheet extends StatelessWidget {
+  const _SessionOptionsSheet({required this.title, required this.shown});
+
+  final String title;
+  final ProgressMediaItem? shown;
+
+  @override
+  Widget build(BuildContext context) {
+    final video = shown?.file.type == ProgressMediaItemType.video;
+    return AppSheetPanel(
+      title: title,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (shown != null)
+              ProgressOptionRow(
+                key: const ValueKey('session_delete_item'),
+                asset: OutlinedSvgAssets.trash,
+                title: video
+                    ? ProgressDetailStrings.deleteVideo
+                    : ProgressDetailStrings.deletePhoto,
+                subtitle: ProgressDetailStrings.deleteMediaHint,
+                destructive: true,
+                onTap: () => context.pop(ProgressDeleteScope.item),
+              ),
+            ProgressOptionRow(
+              key: const ValueKey('session_delete_checkin'),
+              asset: OutlinedSvgAssets.trash,
+              title: AppStrings.progressDeleteSession,
+              subtitle: ProgressDetailStrings.deleteCheckinHint,
+              destructive: true,
+              onTap: () => context.pop(ProgressDeleteScope.session),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -285,13 +562,14 @@ class _ProgressNotesDialogState extends ConsumerState<_ProgressNotesDialog> {
   );
 }
 
+/// "Measurements at check-in": label and value rows; hidden when empty.
 class _ProgressSnapshot extends ConsumerWidget {
   const _ProgressSnapshot({required this.details});
   final ProgressMediaSessionDetails details;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final snapshot = details.measurements;
     final provider = ProgressPhotoProviders.unitsProvider;
+    final cs = context.colorScheme;
     return ref
         .watch(provider)
         .when(
@@ -301,46 +579,70 @@ class _ProgressSnapshot extends ConsumerWidget {
             retry: () => ref.invalidate(provider),
           ),
           data: (unit) {
-            final measurements = <(String, double?)>[
-              (AppStrings.progressWaist, snapshot?.waistCm),
-              (AppStrings.filterChest, snapshot?.chestCm),
-              (AppStrings.progressHips, snapshot?.hipsCm),
-              (AppStrings.progressLeftArm, snapshot?.leftArmCm),
-              (AppStrings.progressRightArm, snapshot?.rightArmCm),
-              (AppStrings.progressLeftThigh, snapshot?.leftThighCm),
-              (AppStrings.progressRightThigh, snapshot?.rightThighCm),
-            ];
-            final weight =
-                details.session.bodyweightKg ?? snapshot?.bodyweightKg;
-            if (weight == null &&
-                measurements.every((entry) => entry.$2 == null)) {
-              return const SizedBox.shrink();
-            }
-            return ProgressPhotoPanel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const ProgressGalleryHeading(
-                    AppStrings.progressMeasurementSnapshot,
+            final rows = [
+              for (final metric in ProgressCompareMetric.values)
+                if (ProgressCheckins.value(details, metric) case final value?)
+                  (
+                    ProgressCompareLabels.name(metric),
+                    ProgressCompareLabels.value(metric, value, unit),
                   ),
-                  if (weight != null)
+            ];
+            if (rows.isEmpty) return const SizedBox.shrink();
+            final large =
+                MediaQuery.textScalerOf(context).scale(AppFontSizes.body) >
+                AppFontSizes.body * AppCheckinTokens.largeTextScale;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: AppCaptureTokens.gap),
+              child: _SessionCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Text(
-                      AppStrings.progressMeasurement(
-                        AppStrings.bodyweight,
-                        unit.toDisplayWeight(weight).toStringAsFixed(1),
-                        unit.weightUnit,
+                      ProgressCheckinStrings.measurements,
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontSize: AppFontSizes.body,
+                        color: cs.onSurface,
                       ),
                     ),
-                  for (final entry in measurements)
-                    if (entry.$2 != null)
-                      Text(
-                        AppStrings.progressMeasurement(
-                          entry.$1,
-                          unit.toDisplayHeight(entry.$2!).toStringAsFixed(1),
-                          unit.heightUnit,
+                    for (final (label, value) in rows)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.sm),
+                        child: Flex(
+                          direction: large ? Axis.vertical : Axis.horizontal,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (large)
+                              Text(
+                                label,
+                                style: AppTextStyles.bodyMd.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              )
+                            else
+                              Expanded(
+                                child: Text(
+                                  label,
+                                  style: AppTextStyles.bodyMd.copyWith(
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            if (!large) AppWhiteSpace.wSm,
+                            Text(
+                              value,
+                              style: AppTextStyles.labelMd.copyWith(
+                                fontSize: AppFontSizes.body,
+                                color: cs.onSurface,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                ],
+                  ],
+                ),
               ),
             );
           },

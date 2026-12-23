@@ -1,3 +1,6 @@
+import 'package:intl/intl.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/features/progress_media/domain/progress_checkins.dart';
 import 'package:aedify/features/progress_media/domain/progress_media.dart';
 import 'package:aedify/features/progress_media/domain/progress_photo_draft.dart';
 import 'package:aedify/features/progress_media/presentation/progress_checkin_strings.dart';
@@ -318,4 +321,56 @@ abstract final class ProgressMeasureLabels {
     ProgressCheckinMeasure.leftThigh => AppStrings.progressLeftThigh,
     ProgressCheckinMeasure.rightThigh => AppStrings.progressRightThigh,
   };
+}
+
+/// Names and formatted values for check-in measurements.
+abstract final class ProgressCompareLabels {
+  static String name(ProgressCompareMetric metric) => switch (metric) {
+    ProgressCompareMetric.bodyweight => AppStrings.bodyweight,
+    ProgressCompareMetric.waist => AppStrings.progressWaist,
+    ProgressCompareMetric.chest => AppStrings.filterChest,
+    ProgressCompareMetric.hips => AppStrings.progressHips,
+    ProgressCompareMetric.leftArm => AppStrings.progressLeftArm,
+    ProgressCompareMetric.rightArm => AppStrings.progressRightArm,
+    ProgressCompareMetric.leftThigh => AppStrings.progressLeftThigh,
+    ProgressCompareMetric.rightThigh => AppStrings.progressRightThigh,
+  };
+
+  static String unit(ProgressCompareMetric metric, PreferredUnit units) =>
+      metric.isWeight ? units.weightUnit : units.heightUnit;
+
+  /// The number alone, one decimal, in the user's units.
+  static String number(
+    ProgressCompareMetric metric,
+    double canonical,
+    PreferredUnit units,
+  ) => NumberFormat('0.0').format(
+    metric.isWeight
+        ? units.toDisplayWeight(canonical)
+        : units.toDisplayHeight(canonical),
+  );
+
+  static String value(
+    ProgressCompareMetric metric,
+    double canonical,
+    PreferredUnit units,
+  ) => '${number(metric, canonical, units)} ${unit(metric, units)}';
+
+  /// Signed change ("+0.8", "−3.5", "0.0").
+  static String change(
+    ProgressCompareMetric metric,
+    double canonical,
+    PreferredUnit units,
+  ) {
+    final display = metric.isWeight
+        ? units.toDisplayWeight(canonical)
+        : units.toDisplayHeight(canonical);
+    final rounded = double.parse(display.toStringAsFixed(1));
+    final sign = rounded > 0
+        ? '+'
+        : rounded < 0
+        ? '−'
+        : '';
+    return '$sign${NumberFormat('0.0').format(rounded.abs())}';
+  }
 }

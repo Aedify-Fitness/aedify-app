@@ -26,3 +26,28 @@ abstract final class ProgressCheckinStrings {
       'Same light, same distance, same pose each time makes changes easier '
       'to see. Photos stay on this device.';
 }
+
+/// Copy for check-in detail and Compare (designs `ProgSession`,
+/// `ProgCompare`).
+abstract final class ProgressDetailStrings {
+  static String title(String date) => '$date check-in';
+  static const options = 'Check-in options';
+  static const compare = 'Compare';
+  static const isBaseline = 'This check-in is your baseline.';
+  static const noNotes = 'No notes yet.';
+  static const deletePhoto = 'Delete this photo';
+  static const deleteVideo = 'Delete this video';
+  static const deleteMediaHint = 'Keeps the rest of the check-in';
+  static const deleteCheckinHint = 'Photos, video, notes and measurements';
+
+  // Compare.
+  static const previous = 'Previous';
+  static const anyTwo = 'Any two';
+  static const before = 'Before';
+  static const after = 'After';
+  static const dragToCompare = 'Drag to compare';
+  static String sliderValue(int percent) => '$percent% before';
+  static const change = 'Change';
+  static String metric(String name, String unit) => '$name ($unit)';
+  static String labelled(String label, String value) => '$label: $value';
+}

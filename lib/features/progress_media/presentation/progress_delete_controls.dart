@@ -104,6 +104,33 @@ class _ProgressDeleteButtonState extends ConsumerState<ProgressDeleteButton> {
   );
 }
 
+/// Asks, then deletes. Null when cancelled; throws when deletion fails.
+abstract final class ProgressDeleteFlow {
+  static Future<ProgressCleanupStatus?> run(
+    BuildContext context,
+    WidgetRef ref, {
+    required ProgressDeleteScope scope,
+    String? sessionId,
+    String? itemId,
+    required String confirmLabel,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) =>
+          ProgressDeleteDialog(scope: scope, confirmLabel: confirmLabel),
+    );
+    if (confirmed != true || !context.mounted) return null;
+    final controller = ref.read(
+      ProgressDeletionProviders.controllerProvider.notifier,
+    );
+    return switch (scope) {
+      ProgressDeleteScope.item => controller.deleteItem(sessionId!, itemId!),
+      ProgressDeleteScope.session => controller.deleteSession(sessionId!),
+      ProgressDeleteScope.all => controller.deleteAll(),
+    };
+  }
+}
+
 /// "Delete check-in?" / "Delete all progress media?" (designs:
 /// DlgDeleteCheckin, DlgDeleteAllMedia). Deleting everything first needs
 /// the "I understand" box ticked. Pops `true` to delete.

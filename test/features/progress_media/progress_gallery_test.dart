@@ -1,3 +1,6 @@
+import 'package:aedify/shared/constants/dialog_strings.dart';
+import 'package:aedify/features/progress_media/presentation/progress_checkin_strings.dart';
+import 'package:aedify/features/progress_media/presentation/progress_before_after.dart';
 import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/features/progress_media/presentation/progress_checkin_widgets.dart';
 import 'package:aedify/features/progress_media/progress_strings.dart';
@@ -345,8 +348,10 @@ void main() {
         find.descendant(of: card, matching: find.byType(Text)).first,
       );
       await fixture.settle(tester);
-      expect(find.text('Bodyweight: 220.5 lbs'), findsOneWidget);
-      expect(find.text(AppStrings.progressPhotoDetails), findsOneWidget);
+      expect(find.text('220.5 lbs'), findsOneWidget);
+      expect(find.byKey(const ValueKey('session_options')), findsOneWidget);
+      await tester.ensureVisible(find.text(AppStrings.progressEditNotes));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(AppStrings.progressEditNotes));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -374,6 +379,8 @@ void main() {
       tester,
       location: AppRoutes.progressSession().path.replaceFirst(':id', id!),
     );
+    await tester.ensureVisible(find.text(AppStrings.progressEditNotes));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(AppStrings.progressEditNotes));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -405,16 +412,128 @@ void main() {
       await tester.runAsync(() => fixture.save(2, [ProgressMediaPose.back]));
       await tester.runAsync(() => fixture.save(3, [ProgressMediaPose.front]));
       await fixture.mount(tester, location: AppRoutes.progressCompare().path);
-      expect(find.byType(ProgressSavedImage), findsNWidgets(2));
-      await tester.tap(find.byKey(const ValueKey('compare_previousLatest')));
+      expect(find.byType(ProgressBeforeAfter), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('compare_mode_1')));
       await fixture.settle(tester);
       expect(find.text(AppStrings.progressNoMatchingPose), findsOneWidget);
-      expect(find.byType(ProgressSavedImage), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('compare_anyTwo')));
+      expect(find.byType(ProgressBeforeAfter), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('compare_mode_2')));
       await fixture.settle(tester);
       expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
     },
   );
+  testWidgets('detail switches views and asks before deleting from options', (
+    tester,
+  ) async {
+    final id = await tester.runAsync(
+      () => fixture.save(1, [ProgressMediaPose.front, ProgressMediaPose.back]),
+    );
+    await fixture.mount(
+      tester,
+      location: AppRoutes.progressSession().path.replaceFirst(':id', id!),
+    );
+    expect(
+      find.text(ProgressDetailStrings.title('1 Oct 2026')),
+      findsOneWidget,
+    );
+    final front = find.byType(ProgressSavedImage);
+    final frontKey = tester.widget(front).key;
+    await tester.ensureVisible(find.byKey(const ValueKey('session_view_back')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('session_view_back')));
+    await tester.pumpAndSettle();
+    expect(tester.widget(find.byType(ProgressSavedImage)).key, isNot(frontKey));
+
+    await tester.tap(find.byKey(const ValueKey('session_options')));
+    await tester.pumpAndSettle();
+    expect(find.text(ProgressDetailStrings.deletePhoto), findsOneWidget);
+    expect(find.text(AppStrings.progressDeleteSession), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('session_delete_item')));
+    await tester.pumpAndSettle();
+    expect(find.text(DialogStrings.deleteMediaTitle), findsOneWidget);
+    await tester.tap(find.text(AppStrings.cancel));
+    await fixture.settle(tester);
+    expect(find.byType(ProgressSavedImage), findsOneWidget);
+  });
+  testWidgets('Compare from a check-in starts on that check-in vs baseline', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () =>
+          fixture.save(1, [ProgressMediaPose.front], weight: 100, waist: 85.5),
+    );
+    final middle = await tester.runAsync(
+      () => fixture.save(2, [ProgressMediaPose.front], weight: 98, waist: 82),
+    );
+    await tester.runAsync(() => fixture.save(3, [ProgressMediaPose.front]));
+    await fixture.mount(
+      tester,
+      location: AppRoutes.progressSession().path.replaceFirst(':id', middle!),
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('session_compare')));
+    await tester.tap(find.byKey(const ValueKey('session_compare')));
+    await fixture.settle(tester);
+    expect(find.byType(ProgressComparisonScreen), findsOneWidget);
+    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
+    expect(find.byType(ProgressBeforeAfter), findsOneWidget);
+    // Imperial: 100 → 98 kg and 85.5 → 82 cm.
+    final table = find.byKey(const ValueKey('compare_table'));
+    await tester.ensureVisible(table);
+    for (final text in [
+      'Bodyweight (lbs)',
+      '220.5',
+      '216.1',
+      '−4.4',
+      'Waist (in)',
+      '33.7',
+      '32.3',
+      '−1.4',
+    ]) {
+      expect(
+        find.descendant(of: table, matching: find.text(text)),
+        findsOneWidget,
+        reason: text,
+      );
+    }
+  });
+  testWidgets('compare chooses the pose and the slider moves', (tester) async {
+    await tester.runAsync(
+      () => fixture.save(1, [ProgressMediaPose.front, ProgressMediaPose.back]),
+    );
+    await tester.runAsync(
+      () => fixture.save(2, [ProgressMediaPose.front, ProgressMediaPose.back]),
+    );
+    await fixture.mount(tester, location: AppRoutes.progressCompare().path);
+    expect(find.byKey(const ValueKey('compare_front')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('compare_pose_back')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('compare_pose_back')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('compare_back')), findsOneWidget);
+
+    final handle = tester.ensureSemantics();
+    final slider = find.byKey(const ValueKey('compare_slider'));
+    await tester.ensureVisible(slider);
+    await tester.pumpAndSettle();
+    final box = tester.getRect(slider);
+    await tester.tapAt(Offset(box.left + box.width / 4, box.center.dy));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel(ProgressDetailStrings.dragToCompare),
+      ),
+      matchesSemantics(
+        isSlider: true,
+        label: ProgressDetailStrings.dragToCompare,
+        value: ProgressDetailStrings.sliderValue(25),
+        increasedValue: ProgressDetailStrings.sliderValue(35),
+        decreasedValue: ProgressDetailStrings.sliderValue(15),
+        hasIncreaseAction: true,
+        hasDecreaseAction: true,
+      ),
+    );
+    handle.dispose();
+  });
   testWidgets('missing original keeps date and notes accessible', (
     tester,
   ) async {
@@ -563,7 +682,7 @@ void main() {
           await fixture.settle(tester);
           expect(tester.takeException(), isNull);
           if (screen == 'compare') {
-            expect(find.byType(ProgressSavedImage), findsNWidgets(2));
+            expect(find.byType(ProgressBeforeAfter), findsOneWidget);
           }
         },
       );
@@ -605,6 +724,7 @@ class _GalleryFixture {
     List<ProgressMediaPose> poses, {
     bool video = false,
     double? weight,
+    double? waist,
   }) async {
     final id = const Uuid().v4();
     final items = <ProgressMediaFileDraft>[];
@@ -649,6 +769,12 @@ class _GalleryFixture {
         capturedAt: DateTime.utc(2026, 10, day, 12),
         items: items,
         bodyweightKg: weight,
+        measurements: waist == null
+            ? null
+            : ProgressMeasurementSnapshot(
+                measuredAt: DateTime.utc(2026, 10, day, 12),
+                waistCm: waist,
+              ),
       ),
     );
     return id;
@@ -714,7 +840,11 @@ class _GalleryFixture {
         GoRoute(
           path: AppRoutes.progressCompare().path,
           name: AppRoutes.progressCompare().name,
-          builder: (_, _) => const ProgressComparisonScreen(),
+          builder: (_, state) => ProgressComparisonScreen(
+            focusSessionId: state.extra is String
+                ? state.extra! as String
+                : null,
+          ),
         ),
         GoRoute(
           path: AppRoutes.progressSession().path,

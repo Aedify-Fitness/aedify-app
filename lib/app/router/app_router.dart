@@ -540,7 +540,11 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.progressCompare().path,
           name: AppRoutes.progressCompare().name,
-          builder: (_, _) => const ProgressComparisonScreen(),
+          builder: (_, state) => ProgressComparisonScreen(
+            focusSessionId: state.extra is String
+                ? state.extra! as String
+                : null,
+          ),
         ),
         GoRoute(
           path: AppRoutes.progressSession().path,

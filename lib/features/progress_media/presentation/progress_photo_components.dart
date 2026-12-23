@@ -98,7 +98,7 @@ abstract final class ProgressPhotoSourceSheet {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _SourceRow(
+                ProgressOptionRow(
                   key: const ValueKey('photo_source_camera'),
                   asset: video
                       ? OutlinedSvgAssets.videoCamera
@@ -109,7 +109,7 @@ abstract final class ProgressPhotoSourceSheet {
                   subtitle: ProgressCheckinStrings.opensCamera,
                   onTap: () => context.pop(ProgressMediaSource.camera),
                 ),
-                _SourceRow(
+                ProgressOptionRow(
                   key: const ValueKey('photo_source_gallery'),
                   asset: OutlinedSvgAssets.photo,
                   title: ProgressCheckinStrings.chooseLibrary,
@@ -119,7 +119,7 @@ abstract final class ProgressPhotoSourceSheet {
                   onTap: () => context.pop(ProgressMediaSource.gallery),
                 ),
                 if (onRemove != null)
-                  _SourceRow(
+                  ProgressOptionRow(
                     key: const ValueKey('photo_source_remove'),
                     asset: OutlinedSvgAssets.trash,
                     title: video
@@ -141,8 +141,8 @@ abstract final class ProgressPhotoSourceSheet {
   }
 }
 
-class _SourceRow extends StatelessWidget {
-  const _SourceRow({
+class ProgressOptionRow extends StatelessWidget {
+  const ProgressOptionRow({
     super.key,
     required this.asset,
     required this.title,

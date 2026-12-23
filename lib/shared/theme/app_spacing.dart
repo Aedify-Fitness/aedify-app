@@ -36,6 +36,27 @@ abstract final class AppCaptureTokens {
   static const double saveHeight = 56;
 }
 
+/// Compare's before/after photo (design `ProgCompare`).
+abstract final class AppBeforeAfterTokens {
+  static const double aspectRatio = 3 / 4;
+  static const double radius = 20;
+  static const double initialSplit = 0.5;
+  static const double minSplit = 0;
+  static const double maxSplit = 1;
+  static const double step = 0.1;
+  static const double line = 2;
+  static const double handle = 36;
+
+  /// Each date label takes at most this share of the photo's width.
+  static const double chipMaxWidth = 0.42;
+}
+
+/// Compare's change table: label column and number columns.
+abstract final class AppCompareTableTokens {
+  static const int labelFlex = 5;
+  static const int numberFlex = 3;
+}
+
 abstract final class AppWorkoutHistoryTokens {
   static const double controlSize = 48;
   static const double iconTileSize = 40;
