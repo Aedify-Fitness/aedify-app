@@ -572,6 +572,59 @@ class WorkoutBuilderController extends AsyncNotifier<WorkoutBuilderState> {
     );
   }
 
+  /// Starts a new workout named [name], empty or as an unsaved copy of
+  /// the saved workout [copyOfId]. The copy gets new ids throughout, so
+  /// saving it never touches the original. Leaving an empty, named start
+  /// asks nothing; leaving a copy asks to discard it.
+  Future<void> startNew({required String name, String? copyOfId}) async {
+    if (mode != WorkoutBuilderMode.create) return;
+    final loadUseCase = ref.read(AppProviders.loadWorkoutDraftUseCaseProvider);
+    final empty = (await loadUseCase.createEmptyDraft()).copyWith(name: name);
+    var draft = empty;
+    if (copyOfId != null) {
+      final source = await loadUseCase.loadForEdit(copyOfId);
+      draft = copyOf(source, id: empty.id, name: name);
+    }
+    final current = state.asData?.value ?? await future;
+    state = AsyncData(
+      current.copyWith(
+        draft: draft,
+        originalDraft: empty,
+        validationErrors: [],
+      ),
+    );
+  }
+
+  /// [source] with new ids for the workout, its exercises, sets and
+  /// superset groups; everything else is kept.
+  static WorkoutBuilderDraft copyOf(
+    WorkoutBuilderDraft source, {
+    required String id,
+    required String name,
+  }) {
+    const uuid = Uuid();
+    final groups = <String, String>{};
+    return source.copyWith(
+      id: id,
+      name: name,
+      source: WorkoutSource.manual,
+      creationMethod: CreationMethod.manual,
+      status: SavedWorkoutStatus.active,
+      exercises: [
+        for (final exercise in source.exercises)
+          exercise.copyWith(
+            id: uuid.v4(),
+            supersetGroupId: exercise.supersetGroupId == null
+                ? null
+                : groups.putIfAbsent(exercise.supersetGroupId!, uuid.v4),
+            sets: [
+              for (final set in exercise.sets) set.copyWith(id: uuid.v4()),
+            ],
+          ),
+      ],
+    );
+  }
+
   Future<void> discardChanges() async {
     final current = state.asData?.value;
     if (current == null) return;

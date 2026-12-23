@@ -1,5 +1,27 @@
 # Aedify — Implementation Status
 
+## 2026-12-23 — Training sheets pass L (Create template, Select day)
+
+**Completed**
+- `WorkoutBuilderController.startNew({name, copyOfId})` (create mode only) and `copyOf`, which gives every exercise and set a new id and remaps superset groups.
+- `programmes/presentation/widgets/create_template_sheet.dart`: `CreateTemplateSheet.openBuilder` shows the sheet, starts the draft and pushes `workoutBuilderCreate`. Used by `saved_workout_library_screen.dart` and the Plan tab.
+- `programmes/presentation/widgets/select_day_sheet.dart`, opened from `ProgrammeCalendarGrid.onOpenWeek`.
+- `ProgrammeBuilderScreen.edit` takes an optional `ProgrammeBuilderFocus` (week number, day index). The router reads it from go_router `extra`. The builder opens on Define workouts at that week and selects that day's workout.
+- `WeekViewData.blockName`, filled by `ProgrammeCalendarController` from the training blocks in order.
+- `AppRadioCard` (`shared/components/app_radio_card.dart`).
+- Removed doubled spacers in the pass K sheets (rest timer, weight suggestion, note, reorder, swap).
+
+**Decisions made while building (not asked)**
+- Create template: "Open in builder" needs a name, and a chosen workout when copying. Archived workouts aren't offered for copying. The copy option is disabled when there are none.
+- Select day: the sheet starts on today if it trains in that week, otherwise the first training day. A week with no training days has an inert label.
+- If the programme can't reach Define workouts (for example its details are incomplete), or the week no longer exists, the builder stays on the step it would otherwise show. The focus is only passed in memory; it is not a URL deep link.
+
+**Verification**
+- `dart format .`; `flutter analyze` clean (lib and tests, outside test/_preview).
+- New tests: start new (2), create template sheet (2), calendar week label → Select day → builder route with focus (1), builder focus opens Define workouts / ignores a missing week (2).
+- Previews reviewed for both sheets in light, dark and 320 px at 2× text (fixed day names breaking mid-word), and the pass K sheets re-checked after the spacing fix.
+- Full suite (app, core, features, shared): 2,246 tests, all passed.
+
 ## 2026-12-23 — Workout screen sheets pass K (Exercise options, Rest timer, Weight suggestion)
 
 **Completed**

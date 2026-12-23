@@ -54,6 +54,7 @@ class WeekViewData {
     required this.isWeekCompleted,
     required this.isWeekSkipped,
     this.name,
+    this.blockName,
     required this.days,
   });
 
@@ -64,6 +65,10 @@ class WeekViewData {
   final bool isWeekCompleted;
   final bool isWeekSkipped;
   final String? name;
+
+  /// The training block this week belongs to, when the programme has
+  /// blocks.
+  final String? blockName;
   final List<DayViewData> days;
 
   bool get isDeload => weekType == WeekType.deload;

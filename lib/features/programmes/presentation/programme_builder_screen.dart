@@ -48,17 +48,29 @@ import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 
+/// A week (1-based) and day (0 = Monday) to open the builder at.
+typedef ProgrammeBuilderFocus = ({int weekNumber, int dayIndex});
+
 class ProgrammeBuilderScreen extends ConsumerWidget {
-  const ProgrammeBuilderScreen._({required this.mode, this.programmeId});
+  const ProgrammeBuilderScreen._({
+    required this.mode,
+    this.programmeId,
+    this.focus,
+  });
 
   factory ProgrammeBuilderScreen.create() {
     return const ProgrammeBuilderScreen._(mode: ProgrammeBuilderMode.create);
   }
 
-  factory ProgrammeBuilderScreen.edit({required String programmeId}) {
+  /// [focus] opens Define workouts at that week and day.
+  factory ProgrammeBuilderScreen.edit({
+    required String programmeId,
+    ProgrammeBuilderFocus? focus,
+  }) {
     return ProgrammeBuilderScreen._(
       mode: ProgrammeBuilderMode.edit,
       programmeId: programmeId,
+      focus: focus,
     );
   }
 
@@ -71,6 +83,7 @@ class ProgrammeBuilderScreen extends ConsumerWidget {
 
   final ProgrammeBuilderMode mode;
   final String? programmeId;
+  final ProgrammeBuilderFocus? focus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -89,8 +102,12 @@ class ProgrammeBuilderScreen extends ConsumerWidget {
         mode: mode,
         child: _ErrorStateView(provider: provider),
       ),
-      data: (state) =>
-          _ProgrammeBuilderBody(mode: mode, state: state, provider: provider),
+      data: (state) => _ProgrammeBuilderBody(
+        mode: mode,
+        state: state,
+        provider: provider,
+        focus: focus,
+      ),
     );
   }
 }
@@ -100,9 +117,11 @@ class _ProgrammeBuilderBody extends ConsumerStatefulWidget {
     required this.mode,
     required this.state,
     required this.provider,
+    this.focus,
   });
 
   final ProgrammeBuilderMode mode;
+  final ProgrammeBuilderFocus? focus;
   final ProgrammeBuilderState state;
   final AsyncNotifierProvider<ProgrammeBuilderController, ProgrammeBuilderState>
   provider;
@@ -138,6 +157,12 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
     _descriptionController = TextEditingController(
       text: widget.state.draft.description ?? '',
     );
+    final focus = widget.focus;
+    if (focus != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openAt(focus);
+      });
+    }
     if (widget.mode == ProgrammeBuilderMode.edit && widget.state.draft.active) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _warnActiveProgramme();
@@ -437,6 +462,22 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
     }
 
     return ProgrammeBuilderReview(draft: state.draft, summary: _reviewSummary);
+  }
+
+  /// Define workouts at [focus]'s week, with that day's workout selected.
+  /// Stays on Details if the programme isn't complete enough to get there.
+  void _openAt(ProgrammeBuilderFocus focus) {
+    final weeks = widget.state.draft.weeks ?? const [];
+    final weekIndex = focus.weekNumber - 1;
+    if (weekIndex < 0 || weekIndex >= weeks.length) return;
+    _weekIndex = weekIndex;
+    _selectStep(3);
+    if (_step != 3) return;
+    final slots = weeks[weekIndex].slots ?? const [];
+    final slotIndex = slots.indexWhere(
+      (slot) => slot.scheduledDayIndex == focus.dayIndex,
+    );
+    if (slotIndex >= 0) _selectAssignedWorkout(weekIndex, slotIndex);
   }
 
   void _selectAssignedWorkout(int weekIndex, int slotIndex) {

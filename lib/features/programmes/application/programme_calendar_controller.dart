@@ -67,6 +67,18 @@ class ProgrammeCalendarController
     final resolver = TodayWorkoutResolver(sessionDao: sessionDao);
     final resolution = await resolver.resolve(aggregate: aggregate, now: today);
 
+    // Week number → block name, from blocks in order.
+    final blockNames = <int, String>{};
+    var blockStart = 1;
+    for (final block in [
+      ...aggregate.trainingBlocks,
+    ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder))) {
+      for (var i = 0; i < block.weekCount; i++) {
+        blockNames[blockStart + i] = block.name;
+      }
+      blockStart += block.weekCount;
+    }
+
     // Build day view data
     var currentFlatIndex = 0;
     for (final week in weeks) {
@@ -161,6 +173,7 @@ class ProgrammeCalendarController
           isWeekCompleted: isWeekCompleted,
           isWeekSkipped: isWeekSkipped,
           name: week.notes,
+          blockName: blockNames[week.weekNumber],
           days: dayViewDataList,
         ),
       );

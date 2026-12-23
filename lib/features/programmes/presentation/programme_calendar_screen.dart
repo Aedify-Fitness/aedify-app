@@ -4,6 +4,7 @@ import 'package:aedify/features/programmes/presentation/programme_calendar_strin
 import 'package:aedify/features/programmes/presentation/widgets/plan_program_actions.dart';
 import 'package:aedify/features/programmes/presentation/widgets/plan_widgets.dart';
 import 'package:aedify/features/programmes/presentation/widgets/programme_calendar_grid.dart';
+import 'package:aedify/features/programmes/presentation/widgets/select_day_sheet.dart';
 import 'package:aedify/features/programmes/presentation/widgets/programme_v2_parts.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_session_view_data.dart';
 import 'package:aedify/shared/components/app_page_parts.dart';
@@ -52,6 +53,18 @@ class _ProgrammeCalendarScreenState
 
   Future<void> _openEditor() =>
       _push(AppRoutes.programmeBuilderEdit().name, {'id': widget.programmeId});
+
+  /// Select day, then the builder at that week and day.
+  Future<void> _openWeek(WeekViewData week) async {
+    final day = await SelectDaySheet.show(context, week);
+    if (day == null || !mounted) return;
+    await context.pushNamed(
+      AppRoutes.programmeBuilderEdit().name,
+      pathParameters: {'id': widget.programmeId},
+      extra: (weekNumber: week.weekNumber, dayIndex: day),
+    );
+    if (mounted) await _reload();
+  }
 
   Future<void> _openWorkout(String workoutId) => _push(
     AppRoutes.programmeWorkoutDetail().name,
@@ -174,6 +187,7 @@ class _ProgrammeCalendarScreenState
                       ProgrammeCalendarGrid(
                         data: data,
                         onOpenDay: (day) => _openWorkout(day.workoutId!),
+                        onOpenWeek: _openWeek,
                       ),
                       if (data.todayWeekNumber != null) ...[
                         const SizedBox(height: AppProgrammeCalendarTokens.gap),

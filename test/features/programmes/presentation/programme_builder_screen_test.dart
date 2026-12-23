@@ -265,6 +265,7 @@ class _Harness {
     this.dark = false,
     this.scale = 1,
     this.edit = false,
+    this.focus,
   }) : load = _Load(draft ?? _Fixtures.draft());
   final programmes = _Programmes();
   late final programmeRepository = _ProgrammeRepository(programmes);
@@ -277,6 +278,9 @@ class _Harness {
 
   /// Opens the builder in edit mode for programme 'programme'.
   final bool edit;
+
+  /// Where edit mode opens, as the calendar's Select day passes it.
+  final ProgrammeBuilderFocus? focus;
   late final router = GoRouter(
     initialLocation: '/builder',
     routes: [
@@ -292,7 +296,10 @@ class _Harness {
           GoRoute(
             path: 'builder',
             builder: (_, _) => edit
-                ? ProgrammeBuilderScreen.edit(programmeId: 'programme')
+                ? ProgrammeBuilderScreen.edit(
+                    programmeId: 'programme',
+                    focus: focus,
+                  )
                 : ProgrammeBuilderScreen.create(),
           ),
         ],
@@ -614,6 +621,31 @@ void main() {
   });
 
   group('editing the active programme', () {
+    testWidgets('a focus opens Define workouts at that day', (tester) async {
+      final harness = _Harness(
+        edit: true,
+        focus: (weekNumber: 1, dayIndex: 0),
+        draft: _Fixtures.draft(assigned: true),
+      );
+      addTearDown(harness.router.dispose);
+      await tester.pumpWidget(harness.app());
+      await tester.pumpAndSettle();
+      expect(find.text(ProgrammeBuilderStrings.workoutsTitle), findsOneWidget);
+      expect(find.textContaining('Push Day'), findsWidgets);
+    });
+
+    testWidgets('a focus past the last week stays on Details', (tester) async {
+      final harness = _Harness(
+        edit: true,
+        focus: (weekNumber: 9, dayIndex: 0),
+        draft: _Fixtures.draft(assigned: true),
+      );
+      addTearDown(harness.router.dispose);
+      await tester.pumpWidget(harness.app());
+      await tester.pumpAndSettle();
+      expect(find.text(ProgrammeBuilderStrings.workoutsTitle), findsNothing);
+    });
+
     testWidgets('Continue editing keeps the builder open', (tester) async {
       final harness = _Harness(
         edit: true,

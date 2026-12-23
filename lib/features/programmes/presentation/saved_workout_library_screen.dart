@@ -8,6 +8,7 @@ import 'package:aedify/features/programmes/presentation/widgets/archive_item_dia
 import 'package:aedify/features/programmes/presentation/widgets/delete_item_dialog.dart';
 import 'package:aedify/features/programmes/application/saved_workout_library_controller.dart';
 import 'package:aedify/features/programmes/presentation/plan_strings.dart';
+import 'package:aedify/features/programmes/presentation/widgets/create_template_sheet.dart';
 import 'package:aedify/features/programmes/presentation/widgets/saved_workout_list_tile.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/components/create_action_fab.dart';
@@ -66,8 +67,10 @@ class _SavedWorkoutLibraryScreenState
           fallback: AppSpacing.xxl + AppSpacing.xl,
         );
 
-  void _create(BuildContext context) =>
-      context.pushNamed(AppRoutes.workoutBuilderCreate().name);
+  Future<void> _create(BuildContext context) async {
+    await CreateTemplateSheet.openBuilder(context, ref);
+    if (mounted) await _controller.reload();
+  }
 
   void _onAction(SavedWorkoutListItem item, SavedWorkoutCardAction action) {
     switch (action) {

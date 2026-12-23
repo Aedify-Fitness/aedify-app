@@ -20,6 +20,12 @@ abstract final class ProgrammeCalendarStrings {
   static String completion(int done, int total) => '$done / $total';
   static String week(int number) => 'Week $number';
   static String weekShort(int number) => 'W$number';
+  static String editWeek(int number) => 'Week $number, choose a day to edit';
+
+  // Select day sheet (design `ShSelectDay`).
+  static String weekTitle(int number, String? block) =>
+      block == null || block.isEmpty ? 'Week $number' : 'Week $number · $block';
+  static String editDay(String day) => 'Edit $day';
   static String date(DateTime date) => DateFormat('d MMM').format(date);
   static String todayLabel(DateTime now) =>
       '$today · ${DateFormat('EEE d').format(now)}';

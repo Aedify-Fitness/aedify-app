@@ -586,6 +586,52 @@ void main() {
       });
     }
 
+    testWidgets('a week label opens Select day, and Edit opens that day', (
+      tester,
+    ) async {
+      _CalendarFixtures.mobile(tester);
+      final controller = _CalendarController(
+        _CalendarFixtures.state(weeks: 2, currentWeek: 1),
+      );
+      GoRouterState? visited;
+      final router = _CalendarFixtures.router(
+        onDestination: (state) => visited = state,
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        _CalendarFixtures.app(
+          controllers: {_CalendarFixtures.programmeId: controller},
+          router: router,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final label = find.byKey(
+        const ValueKey('programme_calendar_week_2_label'),
+      );
+      await _CalendarFixtures.reveal(tester, label);
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.selectDay), findsOneWidget);
+      expect(
+        find.text(ProgrammeCalendarStrings.weekTitle(2, null)),
+        findsOneWidget,
+      );
+      expect(find.text('Week 2 strength'), findsWidgets);
+
+      // Rest days can't be chosen.
+      await tester.tap(find.byKey(const ValueKey('select_day_1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(ProgrammeCalendarStrings.editDay('Monday')));
+      await tester.pumpAndSettle();
+
+      expect(visited?.uri.path, '/programmes/programme-1/edit');
+      expect(visited?.extra, (weekNumber: 2, dayIndex: 0));
+      await tester.tap(find.byKey(const ValueKey('return_to_calendar')));
+      await tester.pumpAndSettle();
+      expect(controller.reloadCount, 1);
+    });
+
     testWidgets('rest cells are not buttons', (tester) async {
       _CalendarFixtures.mobile(tester);
       final router = _CalendarFixtures.router();

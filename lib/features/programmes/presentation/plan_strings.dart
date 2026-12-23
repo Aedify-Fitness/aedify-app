@@ -35,6 +35,18 @@ abstract final class PlanStrings {
         : '$count · $minutes ${AppStrings.durationUnit}';
   }
 
+  // Create template sheet (design `ShQuickTemplate`).
+  static const startFrom = 'Start from';
+  static const emptyWorkoutHint = 'Add exercises in the builder';
+  static const copyWorkout = 'Copy a saved workout';
+  static const noWorkoutsToCopy = 'No saved workouts yet';
+  static const chooseWorkout = 'Choose a workout to copy';
+  static const openInBuilder = 'Open in builder';
+  static const templateNameHint = 'Push day';
+  static String workoutsToChoose(int count) =>
+      count == 1 ? '1 to choose from' : '$count to choose from';
+  static String copyName(String name) => '$name (copy)';
+
   // Saved workouts (design `SavedWorkouts`).
   static const favourites = 'Favourites';
   static const favourite = 'Favourite';

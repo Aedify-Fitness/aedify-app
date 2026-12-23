@@ -651,6 +651,26 @@ abstract final class AppSessionCompleteTokens {
   static const double feelRowGap = 10;
 }
 
+/// The programme calendar's Select day sheet.
+abstract final class AppSelectDayTokens {
+  static const double rowGap = 6;
+  static const double rowRadius = 14;
+  static const double rowHorizontal = 14;
+  static const double dayColumn = 40;
+}
+
+/// Radio choice cards ([AppRadioCard]).
+abstract final class AppRadioCardTokens {
+  static const double padding = 14;
+  static const double radius = 16;
+  static const double borderSelected = 2;
+  static const double border = 1;
+  static const double dot = 22;
+  static const double dotSelected = 7;
+  static const double dotBorder = 2;
+  static const double gap = 8;
+}
+
 /// Workout-screen sheets: exercise options, rest timer, weight suggestion.
 abstract final class AppWorkoutSheetTokens {
   static const double optionIconTile = 40;

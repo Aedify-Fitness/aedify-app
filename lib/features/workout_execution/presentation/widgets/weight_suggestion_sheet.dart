@@ -167,7 +167,6 @@ class WeightSuggestionSheet extends StatelessWidget {
             ),
           ],
         ),
-        AppWhiteSpace.hMd,
         Container(
           key: const Key('weight_suggestion_basis'),
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -187,7 +186,6 @@ class WeightSuggestionSheet extends StatelessWidget {
             ],
           ),
         ),
-        AppWhiteSpace.hMd,
         Text(
           WorkoutSheetStrings.explanation(_lower),
           style: AppTextStyles.bodySm.copyWith(
@@ -195,12 +193,12 @@ class WeightSuggestionSheet extends StatelessWidget {
             color: cs.onSurfaceVariant,
           ),
         ),
-        AppWhiteSpace.hMd,
-        if (stacked) ...[
-          use,
-          AppWhiteSpace.hSm,
-          keep,
-        ] else
+        if (stacked)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [use, AppWhiteSpace.hSm, keep],
+          )
+        else
           Row(
             children: [
               Expanded(child: keep),

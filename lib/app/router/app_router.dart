@@ -186,6 +186,9 @@ class AppRouter {
           name: AppRoutes.programmeBuilderEdit().name,
           builder: (context, state) => ProgrammeBuilderScreen.edit(
             programmeId: state.pathParameters['id']!,
+            focus: state.extra is ProgrammeBuilderFocus
+                ? state.extra! as ProgrammeBuilderFocus
+                : null,
           ),
         ),
         GoRoute(

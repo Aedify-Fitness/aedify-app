@@ -79,16 +79,13 @@ class _WorkoutNoteSheetState extends State<WorkoutNoteSheet> {
           maxLines: 5,
           textCapitalization: TextCapitalization.sentences,
         ),
-        if (_failed) ...[
-          AppWhiteSpace.hSm,
+        if (_failed)
           Text(
             WorkoutSheetStrings.noteSaveFailed,
             style: AppTextStyles.bodySm.copyWith(
               color: context.colorScheme.error,
             ),
           ),
-        ],
-        AppWhiteSpace.hMd,
         FilledButton(
           key: const ValueKey<String>('workout_runner_note_save'),
           style: AppPillButtons.primary(context).copyWith(

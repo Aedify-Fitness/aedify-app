@@ -1,5 +1,18 @@
 # Aedify — Changelog
 
+## 2026-12-23 — Training sheets pass L (Create template, Select day)
+
+- **Create template sheet** (design `ShQuickTemplate`). The + on Saved workouts (Plan tab and the saved workouts page) now opens it:
+  - Workout name (required), then "Start from": **Empty workout** or **Copy a saved workout**.
+  - Copy lists your active saved workouts; picking one fills an empty name with "<name> (copy)".
+  - "Open in builder" opens the workout builder with that name. A copy is a new, unsaved workout with its own ids; the original is untouched. Leaving a copy without saving asks first; leaving an empty one doesn't.
+- **Select day sheet** (design `ShSelectDay`). On the Programme calendar, tapping a week's label (W1, W2 …) opens it:
+  - "Week N · <block name>", then Monday to Sunday with each day's workout or Rest. Rest days can't be picked.
+  - "Edit <day>" opens the programme builder on Define workouts, at that week, with that day's workout selected.
+  - The calendar now carries each week's training block name.
+- **Sheet spacing fix:** the rest timer, weight suggestion, note, reorder and swap sheets had doubled gaps (their own spacers plus the panel's). Related items are now grouped, so gaps match the design.
+- **Shared:** `AppRadioCard` component; `AppRadioCardTokens`, `AppSelectDayTokens`.
+
 ## 2026-12-23 — Workout screen sheets pass K (Exercise options, Rest timer, Weight suggestion)
 
 - **Exercise options** (design `ShExerciseOptions`) rebuilt. The header names the exercise and "Set N of M · target …". The rows:

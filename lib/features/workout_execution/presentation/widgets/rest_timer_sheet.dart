@@ -78,26 +78,29 @@ class _RestTimerSheetState extends ConsumerState<RestTimerSheet> {
             );
           },
         ),
-        AppWhiteSpace.hMd,
-        AppSwitchCard(
-          key: const ValueKey('rest_timer_apply_all'),
-          label: WorkoutSheetStrings.applyAll,
-          subtitle: widget.inSuperset
-              ? WorkoutSheetStrings.applyAllSuperset
-              : null,
-          value: _allRemaining,
-          onChanged: (value) => setState(() => _allRemaining = value),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppSwitchCard(
+              key: const ValueKey('rest_timer_apply_all'),
+              label: WorkoutSheetStrings.applyAll,
+              subtitle: widget.inSuperset
+                  ? WorkoutSheetStrings.applyAllSuperset
+                  : null,
+              value: _allRemaining,
+              onChanged: (value) => setState(() => _allRemaining = value),
+            ),
+            AppWhiteSpace.hSm,
+            AppSwitchCard(
+              key: const ValueKey('rest_timer_vibrate'),
+              label: WorkoutSheetStrings.vibrate,
+              value: vibrate,
+              onChanged: (value) => ref
+                  .read(RestTimerPreferences.vibrateProvider.notifier)
+                  .set(value),
+            ),
+          ],
         ),
-        AppWhiteSpace.hSm,
-        AppSwitchCard(
-          key: const ValueKey('rest_timer_vibrate'),
-          label: WorkoutSheetStrings.vibrate,
-          value: vibrate,
-          onChanged: (value) => ref
-              .read(RestTimerPreferences.vibrateProvider.notifier)
-              .set(value),
-        ),
-        AppWhiteSpace.hMd,
         FilledButton(
           key: const ValueKey('rest_timer_done'),
           style: AppPillButtons.primary(context).copyWith(

@@ -2,6 +2,7 @@ import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/programmes/application/plan_overview.dart';
 import 'package:aedify/features/programmes/domain/programme_list_item.dart';
 import 'package:aedify/features/programmes/presentation/plan_strings.dart';
+import 'package:aedify/features/programmes/presentation/widgets/create_template_sheet.dart';
 import 'package:aedify/features/programmes/presentation/saved_workout_library_screen.dart';
 import 'package:aedify/features/programmes/presentation/widgets/plan_active_programme.dart';
 import 'package:aedify/features/programmes/presentation/widgets/plan_program_actions.dart';
@@ -42,7 +43,7 @@ class _ProgrammesScreenState extends ConsumerState<ProgrammesScreen> {
     }
     setState(() => _creating = true);
     try {
-      await context.pushNamed<bool>(AppRoutes.workoutBuilderCreate().name);
+      await CreateTemplateSheet.openBuilder(context, ref);
       if (!mounted) return;
       await ref
           .read(AppProviders.savedWorkoutLibraryControllerProvider.notifier)

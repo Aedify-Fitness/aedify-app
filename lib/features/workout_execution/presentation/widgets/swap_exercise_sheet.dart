@@ -79,13 +79,17 @@ class SwapExerciseSheet extends ConsumerWidget {
             ),
           )
         else
-          for (final item in items)
-            _SwapRow(
-              key: ValueKey('workout_runner_swap_${item.id}'),
-              item: item,
-              onTap: () => context.pop<SwapChoice>(SwapToExercise(item)),
-            ),
-        AppWhiteSpace.hSm,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final item in items)
+                _SwapRow(
+                  key: ValueKey('workout_runner_swap_${item.id}'),
+                  item: item,
+                  onTap: () => context.pop<SwapChoice>(SwapToExercise(item)),
+                ),
+            ],
+          ),
         TextButton.icon(
           key: const ValueKey('workout_runner_swap_search'),
           onPressed: () => context.pop<SwapChoice>(const SwapSearchAll()),

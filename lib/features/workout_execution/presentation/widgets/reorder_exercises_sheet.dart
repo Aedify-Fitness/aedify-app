@@ -82,7 +82,6 @@ class _ReorderExercisesSheetState extends State<ReorderExercisesSheet> {
             ),
         ],
       ),
-      AppWhiteSpace.hMd,
       FilledButton(
         key: const ValueKey('workout_runner_reorder_done'),
         style: AppPillButtons.primary(context).copyWith(

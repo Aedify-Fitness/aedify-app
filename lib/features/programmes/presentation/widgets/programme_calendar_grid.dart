@@ -43,10 +43,14 @@ class ProgrammeCalendarGrid extends StatelessWidget {
     super.key,
     required this.data,
     required this.onOpenDay,
+    this.onOpenWeek,
   });
 
   final ProgrammeCalendarViewData data;
   final ValueChanged<DayViewData> onOpenDay;
+
+  /// Tapping a week's label; null leaves labels inert.
+  final ValueChanged<WeekViewData>? onOpenWeek;
 
   @override
   Widget build(BuildContext context) {
@@ -87,6 +91,13 @@ class ProgrammeCalendarGrid extends StatelessWidget {
             const SizedBox(height: AppProgrammeCalendarTokens.gridRowGap),
             _GridRow(
               key: ValueKey('programme_calendar_week_${week.weekNumber}'),
+              onLabelTap:
+                  onOpenWeek == null || week.days.every((d) => d.isRestDay)
+                  ? null
+                  : () => onOpenWeek!(week),
+              labelSemantics: ProgrammeCalendarStrings.editWeek(
+                week.weekNumber,
+              ),
               label: ExcludeSemantics(
                 child: Text(
                   ProgrammeCalendarStrings.weekShort(week.weekNumber),
@@ -140,25 +151,53 @@ class ProgrammeCalendarGrid extends StatelessWidget {
 
 /// Label column plus seven equal day columns.
 class _GridRow extends StatelessWidget {
-  const _GridRow({super.key, required this.label, required this.cells});
+  const _GridRow({
+    super.key,
+    required this.label,
+    required this.cells,
+    this.onLabelTap,
+    this.labelSemantics,
+  });
 
   final Widget label;
   final List<Widget> cells;
+  final VoidCallback? onLabelTap;
+  final String? labelSemantics;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      SizedBox(
-        width: AppProgrammeCalendarTokens.labelColumn,
-        child: Padding(
-          padding: const EdgeInsets.only(right: AppSpacing.xs),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: label,
-          ),
+  Widget build(BuildContext context) {
+    Widget labelCell = SizedBox(
+      width: AppProgrammeCalendarTokens.labelColumn,
+      height: onLabelTap == null ? null : AppProgrammeCalendarTokens.cellHeight,
+      child: Padding(
+        padding: const EdgeInsets.only(right: AppSpacing.xs),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: label,
         ),
       ),
+    );
+    if (onLabelTap != null) {
+      labelCell = Semantics(
+        button: true,
+        label: labelSemantics,
+        child: InkWell(
+          key: key is ValueKey<String>
+              ? ValueKey('${(key! as ValueKey<String>).value}_label')
+              : null,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          onTap: onLabelTap,
+          child: labelCell,
+        ),
+      );
+    }
+    return _row(labelCell);
+  }
+
+  Widget _row(Widget labelCell) => Row(
+    children: [
+      labelCell,
       for (var i = 0; i < cells.length; i++) ...[
         if (i > 0) const SizedBox(width: AppProgrammeCalendarTokens.cellGap),
         Expanded(child: cells[i]),
