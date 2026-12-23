@@ -1,5 +1,41 @@
 # Aedify — Changelog
 
+## 2026-12-23 — Progress pages pass M (New check-in, Check-in detail, Compare, Reminders, Storage, Recovered video)
+
+- **New check-in page** (designs `ProgCapture`, `ShPhotoSource`):
+  - Pinned "New check-in" header. A 2×2 grid of Front / Back / Left side / Right side tiles. "N of 4 views" count.
+  - An "Add a video" row. The video panel appears once a video is added.
+  - A Measurements card and a "Save check-in" button.
+  - Tapping a tile opens the photo source sheet: Take photo ("Opens your camera"), Choose from library, the same-light tip, and Remove for a photo already added.
+- **Measurements at check-in.** Bodyweight, waist, hips, both arms and both thighs, all optional:
+  - saved with the check-in, and to measurement history, so Stats can chart them;
+  - deleting the check-in deletes that history row too.
+- **Check-in detail** (design `ProgSession`):
+  - Dated header with an options sheet: delete this photo or video, or delete the check-in.
+  - Large photo or video with Front / Back / Left / Right / Video chips.
+  - Measurements card, Notes card with Edit notes.
+  - Compare, and Use as baseline (hidden on the baseline).
+- **Compare** (design `ProgCompare`):
+  - Baseline vs latest / Previous / Any two tabs.
+  - A before/after photo you drag to compare. It is a screen-reader slider, adjustable in steps of 10%.
+  - Pose chips, and a change table (bodyweight and lengths, in your units). The table stacks at large text.
+  - Compare from a check-in opens Any two: that check-in against the baseline (or against the latest, if it is the baseline).
+- **Reminders** (design `ProgReminders`):
+  - Radio cards: Every 2 weeks / Monthly (Recommended) / Every 3 months / Off.
+  - **A time of day** (default 08:00), saved with the reminder. Reminders keep their day rhythm and fire at that time.
+  - A "Next reminder: …" line.
+- **Storage** (design `ProgStorage`):
+  - Total size on this device, with Photos · N / Videos · N / Thumbnails sizes.
+  - "Progress media is never included in exports."
+  - Delete all progress media. No backup or export switches: media never leaves the device.
+- **Recovered video** (design `ShVideoRecovered`). When a recording is recovered, a sheet opens itself with three choices:
+  - add it to the latest check-in, offered only if that check-in has no video;
+  - use it in this new check-in;
+  - delete it.
+- **Database:** schema v25 adds `progress_media_reminder_settings.remind_at_minutes` (nullable; empty means 08:00).
+- **Shared:** `AppCaptureTokens`, `AppBeforeAfterTokens`, `AppCompareTableTokens`, `AppRecoveredVideoTokens`; `ProgressDeleteFlow`; `ProgressOptionRow` (was private to the source sheet).
+- **Removed:** `ProgressPhotoSlot` and 23 unused strings.
+
 ## 2026-12-23 — Training sheets pass L (Create template, Select day)
 
 - **Create template sheet** (design `ShQuickTemplate`). The + on Saved workouts (Plan tab and the saved workouts page) now opens it:

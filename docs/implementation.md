@@ -1,5 +1,77 @@
 # Aedify — Implementation Status
 
+## 2026-12-23 — Progress pages pass M (New check-in, Check-in detail, Compare, Reminders, Storage, Recovered video)
+
+**Completed**
+- **M1, new check-in** (`progress_media_screen.dart`, `progress_checkin_parts.dart`, `ProgressPhotoSourceSheet`):
+  - `ProgressCheckinMeasure` and `ProgressPhotoState.lengths`; `ProgressPhotoController.updateMeasurement`.
+  - `save()` validates bodyweight, then lengths, and builds a `ProgressMeasurementSnapshot`. Invalid input fails as `ProgressPhotoFailure.measurement`.
+  - `DriftProgressMediaRepository.saveSession` also writes a `body_measurements` row with the check-in's id. `ProgressMediaDeletionService` deletes that row with the check-in.
+- **M2, check-in detail** (`progress_session_screen.dart`):
+  - Pinned header with an options sheet. Deleting goes through the new `ProgressDeleteFlow.run`: confirm, then the deletion controller.
+  - View chips; measurements and notes cards.
+- **M2, Compare** (`progress_comparison_screen.dart`, `progress_before_after.dart`):
+  - `AppSegmentedTabs` (keys `compare_mode_0..2`), before/after slider, pose chips, change table.
+  - Rows come from `ProgressCheckins.compareRows` / `ProgressCompareMetric`; labels from `ProgressCompareLabels`.
+  - The router passes an optional focus check-in id as go_router `extra`.
+- **M3, reminders:**
+  - New column `remind_at_minutes`; schema v25, with a guarded `addColumn` migration.
+  - `ProgressMediaReminderState.minutes` (default 480).
+  - `ProgressReminderPolicy.anchor` (last check-in's local date at the chosen time) and `preview`. `dates`, `choose`, the save path, the delete path and skip all use the anchor.
+  - `choose(cadence, minutes:)` runs through the service and the controller.
+  - Panel rebuilt with `AppRadioCard`, a time row (`showTimePicker`, 24-hour when the device uses it) and a `reminder_next` line.
+- **M3, storage:**
+  - `ProgressCleanupStatus` gains photo and video counts and bytes from live items. `otherBytes` is the rest of the session total.
+  - `ProgressStorageFormat` shows KB, MB or GB. The retry-cleanup button only shows while cleanup is pending.
+- **M4, recovered video:**
+  - `ProgressMediaRepository.attachVideo(sessionId, items)`. It validates paths with the storage policy, refuses a check-in that already has a video, inserts rows and file records, and sets the type to `both`, adding the size. `_sizes` / `_insertItems` are now shared with `saveSession`.
+  - `ProgressPhotoFileService.attachVideo` copies staged files into the target check-in's folder and cleans up on failure.
+  - Controller: `attachRecoveredVideo` / `discardRecoveredVideo`.
+  - `ProgressPhotoProviders.recoveryTargetProvider` gives the latest check-in when it has no video.
+  - `ProgressRecoveredVideoSheet` opens once from the capture page; the video panel's review button reopens it.
+
+**Decisions made while building (not asked)**
+- **New check-in:**
+  - Added tiles show the photo with a check badge.
+  - Removing a photo is a row in the source sheet.
+  - The video row border is solid, not dashed.
+  - The 30/60 s limit chips show once a video is added.
+  - Notes sit inside the Measurements card.
+- **Measurements:**
+  - A bodyweight-only check-in also creates a snapshot and a history row.
+  - Check-ins don't update the profile bodyweight.
+  - Chest has no field, so it stays empty.
+- **Compare:**
+  - Table labels carry the unit ("Waist (cm)").
+  - Videos stay side by side below the photo.
+  - Changes show one decimal, with a "−" sign.
+- **Reminders:**
+  - The page defaults to Monthly when nothing is chosen yet.
+  - "Next reminder" previews the selected (not yet applied) rhythm and time.
+  - Snooze still moves the reminder exactly 1 day.
+  - Choosing Off keeps the saved time.
+- **Storage:**
+  - The third row reads "Thumbnails", not the design's "Thumbnails and notes": notes are not counted in these bytes.
+- **Recovered video:**
+  - Recovered videos are recorded with source "camera", to match the sheet's "Recording stopped before it was saved."
+  - The sheet opens once per capture page.
+  - Adding to the latest check-in shows a snackbar.
+
+**Verification**
+- `dart format .`; `flutter analyze` clean (lib and tests, outside test/_preview). `build_runner` re-run for the new column.
+- New and updated tests:
+  - measurements save and history (3);
+  - detail options and view switch, Compare from a check-in with the imperial change table, pose chips and slider semantics (3);
+  - v24→v25 migration (1);
+  - reminder time saved and kept across check-ins, policy anchor and preview (2);
+  - storage breakdown and size format (2);
+  - attach to latest, conflict, delete (3);
+  - recovered sheet widget flow (2).
+  - Existing reminder tests now expect 08:00 instead of the check-in's time. Migration and schema-version tests were moved to v25.
+- Previews reviewed in light, dark and 320 px at 2× text for every page and sheet. Fixed: the notes header overflow, measurement labels breaking mid-word, the change table at large text, and overlapping date labels on the slider.
+- Full suite (app, core, features, shared): 2,263 tests, all passed.
+- Known flake: `progress_deletion_test` "startup job waits for readiness…" failed once in a loaded run, then passed alone and in two more folder runs.
+
 ## 2026-12-23 — Training sheets pass L (Create template, Select day)
 
 **Completed**
