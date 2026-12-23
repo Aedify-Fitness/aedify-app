@@ -1,3 +1,5 @@
+import 'package:aedify/features/exercise_library/exercise_filter_strings.dart';
+import 'package:aedify/features/exercise_library/application/exercise_browse_providers.dart';
 import 'dart:async';
 
 import 'package:aedify/app/providers/providers.dart';
@@ -163,7 +165,12 @@ class _LibraryFixtures {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(state.pathParameters.values.join(',')),
+                    Text(
+                      [
+                        ...state.pathParameters.values,
+                        ...state.uri.queryParameters.values,
+                      ].join(','),
+                    ),
                     FilledButton(
                       key: const ValueKey('return_to_library'),
                       onPressed: () => context.pop(true),
@@ -231,6 +238,9 @@ class _LibraryFixtures {
         () => workoutController,
       ),
       AppProviders.activeWorkoutSessionProvider.overrideWith((_) async => null),
+      ExerciseBrowseProviders.availableEquipmentProvider.overrideWith(
+        (_) async => {EquipmentTag.barbell, EquipmentTag.kettlebell},
+      ),
     ],
     child: MaterialApp.router(
       theme: theme ?? AppTheme.lightTheme,
@@ -455,6 +465,73 @@ void main() {
     pending.complete(_LibraryFixtures.exercises());
     await tester.pumpAndSettle();
     expect(find.text('Bench Press').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('filters sheet applies, and no results explain and recover', (
+    tester,
+  ) async {
+    final fixture = await load(tester);
+    fixture.exerciseRepository.items = [];
+    await tester.enterText(_LibraryFixtures.visibleSearch, 'zercher squat');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('exercise_library_filters')));
+    await tester.pumpAndSettle();
+    expect(find.text(ExerciseFilterStrings.title), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('exercise_filter_hide_avoided')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('exercise_filter_apply')));
+    await tester.pumpAndSettle();
+
+    expect(fixture.exerciseRepository.searches.last.excludeSubstituted, isTrue);
+    expect(
+      find.bySemanticsLabel(ExerciseFilterStrings.filtersButton(1)),
+      findsOneWidget,
+    );
+    expect(
+      find.text(ExerciseFilterStrings.noMatches('zercher squat')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        ExerciseFilterStrings.checkFilters([ExerciseFilterStrings.hideAvoided]),
+      ),
+      findsOneWidget,
+    );
+
+    final clear = find.byKey(const ValueKey('exercise_search_clear_filters'));
+    await tester.ensureVisible(clear);
+    await tester.pumpAndSettle();
+    await tester.tap(clear);
+    await tester.pumpAndSettle();
+    final last = fixture.exerciseRepository.searches.last;
+    expect(last.hasSheetFilters, isFalse);
+    expect(last.searchQuery, 'zercher squat');
+    expect(
+      find.byKey(const ValueKey('exercise_search_clear_filters')),
+      findsNothing,
+    );
+
+    final create = find.byKey(const ValueKey('exercise_search_create'));
+    expect(
+      find.text(ExerciseFilterStrings.create('Zercher squat')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(create);
+    await tester.pumpAndSettle();
+    await tester.tap(create);
+    await tester.pumpAndSettle();
+    final route = AppRoutes.customExerciseCreate();
+    final page = find.byKey(ValueKey('destination_${route.name}'));
+    expect(page, findsOneWidget);
+    // The new exercise starts with the searched name.
+    expect(
+      find.descendant(of: page, matching: find.text('Zercher squat')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('an empty library keeps its create action', (tester) async {

@@ -473,10 +473,6 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
             _controller.addTemplateExercises(templateId, exercises),
       ),
     );
-    if (!mounted) return;
-    ref
-        .read(AppProviders.exerciseSearchControllerProvider.notifier)
-        .clearFilters();
   }
 
   bool _validateDetails() {

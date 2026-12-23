@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aedify/features/exercise_library/exercise_filter_strings.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/exercise_library/application/exercise_search_controller.dart';
@@ -382,6 +383,12 @@ class _StubExerciseSearchController extends Notifier<ExerciseSearchState>
   Future<void> clearFilters() async {}
 
   @override
+  Future<void> clearFiltersKeepingSearch() async {}
+
+  @override
+  Future<int> count(ExerciseFilterState filters) async => state.items.length;
+
+  @override
   Future<void> setFavorite(int exerciseId, bool isFavorite) async {}
 
   @override
@@ -426,6 +433,9 @@ Widget _withProviders({
         (_, id) async => _RunnerFixtures.exerciseDetail(id),
       ),
       AppProviders.exerciseSearchControllerProvider.overrideWith(
+        _StubExerciseSearchController.new,
+      ),
+      AppProviders.exercisePickerSearchControllerProvider.overrideWith(
         _StubExerciseSearchController.new,
       ),
     ],
@@ -1220,7 +1230,7 @@ void main() {
 
       await tester.tap(find.text('Dumbbell Bench Press'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.filterConfirmSelection(1)));
+      await tester.tap(find.text(ExerciseFilterStrings.addCount(1)));
       await tester.pumpAndSettle();
 
       expect(find.text('Dumbbell Bench Press'), findsOneWidget);
@@ -1526,7 +1536,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dumbbell Bench Press'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.filterConfirmSelection(1)));
+    await tester.tap(find.text(ExerciseFilterStrings.addCount(1)));
     await tester.pumpAndSettle();
 
     final session = _RunnerFixtures.currentSession(tester);

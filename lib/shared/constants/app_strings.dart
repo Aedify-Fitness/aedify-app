@@ -206,7 +206,6 @@ class AppStrings {
   static const system = 'System';
   static const import = 'Import';
   static const height = 'Height';
-  static const filterAny = 'Any';
   static const aiChat = 'AI Chat';
   static const backLabel = 'Back';
   static const workout = 'Workout';
@@ -261,7 +260,6 @@ class AppStrings {
   static const diagnostics = 'Diagnostics';
   static const onboardingDaySingle = 'Day';
   static const skipForNow = 'Skip for now';
-  static const filterModality = 'Modality';
   static const importImage = 'Import Image';
   static const appSettings = 'App settings';
   static const stopStepAudio = 'Stop audio';
@@ -282,7 +280,6 @@ class AppStrings {
   static const trainingDays = 'Training days';
   static const muscleGroups = 'Muscle groups';
   static const clearFilters = 'Clear filters';
-  static const filterDifficulty = 'Difficulty';
   static const onboardingReviewMinutes = 'min';
   static const notifications = 'Notifications';
   static const onboardingHintSessionMin = '45';
@@ -329,8 +326,6 @@ class AppStrings {
   static const exerciseLibrary = 'Exercise Library';
   static String exerciseLibraryResults(int count) =>
       count == 1 ? '1 exercise' : '$count exercises';
-  static const exerciseLibraryEmptyHint =
-      'Try another exercise name or clear the selected filters.';
   static const experienceLevel = 'Experience level';
   static const strictRedaction = 'Strict redaction';
   static const imperialWeightLabel = 'Weight (lbs)';
@@ -1172,33 +1167,14 @@ class AppStrings {
   static const filterShoulders = 'Shoulders';
   static const filterArms = 'Arms';
   static const filterCore = 'Core';
-  static const filterTriceps = 'Triceps';
-  static const filterBiceps = 'Biceps';
-  static const filterQuads = 'Quads';
-  static const filterHamstrings = 'Hamstrings';
-  static const filterGlutes = 'Glutes';
-  static const filterMultiSelectEnabled = 'Multi-select enabled';
-  static const filterRefineLibrary = 'Refine Library';
-  static const filterClearAll = 'Clear All';
-  static const filterApply = 'Apply Filters';
-  static const filterCancel = 'Cancel';
-  static String filterConfirmSelection(int count) =>
-      'Confirm Selection ($count)';
   static const filterDumbbell = 'Dumbbell';
   static const filterBarbell = 'Barbell';
   static const filterMachine = 'Machine';
   static const filterBodyweight = 'Bodyweight';
-  static const filterStrength = 'Strength';
-  static const filterFlexibility = 'Flexibility';
   static const filterCardio = 'Cardio';
   static const filterNovice = 'Novice';
   static const filterBeginner = 'Beginner';
   static const filterIntermediate = 'Intermediate';
-  static const filterExpert = 'Expert';
-  static const filterNoviceDesc = 'Just getting started';
-  static const filterBeginnerDesc = 'Focus on form and safety';
-  static const filterIntermediateDesc = 'Increased intensity and complexity';
-  static const filterExpertDesc = 'High-skill movements';
 
   // Workout builder — set table
   static const rpeHint = 'RPE 8-9';

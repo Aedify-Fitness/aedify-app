@@ -32,15 +32,19 @@ import 'package:go_router/go_router.dart';
 
 /// Defines a local exercise while keeping editing and persistence separate.
 class CustomExerciseEditorScreen extends ConsumerStatefulWidget {
-  const CustomExerciseEditorScreen.create({super.key})
+  const CustomExerciseEditorScreen.create({super.key, this.initialName})
     : mode = CustomExerciseEditorMode.create,
       exerciseId = null;
 
   const CustomExerciseEditorScreen.edit({super.key, required this.exerciseId})
-    : mode = CustomExerciseEditorMode.edit;
+    : mode = CustomExerciseEditorMode.edit,
+      initialName = null;
 
   final CustomExerciseEditorMode mode;
   final int? exerciseId;
+
+  /// Name to start a new exercise with, such as a search with no results.
+  final String? initialName;
 
   @override
   ConsumerState<CustomExerciseEditorScreen> createState() =>
@@ -196,6 +200,9 @@ class _CustomExerciseEditorScreenState
     ref.listen(provider, (previous, next) {
       final state = next.asData?.value;
       if (state == null) return;
+      if (previous?.asData == null && widget.initialName != null) {
+        _controller.seedName(widget.initialName!);
+      }
       if (state.phase == CustomExerciseEditorPhase.deleted) {
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _close(result: true),

@@ -73,11 +73,13 @@ class DriftExerciseRepository implements ExerciseRepository {
     final exercises = await _exerciseDao.searchExercises(
       query: filters.searchQuery.isNotEmpty ? filters.searchQuery : null,
       muscleGroup: filters.muscleGroup?.label,
-      equipment: filters.equipment?.dbValue,
-      difficulty: filters.difficulty?.dbValue,
+      equipment: [for (final tag in filters.equipment) tag.dbValue],
+      difficulties: [for (final level in filters.difficulties) level.dbValue],
+      mechanics: [for (final mechanic in filters.mechanics) mechanic.dbValue],
       modality: filters.modality?.dbValue,
       favoritesOnly: filters.favoritesOnly,
       excludeSubstituted: filters.excludeSubstituted,
+      customOnly: filters.customOnly,
     );
 
     return exercises

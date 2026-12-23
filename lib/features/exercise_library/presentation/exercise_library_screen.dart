@@ -1,3 +1,7 @@
+import 'package:aedify/features/exercise_library/presentation/widgets/exercise_search_empty_state.dart';
+import 'package:aedify/features/exercise_library/presentation/widgets/exercise_filters_sheet.dart';
+import 'package:aedify/features/exercise_library/presentation/widgets/exercise_filter_button.dart';
+import 'package:aedify/features/exercise_library/exercise_filter_strings.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_filter_state.dart';
@@ -55,11 +59,18 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     super.dispose();
   }
 
-  Future<void> _createExercise() async {
+  Future<void> _createExercise({String? name}) async {
     if (_creating) return;
     setState(() => _creating = true);
     try {
-      await context.pushNamed<bool>(AppRoutes.customExerciseCreate().name);
+      await context.pushNamed<bool>(
+        AppRoutes.customExerciseCreate().name,
+        queryParameters: {
+          if (name != null && name.trim().isNotEmpty)
+            AppRoutes.customExerciseNameParameter:
+                ExerciseFilterStrings.nameFromQuery(name),
+        },
+      );
       if (mounted) {
         await ref
             .read(AppProviders.exerciseSearchControllerProvider.notifier)
@@ -68,6 +79,18 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     } finally {
       if (mounted) setState(() => _creating = false);
     }
+  }
+
+  Future<void> _openFilters() async {
+    final notifier = ref.read(
+      AppProviders.exerciseSearchControllerProvider.notifier,
+    );
+    final chosen = await ExerciseFiltersSheet.show(
+      context,
+      initial: ref.read(AppProviders.exerciseSearchControllerProvider).filters,
+      count: notifier.count,
+    );
+    if (chosen != null && mounted) await notifier.updateFilters(chosen);
   }
 
   Future<void> _openBodymap() async {
@@ -146,10 +169,22 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                         ),
                       ],
                       AppWhiteSpace.hMd,
-                      _SearchField(
-                        controller: _searchController,
-                        focusNode: _searchFocus,
-                        onChanged: notifier.updateSearchQuery,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _SearchField(
+                              controller: _searchController,
+                              focusNode: _searchFocus,
+                              onChanged: notifier.updateSearchQuery,
+                            ),
+                          ),
+                          AppWhiteSpace.wSm,
+                          ExerciseFilterButton(
+                            key: const ValueKey('exercise_library_filters'),
+                            count: search.filters.sheetFilterCount,
+                            onPressed: _openFilters,
+                          ),
+                        ],
                       ),
                       AppWhiteSpace.hMd,
                       _MuscleGroupChips(
@@ -234,17 +269,28 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                   ),
                 )
               else if (search.isEmpty)
-                SliverToBoxAdapter(
-                  child: _LibraryMessage(
-                    title: AppStrings.noExercisesFound,
-                    message: AppStrings.exerciseLibraryEmptyHint,
-                    icon: OutlinedSvgAssets.magnifyingGlass,
-                    actionLabel: search.filters.hasActiveFilters
-                        ? AppStrings.clearFilters
-                        : null,
-                    onAction: search.filters.hasActiveFilters
-                        ? notifier.clearFilters
-                        : null,
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.marginMobile,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: ExerciseSearchEmptyState(
+                      query: search.filters.searchQuery,
+                      activeFilters: ExerciseFilterStrings.activeLabels(
+                        search.filters,
+                        chip: selectedChip?.isAll ?? true
+                            ? null
+                            : selectedChip!.label,
+                      ),
+                      onCreate: _creating
+                          ? null
+                          : () => _createExercise(
+                              name: search.filters.searchQuery,
+                            ),
+                      onClearFilters: _hasFilters(search.filters)
+                          ? notifier.clearFiltersKeepingSearch
+                          : null,
+                    ),
                   ),
                 )
               else
@@ -383,6 +429,12 @@ class _SearchField extends StatelessWidget {
   }
 }
 
+/// Whether anything besides the search text narrows the list.
+bool _hasFilters(ExerciseFilterState filters) =>
+    filters.muscleGroup != null ||
+    filters.modality != null ||
+    filters.hasSheetFilters;
+
 class _FilterChipData {
   const _FilterChipData({
     required this.label,
@@ -392,6 +444,8 @@ class _FilterChipData {
   final String label;
   final BodymapBucket? muscleBucket;
   final ExerciseModality? modality;
+
+  bool get isAll => muscleBucket == null && modality == null;
 
   /// The chip matching [filters], if any.
   static _FilterChipData? selected(ExerciseFilterState filters) => items
@@ -515,13 +569,11 @@ class _LibraryMessage extends StatelessWidget {
   const _LibraryMessage({
     required this.title,
     required this.icon,
-    this.message,
     this.actionLabel,
     this.onAction,
   });
   final String title;
   final String icon;
-  final String? message;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -556,14 +608,6 @@ class _LibraryMessage extends StatelessWidget {
             style: ExerciseLibraryStyle.title(context),
           ),
         ),
-        if (message != null) ...[
-          AppWhiteSpace.hSm,
-          Text(
-            message!,
-            textAlign: TextAlign.center,
-            style: ExerciseLibraryStyle.small(context),
-          ),
-        ],
         if (onAction != null && actionLabel != null) ...[
           AppWhiteSpace.hMd,
           TextButton(

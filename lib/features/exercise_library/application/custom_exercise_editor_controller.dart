@@ -68,6 +68,23 @@ class CustomExerciseEditorController
         : null;
   }
 
+  /// Fills an empty new exercise's name (for example from a library search)
+  /// without counting as an edit, so leaving still needs no confirmation.
+  void seedName(String value) {
+    final current = _editableState;
+    final name = value.trim();
+    if (current == null ||
+        mode != CustomExerciseEditorMode.create ||
+        current.isDirty ||
+        current.draft.name.isNotEmpty ||
+        name.isEmpty) {
+      return;
+    }
+    state = AsyncData(
+      current.copyWith(draft: current.draft.copyWith(name: name)),
+    );
+  }
+
   Future<void> rename(String value) async {
     final current = _editableState;
     if (current == null) return;

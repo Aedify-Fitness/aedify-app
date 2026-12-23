@@ -251,11 +251,7 @@ class _WorkoutBuilderBodyState extends ConsumerState<_WorkoutBuilderBody>
           }
         },
       ),
-    ).then((_) {
-      ref
-          .read(AppProviders.exerciseSearchControllerProvider.notifier)
-          .clearFilters();
-    });
+    );
   }
 
   void _openMakeSuperset() {

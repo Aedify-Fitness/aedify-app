@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:aedify/features/exercise_library/exercise_filter_strings.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/core/db/daos/exercise_dao.dart';
@@ -390,7 +391,7 @@ Future<void> pickExercise(
   await tester.pump();
   final confirm = find.widgetWithText(
     FilledButton,
-    AppStrings.filterConfirmSelection(1),
+    ExerciseFilterStrings.addCount(1),
   );
   await tester.ensureVisible(confirm);
   tester.widget<FilledButton>(confirm).onPressed!();
@@ -690,7 +691,7 @@ void main() {
       await tester.pump();
       final confirm = find.widgetWithText(
         FilledButton,
-        AppStrings.filterConfirmSelection(1),
+        ExerciseFilterStrings.addCount(1),
       );
       await tester.ensureVisible(confirm);
       tester.widget<FilledButton>(confirm).onPressed!();

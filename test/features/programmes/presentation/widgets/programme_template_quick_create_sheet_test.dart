@@ -16,6 +16,9 @@ Future<ProgrammeBuilderTemplateDraft?> _showSheet(WidgetTester tester) async {
         AppProviders.exerciseSearchControllerProvider.overrideWith(
           () => _StubExerciseSearchController(),
         ),
+        AppProviders.exercisePickerSearchControllerProvider.overrideWith(
+          () => _StubExerciseSearchController(),
+        ),
       ],
       child: MaterialApp(
         home: Builder(
@@ -60,6 +63,12 @@ class _StubExerciseSearchController extends Notifier<ExerciseSearchState>
 
   @override
   Future<void> clearFilters() async {}
+
+  @override
+  Future<void> clearFiltersKeepingSearch() async {}
+
+  @override
+  Future<int> count(ExerciseFilterState filters) async => state.items.length;
 
   @override
   Future<void> setFavorite(int exerciseId, bool isFavorite) async {}

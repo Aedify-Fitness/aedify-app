@@ -236,12 +236,6 @@ class OnboardingExercisePicker {
           ),
     ];
 
-    final search = ref.read(
-      AppProviders.exerciseSearchControllerProvider.notifier,
-    );
-    await search.clearFilters();
-    if (!context.mounted) return;
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -252,8 +246,6 @@ class OnboardingExercisePicker {
             onDone([for (final exercise in exercises) exercise.exerciseId]),
       ),
     );
-
-    await search.clearFilters();
   }
 }
 

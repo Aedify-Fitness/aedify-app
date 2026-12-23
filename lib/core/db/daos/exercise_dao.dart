@@ -38,14 +38,18 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
     }
   }
 
+  /// Exercises matching every given filter. Each list matches any of its
+  /// values; an empty list does not filter.
   Future<List<Exercise>> searchExercises({
     String? query,
     String? muscleGroup,
-    String? equipment,
-    String? difficulty,
+    List<String> equipment = const [],
+    List<String> difficulties = const [],
+    List<String> mechanics = const [],
     String? modality,
     bool favoritesOnly = false,
     bool excludeSubstituted = false,
+    bool customOnly = false,
   }) async {
     var q = select(exercises);
 
@@ -53,12 +57,16 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
       q.where((t) => t.name.like('%$query%'));
     }
 
-    if (difficulty != null) {
-      q.where((t) => t.difficulty.equals(difficulty));
+    if (difficulties.isNotEmpty) {
+      q.where((t) => t.difficulty.isIn(difficulties));
     }
 
-    if (equipment != null) {
-      q.where((t) => t.equipment.equals(equipment));
+    if (equipment.isNotEmpty) {
+      q.where((t) => t.equipment.isIn(equipment));
+    }
+
+    if (mechanics.isNotEmpty) {
+      q.where((t) => t.mechanic.lower().isIn(mechanics));
     }
 
     if (modality != null) {
@@ -73,6 +81,10 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
       q.where((t) => t.isSubstitutedOut.equals(false));
     }
 
+    if (customOnly) {
+      q.where((t) => t.isCustom.equals(true));
+    }
+
     final results = await q.get();
 
     if (muscleGroup != null) {
@@ -84,6 +96,15 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
     }
 
     return results;
+  }
+
+  /// Distinct stored equipment values, for the Filters sheet.
+  Future<List<String>> distinctEquipment() async {
+    final query = selectOnly(exercises, distinct: true)
+      ..addColumns([exercises.equipment])
+      ..where(exercises.equipment.isNotNull());
+    final rows = await query.get();
+    return [for (final row in rows) row.read(exercises.equipment)!];
   }
 
   Future<List<Exercise>> getSourceExercises() {

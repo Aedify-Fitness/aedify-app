@@ -1,5 +1,37 @@
 # Aedify — Implementation Status
 
+## 2026-12-23 — Exercise library pass I (Search empty, Filters, Add exercises)
+
+**Completed**
+- Filters sheet: `exercise_filters_sheet.dart`, opened by `ExerciseFilterButton` in the Library and in the picker.
+- No-results state: `exercise_search_empty_state.dart`.
+- Picker rewrite: `add_exercise_bottom_sheet.dart`, with the same public API.
+- Shared sheet footer that stacks at large text: `exercise_sheet_actions.dart`.
+- Data and state:
+  - Multi-select `ExerciseFilterState` and DAO filters (mechanic, customOnly).
+  - `ExerciseBrowseRepository` for equipment in use and the Recent list. Recent counts completed, not skipped sets in completed workouts.
+  - The search controller drops stale results, and gains `clearFiltersKeepingSearch` and `count`.
+- Custom editor: the create route takes a `name` query parameter (`AppRoutes.customExerciseNameParameter`) and seeds the name without marking the draft as changed.
+
+**Decisions made while building (not asked)**
+- The picker's chip row starts with "All", so people can return to the full list. The design shows Recent, Chest, Favourites, Back only.
+- The picker's Favourites and Recent chips narrow the list in the picker only. They are independent of the sheet's "Favourites only" switch.
+- The filter badge counts each chip that is on, not each group.
+- The picker no longer has "Clear all". People untick rows instead, as in the design.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean outside test/_preview.
+- New tests:
+  - `exercise_filter_state_test`: 6.
+  - `exercise_browse_repository_test`: 2 (Recent rules, equipment in use).
+  - Repository filters: 3 (multi-select, mechanic, custom only).
+  - Picker: 5 (separate state, Recent order, Favourites and muscle chips, filter sheet, create from search).
+  - Library: 1 (sheet apply, no-results hint, clear keeps search, create with name).
+  - Editor: 1 (name seeded, no discard dialog).
+- Updated tests: search controller, runner, quick-create and onboarding stubs and labels.
+- Previews reviewed: Filters sheet, Show more, no-results, picker and Recent, each in light, dark and 320 px at 2× text.
+- Full suite (app, core, features, shared): 2,220 passed.
+
 ## 2026-12-23 — Set weights follow the unit setting
 
 **Completed**

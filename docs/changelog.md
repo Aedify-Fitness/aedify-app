@@ -1,5 +1,24 @@
 # Aedify — Changelog
 
+## 2026-12-23 — Exercise library pass I (Search empty, Filters, Add exercises)
+
+- **Filters sheet** (design `ShFilters`), opened from a new filter button beside the Library search. The button shows a badge with how many filter chips are on.
+  - Every group is multi-select: Equipment, Mechanic, Level (Novice, Beginner, Intermediate, Advanced) and Show (Favourites only, Hide avoided, Custom only).
+  - Equipment shows the design's five types first; "Show more" adds the other types that at least one exercise uses.
+  - The apply button counts live ("Show 38 exercises"). Reset clears the sheet only; closing the sheet changes nothing.
+  - `ExerciseFilterState` now holds sets for equipment, difficulty and mechanic, plus `customOnly`. `ExerciseDao.searchExercises` filters on all of them.
+- **No-results state** (design `SearchEmpty`):
+  - It shows 'No matches for "…"' and names the filters that are on, for example "Hide avoided is on".
+  - 'Create "…"' opens the custom-exercise editor with the search pre-filled as the name. Leaving the editor without other changes does not ask to discard.
+  - "Clear filters" keeps the search text.
+- **Add-exercises picker** rebuilt (design `ShAddExercise`):
+  - It has its own search and filters (`exercisePickerSearchControllerProvider`), so searches in the picker no longer change the Library page. The screens that opened the picker no longer reset the Library's search afterwards.
+  - Chips: All, Recent (exercises from workouts completed in the last 30 days, newest first), Favourites, then muscle groups. A filter button opens the same Filters sheet, for the picker only.
+  - Rows show "Chest · barbell" and a check square. The buttons are "Custom" and "Add N exercises".
+- New `ExerciseBrowseRepository` (equipment in use, recently trained exercises) and `ExerciseBrowseProviders`.
+- Search results can no longer arrive out of order: a slower, older search no longer replaces a newer one.
+- Removed the old single-select `ExercisePickerFilterSheet` and the strings only it used.
+
 ## 2026-12-23 — Set weights follow the unit setting
 
 - **Weights now follow the profile unit setting.** People with imperial units read and type set weights in pounds in:

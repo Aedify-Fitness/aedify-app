@@ -681,13 +681,7 @@ class _WorkoutRunnerBody extends ConsumerWidget {
         excludedExerciseIds: session.exercises.map((e) => e.exerciseId),
         onSelectExercises: controller.addExercises,
       ),
-    ).then((_) {
-      if (context.mounted) {
-        ref
-            .read(AppProviders.exerciseSearchControllerProvider.notifier)
-            .clearFilters();
-      }
-    });
+    );
   }
 
   void _showSubstitutePicker(
@@ -714,12 +708,7 @@ class _WorkoutRunnerBody extends ConsumerWidget {
           );
         },
       ),
-    ).then((_) {
-      if (!context.mounted) return;
-      ref
-          .read(AppProviders.exerciseSearchControllerProvider.notifier)
-          .clearFilters();
-    });
+    );
   }
 
   void _showSetNoteSheet(

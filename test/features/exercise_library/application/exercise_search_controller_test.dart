@@ -146,12 +146,14 @@ void main() {
       await container
           .read(AppProviders.exerciseSearchControllerProvider.notifier)
           .updateFilters(
-            const ExerciseFilterState(difficulty: ExerciseDifficulty.beginner),
+            const ExerciseFilterState(
+              difficulties: {ExerciseDifficulty.beginner},
+            ),
           );
       final state = container.read(
         AppProviders.exerciseSearchControllerProvider,
       );
-      expect(state.filters.difficulty, ExerciseDifficulty.beginner);
+      expect(state.filters.difficulties, {ExerciseDifficulty.beginner});
     });
 
     test('clearFilters resets state', () async {
@@ -161,7 +163,9 @@ void main() {
       await container
           .read(AppProviders.exerciseSearchControllerProvider.notifier)
           .updateFilters(
-            const ExerciseFilterState(difficulty: ExerciseDifficulty.beginner),
+            const ExerciseFilterState(
+              difficulties: {ExerciseDifficulty.beginner},
+            ),
           );
       await container
           .read(AppProviders.exerciseSearchControllerProvider.notifier)

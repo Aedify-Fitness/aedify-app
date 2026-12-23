@@ -416,8 +416,11 @@ class AppRouter {
             GoRoute(
               path: 'custom/new',
               name: AppRoutes.customExerciseCreate().name,
-              builder: (context, state) =>
-                  const CustomExerciseEditorScreen.create(),
+              builder: (context, state) => CustomExerciseEditorScreen.create(
+                initialName: state
+                    .uri
+                    .queryParameters[AppRoutes.customExerciseNameParameter],
+              ),
             ),
             GoRoute(
               path: 'custom/:id/edit',

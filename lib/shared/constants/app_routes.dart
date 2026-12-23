@@ -143,6 +143,9 @@ class AppRoutes {
   factory AppRoutes.customExerciseCreate() =>
       AppRoutes._(path: '/exercises/custom/new', name: 'customExerciseCreate');
 
+  /// Query parameter that pre-fills a new custom exercise's name.
+  static const customExerciseNameParameter = 'name';
+
   factory AppRoutes.customExerciseEdit() => AppRoutes._(
     path: '/exercises/custom/:id/edit',
     name: 'customExerciseEdit',

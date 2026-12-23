@@ -121,7 +121,10 @@ class _Picker implements CustomExerciseMediaPicker {
 }
 
 class _EditorFixture {
-  _EditorFixture({this.mode = CustomExerciseEditorMode.create}) {
+  _EditorFixture({
+    this.mode = CustomExerciseEditorMode.create,
+    this.initialName,
+  }) {
     router = GoRouter(
       routes: [
         GoRoute(
@@ -144,7 +147,7 @@ class _EditorFixture {
               name: 'editor',
               path: 'editor',
               builder: (_, _) => mode == CustomExerciseEditorMode.create
-                  ? const CustomExerciseEditorScreen.create()
+                  ? CustomExerciseEditorScreen.create(initialName: initialName)
                   : const CustomExerciseEditorScreen.edit(exerciseId: -1),
             ),
           ],
@@ -181,6 +184,7 @@ class _EditorFixture {
   static Finder key(String value) => find.byKey(ValueKey(value));
 
   final CustomExerciseEditorMode mode;
+  final String? initialName;
   final load = _LoadUseCase();
   final save = _SaveUseCase();
   final delete = _DeleteUseCase();
@@ -624,6 +628,21 @@ void main() {
       expect(find.byType(CustomExerciseEditorScreen), findsNothing);
       expect(fixture.returns, 1);
       expect(fixture.result, isNull);
+    });
+
+    testWidgets('a name from search fills the field but is not an edit', (
+      tester,
+    ) async {
+      final fixture = _EditorFixture(initialName: 'Zercher squat');
+      await fixture.pump(tester);
+      expect(
+        _EditorFixture.textController(tester, _EditorFixture.name).text,
+        'Zercher squat',
+      );
+      await tester.tap(_EditorFixture.back);
+      await tester.pumpAndSettle();
+      expect(find.byType(AppDialog), findsNothing);
+      expect(fixture.returns, 1);
     });
 
     testWidgets('clean back returns without a discard dialog', (tester) async {

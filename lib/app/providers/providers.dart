@@ -329,6 +329,14 @@ class AppProviders {
         ExerciseSearchController.new,
       );
 
+  /// The add-exercise picker's own search, separate from the Library page
+  /// and fresh each time the picker opens.
+  static final exercisePickerSearchControllerProvider =
+      NotifierProvider.autoDispose<
+        ExerciseSearchController,
+        ExerciseSearchState
+      >(ExerciseSearchController.new);
+
   static final exerciseDetailControllerProvider =
       FutureProvider.family<ExerciseDetailViewData?, int>((ref, id) {
         final repository = ref.read(exerciseRepositoryProvider);

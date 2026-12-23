@@ -128,7 +128,7 @@ void main() {
 
     test('filters by equipment', () async {
       final results = await repository.searchExercises(
-        const ExerciseFilterState(equipment: EquipmentTag.barbell),
+        const ExerciseFilterState(equipment: {EquipmentTag.barbell}),
       );
       expect(results.length, 2);
       expect(results.map((e) => e.name), containsAll(['Bench Press', 'Squat']));
@@ -136,9 +136,52 @@ void main() {
 
     test('filters by difficulty', () async {
       final results = await repository.searchExercises(
-        const ExerciseFilterState(difficulty: ExerciseDifficulty.beginner),
+        const ExerciseFilterState(difficulties: {ExerciseDifficulty.beginner}),
       );
       expect(results.length, 3);
+    });
+
+    test('equipment and level choices match any chosen value', () async {
+      final results = await repository.searchExercises(
+        const ExerciseFilterState(
+          equipment: {EquipmentTag.dumbbell, EquipmentTag.bodyweight},
+        ),
+      );
+      expect(
+        results.map((e) => e.name),
+        unorderedEquals(['Bicep Curl', 'Push Up']),
+      );
+      final levels = await repository.searchExercises(
+        const ExerciseFilterState(
+          difficulties: {
+            ExerciseDifficulty.intermediate,
+            ExerciseDifficulty.beginner,
+          },
+        ),
+      );
+      expect(levels.length, 4);
+    });
+
+    test('filters by mechanic', () async {
+      final results = await repository.searchExercises(
+        const ExerciseFilterState(mechanics: {ExerciseMechanic.isolation}),
+      );
+      expect(results.map((e) => e.name), ['Bicep Curl']);
+    });
+
+    test('custom only shows exercises people made', () async {
+      await repository.createCustomExercise(
+        const CustomExerciseSeed(
+          name: 'Zercher squat',
+          muscleGroups: {BodymapBucket.quads},
+          modality: ExerciseModality.strength,
+          steps: [],
+        ),
+      );
+      final results = await repository.searchExercises(
+        const ExerciseFilterState(customOnly: true),
+      );
+      expect(results.map((e) => e.name), ['Zercher squat']);
     });
 
     test('filters by modality', () async {
@@ -161,7 +204,7 @@ void main() {
       final results = await repository.searchExercises(
         const ExerciseFilterState(
           searchQuery: 'bench',
-          equipment: EquipmentTag.barbell,
+          equipment: {EquipmentTag.barbell},
         ),
       );
       expect(results.length, 1);

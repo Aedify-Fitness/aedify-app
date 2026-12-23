@@ -815,6 +815,26 @@ abstract final class AppLibraryTokens {
   static const double rowTileIconSize = 26;
   static const double favoriteIconSize = AppSizing.iconSm;
   static const double rowTextGap = 3;
+
+  // Filter button beside search, and the no-results state.
+  static const double filterButtonSize = 48;
+  static const double filterBadgeSize = 18;
+  static const double emptyIconTile = 72;
+  static const double emptyIconRadius = 24;
+  static const double emptyIconSize = 32;
+  static const double emptyTop = 48;
+  static const double emptyPrimaryHeight = 52;
+  static const double emptySecondaryHeight = 48;
+
+  // Add-exercise picker rows.
+  static const double pickerTileSize = 44;
+  static const double pickerTileRadius = 12;
+  static const double pickerTileIconSize = 22;
+  static const double pickerCheckSize = 26;
+  static const double pickerCheckRadius = 8;
+  static const double pickerCheckIconSize = 14;
+  static const double pickerRowVertical = AppSpacing.controlGap;
+  static const double pickerHeightFactor = 0.9;
 }
 
 abstract final class AppExerciseLibraryTokens {
