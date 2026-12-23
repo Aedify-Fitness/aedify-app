@@ -629,6 +629,204 @@ void main() {
     },
   );
 
+  for (final latest in [true, false]) {
+    testWidgets(
+      'recovered video sheet opens itself and ${latest ? 'adds to the latest check-in' : 'offers only a new check-in or delete'}',
+      (tester) async {
+        final controller = _WidgetPhotoController(png)
+          ..recoveredVideo = const PreparedProgressVideo(
+            original: ProgressMediaFileDraft(
+              id: 'recovered',
+              type: ProgressMediaItemType.video,
+              pose: ProgressMediaPose.allSidesVideo,
+              source: ProgressMediaSource.gallery,
+              relativePath: 'recovered.mp4',
+              durationSeconds: 2,
+            ),
+            originalStagingPath: 'recovered.mp4',
+            duration: Duration(seconds: 2),
+          );
+        final checkin = ProgressMediaSession(
+          id: 'latest',
+          capturedAt: DateTime(DateTime.now().year, 12, 12),
+          mediaType: ProgressMediaType.photoSet,
+          isBaseline: true,
+          isCompletePoseSet: false,
+          storageSizeBytes: 1,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        );
+        final container = ProviderContainer(
+          overrides: [
+            ProgressReminderProviders.controllerProvider.overrideWith(
+              _NoReminders.new,
+            ),
+            ProgressPhotoProviders.controllerProvider.overrideWith(
+              () => controller,
+            ),
+            ProgressPhotoProviders.recoveryTargetProvider.overrideWith(
+              (_) async => latest ? checkin : null,
+            ),
+          ],
+        );
+        final router = _PhotoFixtures.router();
+        addTearDown(() {
+          container.dispose();
+          router.dispose();
+        });
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(
+              theme: AppTheme.lightTheme,
+              routerConfig: router,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(ProgressRecoveredStrings.stopped), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('recovered_latest')),
+          latest ? findsOneWidget : findsNothing,
+        );
+        expect(find.byKey(const ValueKey('recovered_current')), findsOneWidget);
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('recovered_delete')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('recovered_delete')));
+        await tester.pumpAndSettle();
+        expect(find.text(ProgressRecoveredStrings.deleteVideo), findsOneWidget);
+        if (!latest) return;
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('recovered_latest')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('recovered_latest')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('recovered_confirm')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('recovered_confirm')));
+        await tester.pumpAndSettle();
+        expect(controller.attachedTo, 'latest');
+        expect(
+          find.text(
+            ProgressRecoveredStrings.added(
+              ProgressDetailStrings.title('12 Dec'),
+            ),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+  }
+
+  Future<String> savedPhotoCheckin(_PhotoFixtures f, Uint8List bytes) async {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const item = '22222222-2222-4222-8222-222222222222';
+    final path = p.posix.join(
+      'media',
+      'progress',
+      'sessions',
+      id,
+      'originals',
+      '$item.png',
+    );
+    await f.files.writeManagedBytes(path, bytes);
+    await f.repository.saveSession(
+      ProgressMediaSessionDraft(
+        id: id,
+        capturedAt: DateTime.utc(2026, 12, 12, 9),
+        items: [
+          ProgressMediaFileDraft(
+            id: item,
+            type: ProgressMediaItemType.photo,
+            pose: ProgressMediaPose.front,
+            source: ProgressMediaSource.gallery,
+            relativePath: path,
+          ),
+        ],
+      ),
+    );
+    return id;
+  }
+
+  test('a recovered video can be added to the latest check-in once', () async {
+    final f = await _PhotoFixtures.create(png, recoverVideo: true);
+    addTearDown(f.close);
+    final id = await savedPhotoCheckin(f, png);
+    expect(
+      (await f.container.read(
+        ProgressPhotoProviders.recoveryTargetProvider.future,
+      ))?.id,
+      id,
+    );
+    expect(await f.controller.attachRecoveredVideo(id), isTrue);
+    expect(f.value.recoveredVideo, isNull);
+    final details = (await f.repository.getSessionDetails(id))!;
+    expect(details.session.mediaType, ProgressMediaType.both);
+    final video = details.items.singleWhere(
+      (i) => i.file.type == ProgressMediaItemType.video,
+    );
+    expect(video.file.source, ProgressMediaSource.camera);
+    expect(video.file.relativePath, contains('sessions/$id/originals/'));
+    expect(details.session.storageSizeBytes, greaterThan(png.length));
+    // The check-in now has a video, so it is no longer offered.
+    f.container.invalidate(ProgressPhotoProviders.recoveryTargetProvider);
+    expect(
+      await f.container.read(
+        ProgressPhotoProviders.recoveryTargetProvider.future,
+      ),
+      isNull,
+    );
+  });
+
+  test('attaching to a check-in that has a video fails and keeps it', () async {
+    final f = await _PhotoFixtures.create(png, recoverVideo: true);
+    addTearDown(f.close);
+    final id = await savedPhotoCheckin(f, png);
+    await f.repository.attachVideo(id, [
+      ProgressMediaFileDraft(
+        id: '33333333-3333-4333-8333-333333333333',
+        type: ProgressMediaItemType.video,
+        pose: ProgressMediaPose.allSidesVideo,
+        source: ProgressMediaSource.camera,
+        durationSeconds: 2,
+        relativePath: await () async {
+          final path = p.posix.join(
+            'media',
+            'progress',
+            'sessions',
+            id,
+            'originals',
+            '33333333-3333-4333-8333-333333333333.mp4',
+          );
+          await f.files.writeManagedBytes(path, png);
+          return path;
+        }(),
+      ),
+    ]);
+    expect(await f.controller.attachRecoveredVideo(id), isFalse);
+    expect(f.value.recoveredVideo, isNotNull);
+    expect(f.value.failure, ProgressPhotoFailure.storage);
+    expect(
+      (await f.repository.getSessionDetails(
+        id,
+      ))!.items.where((i) => i.file.type == ProgressMediaItemType.video).length,
+      1,
+    );
+  });
+
+  test('a recovered video can be deleted without saving', () async {
+    final f = await _PhotoFixtures.create(png, recoverVideo: true);
+    addTearDown(f.close);
+    await f.controller.discardRecoveredVideo();
+    expect(f.value.recoveredVideo, isNull);
+    expect(await f.db.select(f.db.progressMediaItems).get(), isEmpty);
+  });
+
   test(
     'video thumbnail fallback can save after preview and recovery requires source review',
     () async {
@@ -1259,10 +1457,22 @@ class _WidgetPhotoController extends ProgressPhotoController {
   ProgressPhotoFailure? nextFailure;
   bool discarded = false;
   PreparedProgressVideo? initialVideo;
+  PreparedProgressVideo? recoveredVideo;
+  String? attachedTo;
   ProgressPhotoFailure? nextSaveFailure;
   @override
-  Future<ProgressPhotoState> build() async =>
-      ProgressPhotoState(units: PreferredUnit.metric, video: initialVideo);
+  Future<ProgressPhotoState> build() async => ProgressPhotoState(
+    units: PreferredUnit.metric,
+    video: initialVideo,
+    recoveredVideo: recoveredVideo,
+  );
+  @override
+  Future<bool> attachRecoveredVideo(String sessionId) async {
+    attachedTo = sessionId;
+    state = AsyncData(state.requireValue.copyWith(clearRecoveredVideo: true));
+    return true;
+  }
+
   @override
   Future<void> pick(ProgressMediaPose pose, ProgressMediaSource source) async {
     if (nextFailure != null) {

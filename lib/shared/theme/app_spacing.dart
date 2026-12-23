@@ -36,6 +36,11 @@ abstract final class AppCaptureTokens {
   static const double saveHeight = 56;
 }
 
+/// Recovered video sheet preview (design `ShVideoRecovered`).
+abstract final class AppRecoveredVideoTokens {
+  static const double aspectRatio = 16 / 9;
+}
+
 /// Compare's before/after photo (design `ProgCompare`).
 abstract final class AppBeforeAfterTokens {
   static const double aspectRatio = 3 / 4;

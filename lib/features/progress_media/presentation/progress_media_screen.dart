@@ -1,3 +1,5 @@
+import 'package:aedify/features/progress_media/presentation/progress_checkin_widgets.dart';
+import 'package:aedify/features/progress_media/presentation/progress_recovered_video_sheet.dart';
 import 'package:aedify/shared/components/app_sheet_panel.dart';
 import 'package:aedify/shared/components/app_text_field.dart';
 import 'package:aedify/shared/components/app_page_parts.dart';
@@ -40,6 +42,75 @@ class _ProgressMediaScreenState extends ConsumerState<ProgressMediaScreen> {
       measure: TextEditingController(),
   };
   final _errorRegion = GlobalKey();
+  bool _recoveryOffered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Offer the recovered-video choice once, when it first appears.
+    ref.listenManual(ProgressPhotoProviders.controllerProvider, (_, next) {
+      if (_recoveryOffered || next.asData?.value.recoveredVideo == null) {
+        return;
+      }
+      _recoveryOffered = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _recoveredVideo();
+      });
+    }, fireImmediately: true);
+  }
+
+  /// Latest check-in, this new one, or delete (design `ShVideoRecovered`).
+  Future<void> _recoveredVideo() async {
+    final video = ref
+        .read(ProgressPhotoProviders.controllerProvider)
+        .asData
+        ?.value
+        .recoveredVideo;
+    if (video == null) return;
+    ProgressMediaSession? latest;
+    try {
+      latest = await ref.read(
+        ProgressPhotoProviders.recoveryTargetProvider.future,
+      );
+    } catch (_) {
+      latest = null;
+    }
+    if (!mounted) return;
+    final choice = await ProgressRecoveredVideoSheet.show(
+      context,
+      video: video,
+      latest: latest,
+    );
+    if (!mounted || choice == null) return;
+    final controller = ref.read(
+      ProgressPhotoProviders.controllerProvider.notifier,
+    );
+    switch (choice) {
+      case ProgressRecoveredChoice.latest:
+        if (await controller.attachRecoveredVideo(latest!.id) && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                ProgressRecoveredStrings.added(
+                  ProgressDetailStrings.title(
+                    ProgressCheckinFormat.day(
+                      latest.capturedAt,
+                      DateTime.now(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+      case ProgressRecoveredChoice.current:
+        controller.assignRecoveredVideo(ProgressMediaSource.camera);
+      case ProgressRecoveredChoice.delete:
+        await controller.discardRecoveredVideo();
+    }
+    await _revealFailure();
+  }
+
   @override
   void dispose() {
     _notes.dispose();
@@ -103,30 +174,23 @@ class _ProgressMediaScreenState extends ConsumerState<ProgressMediaScreen> {
     }
   }
 
-  Future<void> _chooseVideo({bool recovered = false}) async {
+  Future<void> _chooseVideo() async {
     final source = await ProgressPhotoSourceSheet.show(
       context,
-      recovered: recovered,
       video: true,
       replacing:
-          !recovered &&
           ref
-                  .read(ProgressPhotoProviders.controllerProvider)
-                  .asData
-                  ?.value
-                  .video !=
-              null,
+              .read(ProgressPhotoProviders.controllerProvider)
+              .asData
+              ?.value
+              .video !=
+          null,
     );
     if (!mounted || source == null) return;
-    final controller = ref.read(
-      ProgressPhotoProviders.controllerProvider.notifier,
-    );
-    if (recovered) {
-      controller.assignRecoveredVideo(source);
-    } else {
-      await controller.pickVideo(source);
-      await _revealFailure();
-    }
+    await ref
+        .read(ProgressPhotoProviders.controllerProvider.notifier)
+        .pickVideo(source);
+    await _revealFailure();
   }
 
   Future<void> _save() async {
@@ -388,7 +452,7 @@ class _ProgressMediaScreenState extends ConsumerState<ProgressMediaScreen> {
                           controller.setVideoLimit(seconds);
                           _revealFailure();
                         },
-                        onRecovered: () => _chooseVideo(recovered: true),
+                        onRecovered: _recoveredVideo,
                         onPreview: (id, ready) =>
                             controller.videoPreviewResult(id, ready: ready),
                       ),

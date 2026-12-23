@@ -171,6 +171,56 @@ class ProgressPhotoController extends AsyncNotifier<ProgressPhotoState> {
     }
   }
 
+  /// Adds the recovered video to saved check-in [sessionId] (which has no
+  /// video yet). True once it is saved there.
+  Future<bool> attachRecoveredVideo(String sessionId) async {
+    final current = state.asData?.value;
+    final video = current?.recoveredVideo;
+    if (current == null || video == null || current.busy || current.saved) {
+      return false;
+    }
+    state = AsyncData(current.copyWith(busy: true));
+    try {
+      await _files.attachVideo(
+        sessionId: sessionId,
+        video: video,
+        source: ProgressMediaSource.camera,
+        videoLimits: _videoLimits(current.videoLimitSeconds),
+      );
+      if (ref.mounted) {
+        state = AsyncData(current.copyWith(clearRecoveredVideo: true));
+      }
+      return true;
+    } catch (_) {
+      if (ref.mounted) {
+        state = AsyncData(
+          current.copyWith(failure: ProgressPhotoFailure.storage),
+        );
+      }
+      return false;
+    }
+  }
+
+  /// Deletes the recovered video without saving it anywhere.
+  Future<void> discardRecoveredVideo() async {
+    final current = state.asData?.value;
+    final video = current?.recoveredVideo;
+    if (current == null || video == null || current.busy) return;
+    state = AsyncData(current.copyWith(busy: true));
+    try {
+      await _files.remove(video);
+      if (ref.mounted) {
+        state = AsyncData(current.copyWith(clearRecoveredVideo: true));
+      }
+    } catch (_) {
+      if (ref.mounted) {
+        state = AsyncData(
+          current.copyWith(failure: ProgressPhotoFailure.cleanup),
+        );
+      }
+    }
+  }
+
   void setVideoLimit(int seconds) {
     final current = state.asData?.value;
     if (current == null ||

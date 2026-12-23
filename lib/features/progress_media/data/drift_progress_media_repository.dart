@@ -39,24 +39,7 @@ class DriftProgressMediaRepository implements ProgressMediaRepository {
           null) {
         throw ProgressMediaFailure.conflict;
       }
-      final sizes = <String, int>{};
-      for (final item in draft.items) {
-        final existing =
-            await (_db.select(_db.progressMediaItems)..where(
-                  (row) =>
-                      row.id.equals(item.id) |
-                      row.localRelativePath.equals(item.relativePath),
-                ))
-                .get();
-        if (existing.isNotEmpty ||
-            await _records.getByRelativePath(item.relativePath) != null) {
-          throw ProgressMediaFailure.conflict;
-        }
-        final stat = await _files.statManagedFile(item.relativePath);
-        if (stat == null) throw ProgressMediaFailure.missing;
-        if (stat.size <= 0) throw ProgressMediaFailure.invalid;
-        sizes[item.id] = stat.size;
-      }
+      final sizes = await _sizes(draft.items);
       final now = _now();
       final reminders = await _reminderRow();
       final isFirst = (await (_timelineQuery()..limit(1)).get()).isEmpty;
@@ -144,48 +127,7 @@ class DriftProgressMediaRepository implements ProgressMediaRepository {
               updatedAt: now,
             ),
           );
-      // Insert parents before children, even when the caller supplies any order.
-      final ordered = [...draft.items]
-        ..sort((a, b) => _fileOrder(a.type).compareTo(_fileOrder(b.type)));
-      for (final item in ordered) {
-        final thumbnails = draft.items.where(
-          (candidate) =>
-              candidate.type == ProgressMediaItemType.thumbnail &&
-              candidate.sourceMediaItemId == item.id,
-        );
-        await _db
-            .into(_db.progressMediaItems)
-            .insert(
-              ProgressMediaItemsCompanion.insert(
-                id: item.id,
-                sessionId: draft.id,
-                type: item.type.dbValue,
-                pose: item.pose.dbValue,
-                source: item.source.dbValue,
-                localRelativePath: item.relativePath,
-                thumbnailRelativePath: Value(
-                  thumbnails.firstOrNull?.relativePath,
-                ),
-                sourceMediaItemId: Value(item.sourceMediaItemId),
-                durationSeconds: Value(item.durationSeconds),
-                width: Value(item.width),
-                height: Value(item.height),
-                fileSizeBytes: sizes[item.id]!,
-                capturedAt: Value(item.capturedAt),
-                createdAt: now,
-              ),
-            );
-        await _records.registerManagedFile(
-          category: FileCategory.media,
-          ownerType: ProgressMediaStoragePolicy.fileOwnerType,
-          ownerId: item.id,
-          relativePath: item.relativePath,
-          fileSizeBytes: sizes[item.id]!,
-          width: item.width,
-          height: item.height,
-          durationSeconds: item.durationSeconds,
-        );
-      }
+      await _insertItems(draft.id, draft.items, sizes, now);
       final last = reminders?.lastSessionAt;
       await _db
           .into(_db.progressMediaReminderSettings)
@@ -218,6 +160,144 @@ class DriftProgressMediaRepository implements ProgressMediaRepository {
               updatedAt: now,
             ),
           );
+    });
+  });
+
+  /// Inserts item rows (parents first) and registers their files.
+  Future<void> _insertItems(
+    String sessionId,
+    List<ProgressMediaFileDraft> items,
+    Map<String, int> sizes,
+    DateTime now,
+  ) async {
+    // Insert parents before children, even when the caller supplies any order.
+    final ordered = [...items]
+      ..sort((a, b) => _fileOrder(a.type).compareTo(_fileOrder(b.type)));
+    for (final item in ordered) {
+      final thumbnails = items.where(
+        (candidate) =>
+            candidate.type == ProgressMediaItemType.thumbnail &&
+            candidate.sourceMediaItemId == item.id,
+      );
+      await _db
+          .into(_db.progressMediaItems)
+          .insert(
+            ProgressMediaItemsCompanion.insert(
+              id: item.id,
+              sessionId: sessionId,
+              type: item.type.dbValue,
+              pose: item.pose.dbValue,
+              source: item.source.dbValue,
+              localRelativePath: item.relativePath,
+              thumbnailRelativePath: Value(
+                thumbnails.firstOrNull?.relativePath,
+              ),
+              sourceMediaItemId: Value(item.sourceMediaItemId),
+              durationSeconds: Value(item.durationSeconds),
+              width: Value(item.width),
+              height: Value(item.height),
+              fileSizeBytes: sizes[item.id]!,
+              capturedAt: Value(item.capturedAt),
+              createdAt: now,
+            ),
+          );
+      await _records.registerManagedFile(
+        category: FileCategory.media,
+        ownerType: ProgressMediaStoragePolicy.fileOwnerType,
+        ownerId: item.id,
+        relativePath: item.relativePath,
+        fileSizeBytes: sizes[item.id]!,
+        width: item.width,
+        height: item.height,
+        durationSeconds: item.durationSeconds,
+      );
+    }
+  }
+
+  /// Stats each staged file; a missing, empty or already-owned file fails.
+  Future<Map<String, int>> _sizes(
+    Iterable<ProgressMediaFileDraft> items,
+  ) async {
+    final sizes = <String, int>{};
+    for (final item in items) {
+      final existing =
+          await (_db.select(_db.progressMediaItems)..where(
+                (row) =>
+                    row.id.equals(item.id) |
+                    row.localRelativePath.equals(item.relativePath),
+              ))
+              .get();
+      if (existing.isNotEmpty ||
+          await _records.getByRelativePath(item.relativePath) != null) {
+        throw ProgressMediaFailure.conflict;
+      }
+      final stat = await _files.statManagedFile(item.relativePath);
+      if (stat == null) throw ProgressMediaFailure.missing;
+      if (stat.size <= 0) throw ProgressMediaFailure.invalid;
+      sizes[item.id] = stat.size;
+    }
+    return sizes;
+  }
+
+  @override
+  Future<void> attachVideo(
+    String sessionId,
+    List<ProgressMediaFileDraft> items,
+  ) => _safe(() async {
+    final videos = items.where((i) => i.type == ProgressMediaItemType.video);
+    if (videos.length != 1 ||
+        items.any(
+          (i) =>
+              i.type != ProgressMediaItemType.video &&
+              i.type != ProgressMediaItemType.thumbnail,
+        )) {
+      throw ProgressMediaFailure.invalid;
+    }
+    await _db.transaction(() async {
+      final session =
+          await (_db.select(_db.progressMediaSessions)..where(
+                (row) => row.id.equals(sessionId) & row.deletedAt.isNull(),
+              ))
+              .getSingleOrNull();
+      if (session == null) throw ProgressMediaFailure.missing;
+      // Paths, ids and thumbnail parents follow the same rules as a save.
+      ProgressMediaStoragePolicy.validate(
+        ProgressMediaSessionDraft(
+          id: sessionId,
+          capturedAt: session.capturedAt,
+          items: items,
+        ),
+      );
+      final hasVideo =
+          await (_db.select(_db.progressMediaItems)..where(
+                (row) =>
+                    row.sessionId.equals(sessionId) &
+                    row.deletedAt.isNull() &
+                    row.type.equals(ProgressMediaItemType.video.dbValue),
+              ))
+              .get();
+      if (hasVideo.isNotEmpty) throw ProgressMediaFailure.conflict;
+      final sizes = await _sizes(items);
+      final now = _now();
+      await _insertItems(sessionId, items, sizes, now);
+      final type = ProgressMediaType.fromDb(session.mediaType);
+      await (_db.update(
+        _db.progressMediaSessions,
+      )..where((row) => row.id.equals(sessionId))).write(
+        ProgressMediaSessionsCompanion(
+          mediaType: Value(
+            (type == ProgressMediaType.video
+                    ? ProgressMediaType.video
+                    : ProgressMediaType.both)
+                .dbValue,
+          ),
+          storageSizeBytes: Value(
+            session.storageSizeBytes +
+                sizes.values.fold(0, (total, size) => total + size),
+          ),
+          updatedAt: Value(now),
+        ),
+      );
     });
   });
 

@@ -94,7 +94,7 @@ class AppStrings {
   static const progressVideoRemove = 'Remove video';
   static const progressVideoRecovered = 'A video was recovered';
   static const progressVideoRecoveredHint =
-      'Confirm its original source, then review the preview before saving.';
+      'Choose where it goes: a saved check-in, this one, or delete it.';
   static const progressVideoRecoveredSource = 'Where did this video come from?';
   static const progressVideoReview = 'Review recovered video';
   static const progressVideoMuted =

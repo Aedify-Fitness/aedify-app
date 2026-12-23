@@ -96,3 +96,14 @@ abstract final class ProgressStorageFormat {
     return ProgressStorageStrings.gb((bytes / _gb).toStringAsFixed(1));
   }
 }
+
+/// Copy for the recovered video sheet (design `ShVideoRecovered`).
+abstract final class ProgressRecoveredStrings {
+  static const stopped = 'Recording stopped before it was saved.';
+  static const preview = 'Recovered video';
+  static const newCheckin = 'A new check-in';
+  static const delete = 'Delete it';
+  static const attach = 'Attach video';
+  static const deleteVideo = 'Delete video';
+  static String added(String checkin) => 'Video added to $checkin.';
+}
