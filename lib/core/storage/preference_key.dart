@@ -8,7 +8,10 @@ enum PreferenceKey {
 
   /// Session id of the workout last paused on purpose (Pause / Pause and
   /// leave), so the launch recovery prompt can skip it.
-  pausedWorkoutSessionId('paused_workout_session_id');
+  pausedWorkoutSessionId('paused_workout_session_id'),
+
+  /// Whether the phone vibrates when a rest countdown runs out.
+  vibrateOnRestEnd('vibrate_on_rest_end');
 
   final String key;
   const PreferenceKey(this.key);

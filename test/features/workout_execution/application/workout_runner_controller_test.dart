@@ -86,6 +86,9 @@ WorkoutRunnerSessionViewData _sampleSession() {
 class _FakeStartUseCase implements StartWorkoutSessionUseCase {
   bool shouldThrow = false;
 
+  /// Started in place of the sample session when set.
+  WorkoutRunnerSessionViewData? session;
+
   @override
   Future<WorkoutRunnerSessionViewData> startStandalone() =>
       startFromSavedWorkout('standalone');
@@ -99,7 +102,7 @@ class _FakeStartUseCase implements StartWorkoutSessionUseCase {
     String savedWorkoutId,
   ) async {
     if (shouldThrow) throw Exception('start failed');
-    return _sampleSession();
+    return session ?? _sampleSession();
   }
 
   @override
@@ -291,64 +294,62 @@ void main() {
         );
       },
     );
-    test(
-      'foreign sessions, inactive sets, paused sessions and entered weights are protected',
-      () async {
-        final container = createContainer();
-        addTearDown(container.dispose);
-        final provider = AppProviders.workoutRunnerControllerProvider((
-          mode: WorkoutRunnerMode.savedWorkout,
-          savedWorkoutId: 'sw-1',
-          programId: null,
-          programWorkoutId: null,
-        ));
-        await container.read(provider.future);
-        final controller = container.read(provider.notifier);
-        await controller.useWeightSuggestion(proposal(sessionId: 'foreign'));
-        await controller.useWeightSuggestion(proposal(setId: 'set-2'));
-        await controller.pauseWorkout();
-        await controller.useWeightSuggestion(proposal());
-        expect(
-          container
-              .read(provider)
-              .requireValue
-              .session!
-              .exercises
-              .first
-              .sets
-              .first
-              .actualWeightKg,
-          isNull,
-        );
-        await controller.continueWorkout();
-        final set = container
+    test('foreign sessions, inactive sets and paused sessions are protected; '
+        'an entered weight is replaced', () async {
+      final container = createContainer();
+      addTearDown(container.dispose);
+      final provider = AppProviders.workoutRunnerControllerProvider((
+        mode: WorkoutRunnerMode.savedWorkout,
+        savedWorkoutId: 'sw-1',
+        programId: null,
+        programWorkoutId: null,
+      ));
+      await container.read(provider.future);
+      final controller = container.read(provider.notifier);
+      await controller.useWeightSuggestion(proposal(sessionId: 'foreign'));
+      await controller.useWeightSuggestion(proposal(setId: 'set-2'));
+      await controller.pauseWorkout();
+      await controller.useWeightSuggestion(proposal());
+      expect(
+        container
             .read(provider)
             .requireValue
             .session!
             .exercises
             .first
             .sets
-            .first;
-        await controller.updateSet(
-          exerciseId: 'ex-1',
-          setId: 'set-1',
-          updatedSet: set.copyWith(actualWeightKg: 42),
-        );
-        await controller.useWeightSuggestion(proposal());
-        expect(
-          container
-              .read(provider)
-              .requireValue
-              .session!
-              .exercises
-              .first
-              .sets
-              .first
-              .actualWeightKg,
-          42,
-        );
-      },
-    );
+            .first
+            .actualWeightKg,
+        isNull,
+      );
+      await controller.continueWorkout();
+      final set = container
+          .read(provider)
+          .requireValue
+          .session!
+          .exercises
+          .first
+          .sets
+          .first;
+      await controller.updateSet(
+        exerciseId: 'ex-1',
+        setId: 'set-1',
+        updatedSet: set.copyWith(actualWeightKg: 42),
+      );
+      await controller.useWeightSuggestion(proposal());
+      expect(
+        container
+            .read(provider)
+            .requireValue
+            .session!
+            .exercises
+            .first
+            .sets
+            .first
+            .actualWeightKg,
+        95,
+      );
+    });
   });
 
   group('build (resume mode)', () {
@@ -2143,6 +2144,148 @@ void main() {
           )
           .requireValue;
       expect(state.session!.perceivedDifficulty, 6);
+    });
+  });
+
+  group('exercise options', () {
+    const argument = (
+      mode: WorkoutRunnerMode.savedWorkout,
+      savedWorkoutId: 'sw-1',
+      programId: null,
+      programWorkoutId: null,
+    );
+    final provider = AppProviders.workoutRunnerControllerProvider(argument);
+
+    Future<(ProviderContainer, WorkoutRunnerController)> start() async {
+      final container = createContainer();
+      addTearDown(container.dispose);
+      final sub = container.listen(provider, (_, _) {});
+      addTearDown(sub.close);
+      await container.read(provider.future);
+      return (container, container.read(provider.notifier));
+    }
+
+    List<WorkoutRunnerExerciseItem> exercises(ProviderContainer c) =>
+        c.read(provider).requireValue.session!.exercises;
+
+    WorkoutRunnerSessionViewData superset() {
+      final sample = _sampleSession();
+      final third = sample.exercises.last.copyWith(
+        id: 'ex-3',
+        exerciseId: 3,
+        exerciseName: 'Dip',
+        sortOrder: 2,
+        sets: [
+          sample.exercises.last.sets.single.copyWith(
+            id: 'set-4',
+            exerciseId: 3,
+          ),
+        ],
+      );
+      return sample.copyWith(
+        exercises: [
+          sample.exercises[0].copyWith(supersetGroupId: 'g', supersetOrder: 0),
+          sample.exercises[1].copyWith(supersetGroupId: 'g', supersetOrder: 1),
+          third,
+        ],
+      );
+    }
+
+    test('remove with nothing logged drops the exercise', () async {
+      final (container, controller) = await start();
+      await controller.removeExercise('ex-1');
+
+      final left = exercises(container);
+      expect(left.map((e) => e.id), ['ex-2']);
+      expect(left.single.sortOrder, 0);
+      expect(fakeSave.lastSavedSession!.exercises, hasLength(1));
+    });
+
+    test('remove keeps logged sets and drops the rest', () async {
+      final (container, controller) = await start();
+      final first = exercises(container).first.sets.first;
+      await controller.updateSet(
+        exerciseId: 'ex-1',
+        setId: 'set-1',
+        updatedSet: first.copyWith(actualReps: 8, actualWeightKg: 60),
+      );
+      await controller.toggleSetCompleted(
+        exerciseId: 'ex-1',
+        setId: 'set-1',
+        completed: true,
+      );
+      await controller.removeExercise('ex-1');
+
+      final kept = exercises(container).first;
+      expect(kept.id, 'ex-1');
+      expect(kept.sets.map((set) => set.id), ['set-1']);
+      expect(kept.sets.single.completed, isTrue);
+    });
+
+    test('removing from a pair turns the partner into a single', () async {
+      fakeStart.session = superset();
+      final (container, controller) = await start();
+      await controller.removeExercise('ex-1');
+
+      final left = exercises(container);
+      expect(left.map((e) => e.id), ['ex-2', 'ex-3']);
+      expect(left.first.supersetGroupId, isNull);
+      expect(left.first.supersetOrder, isNull);
+    });
+
+    test('reorder follows the given ids and ignores bad lists', () async {
+      fakeStart.session = superset();
+      final (container, controller) = await start();
+      await controller.reorderExercises(['ex-3', 'ex-1', 'ex-2']);
+      expect(exercises(container).map((e) => (e.id, e.sortOrder)), [
+        ('ex-3', 0),
+        ('ex-1', 1),
+        ('ex-2', 2),
+      ]);
+      expect(exercises(container)[1].supersetGroupId, 'g');
+
+      await controller.reorderExercises(['ex-1', 'ex-2']);
+      await controller.reorderExercises(['ex-1', 'ex-1', 'ex-2']);
+      expect(exercises(container).first.id, 'ex-3');
+    });
+
+    test('rest applies to sets still to do, or only the next one', () async {
+      final (container, controller) = await start();
+      final first = exercises(container).first.sets.first;
+      await controller.updateSet(
+        exerciseId: 'ex-1',
+        setId: 'set-1',
+        updatedSet: first.copyWith(actualReps: 8, actualWeightKg: 60),
+      );
+      await controller.toggleSetCompleted(
+        exerciseId: 'ex-1',
+        setId: 'set-1',
+        completed: true,
+      );
+      await controller.addSet(exerciseId: 'ex-1');
+
+      await controller.setRest(
+        exerciseId: 'ex-1',
+        seconds: 150,
+        allRemaining: false,
+      );
+      expect(exercises(container).first.sets.map((s) => s.restSeconds), [
+        null,
+        150,
+        null,
+      ]);
+
+      await controller.setRest(
+        exerciseId: 'ex-1',
+        seconds: 90,
+        allRemaining: true,
+      );
+      expect(exercises(container).first.sets.map((s) => s.restSeconds), [
+        null,
+        90,
+        90,
+      ]);
+      expect(exercises(container).last.sets.single.restSeconds, isNull);
     });
   });
 }

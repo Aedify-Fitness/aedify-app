@@ -1,5 +1,39 @@
 # Aedify — Implementation Status
 
+## 2026-12-23 — Workout screen sheets pass K (Exercise options, Rest timer, Weight suggestion)
+
+**Completed**
+- Controller (`WorkoutRunnerController`):
+  - `removeExercise` keeps completed sets, clears a broken superset and renumbers.
+  - `reorderExercises` needs exactly the session's exercise ids.
+  - `setRest` changes pending sets, all or just the next one.
+  - `useWeightSuggestion` now replaces an entered weight.
+- Sheets in `workout_execution/presentation/widgets/`: `exercise_options_sheet.dart`, `swap_exercise_sheet.dart`, `reorder_exercises_sheet.dart`, `rest_timer_sheet.dart`, `weight_suggestion_sheet.dart`, `workout_note_sheet.dart`. Strings are in `WorkoutSheetStrings`.
+- Providers:
+  - `RunnerExerciseNotes.provider` reads the exercise note through `ExerciseNotesRepository`. Saving invalidates it and Exercise detail.
+  - `RestTimerPreferences.vibrateProvider` reads `shared_preferences`, as a device preference.
+- `RestTimerWidget` vibrates (`HapticFeedback.vibrate`) when the countdown ends, if the preference is on.
+- The training log shows the exercise note under the name. The screen wires each option to its sheet and the controller.
+
+**Decisions made while building (not asked)**
+- Vibrate only works while the app is open. It comes from the in-app timer; no notification is scheduled.
+- Rest sheet: Done with no preset selected changes nothing. The "superset pairs rest after the second lift" subtitle shows only in supersets.
+- Reorder is offered only when the workout has 2 or more exercises. Swap's similar list leaves out exercises already in the workout and shows up to 6.
+- Weight sheet:
+  - The 1RM estimate shows one decimal.
+  - The explanation's "drop to …" weight is one plate step below the suggestion.
+  - At large text, the basis rows and buttons stack.
+
+**Verification**
+- `dart format .`; `flutter analyze` clean (lib and tests, outside test/_preview).
+- New tests:
+  - controller exercise options (5);
+  - screen exercise options (6): rows, similar swap, rest next-only, remove with confirm, drag reorder, exercise note save;
+  - weight suggestion widget (3).
+- Updated tests: substitute flow (now via "Search all exercises"), Use replacing an entered weight.
+- Previews reviewed for all five sheets in light, dark and 320 px at 2× text. Fixed the weight sheet's basis alignment, and a word break at 2×.
+- Full suite (app, core, features, shared): 2,239 tests; 2,238 passed on the first run. The one failure was the preference-key allowlist test, now updated for `vibrate_on_rest_end`; it passes, as do the workout_execution and core/storage folders re-run after the last change.
+
 ## 2026-12-23 — Exercise library pass J (Browse by muscle)
 
 **Completed**

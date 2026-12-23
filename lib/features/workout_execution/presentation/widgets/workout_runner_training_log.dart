@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:aedify/features/workout_execution/domain/workout_runner_block.dart';
+import 'package:aedify/features/workout_execution/domain/workout_runner_exercise_item.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/exercise_options_sheet.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_item.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_policy.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_style.dart';
@@ -21,7 +23,6 @@ import 'package:aedify/shared/widgets/dashed_border_painter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
 
 /// The current exercise card: title, target, options, the set grid with
 /// per-row completion, an optional weight suggestion and "Add set".
@@ -41,6 +42,12 @@ class WorkoutRunnerTrainingLog extends StatefulWidget {
     this.title,
     this.onToggleSkipped,
     this.onSubstitute,
+    this.onReorder,
+    this.onExerciseNote,
+    this.onRest,
+    this.onRemove,
+    this.swapSuggestions = const [],
+    this.exerciseNote,
     this.suggestion,
     this.unit = PreferredUnit.metric,
   });
@@ -62,6 +69,19 @@ class WorkoutRunnerTrainingLog extends StatefulWidget {
 
   /// Offered in the options sheet for single-exercise blocks.
   final VoidCallback? onSubstitute;
+
+  /// Options-sheet actions; each row shows only when its callback is set.
+  final VoidCallback? onReorder;
+  final ValueChanged<WorkoutRunnerExerciseItem>? onExerciseNote;
+  final ValueChanged<WorkoutRunnerExerciseItem>? onRest;
+  final ValueChanged<WorkoutRunnerExerciseItem>? onRemove;
+
+  /// Similar exercises named under "Swap exercise".
+  final List<String> swapSuggestions;
+
+  /// The person's own note on the exercise whose turn it is, shown under
+  /// the title.
+  final String? exerciseNote;
 
   /// Shown under the set grid (the weight-suggestion hint).
   final Widget? suggestion;
@@ -98,54 +118,40 @@ class _WorkoutRunnerTrainingLogState extends State<WorkoutRunnerTrainingLog> {
   }
 
   Future<void> _showOptions(WorkoutRunnerBlockSet? activeRow) async {
-    final block = widget.block;
-    final options = <_ExerciseOption>[
-      for (final member in block.members)
-        _ExerciseOption(
-          key: block.isSuperset
-              ? 'workout_runner_guide_${member.id}'
-              : 'workout_runner_log_exercise_guide',
-          asset: OutlinedSvgAssets.bookOpen,
-          label: block.isSuperset
-              ? '${WorkoutRunnerStrings.formGuide} · ${member.exerciseName}'
-              : WorkoutRunnerStrings.formGuide,
-          action: () => widget.onShowExercise(member.exerciseId),
-        ),
-      if (!block.isSuperset && widget.onSubstitute != null)
-        _ExerciseOption(
-          key: 'workout_runner_substitute',
-          asset: OutlinedSvgAssets.materialSwapHoriz,
-          label: WorkoutRunnerStrings.substituteExercise,
-          action: widget.onSubstitute!,
-        ),
-      if (activeRow != null)
-        _ExerciseOption(
-          key: 'workout_runner_add_note',
-          asset: OutlinedSvgAssets.pencilSquare,
-          label: WorkoutRunnerStrings.addNoteToSet,
-          action: () => widget.onAddNote(activeRow.exercise.id, activeRow.set),
-        ),
-      if (activeRow != null && widget.onToggleSkipped != null)
-        _ExerciseOption(
-          key: 'workout_runner_skip_set_${activeRow.set.id}',
-          asset: OutlinedSvgAssets.forward,
-          label: WorkoutRunnerStrings.skipCurrentSet,
-          action: () => widget.onToggleSkipped!(
-            activeRow.exercise.id,
-            activeRow.set,
-            true,
-          ),
-        ),
-    ];
-    final chosen = await showModalBottomSheet<_ExerciseOption>(
-      context: context,
-      backgroundColor: context.colorScheme.surfaceContainerLowest,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => _ExerciseOptionsSheet(options: options),
+    final exercise = activeRow?.exercise ?? widget.block.members.first;
+    final set = activeRow?.set;
+    final chosen = await ExerciseOptionsSheet.show(
+      context,
+      ExerciseOptionsSheet(
+        exercise: exercise,
+        activeSet: set,
+        swapSuggestions: widget.swapSuggestions,
+        hasExerciseNote: widget.exerciseNote?.trim().isNotEmpty ?? false,
+        canSwap: !widget.block.isSuperset && widget.onSubstitute != null,
+        canReorder: widget.onReorder != null,
+        canSkip: widget.onToggleSkipped != null,
+        canRemove: widget.onRemove != null,
+      ),
     );
     if (!mounted || chosen == null || !_enabled) return;
-    chosen.action();
+    switch (chosen) {
+      case ExerciseOptionAction.swap:
+        widget.onSubstitute?.call();
+      case ExerciseOptionAction.reorder:
+        widget.onReorder?.call();
+      case ExerciseOptionAction.exerciseNote:
+        widget.onExerciseNote?.call(exercise);
+      case ExerciseOptionAction.setNote:
+        if (set != null) widget.onAddNote(exercise.id, set);
+      case ExerciseOptionAction.rest:
+        widget.onRest?.call(exercise);
+      case ExerciseOptionAction.guide:
+        widget.onShowExercise(exercise.exerciseId);
+      case ExerciseOptionAction.skipSet:
+        if (set != null) widget.onToggleSkipped?.call(exercise.id, set, true);
+      case ExerciseOptionAction.remove:
+        widget.onRemove?.call(exercise);
+    }
   }
 
   @override
@@ -213,6 +219,7 @@ class _WorkoutRunnerTrainingLogState extends State<WorkoutRunnerTrainingLog> {
                   widget.block,
                   unit: widget.unit,
                 ),
+                note: widget.exerciseNote,
                 onOptions: _enabled ? () => _showOptions(activeRow) : null,
               ),
               AppWhiteSpace.hRoomy,
@@ -294,10 +301,12 @@ class _CardHeading extends StatelessWidget {
     required this.title,
     required this.meta,
     required this.onOptions,
+    this.note,
   });
 
   final String title;
   final String? meta;
+  final String? note;
   final VoidCallback? onOptions;
 
   @override
@@ -328,6 +337,32 @@ class _CardHeading extends StatelessWidget {
                   ),
                 ),
               ],
+              if (note?.trim().isNotEmpty ?? false) ...[
+                AppWhiteSpace.hXs,
+                Row(
+                  key: const Key('workout_runner_exercise_note_text'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                      child: _RunnerIcon(
+                        asset: OutlinedSvgAssets.pencil,
+                        color: context.semanticColors.iris,
+                        size: AppSizing.iconS,
+                      ),
+                    ),
+                    AppWhiteSpace.wXs,
+                    Expanded(
+                      child: Text(
+                        note!.trim(),
+                        style: AppTextStyles.bodySm.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -355,85 +390,6 @@ class _CardHeading extends StatelessWidget {
       ],
     );
   }
-}
-
-class _ExerciseOption {
-  const _ExerciseOption({
-    required this.key,
-    required this.asset,
-    required this.label,
-    required this.action,
-  });
-
-  final String key;
-  final String asset;
-  final String label;
-  final VoidCallback action;
-}
-
-class _ExerciseOptionsSheet extends StatelessWidget {
-  const _ExerciseOptionsSheet({required this.options});
-
-  final List<_ExerciseOption> options;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppWorkoutRunnerTokens.horizontalPadding,
-            ),
-            child: Text(
-              WorkoutRunnerStrings.exerciseOptions,
-              style: AppTextStyles.headlineMd.copyWith(
-                color: context.colorScheme.onSurface,
-              ),
-            ),
-          ),
-          AppWhiteSpace.hSm,
-          for (final option in options)
-            InkWell(
-              key: ValueKey<String>(option.key),
-              onTap: () => context.pop(option),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppSizing.actionHeight,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppWorkoutRunnerTokens.horizontalPadding,
-                    vertical: AppSpacing.controlGap,
-                  ),
-                  child: Row(
-                    children: [
-                      _RunnerIcon(
-                        asset: option.asset,
-                        color: context.colorScheme.onSurface,
-                      ),
-                      AppWhiteSpace.wMd,
-                      Expanded(
-                        child: Text(
-                          option.label,
-                          style: AppTextStyles.bodyMd.copyWith(
-                            color: context.colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
 }
 
 class _DashedAddButton extends StatelessWidget {
@@ -1329,17 +1285,22 @@ class _RunnerNumberInputState extends State<_RunnerNumberInput> {
 }
 
 class _RunnerIcon extends StatelessWidget {
-  const _RunnerIcon({required this.asset, this.color});
+  const _RunnerIcon({
+    required this.asset,
+    this.color,
+    this.size = AppSizing.iconSm,
+  });
 
   final String asset;
   final Color? color;
+  final double size;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SvgPicture.asset(
       asset,
-      width: AppSizing.iconSm,
-      height: AppSizing.iconSm,
+      width: size,
+      height: size,
       colorFilter: ColorFilter.mode(
         color ?? context.colorScheme.onSurfaceVariant,
         BlendMode.srcIn,

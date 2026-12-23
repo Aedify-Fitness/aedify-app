@@ -14,10 +14,6 @@ abstract final class WorkoutRunnerStrings {
   static const addFifteenSeconds = 'Add 15 seconds';
   static const addSet = '+ Add set';
   static const addSuperset = '+ Add superset round';
-  static const formGuide = 'Form guide';
-  static const substituteExercise = 'Substitute exercise';
-  static const addNoteToSet = 'Add note to current set';
-  static const skipCurrentSet = 'Skip current set';
   static const warmupPrefix = 'W';
   static const setCompleted = 'Set completed';
   static const completeSet = 'Complete set';

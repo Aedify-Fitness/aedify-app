@@ -54,6 +54,7 @@ class WorkoutRunnerExerciseItem {
     String? notes,
     ExerciseLoggingType? loggingType,
     int? restBetweenExercisesSeconds,
+    bool clearSuperset = false,
   }) {
     return WorkoutRunnerExerciseItem(
       id: id ?? this.id,
@@ -61,8 +62,10 @@ class WorkoutRunnerExerciseItem {
       exerciseName: exerciseName ?? this.exerciseName,
       sortOrder: sortOrder ?? this.sortOrder,
       sets: sets ?? this.sets,
-      supersetGroupId: supersetGroupId ?? this.supersetGroupId,
-      supersetOrder: supersetOrder ?? this.supersetOrder,
+      supersetGroupId: clearSuperset
+          ? null
+          : supersetGroupId ?? this.supersetGroupId,
+      supersetOrder: clearSuperset ? null : supersetOrder ?? this.supersetOrder,
       sourceProgramExerciseId:
           sourceProgramExerciseId ?? this.sourceProgramExerciseId,
       sourceSavedWorkoutExerciseId:

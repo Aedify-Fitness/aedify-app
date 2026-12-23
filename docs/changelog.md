@@ -1,5 +1,26 @@
 # Aedify — Changelog
 
+## 2026-12-23 — Workout screen sheets pass K (Exercise options, Rest timer, Weight suggestion)
+
+- **Exercise options** (design `ShExerciseOptions`) rebuilt. The header names the exercise and "Set N of M · target …". The rows:
+  - **Swap exercise.** The subtitle names the top two similar exercises. Tapping opens a short similar list, with "Search all exercises" opening the existing picker. Still hidden for supersets.
+  - **Reorder exercises** (new). A drag list where a superset moves as one row. The order is saved with the session.
+  - **Add a note / Edit note.** Edits the exercise's own note, the same one Exercise detail shows. The workout screen now shows it under the exercise name.
+  - **Note on this set** (while a set is active), **Rest timer**, **Exercise guide**, **Skip this set**.
+  - **Remove from this workout** (new). Logged sets are kept; it asks first only when sets were logged. If one partner of a superset is left, it becomes a single exercise.
+  - In a superset, the options act on the exercise whose turn it is.
+- **Rest timer sheet** (design `ShRestTimer`):
+  - Presets 1:00–4:00.
+  - "Apply to every set of this exercise": on changes the remaining sets in this session; off changes only the next set.
+  - "Vibrate when rest ends": a new device preference (`vibrate_on_rest_end`), on by default.
+- **Weight suggestion sheet** (design `ShWeightSuggestion`) replaces the old explanation. It shows:
+  - "Why 82.5 kg?" with the weight and its reps and RPE target.
+  - What the calculation used: the estimated or known 1RM, the source (recent sets, this workout, or the profile 1RM), the reference set, and the rounding step.
+  - Keep / Use buttons. **Use now replaces a weight already entered.** "Keep 80 kg" reads "Not now" when nothing is entered.
+- **Note sheets:** the set note and the exercise note use one new sheet.
+- **Shared:** `AppSwitchCard` component; `AppWorkoutSheetTokens`.
+- **Removed:** `workout_runner_set_note_sheet.dart` and nine unused strings.
+
 ## 2026-12-23 — Exercise library pass J (Browse by muscle)
 
 - **Browse by muscle** (designs `Bodymap` and `BodymapBack`) replaces the old single-muscle bodymap page.

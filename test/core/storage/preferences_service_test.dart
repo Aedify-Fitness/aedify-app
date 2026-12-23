@@ -60,6 +60,7 @@ void main() {
           'last_opened_library_filter',
           'feature_flag_overrides',
           'paused_workout_session_id',
+          'vibrate_on_rest_end',
         }),
       );
     });

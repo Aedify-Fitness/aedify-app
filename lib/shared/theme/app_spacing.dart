@@ -651,6 +651,26 @@ abstract final class AppSessionCompleteTokens {
   static const double feelRowGap = 10;
 }
 
+/// Workout-screen sheets: exercise options, rest timer, weight suggestion.
+abstract final class AppWorkoutSheetTokens {
+  static const double optionIconTile = 40;
+  static const double optionIconRadius = AppRadius.md;
+  static const double optionIcon = 20;
+  static const double optionVertical = AppSpacing.controlGap;
+  static const double optionHorizontal = AppSpacing.xs;
+  static const double optionGap = AppSpacing.roomy;
+  static const double restColumns = 3;
+  static const double restTileHeight = 48;
+  static const double restTileRadius = AppSpacing.roomy;
+  static const double buttonHeight = 52;
+  static const double weightFontSize = 44;
+  static const double weightLineHeight = 48 / 44;
+  static const double weightUnitFontSize = 20;
+  static const double basisRadius = 18;
+  static const double reorderRowHeight = 56;
+  static const double similarMaxHeightFactor = 0.5;
+}
+
 abstract final class AppWorkoutRunnerTokens {
   // v2 runner layout (Runner.dc.html).
   static const double headerControlSize = AppSizing.minTouchTarget;

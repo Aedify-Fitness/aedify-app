@@ -18,6 +18,10 @@ import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
+import 'package:aedify/features/workout_execution/application/rest_timer_preferences.dart';
+import 'package:aedify/features/workout_execution/application/runner_exercise_notes_provider.dart';
+import 'package:aedify/features/exercise_library/application/similar_exercises_provider.dart';
+import 'package:aedify/features/exercise_library/domain/exercise_list_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,9 +54,19 @@ class WorkoutRunnerActiveView extends ConsumerStatefulWidget {
     this.onToggleSkipped,
     this.onUseSuggestedWeight,
     this.onAddExercise,
+    this.onReorder,
+    this.onExerciseNote,
+    this.onRest,
+    this.onRemove,
     this.errorMessage,
     this.onRetry,
   });
+
+  /// Options-sheet actions; see [WorkoutRunnerTrainingLog].
+  final VoidCallback? onReorder;
+  final ValueChanged<WorkoutRunnerExerciseItem>? onExerciseNote;
+  final ValueChanged<WorkoutRunnerExerciseItem>? onRest;
+  final ValueChanged<WorkoutRunnerExerciseItem>? onRemove;
 
   final ValueChanged<WeightSuggestion>? onUseSuggestedWeight;
   final WorkoutRunnerSessionViewData session;
@@ -123,6 +137,25 @@ class _WorkoutRunnerActiveViewState
       );
     }
     final enabled = !widget.isPaused && !_logging;
+    final exerciseId = widget.activeExercise.exerciseId;
+    final note = ref
+        .watch(RunnerExerciseNotes.provider(exerciseId))
+        .asData
+        ?.value;
+    final swapSuggestions = widget.block.isSuperset
+        ? const <String>[]
+        : [
+            for (final item
+                in ref
+                        .watch(SimilarExercises.provider(exerciseId))
+                        .asData
+                        ?.value ??
+                    const <ExerciseListItem>[])
+              if (!widget.session.exercises.any(
+                (member) => member.exerciseId == item.id,
+              ))
+                item.name,
+          ];
     final upcoming = _UpNext.find(widget.session, widget.block);
     final activeSet = widget.activeSet;
     return _RunnerLayout(
@@ -156,6 +189,12 @@ class _WorkoutRunnerActiveViewState
               ),
               seconds: widget.restSeconds,
               onDismiss: widget.onDismissRestTimer,
+              vibrate:
+                  ref
+                      .watch(RestTimerPreferences.vibrateProvider)
+                      .asData
+                      ?.value ??
+                  true,
             ),
             AppWhiteSpace.hRoomy,
           ],
@@ -183,6 +222,14 @@ class _WorkoutRunnerActiveViewState
               onSubstitute: widget.block.isSuperset
                   ? null
                   : widget.onSubstitute,
+              onReorder: widget.session.exercises.length > 1
+                  ? widget.onReorder
+                  : null,
+              onExerciseNote: widget.onExerciseNote,
+              onRest: widget.onRest,
+              onRemove: widget.onRemove,
+              swapSuggestions: swapSuggestions,
+              exerciseNote: note,
               suggestion:
                   activeSet != null && widget.onUseSuggestedWeight != null
                   ? WorkoutRunnerWeightSuggestion(

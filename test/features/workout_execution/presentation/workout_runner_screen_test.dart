@@ -1,3 +1,8 @@
+import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
+import 'package:aedify/features/exercise_library/data/exercise_notes_repository.dart';
+import 'package:aedify/features/exercise_library/application/similar_exercises_provider.dart';
+import 'package:aedify/features/workout_execution/application/runner_exercise_notes_provider.dart';
+import 'package:aedify/features/workout_execution/presentation/workout_sheet_strings.dart';
 import 'dart:async';
 
 import 'package:aedify/features/exercise_library/exercise_filter_strings.dart';
@@ -406,6 +411,11 @@ class _TestDependencies {
   final _FakeSaveUseCase save = _FakeSaveUseCase();
   final _FakeCompleteUseCase complete = _FakeCompleteUseCase();
   final _FakeAbandonUseCase abandon = _FakeAbandonUseCase();
+
+  /// Exercise notes and similar exercises, by library exercise id.
+  final Map<int, String> notes = {};
+  final Map<int, List<ExerciseListItem>> similar = {};
+  ExerciseNotesRepository? notesRepository;
 }
 
 Widget _withProviders({
@@ -438,6 +448,16 @@ Widget _withProviders({
       AppProviders.exercisePickerSearchControllerProvider.overrideWith(
         _StubExerciseSearchController.new,
       ),
+      RunnerExerciseNotes.provider.overrideWith(
+        (ref, id) async => dependencies.notes[id],
+      ),
+      SimilarExercises.provider.overrideWith(
+        (ref, id) async => dependencies.similar[id] ?? const [],
+      ),
+      if (dependencies.notesRepository != null)
+        AppProviders.exerciseNotesRepositoryProvider.overrideWithValue(
+          dependencies.notesRepository!,
+        ),
     ],
     child: child,
   );
@@ -1225,6 +1245,12 @@ void main() {
       );
 
       await _chooseExerciseOption(tester, 'workout_runner_substitute');
+      // No similar exercises in this fixture; search the whole library.
+      expect(find.text(WorkoutSheetStrings.noSimilar), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('workout_runner_swap_search')),
+      );
+      await tester.pumpAndSettle();
 
       expect(find.text('Dumbbell Bench Press'), findsOneWidget);
 
@@ -2024,6 +2050,173 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  group('exercise options', () {
+    Future<_TestDependencies> pump(
+      WidgetTester tester, {
+      ExerciseNotesRepository? notes,
+    }) async {
+      _setViewport(tester, const Size(390, 1400));
+      final dependencies = _TestDependencies();
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) =>
+                const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
+          ),
+        ],
+      );
+      dependencies.notes[1] = 'Tuck elbows';
+      dependencies.similar[1] = [
+        for (final (id, name) in [(7, 'Dumbbell Bench'), (8, 'Machine Press')])
+          ExerciseListItem(
+            id: id,
+            name: name,
+            difficulty: null,
+            muscleGroups: const {BodymapBucket.chest},
+            modality: ExerciseModality.strength,
+            equipment: null,
+            isFavorite: false,
+            isSubstitutedOut: false,
+          ),
+      ];
+      dependencies.notesRepository = notes;
+      await _pumpLoaded(
+        tester,
+        _routerApp(dependencies: dependencies, router: router),
+      );
+      return dependencies;
+    }
+
+    Future<void> openOptions(WidgetTester tester) async {
+      final options = find.byKey(const Key('workout_runner_exercise_options'));
+      await tester.ensureVisible(options);
+      await tester.pumpAndSettle();
+      await tester.tap(options);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the design rows for the exercise whose turn it is', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(
+        find.byKey(const Key('workout_runner_exercise_note_text')),
+        findsOneWidget,
+      );
+      expect(find.text('Tuck elbows'), findsOneWidget);
+      await openOptions(tester);
+
+      expect(find.text('Set 2 of 3 · target 8–10 reps'), findsOneWidget);
+      expect(
+        find.text('Suggested: Dumbbell Bench, Machine Press'),
+        findsOneWidget,
+      );
+      expect(find.text(WorkoutSheetStrings.reorder), findsOneWidget);
+      expect(find.text(WorkoutSheetStrings.editNote), findsOneWidget);
+      expect(find.text(WorkoutSheetStrings.setNote), findsOneWidget);
+      expect(find.text('1:30 after each set'), findsOneWidget);
+      expect(find.text(WorkoutSheetStrings.guide), findsOneWidget);
+      expect(find.text(WorkoutSheetStrings.remove), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('swapping to a similar exercise replaces it', (tester) async {
+      await pump(tester);
+      await _chooseExerciseOption(tester, 'workout_runner_substitute');
+      await tester.tap(find.byKey(const ValueKey('workout_runner_swap_7')));
+      await tester.pumpAndSettle();
+
+      final exercise = _RunnerFixtures.currentSession(tester).exercises.first;
+      expect(exercise.exerciseId, 7);
+      expect(exercise.exerciseName, 'Dumbbell Bench');
+    });
+
+    testWidgets('rest applies to the next set only when switched off', (
+      tester,
+    ) async {
+      await pump(tester);
+      await _chooseExerciseOption(tester, 'workout_runner_rest');
+      await tester.tap(find.byKey(const ValueKey('rest_timer_option_150')));
+      await tester.tap(find.byKey(const ValueKey('rest_timer_apply_all')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('rest_timer_done')));
+      await tester.pumpAndSettle();
+
+      final sets = _RunnerFixtures.currentSession(tester).exercises.first.sets;
+      expect(sets.map((set) => set.restSeconds), [60, 150, 90]);
+    });
+
+    testWidgets('removing an exercise with logged sets asks, then keeps them', (
+      tester,
+    ) async {
+      await pump(tester);
+      await _chooseExerciseOption(tester, 'workout_runner_remove');
+      expect(find.text('Remove Flat Bench Press?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('workout_runner_remove_confirm')));
+      await tester.pumpAndSettle();
+
+      final session = _RunnerFixtures.currentSession(tester);
+      final bench = session.exercises.first;
+      expect(bench.sets.map((set) => set.id), ['warmup-1']);
+      expect(bench.supersetGroupId, isNull);
+      // The superset is up next now.
+      expect(find.text('Superset Block 1'), findsOneWidget);
+    });
+
+    testWidgets('reorder moves the superset above the bench press', (
+      tester,
+    ) async {
+      await pump(tester);
+      await _chooseExerciseOption(tester, 'workout_runner_reorder');
+      final handle = find.descendant(
+        of: find.byKey(
+          const ValueKey('workout_runner_reorder_incline-session-exercise'),
+        ),
+        matching: find.byType(ReorderableDragStartListener),
+      );
+      final gesture = await tester.startGesture(tester.getCenter(handle));
+      await tester.pump();
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(0, -12));
+        await tester.pump();
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('workout_runner_reorder_done')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        _RunnerFixtures.currentSession(tester).exercises.map((e) => e.id),
+        [
+          'incline-session-exercise',
+          'lateral-session-exercise',
+          'flat-bench-session-exercise',
+        ],
+      );
+    });
+
+    testWidgets('the exercise note saves to the exercise', (tester) async {
+      final notes = _FakeNotes();
+      await pump(tester, notes: notes);
+      await _chooseExerciseOption(tester, 'workout_runner_exercise_note');
+      await tester.enterText(
+        _fieldFor('workout_runner_note_field'),
+        'Pause on the chest',
+      );
+      await tester.tap(find.byKey(const ValueKey('workout_runner_note_save')));
+      await tester.pumpAndSettle();
+
+      expect(notes.saved, [(1, 'Pause on the chest')]);
+      expect(
+        find.byKey(const ValueKey('workout_runner_note_field')),
+        findsNothing,
+      );
+    });
+  });
 }
 
 Future<void> _chooseExerciseOption(WidgetTester tester, String key) async {
@@ -2034,4 +2227,17 @@ Future<void> _chooseExerciseOption(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
+}
+
+class _FakeNotes implements ExerciseNotesRepository {
+  final saved = <(int, String)>[];
+
+  @override
+  Future<String?> getNotes(int exerciseId) async => null;
+
+  @override
+  Future<void> saveNotes({
+    required int exerciseId,
+    required String notes,
+  }) async => saved.add((exerciseId, notes));
 }

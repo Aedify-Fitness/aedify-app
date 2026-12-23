@@ -20,7 +20,14 @@ import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_active_view.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_error_banner.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_resume_banner.dart';
-import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_set_note_sheet.dart';
+import 'package:aedify/features/workout_execution/application/runner_exercise_notes_provider.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/exercise_options_sheet.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/reorder_exercises_sheet.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/rest_timer_sheet.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/swap_exercise_sheet.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/workout_note_sheet.dart';
+import 'package:aedify/features/workout_execution/presentation/workout_sheet_strings.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_style.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -645,7 +652,11 @@ class _WorkoutRunnerBody extends ConsumerWidget {
       onLogSet: logActiveSet,
       onUseSuggestedWeight: controller.useWeightSuggestion,
       onSubstitute: () =>
-          _showSubstitutePicker(context, ref, controller, activeExercise),
+          _swapExercise(context, ref, controller, activeExercise, session),
+      onReorder: () => _reorderExercises(context, controller, session),
+      onExerciseNote: (exercise) => _editExerciseNote(context, ref, exercise),
+      onRest: (exercise) => _chooseRest(context, controller, block, exercise),
+      onRemove: (exercise) => _removeExercise(context, controller, exercise),
       onAddSet: () => block.isSuperset
           ? controller.addSetToExercises(
               exerciseIds: block.members.map((member) => member.id).toList(),
@@ -717,10 +728,12 @@ class _WorkoutRunnerBody extends ConsumerWidget {
     WorkoutRunnerExerciseItem exercise,
     WorkoutRunnerSetItem set,
   ) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => WorkoutRunnerSetNoteSheet(
+    WorkoutNoteSheet.show(
+      context,
+      WorkoutNoteSheet(
+        title: WorkoutSheetStrings.setNote,
+        subtitle: ExerciseOptionsSheet.subtitle(exercise, set),
+        label: AppStrings.setNotes,
         initialNote: set.notes,
         onSave: (note) async {
           await controller.updateSet(
@@ -728,10 +741,138 @@ class _WorkoutRunnerBody extends ConsumerWidget {
             setId: set.id,
             updatedSet: _WorkoutRunnerSetMutations.copyWithNote(set, note),
           );
-          if (sheetContext.mounted) sheetContext.pop();
+          return true;
         },
       ),
     );
+  }
+
+  /// Similar exercises first; "Search all exercises" opens the picker.
+  Future<void> _swapExercise(
+    BuildContext context,
+    WidgetRef ref,
+    WorkoutRunnerController controller,
+    WorkoutRunnerExerciseItem exercise,
+    WorkoutRunnerSessionViewData session,
+  ) async {
+    final choice = await SwapExerciseSheet.show(
+      context,
+      exerciseId: exercise.exerciseId,
+      excludedExerciseIds: {
+        for (final member in session.exercises) member.exerciseId,
+      },
+    );
+    if (!context.mounted) return;
+    switch (choice) {
+      case SwapToExercise(exercise: final replacement):
+        await controller.substituteExercise(
+          sessionExerciseId: exercise.id,
+          replacementExerciseId: replacement.id,
+          replacementExerciseName: replacement.name,
+          replacementLoggingType: replacement.loggingType,
+        );
+      case SwapSearchAll():
+        _showSubstitutePicker(context, ref, controller, exercise);
+      case null:
+        break;
+    }
+  }
+
+  Future<void> _reorderExercises(
+    BuildContext context,
+    WorkoutRunnerController controller,
+    WorkoutRunnerSessionViewData session,
+  ) async {
+    final order = await ReorderExercisesSheet.show(context, session.exercises);
+    if (order != null) await controller.reorderExercises(order);
+  }
+
+  /// The exercise's own note: saved on the exercise and shown in the
+  /// workout screen and on Exercise detail.
+  Future<void> _editExerciseNote(
+    BuildContext context,
+    WidgetRef ref,
+    WorkoutRunnerExerciseItem exercise,
+  ) async {
+    final provider = RunnerExerciseNotes.provider(exercise.exerciseId);
+    String? initial;
+    try {
+      initial = await ref.read(provider.future);
+    } on Object {
+      initial = null;
+    }
+    if (!context.mounted) return;
+    await WorkoutNoteSheet.show(
+      context,
+      WorkoutNoteSheet(
+        title: WorkoutSheetStrings.noteTitle,
+        subtitle: exercise.exerciseName,
+        initialNote: initial,
+        onSave: (note) async {
+          try {
+            await ref
+                .read(AppProviders.exerciseNotesRepositoryProvider)
+                .saveNotes(exerciseId: exercise.exerciseId, notes: note ?? '');
+          } on Object {
+            return false;
+          }
+          ref.invalidate(provider);
+          ref.invalidate(
+            AppProviders.exerciseDetailControllerProvider(exercise.exerciseId),
+          );
+          return true;
+        },
+      ),
+    );
+  }
+
+  Future<void> _chooseRest(
+    BuildContext context,
+    WorkoutRunnerController controller,
+    WorkoutRunnerBlock block,
+    WorkoutRunnerExerciseItem exercise,
+  ) async {
+    final next = exercise.sets
+        .where((set) => !set.completed && !set.skipped)
+        .firstOrNull;
+    final choice = await RestTimerSheet.show(
+      context,
+      currentSeconds: RestResolver.effectiveRest(
+        setRest: next?.restSeconds,
+        exerciseRest: exercise.restBetweenExercisesSeconds,
+      ),
+      inSuperset: block.isSuperset,
+    );
+    if (choice == null) return;
+    await controller.setRest(
+      exerciseId: exercise.id,
+      seconds: choice.seconds,
+      allRemaining: choice.allRemaining,
+    );
+  }
+
+  /// Asks first only when sets were logged; they stay in the workout.
+  Future<void> _removeExercise(
+    BuildContext context,
+    WorkoutRunnerController controller,
+    WorkoutRunnerExerciseItem exercise,
+  ) async {
+    final logged = exercise.sets.where((set) => set.completed).length;
+    if (logged > 0) {
+      final confirmed = await AppDialog.confirm(
+        context,
+        icon: OutlinedSvgAssets.trash,
+        tone: AppDialogTone.ember,
+        destructive: true,
+        title: WorkoutSheetStrings.removeTitle(exercise.exerciseName),
+        message: WorkoutSheetStrings.removeBody(logged),
+        confirmLabel: WorkoutSheetStrings.removeConfirm,
+        cancelLabel: WorkoutSheetStrings.keepExercise,
+        confirmKey: const Key('workout_runner_remove_confirm'),
+      );
+      if (!confirmed) return;
+    }
+    await controller.removeExercise(exercise.id);
   }
 }
 

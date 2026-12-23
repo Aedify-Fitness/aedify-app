@@ -10,6 +10,7 @@ import 'package:aedify/features/workout_execution/domain/workout_runner_exercise
 import 'package:aedify/features/workout_execution/domain/workout_runner_session_view_data.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_item.dart';
 import 'package:aedify/features/workout_execution/presentation/weight_suggestion_strings.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/weight_suggestion_sheet.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_style.dart';
 import 'package:aedify/shared/components/app_bottom_sheet.dart';
 import 'package:aedify/shared/components/app_text_field.dart';
@@ -74,55 +75,17 @@ class _WorkoutRunnerWeightSuggestionState
       ref.read(AnalyticsViewProviders.unitsProvider).asData?.value ??
       PreferredUnit.metric;
 
-  Future<void> _explain(WeightSuggestion suggestion) =>
-      AppBottomSheet.show<void>(
-        context,
-        title: WeightSuggestionStrings.title,
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  WeightSuggestionStrings.suggested(suggestion.weightKg, _unit),
-                  style: WorkoutRunnerStyle.heading(context),
-                ),
-                AppWhiteSpace.hSm,
-                Text(
-                  WeightSuggestionStrings.target(suggestion.target),
-                  style: WorkoutRunnerStyle.label(context),
-                ),
-                AppWhiteSpace.hMd,
-                Text(
-                  WeightSuggestionStrings.reference(suggestion, _unit),
-                  style: WorkoutRunnerStyle.body(context),
-                ),
-                AppWhiteSpace.hMd,
-                Text(
-                  WeightSuggestionStrings.calculation(suggestion, _unit),
-                  style: WorkoutRunnerStyle.body(context),
-                ),
-                AppWhiteSpace.hMd,
-                Text(
-                  WeightSuggestionStrings.method,
-                  style: WorkoutRunnerStyle.small(context),
-                ),
-                AppWhiteSpace.hSm,
-                Text(
-                  WeightSuggestionStrings.rounding,
-                  style: WorkoutRunnerStyle.small(context),
-                ),
-                AppWhiteSpace.hMd,
-                Text(
-                  WeightSuggestionStrings.hint,
-                  style: WorkoutRunnerStyle.body(context),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+  Future<void> _explain(WeightSuggestion suggestion) async {
+    final use = await WeightSuggestionSheet.show(
+      context,
+      WeightSuggestionSheet(
+        suggestion: suggestion,
+        unit: _unit,
+        enteredWeightKg: widget.set.actualWeightKg,
+      ),
+    );
+    if (use == true && mounted && widget.enabled) widget.onUse(suggestion);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -250,17 +213,6 @@ class _WorkoutRunnerWeightSuggestionState
                         ),
                       ),
                     ],
-                    if (suggestion != null &&
-                        widget.set.actualWeightKg != null) ...[
-                      AppWhiteSpace.hXxs,
-                      Text(
-                        WeightSuggestionStrings.existingWeight,
-                        style: AppTextStyles.labelSm.copyWith(
-                          color: context.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ],
                     Wrap(
                       spacing: AppSpacing.xs,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -325,7 +277,7 @@ class _WorkoutRunnerWeightSuggestionState
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  onPressed: widget.enabled && widget.set.actualWeightKg == null
+                  onPressed: widget.enabled
                       ? () => widget.onUse(suggestion)
                       : null,
                   child: const Text(WeightSuggestionStrings.useWeight),

@@ -7,6 +7,7 @@ import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Inline rest card: countdown ring, remaining time, +15s and skip.
 class RestTimerWidget extends StatefulWidget {
@@ -14,10 +15,14 @@ class RestTimerWidget extends StatefulWidget {
     super.key,
     required this.seconds,
     required this.onDismiss,
+    this.vibrate = false,
   });
 
   final int seconds;
   final VoidCallback onDismiss;
+
+  /// Vibrates when the countdown runs out (not when rest is skipped).
+  final bool vibrate;
 
   @override
   State<RestTimerWidget> createState() => _RestTimerWidgetState();
@@ -63,7 +68,10 @@ class _RestTimerWidgetState extends State<RestTimerWidget> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       _remaining.value = (_remaining.value - 1).clamp(0, _maximumRestSeconds);
-      if (_remaining.value == 0) _finishTimer();
+      if (_remaining.value == 0) {
+        if (widget.vibrate && !_dismissed) HapticFeedback.vibrate();
+        _finishTimer();
+      }
     });
   }
 
