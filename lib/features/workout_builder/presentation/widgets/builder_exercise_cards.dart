@@ -1,3 +1,6 @@
+import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/workout_builder/domain/set_prescription_draft.dart';
 import 'package:aedify/features/workout_builder/domain/superset_settings.dart';
 import 'package:aedify/features/workout_builder/domain/workout_builder_exercise_draft.dart';
@@ -296,15 +299,23 @@ class _OpenCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppBuilderTokens.cardGap),
-          BuilderSetGrid(
-            sets: e.sets,
-            loggingType: ExerciseLoggingType.fromDbWithDefault(
-              e.exercise.loggingType,
+          Consumer(
+            builder: (context, ref, _) => BuilderSetGrid(
+              sets: e.sets,
+              loggingType: ExerciseLoggingType.fromDbWithDefault(
+                e.exercise.loggingType,
+              ),
+              unit:
+                  ref
+                      .watch(AnalyticsViewProviders.unitsProvider)
+                      .asData
+                      ?.value ??
+                  PreferredUnit.metric,
+              onUpdate: (set) => actions.updateSet(e.id, set),
+              onRemove: (set) => actions.removeSet(e.id, set.id),
+              onAdd: () => actions.addSet(e.id),
+              onRest: () => actions.pickRest(e),
             ),
-            onUpdate: (set) => actions.updateSet(e.id, set),
-            onRemove: (set) => actions.removeSet(e.id, set.id),
-            onAdd: () => actions.addSet(e.id),
-            onRest: () => actions.pickRest(e),
           ),
           const SizedBox(height: AppBuilderTokens.cardGap),
           _NotesField(

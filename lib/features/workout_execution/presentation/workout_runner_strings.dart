@@ -2,8 +2,6 @@ import 'package:aedify/shared/constants/app_strings.dart';
 
 /// Copy specific to the workout runner.
 abstract final class WorkoutRunnerStrings {
-  static const meters = 'm';
-
   // v2 runner layout.
   static const minimiseWorkout = 'Minimise workout';
   static const exerciseOptions = 'Exercise options';
@@ -12,7 +10,6 @@ abstract final class WorkoutRunnerStrings {
   static const weightColumn = 'kg';
   static const repsColumn = 'Reps';
   static const durationColumn = 'Sec';
-  static const distanceColumn = 'm';
   static const rpeColumn = AppStrings.rpe;
   static const skip = 'Skip';
   static const addFifteenSeconds = 'Add 15 seconds';

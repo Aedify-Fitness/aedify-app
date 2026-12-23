@@ -1,3 +1,4 @@
+import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
 import 'package:aedify/shared/domain/exercise_mechanic.dart';
 import 'package:aedify/shared/domain/exercise_modality.dart';
@@ -83,12 +84,16 @@ abstract final class CustomExerciseStrings {
     ExerciseLoggingType.repsWeight => 'Weight × reps',
     ExerciseLoggingType.repsOnly => 'Reps only',
     ExerciseLoggingType.duration => 'Time',
+    ExerciseLoggingType.distance => AppStrings.distance,
   };
 
-  static String loggingExample(ExerciseLoggingType type, {required bool kg}) =>
-      switch (type) {
-        ExerciseLoggingType.repsWeight => kg ? '80 kg × 8' : '175 lb × 8',
-        ExerciseLoggingType.repsOnly => '12 reps',
-        ExerciseLoggingType.duration => '0:45',
-      };
+  static String loggingExample(
+    ExerciseLoggingType type, {
+    required bool metric,
+  }) => switch (type) {
+    ExerciseLoggingType.repsWeight => metric ? '80 kg × 8' : '175 lb × 8',
+    ExerciseLoggingType.repsOnly => '12 reps',
+    ExerciseLoggingType.duration => '0:45',
+    ExerciseLoggingType.distance => metric ? '400 m' : '440 yd',
+  };
 }

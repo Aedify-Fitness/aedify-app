@@ -9,6 +9,8 @@ import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/shared/formatters/distance_formatter.dart';
 import 'package:aedify/shared/domain/set_effort.dart';
 import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
@@ -39,6 +41,7 @@ class WorkoutRunnerTrainingLog extends StatefulWidget {
     this.onToggleSkipped,
     this.onSubstitute,
     this.suggestion,
+    this.unit = PreferredUnit.metric,
   });
 
   final WorkoutRunnerBlock block;
@@ -61,6 +64,9 @@ class WorkoutRunnerTrainingLog extends StatefulWidget {
 
   /// Shown under the set grid (the weight-suggestion hint).
   final Widget? suggestion;
+
+  /// Units distances are typed and shown in. Weights stay in kilograms here.
+  final PreferredUnit unit;
 
   @override
   State<WorkoutRunnerTrainingLog> createState() =>
@@ -142,7 +148,12 @@ class _WorkoutRunnerTrainingLogState extends State<WorkoutRunnerTrainingLog> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _RunnerUnitScope(
+    unit: widget.unit,
+    child: Builder(builder: _buildLog),
+  );
+
+  Widget _buildLog(BuildContext context) {
     final rows = _resolver.orderedSets(widget.block);
     final activeRow = rows
         .where((row) => row.set.id == widget.activeSet?.id)
@@ -197,7 +208,10 @@ class _WorkoutRunnerTrainingLogState extends State<WorkoutRunnerTrainingLog> {
                     widget.block.members
                         .map((member) => member.exerciseName)
                         .join(' + '),
-                meta: _RunnerSetFormatting.cardMeta(widget.block),
+                meta: _RunnerSetFormatting.cardMeta(
+                  widget.block,
+                  unit: widget.unit,
+                ),
                 onOptions: _enabled ? () => _showOptions(activeRow) : null,
               ),
               AppWhiteSpace.hRoomy,
@@ -485,6 +499,10 @@ abstract final class _RunnerTableLayout {
         _RunnerColumn.duration,
         _RunnerColumn.distance,
       ],
+      ExerciseLoggingType.distance => [
+        _RunnerColumn.distance,
+        _RunnerColumn.duration,
+      ],
     },
     _RunnerColumn.rpe,
     _RunnerColumn.log,
@@ -520,18 +538,20 @@ abstract final class _RunnerTableLayout {
     ExerciseLoggingType.repsWeight => _RunnerColumn.weight,
     ExerciseLoggingType.repsOnly => _RunnerColumn.reps,
     ExerciseLoggingType.duration => _RunnerColumn.duration,
+    ExerciseLoggingType.distance => _RunnerColumn.distance,
   };
 
-  static String heading(_RunnerColumn column) => switch (column) {
-    _RunnerColumn.set => WorkoutRunnerStrings.setColumn,
-    _RunnerColumn.target => WorkoutRunnerStrings.targetColumn,
-    _RunnerColumn.weight => WorkoutRunnerStrings.weightColumn,
-    _RunnerColumn.reps => WorkoutRunnerStrings.repsColumn,
-    _RunnerColumn.duration => WorkoutRunnerStrings.durationColumn,
-    _RunnerColumn.distance => WorkoutRunnerStrings.distanceColumn,
-    _RunnerColumn.rpe => WorkoutRunnerStrings.rpeColumn,
-    _RunnerColumn.log => '',
-  };
+  static String heading(_RunnerColumn column, PreferredUnit unit) =>
+      switch (column) {
+        _RunnerColumn.set => WorkoutRunnerStrings.setColumn,
+        _RunnerColumn.target => WorkoutRunnerStrings.targetColumn,
+        _RunnerColumn.weight => WorkoutRunnerStrings.weightColumn,
+        _RunnerColumn.reps => WorkoutRunnerStrings.repsColumn,
+        _RunnerColumn.duration => WorkoutRunnerStrings.durationColumn,
+        _RunnerColumn.distance => unit.distanceUnit,
+        _RunnerColumn.rpe => WorkoutRunnerStrings.rpeColumn,
+        _RunnerColumn.log => '',
+      };
 }
 
 class _RunnerTableRows extends StatelessWidget {
@@ -662,7 +682,7 @@ class _TableHeader extends StatelessWidget {
       cells: [
         for (final column in _RunnerTableLayout.columns(loggingType))
           Text(
-            _RunnerTableLayout.heading(column),
+            _RunnerTableLayout.heading(column, _RunnerUnitScope.of(context)),
             textAlign:
                 column == _RunnerColumn.target || column == _RunnerColumn.set
                 ? TextAlign.start
@@ -892,7 +912,11 @@ class _RunnerSetRow extends StatelessWidget {
                       )
                     else if (column == _RunnerColumn.target)
                       Text(
-                        _RunnerSetFormatting.compactTarget(set),
+                        _RunnerSetFormatting.compactTarget(
+                          set,
+                          unit: _RunnerUnitScope.of(context),
+                          distanceFirst: type == ExerciseLoggingType.distance,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySm.copyWith(
@@ -961,6 +985,10 @@ class _RunnerMetricCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final unit = _RunnerUnitScope.of(context);
+    String show(num value) => column == _RunnerColumn.distance
+        ? DistanceFormatter.input(value.toDouble(), unit)
+        : _RunnerSetFormatting.number(value);
     final actual = switch (column) {
       _RunnerColumn.weight => set.actualWeightKg,
       _RunnerColumn.reps => set.actualReps,
@@ -981,9 +1009,7 @@ class _RunnerMetricCell extends StatelessWidget {
           ),
         ),
         child: Text(
-          actual == null
-              ? AppStrings.unavailableValue
-              : _RunnerSetFormatting.number(actual),
+          actual == null ? AppStrings.unavailableValue : show(actual),
           textAlign: TextAlign.center,
           maxLines: 1,
           style: _RunnerSetFormatting.cellStyle(context, secondary: secondary),
@@ -1007,7 +1033,7 @@ class _RunnerMetricCell extends StatelessWidget {
       _RunnerColumn.duration =>
         '${AppStrings.actualDuration} (${AppStrings.secondsUnitAbbreviation})',
       _RunnerColumn.distance =>
-        '${AppStrings.actualDistance} (${WorkoutRunnerStrings.meters})',
+        '${AppStrings.actualDistance} (${unit.distanceUnit})',
       _RunnerColumn.rpe => AppStrings.actualRpe,
       _ => AppStrings.unavailableValue,
     };
@@ -1015,8 +1041,8 @@ class _RunnerMetricCell extends StatelessWidget {
       key: ValueKey('workout_runner_${column.name}_input_${set.id}'),
       fieldKey: Key('active_${column.name}_field'),
       label: name,
-      actual: actual == null ? null : _RunnerSetFormatting.number(actual),
-      fallback: fallback == null ? '' : _RunnerSetFormatting.number(fallback),
+      actual: actual == null ? null : show(actual),
+      fallback: fallback == null ? '' : show(fallback),
       enabled: enabled,
       decimal:
           column == _RunnerColumn.weight ||
@@ -1038,9 +1064,11 @@ class _RunnerMetricCell extends StatelessWidget {
           set,
           duration: value,
         ),
+        // Typed in metres or yards; stored in metres. Blank or invalid
+        // input clears the value.
         _RunnerColumn.distance => _RunnerSetFormatting.withActuals(
           set,
-          distance: value,
+          distance: DistanceFormatter.parse(value, unit)?.toString() ?? '',
         ),
         _RunnerColumn.rpe => _RunnerSetFormatting.withActuals(set, rpe: value),
         _ => set,
@@ -1337,7 +1365,15 @@ abstract final class _RunnerSetFormatting {
       : '${roundIndex + 1}';
 
   /// Short per-row target such as "80 × 8", "8–10" or "45s".
-  static String compactTarget(WorkoutRunnerSetItem set) {
+  static String compactTarget(
+    WorkoutRunnerSetItem set, {
+    PreferredUnit unit = PreferredUnit.metric,
+    bool distanceFirst = false,
+  }) {
+    final distance = set.prescribedDistanceMeters;
+    if (distanceFirst && distance != null) {
+      return DistanceFormatter.label(distance, unit);
+    }
     final reps = _reps(set);
     final weight = set.prescribedWeightKg;
     if (weight != null && reps != null) return '${number(weight)} × $reps';
@@ -1348,9 +1384,7 @@ abstract final class _RunnerSetFormatting {
     if (set.prescribedDurationSeconds != null) {
       return '${set.prescribedDurationSeconds}${AppStrings.secondsUnitAbbreviation}';
     }
-    if (set.prescribedDistanceMeters != null) {
-      return '${number(set.prescribedDistanceMeters!)} ${WorkoutRunnerStrings.meters}';
-    }
+    if (distance != null) return DistanceFormatter.label(distance, unit);
     return AppStrings.unavailableValue;
   }
 
@@ -1361,7 +1395,10 @@ abstract final class _RunnerSetFormatting {
   }
 
   /// Card subtitle such as "Target 4 × 6–8 · RPE 8 · rest 2:30".
-  static String? cardMeta(WorkoutRunnerBlock block) {
+  static String? cardMeta(
+    WorkoutRunnerBlock block, {
+    PreferredUnit unit = PreferredUnit.metric,
+  }) {
     if (block.members.isEmpty) return null;
     final sets = block.members.first.sets;
     final working = sets.where((set) => set.setType == SetType.working);
@@ -1378,8 +1415,16 @@ abstract final class _RunnerSetFormatting {
         : single == null
         ? null
         : number(single);
+    final distance = reference.prescribedDistanceMeters;
+    final byDistance =
+        block.members.first.loggingType == ExerciseLoggingType.distance;
     final volume = reps != null
         ? WorkoutRunnerStrings.setsTarget(count, reps)
+        : byDistance && distance != null
+        ? WorkoutRunnerStrings.setsTarget(
+            count,
+            DistanceFormatter.label(distance, unit),
+          )
         : reference.prescribedDurationSeconds != null
         ? WorkoutRunnerStrings.setsTarget(
             count,
@@ -1466,4 +1511,18 @@ abstract final class _RunnerSetFormatting {
     restSeconds: set.restSeconds,
     notes: set.notes,
   );
+}
+
+/// Gives the training log's cells the units distances are typed in.
+class _RunnerUnitScope extends InheritedWidget {
+  const _RunnerUnitScope({required this.unit, required super.child});
+
+  final PreferredUnit unit;
+
+  static PreferredUnit of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_RunnerUnitScope>()?.unit ??
+      PreferredUnit.metric;
+
+  @override
+  bool updateShouldNotify(_RunnerUnitScope oldWidget) => unit != oldWidget.unit;
 }

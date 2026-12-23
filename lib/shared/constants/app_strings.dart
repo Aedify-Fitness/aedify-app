@@ -232,6 +232,12 @@ class AppStrings {
   static const metricWeightHint = '70';
   static const metricHeightUnit = 'cm';
   static const metricWeightUnit = 'kg';
+  static const metresUnitAbbreviation = 'm';
+  static const yardsUnitAbbreviation = 'yd';
+  static const kilometresUnitAbbreviation = 'km';
+  static const milesUnitAbbreviation = 'mi';
+  static const distance = 'Distance';
+  static String pacePer(String pace, String unit) => '$pace /$unit';
   static const equipment = 'Equipment';
   static const analytics = 'Analytics';
   static const aiTrainer = 'AI Trainer';

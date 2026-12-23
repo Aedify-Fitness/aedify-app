@@ -16,7 +16,9 @@ import 'package:aedify/shared/components/app_segmented_tabs.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
+import 'package:aedify/shared/domain/exercise_logging_type.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/shared/formatters/distance_formatter.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
@@ -67,11 +69,12 @@ class _AnalyticsExerciseHistoryScreenState
         ?.value
         .where((b) => b.exerciseId == id)
         .firstOrNull;
-    final detailName = ref
+    final detail = ref
         .watch(AppProviders.exerciseDetailControllerProvider(id))
         .asData
-        ?.value
-        ?.name;
+        ?.value;
+    final detailName = detail?.name;
+    final byDistance = detail?.loggingType == ExerciseLoggingType.distance;
     final sessions = history.asData?.value;
     final name =
         detailName ??
@@ -122,16 +125,26 @@ class _AnalyticsExerciseHistoryScreenState
           !baseline.recordedAt.isAfter(now) &&
           (from == null || !baseline.recordedAt.isBefore(from));
       children.addAll([
-        ExerciseHistoryChart(
-          estimatedMax: overview.estimatedMaxTrend,
-          topSet: overview.topSetTrend,
-          profileMax: showProfile
-              ? (date: baseline.recordedAt, kg: baseline.weightKg)
-              : null,
-          unit: unit,
-        ),
-        _BestsGrid(overview: overview, unit: unit),
-        AnalyticsPlateauPanel(exerciseId: id, names: {id: name}),
+        if (byDistance)
+          ExerciseHistoryChart(
+            primary: overview.totalDistanceTrend,
+            secondary: overview.longestSetTrend,
+            metric: ExerciseHistoryChartMetric.distance(unit),
+          )
+        else
+          ExerciseHistoryChart(
+            primary: overview.estimatedMaxTrend,
+            secondary: overview.topSetTrend,
+            metric: ExerciseHistoryChartMetric.strength(unit),
+            reference: showProfile
+                ? (date: baseline.recordedAt, value: baseline.weightKg)
+                : null,
+            referenceLabel: ExerciseHistoryStrings.profileMax,
+          ),
+        _BestsGrid(overview: overview, unit: unit, byDistance: byDistance),
+        // Plateau checks read weight × reps sets only.
+        if (!byDistance)
+          AnalyticsPlateauPanel(exerciseId: id, names: {id: name}),
         Semantics(
           header: true,
           child: Text(
@@ -152,7 +165,11 @@ class _AnalyticsExerciseHistoryScreenState
               for (final (index, session) in overview.sessions.indexed) ...[
                 if (index > 0)
                   const SizedBox(height: AppExerciseHistoryTokens.gap),
-                _SessionRow(session: session, unit: unit),
+                _SessionRow(
+                  session: session,
+                  unit: unit,
+                  byDistance: byDistance,
+                ),
               ],
             ],
           ),
@@ -185,55 +202,42 @@ abstract final class _Weights {
       return ExerciseHistoryStrings.compactSet(number(weight, unit), reps);
     }
     if (reps > 0) return ExerciseHistoryStrings.repsOnly(reps);
-    if ((set.durationSeconds ?? 0) > 0) {
-      return ExerciseHistoryStrings.seconds(set.durationSeconds!);
+    final seconds = set.durationSeconds ?? 0;
+    if (set.hasDistance) {
+      final distance = DistanceFormatter.label(set.distanceMeters!, unit);
+      return seconds > 0
+          ? ExerciseHistoryStrings.distanceSet(distance, clock(seconds))
+          : distance;
     }
-    final meters = set.distanceMeters ?? 0;
-    return ExerciseHistoryStrings.meters(
-      NumberFormat.decimalPatternDigits(decimalDigits: 0).format(meters),
-    );
+    return ExerciseHistoryStrings.seconds(seconds);
   }
+
+  /// "1:35" for 95 seconds.
+  static String clock(int seconds) =>
+      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
 
 class _BestsGrid extends StatelessWidget {
-  const _BestsGrid({required this.overview, required this.unit});
+  const _BestsGrid({
+    required this.overview,
+    required this.unit,
+    required this.byDistance,
+  });
 
   final ExerciseHistoryOverview overview;
   final PreferredUnit unit;
+  final bool byDistance;
 
   @override
   Widget build(BuildContext context) {
-    String setValue(ExerciseHistoryBest best) => best.weightKg == null
-        ? ExerciseHistoryStrings.repsOnly(best.reps!)
-        : ExerciseHistoryStrings.weightTimesReps(
-            _Weights.weight(best.weightKg!, unit),
-            best.reps!,
-          );
-    final tiles = [
-      (
-        ExerciseHistoryStrings.bestEstimatedMax,
-        overview.bestEstimatedMax,
-        (ExerciseHistoryBest b) => _Weights.weight(b.valueKg!, unit),
-      ),
-      (ExerciseHistoryStrings.heaviestSet, overview.heaviestSet, setValue),
-      (ExerciseHistoryStrings.mostReps, overview.mostReps, setValue),
-      (
-        ExerciseHistoryStrings.bestVolume,
-        overview.bestVolume,
-        (ExerciseHistoryBest b) => _Weights.volume(b.valueKg!, unit),
-      ),
-    ];
+    final tiles = byDistance ? _distanceTiles() : _strengthTiles();
     Widget tile(int i) {
-      final (label, best, format) = tiles[i];
+      final (label, value, caption) = tiles[i];
       return _BestTile(
         key: ValueKey('exercise_history_best_$i'),
         label: label,
-        value: best == null
-            ? AppStrings.onboardingReviewEmptyValue
-            : format(best),
-        date: best == null
-            ? StatsStrings.notLogged
-            : AnalyticsFormat.dayMonth(best.date),
+        value: value,
+        date: caption,
       );
     }
 
@@ -268,6 +272,75 @@ class _BestsGrid extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  /// (label, value, caption) for one best performance.
+  static (String, String, String) _best(
+    String label,
+    ExerciseHistoryBest? best,
+    String Function(ExerciseHistoryBest) format, {
+    String empty = StatsStrings.notLogged,
+  }) => (
+    label,
+    best == null ? AppStrings.onboardingReviewEmptyValue : format(best),
+    best == null ? empty : AnalyticsFormat.dayMonth(best.date),
+  );
+
+  List<(String, String, String)> _distanceTiles() {
+    String distance(ExerciseHistoryBest b) =>
+        DistanceFormatter.label(b.distanceMeters!, unit);
+    final total = overview.totalDistanceMeters;
+    return [
+      _best(ExerciseHistoryStrings.longestSet, overview.longestSet, distance),
+      _best(
+        ExerciseHistoryStrings.longestSession,
+        overview.longestSession,
+        distance,
+      ),
+      _best(
+        ExerciseHistoryStrings.bestPace,
+        overview.bestPace,
+        (b) =>
+            DistanceFormatter.paceFromSecondsPerMetre(b.secondsPerMetre!, unit),
+        empty: ExerciseHistoryStrings.paceNeedsTime,
+      ),
+      (
+        ExerciseHistoryStrings.totalDistance,
+        total == null
+            ? AppStrings.onboardingReviewEmptyValue
+            : DistanceFormatter.label(total, unit),
+        total == null
+            ? StatsStrings.notLogged
+            : ExerciseHistoryStrings.sessionCount(
+                overview.sessions
+                    .where((s) => s.totalDistanceMeters != null)
+                    .length,
+              ),
+      ),
+    ];
+  }
+
+  List<(String, String, String)> _strengthTiles() {
+    String setValue(ExerciseHistoryBest best) => best.weightKg == null
+        ? ExerciseHistoryStrings.repsOnly(best.reps!)
+        : ExerciseHistoryStrings.weightTimesReps(
+            _Weights.weight(best.weightKg!, unit),
+            best.reps!,
+          );
+    return [
+      _best(
+        ExerciseHistoryStrings.bestEstimatedMax,
+        overview.bestEstimatedMax,
+        (b) => _Weights.weight(b.valueKg!, unit),
+      ),
+      _best(ExerciseHistoryStrings.heaviestSet, overview.heaviestSet, setValue),
+      _best(ExerciseHistoryStrings.mostReps, overview.mostReps, setValue),
+      _best(
+        ExerciseHistoryStrings.bestVolume,
+        overview.bestVolume,
+        (b) => _Weights.volume(b.valueKg!, unit),
+      ),
+    ];
   }
 }
 
@@ -324,10 +397,17 @@ class _BestTile extends StatelessWidget {
 }
 
 class _SessionRow extends StatelessWidget {
-  const _SessionRow({required this.session, required this.unit});
+  const _SessionRow({
+    required this.session,
+    required this.unit,
+    required this.byDistance,
+  });
 
   final ExerciseHistorySessionSummary session;
   final PreferredUnit unit;
+
+  /// Shows the session's total distance where strength rows show e1RM.
+  final bool byDistance;
 
   @override
   Widget build(BuildContext context) {
@@ -337,7 +417,10 @@ class _SessionRow extends StatelessWidget {
     final sets = session.sets
         .map((s) => _Weights.set(s, unit))
         .join(ExerciseHistoryStrings.setSeparator);
-    final e1rm = session.bestEstimatedMaxKg == null
+    final total = session.totalDistanceMeters;
+    final e1rm = byDistance
+        ? (total == null ? '' : DistanceFormatter.label(total, unit))
+        : session.bestEstimatedMaxKg == null
         ? ''
         : _Weights.weight(session.bestEstimatedMaxKg!, unit);
     return Semantics(

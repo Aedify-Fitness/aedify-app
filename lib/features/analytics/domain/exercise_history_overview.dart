@@ -40,6 +40,13 @@ class ExerciseHistorySetSummary {
   final double? distanceMeters;
 
   bool get isWeighted => (weightKg ?? 0) > 0 && (reps ?? 0) > 0;
+
+  bool get hasDistance => (distanceMeters ?? 0) > 0;
+
+  /// Seconds per metre when both distance and time were logged.
+  double? get secondsPerMetre => hasDistance && (durationSeconds ?? 0) > 0
+      ? durationSeconds! / distanceMeters!
+      : null;
 }
 
 /// A completed session's working sets for one exercise.
@@ -51,6 +58,9 @@ class ExerciseHistorySessionSummary {
     required this.bestEstimatedMaxKg,
     required this.topSetKg,
     required this.volumeKg,
+    this.totalDistanceMeters,
+    this.longestSetMeters,
+    this.bestSecondsPerMetre,
   });
 
   final String sessionId;
@@ -65,6 +75,15 @@ class ExerciseHistorySessionSummary {
 
   /// Sum of kg × reps over weighted working sets; null when none.
   final double? volumeKg;
+
+  /// Sum of working-set distances; null when none.
+  final double? totalDistanceMeters;
+
+  /// Longest single working set; null when none.
+  final double? longestSetMeters;
+
+  /// Fastest pace among sets with both distance and time; null when none.
+  final double? bestSecondsPerMetre;
 }
 
 /// A best performance and when it happened.
@@ -74,6 +93,8 @@ class ExerciseHistoryBest {
     this.valueKg,
     this.weightKg,
     this.reps,
+    this.distanceMeters,
+    this.secondsPerMetre,
   });
 
   final DateTime date;
@@ -82,6 +103,8 @@ class ExerciseHistoryBest {
   final double? valueKg;
   final double? weightKg;
   final int? reps;
+  final double? distanceMeters;
+  final double? secondsPerMetre;
 }
 
 /// Everything one exercise's history page shows for a range.
@@ -95,6 +118,9 @@ class ExerciseHistoryOverview {
     this.heaviestSet,
     this.mostReps,
     this.bestVolume,
+    this.longestSet,
+    this.longestSession,
+    this.bestPace,
   });
 
   factory ExerciseHistoryOverview.from(
@@ -115,6 +141,9 @@ class ExerciseHistoryOverview {
     ExerciseHistoryBest? heaviest;
     ExerciseHistoryBest? mostReps;
     ExerciseHistoryBest? volume;
+    ExerciseHistoryBest? longestSet;
+    ExerciseHistoryBest? longestSession;
+    ExerciseHistoryBest? bestPace;
     // Oldest first so ties keep the earliest date.
     for (final session in sessions.reversed) {
       final date = session.completedAt;
@@ -125,6 +154,19 @@ class ExerciseHistoryOverview {
       final vol = session.volumeKg;
       if (vol != null && vol > (volume?.valueKg ?? 0)) {
         volume = ExerciseHistoryBest(date: date, valueKg: vol);
+      }
+      final total = session.totalDistanceMeters;
+      if (total != null && total > (longestSession?.distanceMeters ?? 0)) {
+        longestSession = ExerciseHistoryBest(date: date, distanceMeters: total);
+      }
+      final longest = session.longestSetMeters;
+      if (longest != null && longest > (longestSet?.distanceMeters ?? 0)) {
+        longestSet = ExerciseHistoryBest(date: date, distanceMeters: longest);
+      }
+      final pace = session.bestSecondsPerMetre;
+      if (pace != null &&
+          (bestPace == null || pace < bestPace.secondsPerMetre!)) {
+        bestPace = ExerciseHistoryBest(date: date, secondsPerMetre: pace);
       }
       for (final set in session.sets) {
         final reps = set.reps ?? 0;
@@ -156,6 +198,9 @@ class ExerciseHistoryOverview {
       heaviestSet: heaviest,
       mostReps: mostReps,
       bestVolume: volume,
+      longestSet: longestSet,
+      longestSession: longestSession,
+      bestPace: bestPace,
     );
   }
 
@@ -165,17 +210,46 @@ class ExerciseHistoryOverview {
   final ExerciseHistoryBest? mostReps;
   final ExerciseHistoryBest? bestVolume;
 
-  /// e1RM per session, oldest first.
-  List<({DateTime date, double kg})> get estimatedMaxTrend => [
+  /// Longest single distance set in the range.
+  final ExerciseHistoryBest? longestSet;
+
+  /// Most distance in one session in the range.
+  final ExerciseHistoryBest? longestSession;
+
+  /// Fastest pace in the range (lowest seconds per metre).
+  final ExerciseHistoryBest? bestPace;
+
+  /// Distance across every session in the range; null when none.
+  double? get totalDistanceMeters {
+    final totals = sessions.map((s) => s.totalDistanceMeters).nonNulls;
+    return totals.isEmpty ? null : totals.fold<double>(0, (a, b) => a + b);
+  }
+
+  /// e1RM per session, oldest first, in kg.
+  List<({DateTime date, double value})> get estimatedMaxTrend => [
     for (final s in sessions.reversed)
       if (s.bestEstimatedMaxKg != null)
-        (date: s.completedAt, kg: s.bestEstimatedMaxKg!),
+        (date: s.completedAt, value: s.bestEstimatedMaxKg!),
   ];
 
-  /// Heaviest set per session, oldest first.
-  List<({DateTime date, double kg})> get topSetTrend => [
+  /// Heaviest set per session, oldest first, in kg.
+  List<({DateTime date, double value})> get topSetTrend => [
     for (final s in sessions.reversed)
-      if (s.topSetKg != null) (date: s.completedAt, kg: s.topSetKg!),
+      if (s.topSetKg != null) (date: s.completedAt, value: s.topSetKg!),
+  ];
+
+  /// Distance per session, oldest first, in metres.
+  List<({DateTime date, double value})> get totalDistanceTrend => [
+    for (final s in sessions.reversed)
+      if (s.totalDistanceMeters != null)
+        (date: s.completedAt, value: s.totalDistanceMeters!),
+  ];
+
+  /// Longest set per session, oldest first, in metres.
+  List<({DateTime date, double value})> get longestSetTrend => [
+    for (final s in sessions.reversed)
+      if (s.longestSetMeters != null)
+        (date: s.completedAt, value: s.longestSetMeters!),
   ];
 
   static ExerciseHistorySessionSummary? _summarize(
@@ -185,6 +259,9 @@ class ExerciseHistoryOverview {
     double? best;
     double? top;
     double? volume;
+    double? distance;
+    double? longest;
+    double? pace;
     for (final exercise in session.exercises) {
       for (final set in exercise.sets) {
         if (!_isWorking(set)) continue;
@@ -195,6 +272,15 @@ class ExerciseHistoryOverview {
           distanceMeters: set.actualDistanceMeters,
         );
         sets.add(summary);
+        if (summary.hasDistance) {
+          final metres = summary.distanceMeters!;
+          distance = (distance ?? 0) + metres;
+          longest = longest == null || metres > longest ? metres : longest;
+          final setPace = summary.secondsPerMetre;
+          if (setPace != null && (pace == null || setPace < pace)) {
+            pace = setPace;
+          }
+        }
         if (!summary.isWeighted) continue;
         final weight = summary.weightKg!;
         final reps = summary.reps!;
@@ -215,6 +301,9 @@ class ExerciseHistoryOverview {
       bestEstimatedMaxKg: best,
       topSetKg: top,
       volumeKg: volume,
+      totalDistanceMeters: distance,
+      longestSetMeters: longest,
+      bestSecondsPerMetre: pace,
     );
   }
 

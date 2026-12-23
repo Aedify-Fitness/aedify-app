@@ -9,8 +9,10 @@ class WorkoutHistoryStrings {
       'Update the actual results. The original workout and planned targets stay intact.';
   static const saveCorrection = 'Save correction';
   static const seconds = 'Duration (seconds)';
+
+  /// Internal key of the distance correction field.
   static const meters = 'Distance (meters)';
-  static const metersUnit = 'm';
+  static String distanceIn(String unit) => 'Distance ($unit)';
   static const refreshHistory = 'Refresh history';
   static const repeatWorkout = 'Repeat workout';
   static const historyHint = 'Tap an exercise to review its logged sets.';

@@ -1,3 +1,5 @@
+import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/programmes/application/programme_builder_state.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/programmes/application/programme_builder_controller.dart';
@@ -115,6 +117,9 @@ class ProgrammeExerciseSheet extends ConsumerWidget {
           loggingType: ExerciseLoggingType.fromDbWithDefault(
             editor.exercise.loggingType,
           ),
+          unit:
+              ref.watch(AnalyticsViewProviders.unitsProvider).asData?.value ??
+              PreferredUnit.metric,
           onUpdate: (edited) {
             final latest = _find(ref.read(provider).asData?.value);
             if (latest == null) return;

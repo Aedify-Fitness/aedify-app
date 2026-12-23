@@ -217,7 +217,7 @@ class _CustomExerciseEditorScreenState
     final saved = state?.phase == CustomExerciseEditorPhase.saved;
     final deleted = state?.phase == CustomExerciseEditorPhase.deleted;
     final showForm = state != null && !saved && !deleted && !state.isLoading;
-    final usesKilograms =
+    final usesMetricUnits =
         ref.watch(AnalyticsViewProviders.unitsProvider).asData?.value !=
         PreferredUnit.imperial;
 
@@ -285,7 +285,7 @@ class _CustomExerciseEditorScreenState
                         return _EditorForm(
                           state: state,
                           busy: busy,
-                          usesKilograms: usesKilograms,
+                          usesMetricUnits: usesMetricUnits,
                           scrollController: _scrollController,
                           controller: _controller,
                           onEditMuscles: () => _editMuscles(state),
@@ -311,7 +311,7 @@ class _EditorForm extends StatelessWidget {
   const _EditorForm({
     required this.state,
     required this.busy,
-    required this.usesKilograms,
+    required this.usesMetricUnits,
     required this.scrollController,
     required this.controller,
     required this.onEditMuscles,
@@ -321,7 +321,7 @@ class _EditorForm extends StatelessWidget {
 
   final CustomExerciseEditorState state;
   final bool busy;
-  final bool usesKilograms;
+  final bool usesMetricUnits;
   final ScrollController scrollController;
   final CustomExerciseEditorController controller;
   final VoidCallback onEditMuscles;
@@ -440,7 +440,7 @@ class _EditorForm extends StatelessWidget {
               onMechanicChanged: controller.setMechanic,
               isUnilateral: draft.isUnilateral,
               onUnilateralChanged: controller.setUnilateral,
-              usesKilograms: usesKilograms,
+              usesMetricUnits: usesMetricUnits,
             ),
             gap,
             const CustomExerciseSectionHeader(

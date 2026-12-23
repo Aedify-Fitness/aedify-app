@@ -17,6 +17,14 @@ class UnitConversion {
     return inches * 2.54;
   }
 
+  static const metresPerYard = 0.9144;
+  static const metresPerKilometre = 1000.0;
+  static const metresPerMile = 1609.344;
+
+  static double metresToYards(double metres) => metres / metresPerYard;
+
+  static double yardsToMetres(double yards) => yards * metresPerYard;
+
   static double formatSafe(double value, {int fractionDigits = 1}) {
     return double.parse(value.toStringAsFixed(fractionDigits));
   }

@@ -211,4 +211,46 @@ void main() {
       isFalse,
     );
   });
+
+  test('distance sets need a positive distance; time is optional', () {
+    WorkoutRunnerSetItem set({double? metres, int? seconds}) =>
+        WorkoutRunnerSetItem(
+          id: 'd',
+          exerciseId: 1,
+          setIndex: 0,
+          setType: SetType.working,
+          performedAt: DateTime(2026, 12, 23),
+          completed: true,
+          skipped: false,
+          actualDistanceMeters: metres,
+          actualDurationSeconds: seconds,
+        );
+    const type = ExerciseLoggingType.distance;
+    expect(
+      WorkoutRunnerSetPolicy.canComplete(set(seconds: 90), loggingType: type),
+      isFalse,
+    );
+    expect(
+      WorkoutRunnerSetPolicy.canComplete(set(metres: 400), loggingType: type),
+      isTrue,
+    );
+    expect(
+      WorkoutRunnerSetPolicy.canComplete(set(metres: 0), loggingType: type),
+      isFalse,
+    );
+    expect(
+      WorkoutRunnerSetPolicy.hasCompletedLog(
+        set(metres: 400, seconds: 90),
+        loggingType: type,
+      ),
+      isTrue,
+    );
+    expect(
+      WorkoutRunnerSetPolicy.hasCompletedLog(
+        set(seconds: 90),
+        loggingType: type,
+      ),
+      isFalse,
+    );
+  });
 }

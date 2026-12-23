@@ -54,6 +54,7 @@ class WorkoutHistorySetCorrection {
             : source.prescribedDistanceMeters != null
             ? actualDistanceMeters != null
             : actualDurationSeconds != null || actualDistanceMeters != null,
+      ExerciseLoggingType.distance => actualDistanceMeters != null,
     };
   }
 }

@@ -57,6 +57,22 @@ enum PreferredUnit {
     return centimetres;
   }
 
+  /// Unit people type a distance in: metres, or yards for imperial.
+  String get distanceUnit => isImperial
+      ? AppStrings.yardsUnitAbbreviation
+      : AppStrings.metresUnitAbbreviation;
+
+  /// Unit long distances are shown in: kilometres, or miles for imperial.
+  String get longDistanceUnit => isImperial
+      ? AppStrings.milesUnitAbbreviation
+      : AppStrings.kilometresUnitAbbreviation;
+
+  double toDisplayDistance(double metres) =>
+      isImperial ? UnitConversion.metresToYards(metres) : metres;
+
+  double toCanonicalDistance(double input) =>
+      isImperial ? UnitConversion.yardsToMetres(input) : input;
+
   double toCanonicalWeight(double input) {
     if (isImperial) return UnitConversion.poundsToKilograms(input);
     return input;

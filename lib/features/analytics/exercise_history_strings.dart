@@ -26,6 +26,19 @@ abstract final class ExerciseHistoryStrings {
   static const mostReps = 'Most reps';
   static const bestVolume = 'Best volume';
   static const empty = 'No sessions in this range yet.';
+  static const sessionDistance = 'Session distance';
+  static const longestSet = 'Longest set';
+  static const longestSession = 'Most in a session';
+  static const bestPace = 'Best pace';
+  static const totalDistance = 'Total distance';
+  static const paceNeedsTime = 'Log a time to see pace';
+  static const distanceChartEmpty = 'Log distance sets to see your trend.';
+  static String distanceChartSummary(String first, String last) =>
+      'Session distance went from $first to $last';
+  static String sessionCount(int count) =>
+      count == 1 ? '1 session' : '$count sessions';
+  static String distanceSet(String distance, String time) =>
+      '$distance ($time)';
   static const chartEmpty =
       'Log weighted sets of 1–10 reps to see your estimated 1RM.';
   static const workingSetsOnly =

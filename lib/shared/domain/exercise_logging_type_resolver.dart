@@ -16,11 +16,26 @@ class ExerciseLoggingTypeResolver {
     EquipmentTag.vitruvian,
   };
 
+  /// Library cardio machines and runs logged by distance (stable dataset
+  /// IDs): rowers and ski erg, treadmills, bikes, elliptical, shuttle sprint.
+  /// The dataset itself has no logging type for these, so it stays untouched.
+  static const distanceExerciseIds = {
+    1110, 1111, 1112, 1113, 1120, // rowing erg variations, ski erg
+    1199, 1200, 1201, 1486, 2178, // treadmill jog/sprint/walk, curve
+    1088, 1089, 1569, // assault bike, stationary bike
+    1696, 1115, // elliptical, shuttle sprint
+  };
+
   static ExerciseLoggingType resolve({
     required ExerciseModality modality,
     EquipmentTag? equipment,
     ExerciseForce? force,
+    int? exerciseId,
   }) {
+    if (modality == ExerciseModality.cardio &&
+        distanceExerciseIds.contains(exerciseId)) {
+      return ExerciseLoggingType.distance;
+    }
     return switch (modality) {
       ExerciseModality.strength => _resolveStrength(equipment),
       ExerciseModality.flexibility => _resolveFlexibility(force),

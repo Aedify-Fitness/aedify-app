@@ -38,7 +38,8 @@ class WorkoutBuilderDraft {
   /// - Global workout rest between exercises (priority 3)
   /// - Default 60s rest if none set
   /// - Duration exercises: set.durationSeconds (default 30s) + rest per set
-  /// - Non-duration exercises: 60s execution + rest per set
+  /// - Distance exercises: set.durationSeconds (default 60s) + rest per set
+  /// - Other exercises: 60s execution + rest per set
   int computeEstimatedDurationMinutes() {
     int totalSeconds = 0;
     for (final exercise in exercises) {
@@ -46,6 +47,7 @@ class WorkoutBuilderDraft {
         exercise.exercise.loggingType,
       );
       final isDurationType = loggingType == ExerciseLoggingType.duration;
+      final isDistanceType = loggingType == ExerciseLoggingType.distance;
       for (final set in exercise.sets) {
         final effectiveRest =
             set.restSeconds ??
@@ -54,6 +56,9 @@ class WorkoutBuilderDraft {
             60;
         if (isDurationType) {
           totalSeconds += (set.durationSeconds ?? 30) + effectiveRest;
+        } else if (isDistanceType) {
+          // A planned time is optional for distance; assume a minute without.
+          totalSeconds += (set.durationSeconds ?? 60) + effectiveRest;
         } else {
           totalSeconds += effectiveRest + 60;
         }

@@ -2,6 +2,8 @@ import 'package:aedify/features/workout_builder/domain/set_prescription_draft.da
 import 'package:aedify/features/workout_builder/presentation/workout_builder_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/shared/formatters/distance_formatter.dart';
 import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
@@ -103,6 +105,20 @@ abstract final class BuilderSetFormat {
     return value == null ? null : set.copyWith(prescribedWeightKg: value);
   }
 
+  static String distance(SetPrescriptionDraft set, PreferredUnit unit) =>
+      DistanceFormatter.input(set.distanceMeters, unit);
+
+  /// Typed metres (or yards with imperial units), stored as metres.
+  static SetPrescriptionDraft? applyDistance(
+    SetPrescriptionDraft set,
+    String raw,
+    PreferredUnit unit,
+  ) {
+    if (raw.trim().isEmpty) return set.clearDistance();
+    final metres = DistanceFormatter.parse(raw, unit);
+    return metres == null ? null : set.copyWith(distanceMeters: metres);
+  }
+
   static SetPrescriptionDraft? applyDuration(
     SetPrescriptionDraft set,
     String raw,
@@ -131,6 +147,7 @@ class BuilderSetGrid extends StatelessWidget {
     super.key,
     required this.sets,
     required this.loggingType,
+    this.unit = PreferredUnit.metric,
     required this.onUpdate,
     required this.onRemove,
     required this.onAdd,
@@ -139,6 +156,9 @@ class BuilderSetGrid extends StatelessWidget {
 
   final List<SetPrescriptionDraft> sets;
   final ExerciseLoggingType loggingType;
+
+  /// Units distances are typed in. Weights stay in kilograms here.
+  final PreferredUnit unit;
   final ValueChanged<SetPrescriptionDraft> onUpdate;
   final ValueChanged<SetPrescriptionDraft> onRemove;
   final VoidCallback onAdd;
@@ -158,6 +178,11 @@ class BuilderSetGrid extends StatelessWidget {
     ],
     ExerciseLoggingType.duration => [
       WorkoutBuilderStrings.type,
+      WorkoutBuilderStrings.time,
+    ],
+    ExerciseLoggingType.distance => [
+      WorkoutBuilderStrings.type,
+      unit.distanceUnit,
       WorkoutBuilderStrings.time,
     ],
   };
@@ -193,6 +218,7 @@ class BuilderSetGrid extends StatelessWidget {
                   ? WorkoutBuilderStrings.warmupShort
                   : '${++working}',
               loggingType: loggingType,
+              unit: unit,
               onUpdate: onUpdate,
               onRemove: () => onRemove(set),
             ),
@@ -268,6 +294,7 @@ class _SetRow extends StatefulWidget {
     required this.set,
     required this.label,
     required this.loggingType,
+    required this.unit,
     required this.onUpdate,
     required this.onRemove,
   });
@@ -275,6 +302,7 @@ class _SetRow extends StatefulWidget {
   final SetPrescriptionDraft set;
   final String label;
   final ExerciseLoggingType loggingType;
+  final PreferredUnit unit;
   final ValueChanged<SetPrescriptionDraft> onUpdate;
   final VoidCallback onRemove;
 
@@ -298,6 +326,9 @@ class _SetRowState extends State<_SetRow> {
   late final _duration = TextEditingController(
     text: BuilderSetFormat.duration(widget.set.durationSeconds),
   );
+  late final _distance = TextEditingController(
+    text: BuilderSetFormat.distance(widget.set, widget.unit),
+  );
 
   @override
   void didUpdateWidget(_SetRow oldWidget) {
@@ -307,6 +338,7 @@ class _SetRowState extends State<_SetRow> {
     _sync(_reps, BuilderSetFormat.reps);
     _sync(_effort, BuilderSetFormat.effort);
     _sync(_duration, (s) => BuilderSetFormat.duration(s.durationSeconds));
+    _sync(_distance, (s) => BuilderSetFormat.distance(s, widget.unit));
   }
 
   /// Rewrites a field only when the stored value means something else, so
@@ -330,6 +362,8 @@ class _SetRowState extends State<_SetRow> {
         ? BuilderSetFormat.applyReps
         : controller == _effort
         ? BuilderSetFormat.applyEffort
+        : controller == _distance
+        ? _applyDistance
         : BuilderSetFormat.applyDuration;
     return apply(widget.set, controller.text) ?? widget.set;
   }
@@ -340,8 +374,12 @@ class _SetRowState extends State<_SetRow> {
     _reps.dispose();
     _effort.dispose();
     _duration.dispose();
+    _distance.dispose();
     super.dispose();
   }
+
+  SetPrescriptionDraft? _applyDistance(SetPrescriptionDraft set, String raw) =>
+      BuilderSetFormat.applyDistance(set, raw, widget.unit);
 
   void _changed(
     String text,
@@ -381,7 +419,21 @@ class _SetRowState extends State<_SetRow> {
           decimal: true,
           onChanged: (t) => _changed(t, BuilderSetFormat.applyWeight),
         ),
-      if (widget.loggingType != ExerciseLoggingType.duration) ...[
+      if (widget.loggingType == ExerciseLoggingType.distance)
+        _FieldCell(
+          key: ValueKey('builder_distance_$id'),
+          controller: _distance,
+          label:
+              '${AppStrings.distance} (${widget.unit.distanceUnit}) '
+              '${WorkoutBuilderStrings.setLabel(number)}',
+          hint: widget.unit.isImperial
+              ? WorkoutBuilderStrings.distanceHintImperial
+              : WorkoutBuilderStrings.distanceHintMetric,
+          decimal: true,
+          onChanged: (t) => _changed(t, _applyDistance),
+        ),
+      if (widget.loggingType == ExerciseLoggingType.repsWeight ||
+          widget.loggingType == ExerciseLoggingType.repsOnly) ...[
         _FieldCell(
           key: ValueKey('builder_reps_$id'),
           controller: _reps,

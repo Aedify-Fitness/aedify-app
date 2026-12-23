@@ -1,3 +1,4 @@
+import 'package:aedify/shared/formatters/distance_formatter.dart';
 import 'package:aedify/features/lift_log/domain/workout_history_set_item.dart';
 import 'package:aedify/features/lift_log/presentation/widgets/history_visuals.dart';
 import 'package:aedify/features/lift_log/workout_history_strings.dart';
@@ -149,7 +150,7 @@ class WorkoutHistorySetRow extends StatelessWidget {
 
 /// Set values in the user's units.
 abstract final class WorkoutHistoryFormat {
-  /// "80 kg × 8", "12 reps", "45 s · 400 m".
+  /// "80 kg × 8", "12 reps", "45 s · 400 m", "2 km · 600 s · 5:00 /km".
   static String actual(WorkoutHistorySetItem item, PreferredUnit unit) =>
       _values(
         unit,
@@ -192,19 +193,24 @@ abstract final class WorkoutHistoryFormat {
     required int? seconds,
     required double? meters,
   }) {
-    if (type == ExerciseLoggingType.duration) {
-      return [
-        if (seconds != null)
-          WorkoutHistoryStrings.measured(
-            '$seconds',
-            AppStrings.secondsUnitAbbreviation,
-          ),
-        if (meters != null)
-          WorkoutHistoryStrings.measured(
-            number(meters),
-            WorkoutHistoryStrings.metersUnit,
-          ),
-      ].join(' · ');
+    if (type == ExerciseLoggingType.duration ||
+        type == ExerciseLoggingType.distance) {
+      final time = seconds == null
+          ? null
+          : WorkoutHistoryStrings.measured(
+              '$seconds',
+              AppStrings.secondsUnitAbbreviation,
+            );
+      final distance = meters == null
+          ? null
+          : DistanceFormatter.label(meters, unit);
+      final pace = type == ExerciseLoggingType.distance
+          ? DistanceFormatter.pace(metres: meters, seconds: seconds, unit: unit)
+          : null;
+      final parts = type == ExerciseLoggingType.distance
+          ? [distance, time, pace]
+          : [time, distance];
+      return parts.nonNulls.join(' · ');
     }
     if (reps == null) return '';
     if (type == ExerciseLoggingType.repsWeight &&

@@ -1,5 +1,48 @@
 # Aedify — Implementation Status
 
+## 2026-12-23 — Distance logging type
+
+**Completed**
+- `ExerciseLoggingType.distance` end to end:
+  - custom exercise editor card;
+  - library resolver (15 IDs);
+  - builder and programme set grids;
+  - workout screen;
+  - history rows and corrections;
+  - exercise history stats.
+- User decisions:
+  - distance required, time optional, with pace;
+  - m/yd input, km/mi for long values;
+  - longest set, session total and best pace in stats;
+  - library rowers, ski erg, treadmills, bikes, elliptical and shuttle sprint switch;
+  - saved data keeps Time.
+
+**Decisions**
+- Library distance IDs live in the resolver, so the versioned dataset stays untouched.
+- Distance inputs are whole numbers from 100 up and one decimal below, so values fit narrow fields. The correction sheet keeps the stored value when the field is unchanged, so rounding never alters data.
+- The plateau card is hidden for distance exercises.
+
+**Known limitations**
+- The workout screen and builder still show weight in kg only, whatever the unit setting. This predates this change; distance does follow the setting.
+- At 2× text the builder grid clips values in four-cell rows (weight rows and distance rows alike).
+- `AppStrings.distanceColumn` was already unused before this change; it is left in place.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean outside test/_preview.
+- New tests:
+  - `distance_formatter_test`: 4.
+  - Resolver: 3.
+  - Set policy: 1.
+  - Overview distance stats: 1.
+  - Builder grid: 3.
+  - History format and corrections: 5.
+  - Editor card: 1.
+  - Exercise history page: 2.
+  - Runner distance and yards: 2.
+- Updated tests: runner headers, analytics chart field names.
+- Full suite (app, core, features, shared; previews not included): 2,191 passed.
+- Previews reviewed: exercise history in light, dark-imperial and 320 px at 2×; runner and builder at 390 px and 320 px at 2× imperial.
+
 ## 2026-12-22 — Exercise library pass H (Custom exercise page)
 
 **Completed**

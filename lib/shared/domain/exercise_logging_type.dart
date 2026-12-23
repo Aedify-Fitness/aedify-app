@@ -1,7 +1,8 @@
 enum ExerciseLoggingType {
   repsWeight,
   repsOnly,
-  duration;
+  duration,
+  distance;
 
   String get dbValue => name;
 

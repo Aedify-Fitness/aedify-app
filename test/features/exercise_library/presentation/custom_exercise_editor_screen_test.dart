@@ -1,3 +1,5 @@
+import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/shared/constants/dialog_strings.dart';
 import 'package:aedify/shared/components/app_dialog.dart';
 import 'dart:async';
@@ -206,6 +208,7 @@ class _EditorFixture {
     double width = 390,
     double scale = 1,
     bool accessible = false,
+    PreferredUnit? unit,
   }) async {
     tester.view.physicalSize = Size(width, 884);
     tester.view.devicePixelRatio = 1;
@@ -228,6 +231,10 @@ class _EditorFixture {
           AppProviders.customExerciseMediaPickerProvider.overrideWithValue(
             picker,
           ),
+          if (unit != null)
+            AnalyticsViewProviders.unitsProvider.overrideWithValue(
+              AsyncData(unit),
+            ),
         ],
         child: MaterialApp.router(
           theme: brightness == Brightness.light
@@ -435,6 +442,30 @@ void main() {
       expect(draft.mechanic, ExerciseMechanic.compound);
       expect(draft.isUnilateral, isTrue);
       expect(find.text('Barbell · compound'), findsOneWidget);
+    });
+
+    testWidgets('Distance is the fourth way to log, in the user\'s units', (
+      tester,
+    ) async {
+      final fixture = _EditorFixture();
+      await fixture.pump(tester, unit: PreferredUnit.imperial);
+      for (final type in ExerciseLoggingType.values) {
+        expect(
+          _EditorFixture.key('custom_exercise_logging_${type.name}'),
+          findsOneWidget,
+        );
+      }
+      expect(find.text(AppStrings.distance), findsOneWidget);
+      expect(find.text('440 yd'), findsOneWidget);
+      expect(find.text('175 lb × 8'), findsOneWidget);
+      await _EditorFixture.tap(
+        tester,
+        _EditorFixture.key('custom_exercise_logging_distance'),
+      );
+      expect(
+        fixture.state(tester).draft.loggingType,
+        ExerciseLoggingType.distance,
+      );
     });
 
     testWidgets('steps can be added, edited and removed', (tester) async {

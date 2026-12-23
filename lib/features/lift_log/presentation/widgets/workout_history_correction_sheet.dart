@@ -1,3 +1,6 @@
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/shared/formatters/distance_formatter.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/domain/set_effort.dart';
 import 'package:aedify/shared/domain/set_type.dart';
@@ -39,6 +42,7 @@ class WorkoutHistoryCorrectionSheet extends ConsumerStatefulWidget {
 class _WorkoutHistoryCorrectionSheetState
     extends ConsumerState<WorkoutHistoryCorrectionSheet> {
   late final Map<String, TextEditingController> _fields;
+  late final PreferredUnit _unit;
   String? _validation;
   final _errorKey = GlobalKey();
 
@@ -47,8 +51,18 @@ class _WorkoutHistoryCorrectionSheetState
     super.initState();
     final item = widget.item;
     final type = item.resolvedLoggingType;
+    _unit =
+        ref.read(AnalyticsViewProviders.unitsProvider).asData?.value ??
+        PreferredUnit.metric;
+    final timed =
+        type == ExerciseLoggingType.duration ||
+        type == ExerciseLoggingType.distance;
     _fields = {
-      if (type != ExerciseLoggingType.duration)
+      if (type == ExerciseLoggingType.distance)
+        WorkoutHistoryStrings.meters: TextEditingController(
+          text: DistanceFormatter.input(item.actualDistanceMeters, _unit),
+        ),
+      if (!timed)
         AppStrings.actualReps: TextEditingController(
           text: item.actualReps?.toString() ?? '',
         ),
@@ -56,13 +70,13 @@ class _WorkoutHistoryCorrectionSheetState
         AppStrings.actualWeight: TextEditingController(
           text: item.actualWeightKg?.toString() ?? '',
         ),
-      if (type == ExerciseLoggingType.duration)
+      if (timed)
         WorkoutHistoryStrings.seconds: TextEditingController(
           text: item.actualDurationSeconds?.toString() ?? '',
         ),
       if (type == ExerciseLoggingType.duration)
         WorkoutHistoryStrings.meters: TextEditingController(
-          text: item.actualDistanceMeters?.toString() ?? '',
+          text: DistanceFormatter.input(item.actualDistanceMeters, _unit),
         ),
       AppStrings.actualRpe: TextEditingController(
         text:
@@ -80,6 +94,27 @@ class _WorkoutHistoryCorrectionSheetState
       field.dispose();
     }
     super.dispose();
+  }
+
+  /// Typed metres or yards as metres. Zero stays zero so it is rejected
+  /// rather than silently cleared. An untouched field keeps the stored value,
+  /// so rounding for display never changes it.
+  double? _typedDistance(String text) {
+    final original = widget.item.actualDistanceMeters;
+    if (text.trim() == DistanceFormatter.input(original, _unit)) {
+      return original;
+    }
+    final value = double.tryParse(text.trim().replaceAll(',', '.'));
+    return value == null ? null : _unit.toCanonicalDistance(value);
+  }
+
+  /// Distance is optional for timed sets; time is optional for distance sets.
+  bool _isOptional(String key) {
+    final distanceType =
+        widget.item.resolvedLoggingType == ExerciseLoggingType.distance;
+    return key == WorkoutHistoryStrings.meters
+        ? !distanceType
+        : key == WorkoutHistoryStrings.seconds && distanceType;
   }
 
   Future<void> _save() async {
@@ -106,7 +141,7 @@ class _WorkoutHistoryCorrectionSheetState
           ? int.tryParse(_fields[WorkoutHistoryStrings.seconds]!.text.trim())
           : widget.item.actualDurationSeconds,
       actualDistanceMeters: _fields.containsKey(WorkoutHistoryStrings.meters)
-          ? double.tryParse(_fields[WorkoutHistoryStrings.meters]!.text.trim())
+          ? _typedDistance(_fields[WorkoutHistoryStrings.meters]!.text)
           : widget.item.actualDistanceMeters,
       actualRpe: double.tryParse(_fields[AppStrings.actualRpe]!.text.trim()),
       actualRir: SetEffort.rirFromRpe(
@@ -315,6 +350,8 @@ class _WorkoutHistoryCorrectionSheetState
                                     width: width,
                                     child: _CorrectionInput(
                                       label: entry.key,
+                                      unit: _unit,
+                                      optional: _isOptional(entry.key),
                                       controller: entry.value,
                                       enabled: !saving,
                                     ),
@@ -397,10 +434,16 @@ class _WorkoutHistoryCorrectionSheetState
 class _CorrectionInput extends StatelessWidget {
   const _CorrectionInput({
     required this.label,
+    this.unit = PreferredUnit.metric,
+    this.optional = false,
     required this.controller,
     required this.enabled,
   });
   final String label;
+  final PreferredUnit unit;
+
+  /// Shows "Optional" beside the field.
+  final bool optional;
   final TextEditingController controller;
   final bool enabled;
 
@@ -410,10 +453,12 @@ class _CorrectionInput extends StatelessWidget {
     controller: controller,
     labelText: label == AppStrings.actualWeight
         ? '$label (${AppStrings.metricWeightUnit})'
+        : label == WorkoutHistoryStrings.meters
+        ? WorkoutHistoryStrings.distanceIn(unit.distanceUnit)
         : label,
     suffixText: label == AppStrings.actualRpe
         ? WorkoutHistoryStrings.rpeRange
-        : label == WorkoutHistoryStrings.meters
+        : optional
         ? AppStrings.customExerciseInstructionsOptional
         : null,
     enabled: enabled,

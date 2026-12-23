@@ -137,6 +137,26 @@ class SetPrescriptionDraft {
     );
   }
 
+  SetPrescriptionDraft clearDistance() {
+    return SetPrescriptionDraft(
+      id: id,
+      setIndex: setIndex,
+      setType: setType,
+      setIntent: setIntent,
+      prescribedRepsMin: prescribedRepsMin,
+      prescribedRepsMax: prescribedRepsMax,
+      prescribedRepsExact: prescribedRepsExact,
+      durationSeconds: durationSeconds,
+      distanceMeters: null,
+      weightPrescriptionType: weightPrescriptionType,
+      prescribedWeightKg: prescribedWeightKg,
+      prescribedRpeMin: prescribedRpeMin,
+      prescribedRpeMax: prescribedRpeMax,
+      prescribedRir: prescribedRir,
+      restSeconds: restSeconds,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

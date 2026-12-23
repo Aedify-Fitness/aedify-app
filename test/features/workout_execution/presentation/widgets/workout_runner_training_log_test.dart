@@ -546,7 +546,7 @@ void main() {
         headings[2],
         containsAllInOrder([
           WorkoutRunnerStrings.durationColumn,
-          WorkoutRunnerStrings.distanceColumn,
+          AppStrings.metresUnitAbbreviation,
           WorkoutRunnerStrings.rpeColumn,
         ]),
       );

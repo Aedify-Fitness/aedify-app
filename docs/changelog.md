@@ -1,5 +1,28 @@
 # Aedify — Changelog
 
+## 2026-12-23 — Distance logging type
+
+- **New `ExerciseLoggingType.distance`** (user-approved scope change, follows pass H):
+  - A set needs a distance before it can be ticked off. Time is optional; when both are logged, history shows pace.
+  - Distances are always stored in metres, in the existing `distance_meters` columns. No migration: the logging type is stored as text.
+  - People type metres, or yards with imperial units. Long distances read as km or miles (new `DistanceFormatter`, `PreferredUnit.distanceUnit` / `toDisplayDistance` / `toCanonicalDistance`).
+- **Which exercises use it:**
+  - Custom exercises can pick the new fourth card, "Distance · 400 m" (440 yd for imperial).
+  - 15 library cardio exercises now log by distance, picked by stable ID in `ExerciseLoggingTypeResolver.distanceExerciseIds`: rowing erg variations, ski erg, treadmills, assault and stationary bikes, elliptical, shuttle sprint. The dataset file is unchanged. Other cardio stays Time.
+  - Saved workouts, programme templates and past sessions keep the type they were saved with.
+- **Where it shows:**
+  - Workout builder and programme exercise sheet: distance (m/yd) plus an optional time column. The programme sheet now keeps an edited distance (`ProgrammeExerciseConfigAdapter.applyEdit`).
+  - Workout screen: distance column first, then optional time. Target, card summary and column heading are in the user's unit.
+  - History rows: "2 km · 480 s · 4:00 /km". The correction sheet takes metres or yards and keeps the stored value when the field is untouched. The existing Time type's optional distance now also reads in the user's unit.
+  - Exercise history for distance exercises:
+    - the chart shows session distance (solid) and longest set (dashed);
+    - best tiles: Longest set, Most in a session, Best pace, Total distance;
+    - session rows end with the session total;
+    - the plateau card is hidden, because plateau checks read weight × reps only.
+  - `ExerciseHistoryChart` now takes an `ExerciseHistoryChartMetric` (strength or distance).
+- Unchanged: strength e1RM, PRs, volume and plateau checks ignore distance sets, as before.
+- Removed the unused runner strings `distanceColumn` and `meters`.
+
 ## 2026-12-22 — Exercise library pass H (Custom exercise page)
 
 - **New / Edit exercise** (design CustomExercise; `custom_exercise_editor_screen.dart`, `custom_exercise_editor_sections.dart`):

@@ -80,7 +80,7 @@ void main() {
 
     expect(overview.bestEstimatedMax, isNull);
     expect(overview.estimatedMaxTrend, isEmpty);
-    expect(overview.topSetTrend.single.kg, 60);
+    expect(overview.topSetTrend.single.value, 60);
     expect(overview.mostReps!.reps, 12);
     expect(overview.mostReps!.weightKg, 60);
   });
@@ -143,5 +143,61 @@ void main() {
     expect(overview.heaviestSet, isNull);
     expect(overview.bestVolume, isNull);
     expect(overview.bestEstimatedMax, isNull);
+  });
+
+  test('distance sessions give longest set, session total and best pace', () {
+    WorkoutHistorySetItem run(int i, double metres, {int? seconds}) =>
+        WorkoutHistorySetItem(
+          id: 'r$i',
+          setIndex: i,
+          setType: SetType.working,
+          completed: true,
+          skipped: false,
+          actualDistanceMeters: metres,
+          actualDurationSeconds: seconds,
+          loggingType: ExerciseLoggingType.distance,
+        );
+    ExerciseHistorySession runs(
+      String id,
+      int day,
+      List<WorkoutHistorySetItem> sets,
+    ) => ExerciseHistorySession(
+      sessionId: id,
+      workoutName: 'Row',
+      completedAt: DateTime(2026, 12, day),
+      exercises: [
+        WorkoutHistoryExerciseItem(
+          id: 'row-$id',
+          exerciseId: 1112,
+          exerciseName: 'Row',
+          sortOrder: 0,
+          sets: sets,
+        ),
+      ],
+    );
+    final overview = ExerciseHistoryOverview.from(
+      [
+        // 2 km in 8:00 is 4:00 /km.
+        runs('a', 1, [run(0, 500), run(1, 2000, seconds: 480)]),
+        // 1 km in 3:50 is faster; 3 km total but a shorter longest set.
+        runs('b', 8, [run(0, 1000, seconds: 230), run(1, 1000), run(2, 1000)]),
+      ],
+      range: ExerciseHistoryRange.allTime,
+      now: DateTime(2026, 12, 20),
+    );
+    final newest = overview.sessions.first;
+    expect(newest.totalDistanceMeters, 3000);
+    expect(newest.longestSetMeters, 1000);
+    expect(overview.longestSet!.distanceMeters, 2000);
+    expect(overview.longestSet!.date, DateTime(2026, 12, 1));
+    expect(overview.longestSession!.distanceMeters, 3000);
+    expect(overview.bestPace!.secondsPerMetre, closeTo(0.23, 1e-9));
+    expect(overview.bestPace!.date, DateTime(2026, 12, 8));
+    expect(overview.totalDistanceMeters, 5500);
+    expect(overview.totalDistanceTrend.map((p) => p.value), [2500, 3000]);
+    expect(overview.longestSetTrend.map((p) => p.value), [2000, 1000]);
+    // Strength numbers stay empty for distance work.
+    expect(overview.bestEstimatedMax, isNull);
+    expect(overview.bestVolume, isNull);
   });
 }

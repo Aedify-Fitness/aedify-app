@@ -619,7 +619,7 @@ class CustomExerciseLoggingSection extends StatelessWidget {
     required this.onMechanicChanged,
     required this.isUnilateral,
     required this.onUnilateralChanged,
-    required this.usesKilograms,
+    required this.usesMetricUnits,
   });
 
   final ExerciseLoggingType? loggingType;
@@ -628,7 +628,7 @@ class CustomExerciseLoggingSection extends StatelessWidget {
   final ValueChanged<ExerciseMechanic> onMechanicChanged;
   final bool isUnilateral;
   final ValueChanged<bool> onUnilateralChanged;
-  final bool usesKilograms;
+  final bool usesMetricUnits;
 
   bool _largeText(BuildContext context) =>
       MediaQuery.textScalerOf(context).scale(AppFontSizes.sm) >
@@ -644,7 +644,7 @@ class CustomExerciseLoggingSection extends StatelessWidget {
           title: CustomExerciseStrings.loggingTitle(type),
           example: CustomExerciseStrings.loggingExample(
             type,
-            kg: usesKilograms,
+            metric: usesMetricUnits,
           ),
           selected: type == loggingType,
           onTap: () => onLoggingTypeChanged(type),

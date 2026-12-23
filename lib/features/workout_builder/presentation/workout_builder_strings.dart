@@ -10,6 +10,8 @@ abstract final class WorkoutBuilderStrings {
   static const type = 'Type';
   static const weightKg = 'kg';
   static const time = 'Time';
+  static const distanceHintMetric = '400';
+  static const distanceHintImperial = '440';
   static const warmupShort = 'W';
   static const addSetShort = '+ Set';
   static const restVaries = 'Rest varies';

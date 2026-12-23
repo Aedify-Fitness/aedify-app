@@ -94,6 +94,7 @@ class DriftExerciseRepository implements ExerciseRepository {
             isCustom: e.isCustom,
             loggingType: _resolveLoggingType(
               e.loggingType,
+              exerciseId: e.id,
               modalityValue: e.modality,
               equipmentValue: e.equipment,
               forceValue: e.force,
@@ -137,6 +138,7 @@ class DriftExerciseRepository implements ExerciseRepository {
       isSubstitutedOut: exercise.isSubstitutedOut,
       loggingType: _resolveLoggingType(
         exercise.loggingType,
+        exerciseId: exercise.id,
         modalityValue: exercise.modality,
         equipmentValue: exercise.equipment,
         forceValue: exercise.force,
@@ -184,6 +186,7 @@ class DriftExerciseRepository implements ExerciseRepository {
             isCustom: e.isCustom,
             loggingType: _resolveLoggingType(
               e.loggingType,
+              exerciseId: e.id,
               modalityValue: e.modality,
               equipmentValue: e.equipment,
               forceValue: e.force,
@@ -218,6 +221,7 @@ class DriftExerciseRepository implements ExerciseRepository {
       isSubstitutedOut: exercise.isSubstitutedOut,
       loggingType: _resolveLoggingType(
         exercise.loggingType,
+        exerciseId: exercise.id,
         modalityValue: exercise.modality,
         equipmentValue: exercise.equipment,
         forceValue: exercise.force,
@@ -382,6 +386,7 @@ class DriftExerciseRepository implements ExerciseRepository {
 
   ExerciseLoggingType _resolveLoggingType(
     String? dbValue, {
+    required int exerciseId,
     required String modalityValue,
     required String? equipmentValue,
     required String? forceValue,
@@ -393,6 +398,7 @@ class DriftExerciseRepository implements ExerciseRepository {
       modality: ExerciseModality.fromDb(modalityValue),
       equipment: _decodeEquipment(equipmentValue),
       force: _decodeForce(forceValue),
+      exerciseId: exerciseId,
     );
   }
 

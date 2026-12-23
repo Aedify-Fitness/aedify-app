@@ -266,9 +266,9 @@ void main() {
             final chartFinder = find.byType(ExerciseHistoryChart);
             await reveal(tester, chartFinder);
             final chart = tester.widget<ExerciseHistoryChart>(chartFinder);
-            expect(chart.estimatedMax, isEmpty);
-            expect(chart.profileMax!.kg, baseline.weightKg);
-            expect(chart.unit, unit);
+            expect(chart.primary, isEmpty);
+            expect(chart.reference!.value, baseline.weightKg);
+            expect(chart.metric.display(100), unit.toDisplayWeight(100));
             expect(
               find.text(ExerciseHistoryStrings.profileMax),
               findsOneWidget,
@@ -368,8 +368,8 @@ void main() {
     final chart = tester.widget<ExerciseHistoryChart>(
       find.byType(ExerciseHistoryChart),
     );
-    expect(chart.estimatedMax, isEmpty);
-    expect(chart.topSet, hasLength(4));
+    expect(chart.primary, isEmpty);
+    expect(chart.secondary, hasLength(4));
     expect(tester.takeException(), isNull);
   });
   testWidgets(
@@ -390,7 +390,7 @@ void main() {
       final chart = tester.widget<ExerciseHistoryChart>(
         find.byType(ExerciseHistoryChart),
       );
-      expect(chart.estimatedMax, hasLength(250));
+      expect(chart.primary, hasLength(250));
       expect(tester.takeException(), isNull);
     },
   );

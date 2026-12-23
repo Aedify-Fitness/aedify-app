@@ -24,12 +24,21 @@ abstract final class ProgrammeExerciseConfigAdapter {
       modality: details?.modality.dbValue ?? '',
       loggingType:
           (details?.loggingType ??
-                  (exercise.sets.any((set) => set.durationSeconds != null) &&
+                  (exercise.sets.any((set) => set.distanceMeters != null) &&
                           exercise.sets.every(
                             (set) =>
                                 set.prescribedRepsExact == null &&
                                 set.prescribedRepsMin == null,
                           )
+                      ? ExerciseLoggingType.distance
+                      : exercise.sets.any(
+                              (set) => set.durationSeconds != null,
+                            ) &&
+                            exercise.sets.every(
+                              (set) =>
+                                  set.prescribedRepsExact == null &&
+                                  set.prescribedRepsMin == null,
+                            )
                       ? ExerciseLoggingType.duration
                       : ExerciseLoggingType.repsWeight))
               .dbValue,
@@ -70,6 +79,7 @@ abstract final class ProgrammeExerciseConfigAdapter {
     prescribedRepsMax: edited.prescribedRepsMax,
     prescribedRepsExact: edited.prescribedRepsExact,
     durationSeconds: edited.durationSeconds,
+    distanceMeters: edited.distanceMeters,
     prescribedWeightKg: edited.prescribedWeightKg,
     prescribedRpeMin: edited.prescribedRpeMin,
     prescribedRpeMax: edited.prescribedRpeMax,

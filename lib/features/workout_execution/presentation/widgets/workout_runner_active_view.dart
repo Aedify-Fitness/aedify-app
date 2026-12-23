@@ -1,3 +1,5 @@
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/features/workout_execution/application/weight_suggestion_providers.dart';
 import 'package:aedify/features/workout_execution/domain/weight_suggestion.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_weight_suggestion.dart';
@@ -160,6 +162,12 @@ class _WorkoutRunnerActiveViewState
           KeyedSubtree(
             key: const ValueKey<String>('workout_runner_current_exercise'),
             child: WorkoutRunnerTrainingLog(
+              unit:
+                  ref
+                      .watch(AnalyticsViewProviders.unitsProvider)
+                      .asData
+                      ?.value ??
+                  PreferredUnit.metric,
               block: widget.block,
               title: widget.blockTitle,
               activeSet: activeSet,
