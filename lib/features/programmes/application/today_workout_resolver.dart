@@ -7,11 +7,19 @@ class TodayWorkoutResolution {
     this.todayWorkoutId,
     this.todayFlatIndex,
     required this.completedWorkoutIds,
+    this.completedAtByWorkoutId = const {},
+    this.skippedAtByWorkoutId = const {},
   });
 
   final String? todayWorkoutId;
   final int? todayFlatIndex;
   final Set<String> completedWorkoutIds;
+
+  /// Latest completion time of each completed programme workout.
+  final Map<String, DateTime> completedAtByWorkoutId;
+
+  /// When each skipped programme workout was skipped.
+  final Map<String, DateTime> skippedAtByWorkoutId;
 }
 
 class TodayWorkoutResolver {
@@ -149,6 +157,8 @@ class TodayWorkoutResolver {
       todayWorkoutId: todayWorkoutId,
       todayFlatIndex: todayFlatIndex,
       completedWorkoutIds: completedWorkoutIds,
+      completedAtByWorkoutId: completedAtMap,
+      skippedAtByWorkoutId: skippedUpdatedAts,
     );
   }
 }

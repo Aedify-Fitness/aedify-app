@@ -870,6 +870,8 @@ void main() {
               now: completedAt.add(const Duration(days: 2)),
             );
         expect(resolution.completedWorkoutIds, contains(first.id));
+        expect(resolution.completedAtByWorkoutId, {first.id: completedAt});
+        expect(resolution.skippedAtByWorkoutId, isEmpty);
         expect(resolution.todayWorkoutId, second.id);
 
         await repository.saveProgramme(

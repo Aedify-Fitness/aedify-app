@@ -1,7 +1,8 @@
+import 'package:aedify/features/home/application/home_rest_day_plan.dart';
 import 'package:aedify/features/programmes/application/today_workout_resolver.dart';
 import 'package:aedify/features/programmes/domain/programme_aggregate.dart';
 
-/// Consecutive training days plus the last seven calendar days, oldest first.
+/// Workout days in a row plus the last seven calendar days, oldest first.
 class HomeStreakSummary {
   const HomeStreakSummary({required this.streak, required this.lastSevenDays});
 
@@ -9,24 +10,33 @@ class HomeStreakSummary {
 
   /// Builds the summary from completed-session timestamps.
   ///
-  /// A streak still counts through yesterday when today has no session yet.
+  /// Walking back from today, each workout day adds one. A planned rest day
+  /// (from [restDays]) is passed over without breaking the streak or adding
+  /// to it; any other day without a workout ends it. Today never ends it,
+  /// since the day isn't over.
   factory HomeStreakSummary.fromCompletions(
     Iterable<DateTime> completedAt,
-    DateTime now,
-  ) {
-    final completedDays = completedAt.map((value) {
-      final local = value.toLocal();
-      return DateTime.utc(local.year, local.month, local.day);
-    }).toSet();
+    DateTime now, {
+    HomeRestDayPlan? restDays,
+  }) {
+    final completedDays = completedAt.map(HomeRestDayPlan.dateOf).toSet();
     final today = DateTime.utc(now.year, now.month, now.day);
 
-    var day = completedDays.contains(today)
-        ? today
-        : today.subtract(const Duration(days: 1));
     var streak = 0;
-    while (completedDays.contains(day)) {
-      streak++;
-      day = day.subtract(const Duration(days: 1));
+    if (completedDays.isNotEmpty) {
+      final first = completedDays.reduce((a, b) => a.isBefore(b) ? a : b);
+      if (completedDays.contains(today)) streak++;
+      for (
+        var day = today.subtract(const Duration(days: 1));
+        !day.isBefore(first);
+        day = day.subtract(const Duration(days: 1))
+      ) {
+        if (completedDays.contains(day)) {
+          streak++;
+        } else if (restDays == null || !restDays.isRest(day)) {
+          break;
+        }
+      }
     }
 
     final lastSevenDays = List<bool>.generate(

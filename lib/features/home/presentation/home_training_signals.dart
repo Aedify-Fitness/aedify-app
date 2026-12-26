@@ -4,14 +4,17 @@ import 'package:aedify/features/analytics/application/analytics_view_providers.d
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
 import 'package:aedify/features/analytics/presentation/analytics_format.dart';
 import 'package:aedify/features/home/application/home_overview.dart';
+import 'package:aedify/features/home/application/home_rest_day_plan.dart';
 import 'package:aedify/features/home/home_strings.dart';
 import 'package:aedify/features/home/presentation/widgets/home_card.dart';
 import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
+import 'package:aedify/features/programmes/domain/programme_list_item.dart';
 import 'package:aedify/features/plateau_detection/domain/plateau_evaluation.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:aedify/shared/domain/training_day.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
@@ -36,6 +39,38 @@ class HomeStatTiles extends StatelessWidget {
 class HomeStreakTile extends ConsumerWidget {
   const HomeStreakTile({super.key});
 
+  /// Planned rest days: the active programme's, else the profile's days.
+  static HomeRestDayPlan _restDays(WidgetRef ref) {
+    final trainingDays =
+        ref
+            .watch(AppProviders.profileControllerProvider)
+            .asData
+            ?.value
+            .profile
+            ?.trainingDays ??
+        const <TrainingDay>[];
+    final programmes =
+        ref
+            .watch(AppProviders.programmeLibraryControllerProvider)
+            .asData
+            ?.value
+            .items ??
+        const <ProgrammeListItem>[];
+    final active = programmes.where((programme) => programme.active);
+    final sync = active.isEmpty
+        ? null
+        : ref
+              .watch(AppProviders.programmeSyncProvider(active.first.id))
+              .asData
+              ?.value;
+    if (sync == null) return HomeRestDayPlan.weekdays(trainingDays);
+    return HomeRestDayPlan.programme(
+      aggregate: sync.aggregate,
+      resolution: sync.resolution,
+      trainingDays: trainingDays,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(AppProviders.workoutHistoryControllerProvider);
@@ -43,6 +78,7 @@ class HomeStreakTile extends ConsumerWidget {
     final summary = HomeStreakSummary.fromCompletions(
       items.map((item) => item.completedAt),
       DateTime.now(),
+      restDays: _restDays(ref),
     );
     final ember = context.semanticColors.ember;
     return HomeCard(

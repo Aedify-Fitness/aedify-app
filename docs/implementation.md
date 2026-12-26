@@ -1,5 +1,24 @@
 # Aedify — Implementation Status
 
+## 2026-12-26 — Home streak keeps planned rest days
+
+**Completed**
+- New `features/home/application/home_rest_day_plan.dart` (`HomeRestDayPlan`), pure.
+  - `programme(...)` lays programme workouts on flat slots (week × 7 + day), as `TodayWorkoutResolver` does. Each completed or skipped workout pins its slot to its local date. A later day walks forward one slot a day from the latest pin; it is rest unless the walk reaches a workout not done by that day.
+  - A day with only a skip pin is rest. Before the first pin or past the last slot, it falls back to `weekdays(trainingDays)`: profile days not picked are rest, and with none picked no day is rest.
+- `HomeStreakSummary.fromCompletions` takes an optional `restDays`. Walking back from yesterday to the first workout day: a workout day adds 1, a rest day is passed over, and any other day ends the streak. Today adds 1 if trained and never ends it.
+- `TodayWorkoutResolution` gains `completedAtByWorkoutId` and `skippedAtByWorkoutId` (default empty), filled by the resolver from data it already loads.
+- `HomeStreakTile` builds the plan from the profile's `trainingDays` and the active programme's `programmeSyncProvider`; with no programme loaded, it uses the profile days.
+- User decisions: programme rest days; the number counts workout days only; with no programme, the profile's selected training days.
+- Decisions made without asking:
+  - a skipped programme workout counts as rest (matches the week strip);
+  - with no training days picked and no programme, every day off breaks the streak (as before);
+  - the 7-day bar is unchanged (it still shows workout days only).
+
+**Verification**
+- New `home_rest_day_plan_test.dart` (10 tests: rest between workouts, late workout, skip, quick logs, today, before and after the programme, profile days, no days picked). The resolver test checks the new date maps.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,303 tests, all passed.
+
 ## 2026-12-26 — Native launch screens (iOS, Android)
 
 **Completed**

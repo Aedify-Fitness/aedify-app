@@ -1,5 +1,11 @@
 # Aedify — Changelog
 
+## 2026-12-26 — Rest days no longer reset the Home streak
+
+- **Planned rest days keep the streak.** The Home "Day streak" used to end at the first day without a workout. Now a planned rest day is passed over: it doesn't break the streak or add to it. A day off that wasn't planned still ends it. Today never ends it.
+- **Which days are rest:** with an active programme, its schedule decides (days between its workouts; a skipped programme workout also counts as rest, as the Home week strip already shows it). A programme workout done late breaks the streak on the day it was due. Before the programme's first workout, after its last week, or with no programme, the training days picked in the profile decide; other weekdays are rest. With no days picked, every day off still breaks it.
+- Workouts outside the programme (quick logs) count as workout days.
+
 ## 2026-12-26 — Native launch screens match the startup screen
 
 - **iOS:** the launch screen no longer shows white bars above and below the logo or a box around it. The background is the app's own colour (#F6F7F9 light, #0A0F1A dark, as a named colour), and the logo is a clean see-through image at 120×101 pt, centred on screen, where the startup screen now draws it too, so the hand-over doesn't jump.
