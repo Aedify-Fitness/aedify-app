@@ -14,8 +14,8 @@ import 'package:go_router/go_router.dart';
 typedef RestTimerChoice = ({int seconds, bool allRemaining});
 
 /// "Rest timer" (design `ShRestTimer`): pick the rest after this exercise's
-/// sets, for every set still to do or just the next one. Vibration is a
-/// device setting and saves at once; the rest applies on Done.
+/// sets, for every set still to do or just the next one. Vibration and sound
+/// are device settings and save at once; the rest applies on Done.
 class RestTimerSheet extends ConsumerStatefulWidget {
   const RestTimerSheet({
     super.key,
@@ -51,6 +51,8 @@ class _RestTimerSheetState extends ConsumerState<RestTimerSheet> {
   Widget build(BuildContext context) {
     final vibrate =
         ref.watch(RestTimerPreferences.vibrateProvider).asData?.value ?? true;
+    final sound =
+        ref.watch(RestTimerPreferences.soundProvider).asData?.value ?? true;
     final seconds = _seconds;
     return AppSheetPanel(
       title: WorkoutSheetStrings.restTimer,
@@ -97,6 +99,15 @@ class _RestTimerSheetState extends ConsumerState<RestTimerSheet> {
               value: vibrate,
               onChanged: (value) => ref
                   .read(RestTimerPreferences.vibrateProvider.notifier)
+                  .set(value),
+            ),
+            AppWhiteSpace.hSm,
+            AppSwitchCard(
+              key: const ValueKey('rest_timer_sound'),
+              label: WorkoutSheetStrings.sound,
+              value: sound,
+              onChanged: (value) => ref
+                  .read(RestTimerPreferences.soundProvider.notifier)
                   .set(value),
             ),
           ],

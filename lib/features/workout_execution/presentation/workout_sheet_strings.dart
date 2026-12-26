@@ -57,6 +57,7 @@ abstract final class WorkoutSheetStrings {
   static const applyAll = 'Apply to every set of this exercise';
   static const applyAllSuperset = 'Superset pairs rest after the second lift';
   static const vibrate = 'Vibrate when rest ends';
+  static const sound = 'Sound when rest ends';
   static String restOption(int seconds) => '${clock(seconds)} rest';
 
   // Weight suggestion

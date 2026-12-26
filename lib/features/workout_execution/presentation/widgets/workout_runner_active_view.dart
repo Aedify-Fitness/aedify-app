@@ -195,6 +195,10 @@ class _WorkoutRunnerActiveViewState
                       .asData
                       ?.value ??
                   true,
+              sound:
+                  ref.watch(RestTimerPreferences.soundProvider).asData?.value ??
+                  true,
+              alerts: ref.watch(RestTimerPreferences.alertsProvider),
             ),
             AppWhiteSpace.hRoomy,
           ],

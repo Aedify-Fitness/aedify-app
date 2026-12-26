@@ -1,3 +1,4 @@
+import 'package:aedify/core/notifications/local_notifications_host.dart';
 import 'package:aedify/features/progress_media/data/progress_reminder_scheduler.dart';
 import 'package:aedify/features/progress_media/domain/progress_reminder.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -13,6 +14,7 @@ void main() {
   bool rejectSchedule = false;
   List<Map<String, Object?>> pending = [];
   setUp(() {
+    LocalNotificationsHost.resetForTest();
     calls = [];
     pending = [];
     rejectSchedule = false;

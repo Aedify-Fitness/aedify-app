@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Rest timer: lets the rest-end alert fire on time. Android 12+ asks the
+         person once ("Alarms &amp; reminders"); refused, it may arrive late. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <application
         android:label="aedify"
         android:name="${applicationName}"

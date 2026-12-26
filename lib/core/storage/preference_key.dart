@@ -11,7 +11,14 @@ enum PreferenceKey {
   pausedWorkoutSessionId('paused_workout_session_id'),
 
   /// Whether the phone vibrates when a rest countdown runs out.
-  vibrateOnRestEnd('vibrate_on_rest_end');
+  vibrateOnRestEnd('vibrate_on_rest_end'),
+
+  /// Whether a sound plays when a rest countdown runs out.
+  soundOnRestEnd('sound_on_rest_end'),
+
+  /// Set once the app has asked Android for exact alarms, so it never
+  /// asks again.
+  restAlarmPermissionAsked('rest_alarm_permission_asked');
 
   final String key;
   const PreferenceKey(this.key);

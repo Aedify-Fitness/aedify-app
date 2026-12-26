@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
+
+import 'package:aedify/features/workout_execution/data/rest_timer_alerts.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_runner_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
@@ -10,12 +13,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Inline rest card: countdown ring, remaining time, +15s and skip.
+///
+/// Counts down to an end time rather than ticking a counter, so the time is
+/// right when the app comes back from the background. While the app is in
+/// the background a notification is scheduled for the end time; in the app,
+/// the chime plays instead.
 class RestTimerWidget extends StatefulWidget {
   const RestTimerWidget({
     super.key,
     required this.seconds,
     required this.onDismiss,
     this.vibrate = false,
+    this.sound = false,
+    this.alerts,
+    this.now,
   });
 
   final int seconds;
@@ -24,25 +35,50 @@ class RestTimerWidget extends StatefulWidget {
   /// Vibrates when the countdown runs out (not when rest is skipped).
   final bool vibrate;
 
+  /// Plays the chime when the countdown runs out in the app, and lets the
+  /// background notification make a sound.
+  final bool sound;
+
+  /// The chime and background notification; none in tests that leave it out.
+  final RestTimerAlerts? alerts;
+
+  /// The clock, for tests.
+  final DateTime Function()? now;
+
   @override
   State<RestTimerWidget> createState() => _RestTimerWidgetState();
 }
 
-class _RestTimerWidgetState extends State<RestTimerWidget> {
+class _RestTimerWidgetState extends State<RestTimerWidget>
+    with WidgetsBindingObserver {
   static const int _maximumRestSeconds = 300;
 
   late final ValueNotifier<int> _remaining;
   late final ValueNotifier<int> _total;
+  late DateTime _endsAt;
   Timer? _timer;
   bool _dismissed = false;
+  bool _scheduled = false;
+
+  DateTime _now() => widget.now?.call() ?? clock.now();
+
+  int _secondsLeft() {
+    final left = _endsAt.difference(_now()).inMilliseconds;
+    if (left <= 0) return 0;
+    return ((left + Duration.millisecondsPerSecond - 1) ~/
+            Duration.millisecondsPerSecond)
+        .clamp(0, _maximumRestSeconds);
+  }
 
   @override
   void initState() {
     super.initState();
-    _remaining = ValueNotifier<int>(
-      widget.seconds.clamp(0, _maximumRestSeconds),
-    );
-    _total = ValueNotifier<int>(_remaining.value);
+    WidgetsBinding.instance.addObserver(this);
+    final seconds = widget.seconds.clamp(0, _maximumRestSeconds);
+    _endsAt = _now().add(Duration(seconds: seconds));
+    _remaining = ValueNotifier<int>(seconds);
+    _total = ValueNotifier<int>(seconds);
+    if (seconds > 0) unawaited(widget.alerts?.prepare());
     _startTimer();
   }
 
@@ -50,14 +86,48 @@ class _RestTimerWidgetState extends State<RestTimerWidget> {
   void didUpdateWidget(RestTimerWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.seconds != oldWidget.seconds) {
-      _remaining.value = widget.seconds.clamp(0, _maximumRestSeconds);
-      _total.value = _remaining.value;
+      final seconds = widget.seconds.clamp(0, _maximumRestSeconds);
+      _endsAt = _now().add(Duration(seconds: seconds));
+      _remaining.value = seconds;
+      _total.value = seconds;
       _startTimer();
     }
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_dismissed) return;
+    switch (state) {
+      case AppLifecycleState.hidden || AppLifecycleState.paused:
+        if (!_scheduled && _secondsLeft() > 0) {
+          _scheduled = true;
+          unawaited(
+            widget.alerts?.schedule(
+              _endsAt,
+              sound: widget.sound,
+              vibrate: widget.vibrate,
+            ),
+          );
+        }
+      case AppLifecycleState.resumed:
+        _cancelScheduled();
+        _remaining.value = _secondsLeft();
+        // Rest ran out while away: the notification already told them.
+        if (_remaining.value == 0) _finishTimer();
+      case AppLifecycleState.inactive || AppLifecycleState.detached:
+        break;
+    }
+  }
+
+  void _cancelScheduled() {
+    if (!_scheduled) return;
+    _scheduled = false;
+    unawaited(widget.alerts?.cancel());
+  }
+
   void _startTimer() {
     _timer?.cancel();
+    _cancelScheduled();
     _dismissed = false;
     if (_remaining.value == 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -66,17 +136,23 @@ class _RestTimerWidgetState extends State<RestTimerWidget> {
       return;
     }
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      _remaining.value = (_remaining.value - 1).clamp(0, _maximumRestSeconds);
-      if (_remaining.value == 0) {
-        if (widget.vibrate && !_dismissed) HapticFeedback.vibrate();
-        _finishTimer();
-      }
+      if (!mounted || _scheduled) return;
+      _remaining.value = _secondsLeft();
+      if (_remaining.value == 0) _ranOut();
     });
+  }
+
+  /// The countdown ran out with the app open.
+  void _ranOut() {
+    if (_dismissed) return;
+    if (widget.vibrate) HapticFeedback.vibrate();
+    if (widget.sound) unawaited(widget.alerts?.chime());
+    _finishTimer();
   }
 
   void _finishTimer() {
     _timer?.cancel();
+    _cancelScheduled();
     if (!mounted || _dismissed) return;
     _dismissed = true;
     widget.onDismiss();
@@ -84,7 +160,11 @@ class _RestTimerWidgetState extends State<RestTimerWidget> {
 
   void _adjust(int delta) {
     if (_dismissed) return;
-    final next = (_remaining.value + delta).clamp(0, _maximumRestSeconds);
+    final left = _secondsLeft();
+    final next = (left + delta).clamp(0, _maximumRestSeconds);
+    // Shift the end rather than restarting it, so the countdown keeps its
+    // place within the second.
+    _endsAt = _endsAt.add(Duration(seconds: next - left));
     _remaining.value = next;
     if (next > _total.value) _total.value = next;
     if (next == 0) _finishTimer();
@@ -92,7 +172,9 @@ class _RestTimerWidgetState extends State<RestTimerWidget> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _cancelScheduled();
     _remaining.dispose();
     _total.dispose();
     super.dispose();
