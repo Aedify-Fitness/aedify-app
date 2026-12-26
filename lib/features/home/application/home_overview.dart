@@ -86,7 +86,8 @@ class HomeWeekStrip {
       final workouts = aggregate.workouts.where(
         (workout) =>
             workout.programWeekId == weekId &&
-            workout.scheduledDayIndex == dayIndex,
+            workout.scheduledDayIndex == dayIndex &&
+            workout.status != 'removed',
       );
       final isToday = dayIndex == dayInWeek;
       if (workouts.isEmpty) {

@@ -4,8 +4,10 @@ import 'dart:ui' as ui;
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/core/db/app_database.dart';
+import 'package:aedify/features/analytics/presentation/analytics_exercise_history_screen.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_seed.dart';
+import 'package:aedify/features/exercise_library/exercise_filter_strings.dart';
 import 'package:aedify/features/exercise_library/presentation/exercise_detail_screen.dart';
 import 'package:aedify/features/home/presentation/home_screen.dart';
 import 'package:aedify/features/lift_log/presentation/workout_history_detail_screen.dart';
@@ -15,6 +17,7 @@ import 'package:aedify/features/workout_execution/domain/workout_runner_mode.dar
 import 'package:aedify/features/workout_execution/domain/workout_runner_session_view_data.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_complete_screen.dart';
 import 'package:aedify/features/workout_execution/presentation/finish_early_session_complete_screen.dart';
+import 'package:aedify/features/workout_execution/presentation/log_workout_screen.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_launch_screen.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_runner_screen.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
@@ -66,16 +69,12 @@ void main() {
           );
       var router = _M4DeviceHarness.router();
       await _M4DeviceHarness.pump(tester, container, router);
-      final manualLog = find.byKey(const Key('home_manual_log_action'));
-      await tester.scrollUntilVisible(
-        manualLog,
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      final logWorkout = find.byKey(const Key('home_just_log_workout_button'));
+      await tester.tap(logWorkout);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(manualLog);
-      await tester.pumpAndSettle();
-      await tester.tap(manualLog);
+      final emptyWorkout = find.byKey(const ValueKey('log_workout_empty'));
+      expect(emptyWorkout, findsOneWidget);
+      await tester.tap(emptyWorkout);
       await tester.pumpAndSettle();
       expect(find.text(WorkoutLaunchStrings.emptyTitle), findsOneWidget);
       await _M4DeviceHarness.capture(tester, 'aedify_history_empty_light.png');
@@ -83,7 +82,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Device push-up'));
       await tester.pumpAndSettle();
-      final add = find.text(AppStrings.filterConfirmSelection(1));
+      final add = find.text(ExerciseFilterStrings.addCount(1));
       await tester.tap(add);
       await tester.pumpAndSettle();
       final reps = find.byKey(const Key('active_reps_field'));
@@ -190,10 +189,18 @@ void main() {
         (await history.listExerciseHistory(exerciseId)).single.sessionId,
         sessionId,
       );
-      await tester.ensureVisible(
-        find.text(WorkoutHistoryStrings.correctSet).first,
+      final correctSet = find.byKey(
+        ValueKey('history_correct_${exercise.sets.single.id}'),
       );
-      await tester.tap(find.text(WorkoutHistoryStrings.correctSet).first);
+      await tester.scrollUntilVisible(
+        correctSet,
+        300,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('workout_history_detail_scroll')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.tap(correctSet);
       await tester.pumpAndSettle();
       expect(
         find.byKey(ValueKey('history_correction_${AppStrings.actualWeight}')),
@@ -454,6 +461,11 @@ class _M4DeviceHarness {
         builder: (_, _) => const HomeScreen(),
       ),
       GoRoute(
+        path: AppRoutes.logWorkout().path,
+        name: AppRoutes.logWorkout().name,
+        builder: (_, _) => const LogWorkoutScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.workoutRunnerStandalone().path,
         name: AppRoutes.workoutRunnerStandalone().name,
         builder: (_, _) => const WorkoutLaunchScreen(),
@@ -484,6 +496,13 @@ class _M4DeviceHarness {
         name: AppRoutes.exerciseDetail().name,
         builder: (_, state) => ExerciseDetailScreen(
           exerciseId: int.parse(state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.analyticsExerciseHistory().path,
+        name: AppRoutes.analyticsExerciseHistory().name,
+        builder: (_, state) => AnalyticsExerciseHistoryScreen(
+          exerciseId: int.tryParse(state.pathParameters['id'] ?? ''),
         ),
       ),
       GoRoute(

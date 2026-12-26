@@ -40,8 +40,16 @@ class ProgrammeCalendarController
     ProgrammeAggregate aggregate,
   ) async {
     final program = aggregate.program;
-    final weeks = aggregate.weeks;
-    final workouts = aggregate.workouts;
+    final weeks = aggregate.weeks
+        .where(
+          (week) =>
+              week.weekNumber <=
+              (aggregate.program.weeksTotal ?? aggregate.weeks.length),
+        )
+        .toList();
+    final workouts = aggregate.workouts
+        .where((workout) => workout.status != 'removed')
+        .toList();
     final exercises = aggregate.exercises;
     final templates = aggregate.templates;
 

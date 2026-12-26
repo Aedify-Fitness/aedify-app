@@ -24,9 +24,23 @@ class TodayWorkoutResolver {
     required ProgrammeAggregate aggregate,
     required DateTime now,
   }) async {
-    final weeks = List<ProgramWeek>.from(aggregate.weeks)
-      ..sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
-    final workouts = aggregate.workouts;
+    final weeks =
+        aggregate.weeks
+            .where(
+              (week) =>
+                  week.weekNumber <=
+                  (aggregate.program.weeksTotal ?? aggregate.weeks.length),
+            )
+            .toList()
+          ..sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
+    final weekIds = weeks.map((week) => week.id).toSet();
+    final workouts = aggregate.workouts
+        .where(
+          (workout) =>
+              workout.status != 'removed' &&
+              weekIds.contains(workout.programWeekId),
+        )
+        .toList();
 
     final workoutIdToFlatIndex = <String, int>{};
     final skippedUpdatedAts = <String, DateTime>{};

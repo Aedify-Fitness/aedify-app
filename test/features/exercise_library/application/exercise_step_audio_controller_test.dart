@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:aedify/app/providers/providers.dart';
@@ -17,6 +18,7 @@ class FakeExerciseTtsService implements ExerciseTtsService {
   bool _available = true;
   bool shouldFailSynthesis = false;
   String? lastSpokenText;
+  Completer<void>? speechCompletion;
 
   void setAvailable(bool value) => _available = value;
 
@@ -26,6 +28,7 @@ class FakeExerciseTtsService implements ExerciseTtsService {
   @override
   Future<void> speak(String text) async {
     lastSpokenText = text;
+    await speechCompletion?.future;
   }
 
   @override
@@ -121,7 +124,7 @@ void main() {
       );
       final stepState = state[key(1, 0)];
       expect(stepState, isNotNull);
-      expect(stepState!.phase, ExerciseStepAudioPhase.speaking);
+      expect(stepState!.phase, ExerciseStepAudioPhase.idle);
       expect(ttsService.lastSpokenText, 'Step one');
 
       final entry = await dao.getByExerciseAndStep(
@@ -143,7 +146,7 @@ void main() {
       );
       final stepState = state[key(1, 0)];
       expect(stepState, isNotNull);
-      expect(stepState!.phase, ExerciseStepAudioPhase.speaking);
+      expect(stepState!.phase, ExerciseStepAudioPhase.idle);
       expect(ttsService.lastSpokenText, 'Step one');
 
       final entry = await dao.getByExerciseAndStep(
@@ -165,14 +168,33 @@ void main() {
       );
       final stepState = state[key(1, 0)];
       expect(stepState, isNotNull);
-      expect(stepState!.phase, ExerciseStepAudioPhase.speaking);
+      expect(stepState!.phase, ExerciseStepAudioPhase.idle);
       expect(ttsService.lastSpokenText, 'Step one');
     });
 
     test('stop returns to idle', () async {
-      await controller.playStep(exerciseId: 1, stepIndex: 0, text: 'Step one');
+      ttsService.speechCompletion = Completer<void>();
+      final speaking = Completer<void>();
+      final subscription = container.listen(
+        AppProviders.exerciseStepAudioControllerProvider,
+        (_, next) {
+          if (next[key(1, 0)]?.phase == ExerciseStepAudioPhase.speaking &&
+              !speaking.isCompleted) {
+            speaking.complete();
+          }
+        },
+      );
+      final playback = controller.playStep(
+        exerciseId: 1,
+        stepIndex: 0,
+        text: 'Step one',
+      );
+      await speaking.future;
 
       await controller.stop(1, 0);
+      ttsService.speechCompletion!.complete();
+      await playback;
+      subscription.close();
 
       final state = container.read(
         AppProviders.exerciseStepAudioControllerProvider,

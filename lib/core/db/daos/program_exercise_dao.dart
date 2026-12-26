@@ -17,7 +17,11 @@ class ProgramExerciseDao extends DatabaseAccessor<AppDatabase>
           .get();
 
   Future<void> upsertExercise(ProgramExercisesCompanion entry) =>
-      into(programExercises).insert(entry);
+      into(programExercises).insertOnConflictUpdate(entry);
+
+  Future<void> deleteExercise(String id) async {
+    await (delete(programExercises)..where((t) => t.id.equals(id))).go();
+  }
 
   Future<void> deleteByProgramWorkoutId(String programWorkoutId) async {
     await (delete(

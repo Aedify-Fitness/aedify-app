@@ -24,7 +24,7 @@ import 'package:aedify/features/progress_media/domain/progress_media.dart';
 import 'package:aedify/features/progress_media/domain/progress_reminder.dart';
 import 'package:aedify/features/progress_media/domain/progress_video_draft.dart';
 import 'package:aedify/features/progress_media/presentation/progress_comparison_screen.dart';
-import 'package:aedify/features/progress_media/presentation/progress_gallery_components.dart';
+import 'package:aedify/features/progress_media/presentation/progress_before_after.dart';
 import 'package:aedify/features/progress_media/presentation/progress_gallery_screen.dart';
 import 'package:aedify/features/progress_media/presentation/progress_media_screen.dart';
 import 'package:aedify/features/progress_media/presentation/progress_reminder_screen.dart';
@@ -143,7 +143,7 @@ void main() {
         await fixture.go(tester, AppRoutes.progress());
         await _AcceptanceUi.tap(tester, 'progress_new');
         await _AcceptanceUi.photo(tester, 'front');
-        await _AcceptanceUi.tap(tester, 'video_choose');
+        await _AcceptanceUi.tap(tester, 'video_add');
         await _AcceptanceUi.tap(tester, 'photo_source_gallery');
         final draft = fixture.container
             .read(ProgressPhotoProviders.controllerProvider)
@@ -175,14 +175,14 @@ void main() {
 
         await fixture.go(tester, AppRoutes.progress());
         await _AcceptanceUi.tap(tester, 'progress_compare');
-        expect(_AcceptanceUi.comparedPhotos, findsNWidgets(2));
+        expect(_AcceptanceUi.comparedPhotos, findsOneWidget);
         await fixture.capture(tester, 'compare_light');
         fixture.dark = true;
         await fixture.mount(tester);
         await fixture.capture(tester, 'compare_dark');
-        for (final mode in ['previousLatest', 'anyTwo']) {
-          await _AcceptanceUi.tap(tester, 'compare_$mode');
-          expect(_AcceptanceUi.comparedPhotos, findsNWidgets(2));
+        for (final mode in [1, 2]) {
+          await _AcceptanceUi.tap(tester, 'compare_mode_$mode');
+          expect(_AcceptanceUi.comparedPhotos, findsOneWidget);
         }
 
         await fixture.goSession(tester, latest.id);
@@ -195,6 +195,7 @@ void main() {
         );
         await tester.tap(find.text(AppStrings.save));
         await tester.pumpAndSettle();
+        await _AcceptanceUi.tap(tester, 'session_view_video');
         await _AcceptanceUi.tapText(tester, AppStrings.progressPlayVideo);
         final playback = await fixture.container.read(
           ProgressVideoProviders.previewProvider(
@@ -227,7 +228,8 @@ void main() {
         await fixture.reopen(tester);
         await fixture.goSession(tester, latest.id);
         expect(find.text(AppErrorStrings.progressSavedMissing), findsOneWidget);
-        await _AcceptanceUi.tap(tester, 'progress_delete_${latest.id}');
+        await _AcceptanceUi.tap(tester, 'session_options');
+        await _AcceptanceUi.tap(tester, 'session_delete_checkin');
         await tester.tap(find.text(AppStrings.cancel));
         await tester.pumpAndSettle();
         expect(
@@ -235,7 +237,8 @@ void main() {
           isNotNull,
         );
         fixture.files.blocked = video.file.relativePath;
-        await _AcceptanceUi.tap(tester, 'progress_delete_${latest.id}');
+        await _AcceptanceUi.tap(tester, 'session_options');
+        await _AcceptanceUi.tap(tester, 'session_delete_checkin');
         await _AcceptanceUi.tap(tester, 'progress_confirm_delete');
         expect(await fixture.repository.getSessionDetails(latest.id), isNull);
         expect((await fixture.repository.getBaselineSession())!.id, first.id);
@@ -570,9 +573,9 @@ class _AcceptanceFixture {
 abstract final class _AcceptanceUi {
   static Finder get comparedPhotos => find.byWidgetPredicate(
     (widget) =>
-        widget is ProgressSavedImage &&
-        widget.item.file.type == ProgressMediaItemType.photo &&
-        widget.item.file.pose == ProgressMediaPose.front,
+        widget is ProgressBeforeAfter &&
+        widget.before.file.pose == ProgressMediaPose.front &&
+        widget.after.file.pose == ProgressMediaPose.front,
   );
   static Future<void> reveal(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
@@ -594,7 +597,7 @@ abstract final class _AcceptanceUi {
   }
 
   static Future<void> photo(WidgetTester tester, String pose) async {
-    await tap(tester, 'photo_action_$pose');
+    await tap(tester, 'photo_choose_$pose');
     await tap(tester, 'photo_source_gallery');
   }
 

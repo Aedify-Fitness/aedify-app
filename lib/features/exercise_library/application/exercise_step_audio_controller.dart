@@ -129,6 +129,10 @@ class ExerciseStepAudioController
       };
 
       await ttsService.speak(text);
+      if (!ref.mounted) return;
+      if (state[key]?.phase == ExerciseStepAudioPhase.speaking) {
+        state = {...state, key: const ExerciseStepAudioState.idle()};
+      }
     } catch (e) {
       _logger.error('playStep — failed', error: e);
       state = {

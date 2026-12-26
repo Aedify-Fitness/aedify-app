@@ -15,6 +15,26 @@
 - **Packages (approved in this request):** `audioplayers` (chime), `wakelock_plus` (screen on), and `clock` declared directly (was already a transitive dependency; lets tests drive the timer's clock).
 - **Android:** `SCHEDULE_EXACT_ALARM` permission.
 - **Shared:** notification setup moved to `core/notifications/local_notifications_host.dart`, used by check-in reminders and the rest timer.
+## 2026-12-26 — Exercise instruction audio playback (M2)
+
+- Fixed iOS Play audio availability: the app no longer calls Android-only TTS engine discovery before speaking. Added Android TTS service visibility to the manifest.
+- Fixed step-audio cache synthesis to write to the managed absolute path, await completion, and check the plugin's success code and output file.
+- Individual instruction steps return to idle when speech finishes, so the next tap plays the step again.
+- Added TTS service unit tests and an iOS simulator smoke test for native speech and local synthesis.
+- Verification: `dart format .`, `flutter analyze`, all 2,268 unit/widget tests, and the native iOS simulator smoke test passed. Android device playback remains unverified.
+
+## 2026-12-26 — Simulator integration test repairs (M4–M6)
+
+- Updated integration tests to use the current workout entry route, exercise library rows, analytics history page, progress check-in controls, comparison view, measurement dialog, CSV export sheet, and deletion options.
+- The affected tests again verify logged weights and RPE, stable library import, native photo/video flows, comparison poses, strength baseline references, measurement conversion, and local deletion/recovery.
+- Verification: `dart format .`, `flutter analyze`, and the full Flutter unit/widget suite (2,264 tests) passed. The M4 offline smoke test and all 10 initially failing simulator integration tests passed after their fixes.
+
+## 2026-12-25 — Programme edits preserve scheduled workout history (M4)
+
+- Programme saves now reconcile weeks, scheduled workouts, exercises and sets by their existing IDs instead of deleting and rebuilding every expanded row. Existing unstarted prescriptions update in place; additions and removals are handled individually.
+- Started and completed workout occurrences keep their prescription rows and session links. Removed occurrences with session history are retained as hidden historical rows; when a whole week is removed, the historical workout is detached from the schedule. Editing a programme no longer resets calendar completion or breaks workout references.
+- Builder saves carry week IDs, and duplicate programmes receive fresh week IDs. Calendar, Plan and Home ignore retired occurrences. The M4 offline smoke test uses the current exercise picker label.
+- Verification: `dart format .`, `flutter analyze`, full `flutter test` (2,264 tests), and programme/home/analytics suites (558 tests) passed.
 
 ## 2026-12-23 — Progress pages pass M (New check-in, Check-in detail, Compare, Reminders, Storage, Recovered video)
 

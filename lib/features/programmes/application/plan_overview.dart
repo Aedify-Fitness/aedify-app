@@ -86,13 +86,26 @@ class PlanOverview {
     required DateTime now,
   }) {
     final completed = resolution.completedWorkoutIds;
-    final scheduled = aggregate.workouts
+    final activeWeekIds = aggregate.weeks
+        .where(
+          (week) =>
+              week.weekNumber <=
+              (aggregate.program.weeksTotal ?? aggregate.weeks.length),
+        )
+        .map((week) => week.id)
+        .toSet();
+    final activeWorkouts = aggregate.workouts.where(
+      (workout) =>
+          workout.status != 'removed' &&
+          activeWeekIds.contains(workout.programWeekId),
+    );
+    final scheduled = activeWorkouts
         .where(
           (workout) =>
               workout.status != 'skipped' || completed.contains(workout.id),
         )
         .length;
-    final done = aggregate.workouts
+    final done = activeWorkouts
         .where((workout) => completed.contains(workout.id))
         .length;
     final completion = scheduled == 0 ? 0.0 : done / scheduled;
@@ -101,8 +114,11 @@ class PlanOverview {
     final currentWeek = todayIndex == null
         ? null
         : todayIndex ~/ daysPerWeek + 1;
-    final sortedWeeks = List.of(aggregate.weeks)
-      ..sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
+    final sortedWeeks =
+        aggregate.weeks
+            .where((week) => activeWeekIds.contains(week.id))
+            .toList()
+          ..sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
     final weeks = [
       for (final week in sortedWeeks)
         PlanWeekChip(
@@ -155,7 +171,8 @@ class PlanOverview {
       final workouts = aggregate.workouts.where(
         (workout) =>
             workout.programWeekId == weekId &&
-            workout.scheduledDayIndex == dayIndex,
+            workout.scheduledDayIndex == dayIndex &&
+            workout.status != 'removed',
       );
       if (workouts.isEmpty) {
         return PlanDay(date: date, status: PlanDayStatus.rest);
