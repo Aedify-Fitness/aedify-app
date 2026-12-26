@@ -2,6 +2,9 @@ import 'package:aedify/features/home/application/home_rest_day_plan.dart';
 import 'package:aedify/features/programmes/application/today_workout_resolver.dart';
 import 'package:aedify/features/programmes/domain/programme_aggregate.dart';
 
+/// How a day shows on the streak bar.
+enum HomeStreakDay { trained, rest, missed }
+
 /// Workout days in a row plus the last seven calendar days, oldest first.
 class HomeStreakSummary {
   const HomeStreakSummary({required this.streak, required this.lastSevenDays});
@@ -38,19 +41,26 @@ class HomeStreakSummary {
       }
     }
 
-    final lastSevenDays = List<bool>.generate(
-      windowDays,
-      (index) => completedDays.contains(
-        today.subtract(Duration(days: windowDays - 1 - index)),
-      ),
-    );
+    final lastSevenDays = List<HomeStreakDay>.generate(windowDays, (index) {
+      final day = today.subtract(Duration(days: windowDays - 1 - index));
+      if (completedDays.contains(day)) return HomeStreakDay.trained;
+      if (restDays != null && restDays.isRest(day)) return HomeStreakDay.rest;
+      return HomeStreakDay.missed;
+    });
     return HomeStreakSummary(streak: streak, lastSevenDays: lastSevenDays);
   }
 
   final int streak;
-  final List<bool> lastSevenDays;
 
-  int get trainedDays => lastSevenDays.where((trained) => trained).length;
+  /// The last seven days, oldest first; today is last. A planned rest day
+  /// shows as rest, today included.
+  final List<HomeStreakDay> lastSevenDays;
+
+  int get trainedDays =>
+      lastSevenDays.where((day) => day == HomeStreakDay.trained).length;
+
+  int get restDays =>
+      lastSevenDays.where((day) => day == HomeStreakDay.rest).length;
 }
 
 enum HomeWeekDayStatus { done, today, planned, rest, restToday }

@@ -115,7 +115,10 @@ class HomeStreakTile extends ConsumerWidget {
           ),
           AppWhiteSpace.hSnug,
           Semantics(
-            label: HomeStrings.streakSemantics(summary.trainedDays),
+            label: HomeStrings.streakSemantics(
+              summary.trainedDays,
+              summary.restDays,
+            ),
             child: ExcludeSemantics(
               child: Row(
                 children: [
@@ -125,9 +128,13 @@ class HomeStreakTile extends ConsumerWidget {
                       child: Container(
                         height: AppSizing.homeStreakSegmentHeight,
                         decoration: BoxDecoration(
-                          color: summary.lastSevenDays[i]
-                              ? ember
-                              : context.semanticColors.surface2,
+                          color: switch (summary.lastSevenDays[i]) {
+                            HomeStreakDay.trained => ember,
+                            HomeStreakDay.rest =>
+                              context.semanticColors.emberSoft,
+                            HomeStreakDay.missed =>
+                              context.semanticColors.surface2,
+                          },
                           borderRadius: BorderRadius.circular(AppRadius.full),
                         ),
                       ),

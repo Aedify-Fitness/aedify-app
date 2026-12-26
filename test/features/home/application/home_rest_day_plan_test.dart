@@ -155,6 +155,45 @@ void main() {
     });
   });
 
+  group('7-day bar', () {
+    test('shows programme rest days, today included, and skips as missed', () {
+      final completed = {...onSchedule}..remove('2b');
+      final summary = HomeStreakSummary.fromCompletions(
+        completed.values,
+        now,
+        restDays: HomeRestDayPlan.programme(
+          aggregate: aggregate,
+          resolution: TodayWorkoutResolution(
+            completedWorkoutIds: completed.keys.toSet(),
+            completedAtByWorkoutId: completed,
+            skippedAtByWorkoutId: {'2b': DateTime(2026, 12, 16, 8)},
+          ),
+          trainingDays: const [],
+        ),
+      );
+      const t = HomeStreakDay.trained;
+      const r = HomeStreakDay.rest;
+      const m = HomeStreakDay.missed;
+      // Sat Dec 12 … Fri Dec 18. Wed was skipped; today is 2c's day.
+      expect(summary.lastSevenDays, [r, r, t, r, m, r, m]);
+      expect(summary.trainedDays, 1);
+      expect(summary.restDays, 4);
+    });
+
+    test('today shows as rest on a planned rest day', () {
+      final summary = HomeStreakSummary.fromCompletions(
+        onSchedule.values,
+        DateTime(2026, 12, 17, 9),
+        restDays: HomeRestDayPlan.weekdays(const [
+          TrainingDay.monday,
+          TrainingDay.wednesday,
+          TrainingDay.friday,
+        ]),
+      );
+      expect(summary.lastSevenDays.last, HomeStreakDay.rest);
+    });
+  });
+
   group('profile training days, no programme', () {
     final days = [
       TrainingDay.monday,

@@ -11,7 +11,8 @@ abstract final class HomeStrings {
       '$count ${count == 1 ? 'exercise needs' : 'exercises need'} a training review.';
 
   static const dayStreak = 'Day streak';
-  static String streakSemantics(int trained) => 'Last 7 days, $trained trained';
+  static String streakSemantics(int trained, int rest) =>
+      'Last 7 days, $trained trained, $rest rest';
   static String volumeChange(String arrow, String percent) =>
       '$arrow $percent% vs last week';
   static const volumeUp = '↑';

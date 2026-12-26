@@ -1,5 +1,10 @@
 # Aedify — Changelog
 
+## 2026-12-26 — Rest days on the Home 7-day streak bar
+
+- The streak tile's 7-day bar now shows three kinds of day: workout days in solid Ember, planned rest days in soft Ember (`emberSoft`), and missed days in grey. Rest days follow the same rule as the streak (programme schedule, else profile training days), and today shows as rest when it is a planned rest day. A day with a skipped programme workout shows as missed.
+- The screen-reader label now reads "Last 7 days, N trained, N rest".
+
 ## 2026-12-26 — Rest days no longer reset the Home streak
 
 - **Planned rest days keep the streak.** The Home "Day streak" used to end at the first day without a workout. Now a planned rest day is passed over: it doesn't break the streak or add to it. A day off that wasn't planned still ends it. Today never ends it.

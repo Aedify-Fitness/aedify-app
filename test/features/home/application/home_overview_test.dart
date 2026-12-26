@@ -19,22 +19,17 @@ void main() {
 
       expect(summary.streak, 2);
       // Oldest first: Dec 11 … Dec 17.
-      expect(summary.lastSevenDays, [
-        false,
-        false,
-        true,
-        false,
-        true,
-        true,
-        false,
-      ]);
+      const t = HomeStreakDay.trained;
+      const m = HomeStreakDay.missed;
+      expect(summary.lastSevenDays, [m, m, t, m, t, t, m]);
+      expect(summary.restDays, 0);
       expect(summary.trainedDays, 3);
     });
 
     test('is empty without history', () {
       final summary = HomeStreakSummary.fromCompletions(const [], now);
       expect(summary.streak, 0);
-      expect(summary.lastSevenDays, everyElement(isFalse));
+      expect(summary.lastSevenDays, everyElement(HomeStreakDay.missed));
     });
   });
 
