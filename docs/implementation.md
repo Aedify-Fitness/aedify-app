@@ -1,5 +1,16 @@
 # Aedify — Implementation Status
 
+## 2026-12-26 — M2 exercise instruction audio fix
+
+**Completed**
+- `FlutterExerciseTtsService.isAvailable` treats iOS speech as available without calling Android-only `getEngines`; Android retains the installed-engine check and declares the TTS service query in its manifest.
+- Step synthesis now requests a managed absolute output path, awaits native completion, and validates the returned success code and file before caching.
+- `ExerciseStepAudioController.playStep` clears its speaking state after completion without overwriting a manual Stop.
+- Added service unit tests and `integration_test/exercise_instruction_audio_smoke_test.dart` for native iOS speech and local synthesis.
+
+**Verification**
+- `dart format .`, `flutter analyze`, all 2,268 unit/widget tests, and the iOS simulator smoke test passed. Android device playback has not been tested.
+
 ## 2026-12-26 — Integration test maintenance
 
 **Completed**
