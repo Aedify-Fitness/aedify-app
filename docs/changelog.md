@@ -2,8 +2,9 @@
 
 ## 2026-12-26 — Native launch screens match the startup screen
 
-- **iOS:** the launch screen no longer shows white bars above and below the logo or a box around it. The background is the app's own colour (#F6F7F9 light, #0A0F1A dark, as a named colour), and the logo is a clean see-through image at 120×101 pt, placed where the Flutter startup screen draws it (63 pt above centre), so the hand-over doesn't jump.
-- **Android:** the launch screen was plain white or black. It now shows the logo on the app background in the same spot. Android 12 and later always show the system splash; it now uses the app background and the logo. The system centres that icon, so on Android 12+ the logo moves up 63dp when the app takes over.
+- **iOS:** the launch screen no longer shows white bars above and below the logo or a box around it. The background is the app's own colour (#F6F7F9 light, #0A0F1A dark, as a named colour), and the logo is a clean see-through image at 120×101 pt, centred on screen, where the startup screen now draws it too, so the hand-over doesn't jump.
+- **Android:** the launch screen was plain white or black. It now shows the logo centred on the app background. Android 12 and later always show the system splash; it now uses the app background and the logo.
+- **Startup screen logo centred.** The "Starting Aedify…" screen now puts the logo in the exact centre of the screen, with the name, progress bar and status text below it (they sat around the centre before). The system splash on Android 12+ always centres its icon, so this keeps the logo still on every phone and at every text size.
 - Logo images are rendered from `assets/svgs/solid/aedify_mark.svg` for each screen density.
 
 ## 2026-12-26 — Workout logger: background rest timer, rest-end sound, target autofill, builder notes, screen stays on

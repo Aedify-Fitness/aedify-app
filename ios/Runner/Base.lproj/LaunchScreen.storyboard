@@ -21,7 +21,7 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <imageView opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleAspectFit" image="LaunchImage" translatesAutoresizingMaskIntoConstraints="NO" id="YRO-k0-Ey4">
-                                <rect key="frame" x="136.66666666666666" y="312.66666666666669" width="120" height="101"/>
+                                <rect key="frame" x="136.66666666666666" y="375.5" width="120" height="101"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="120" id="aMk-W1-120"/>
                                     <constraint firstAttribute="height" constant="101" id="aMk-H1-101"/>
@@ -31,7 +31,7 @@
                         <color key="backgroundColor" name="LaunchBackground"/>
                         <constraints>
                             <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="aMk-CX-000"/>
-                            <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" constant="-63" id="aMk-CY-063"/>
+                            <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="aMk-CY-000"/>
                         </constraints>
                     </view>
                 </viewController>

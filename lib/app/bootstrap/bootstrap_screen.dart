@@ -34,34 +34,40 @@ class _BootstrapScreenState extends ConsumerState<BootstrapScreen> {
 
     return Scaffold(
       backgroundColor: context.colorScheme.surface,
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.xxl,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (state.phase == StartupPhase.initializing)
-                _LoadingContent(isOffline: state.isOffline),
-              if (state.phase == StartupPhase.failure)
-                _FailureContent(
-                  failure: state.failure!,
-                  onRetry: () => ref
-                      .read(AppBootstrap.controllerProvider.notifier)
-                      .retry(),
-                ),
-              if (state.phase == StartupPhase.success)
-                const Text(AppStrings.startupComplete),
-            ],
-          ),
+      body: state.phase == StartupPhase.initializing
+          ? _LoadingContent(isOffline: state.isOffline)
+          : _centred(state),
+    );
+  }
+
+  Widget _centred(BootstrapState state) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xxl,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (state.phase == StartupPhase.failure)
+              _FailureContent(
+                failure: state.failure!,
+                onRetry: () =>
+                    ref.read(AppBootstrap.controllerProvider.notifier).retry(),
+              ),
+            if (state.phase == StartupPhase.success)
+              const Text(AppStrings.startupComplete),
+          ],
         ),
       ),
     );
   }
 }
 
+/// The logo sits in the exact centre of the screen, where the native launch
+/// screens (and Android 12+'s system splash) draw it, so the hand-over
+/// doesn't move it. The name, progress bar and status text sit below.
 class _LoadingContent extends StatelessWidget {
   final bool isOffline;
 
@@ -70,57 +76,75 @@ class _LoadingContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SvgPicture.asset(
-          SolidSvgAssets.aedifyMark,
-          width: AppOnboardingTokens.splashLogo,
-          height: AppOnboardingTokens.splashLogoHeight,
-          theme: SvgTheme(currentColor: scheme.onSurface),
-          excludeFromSemantics: true,
-        ),
-        const SizedBox(height: AppOnboardingTokens.splashGap),
-        Text(
-          AppStrings.appTitle,
-          style: AppTextStyles.pageTitle.copyWith(
-            fontFamily: AppTextStyles.interTight,
-            fontWeight: FontWeight.w700,
-            letterSpacing: AppOnboardingTokens.brandTracking,
-            color: scheme.onSurface,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Column(
+        children: [
+          const Spacer(),
+          SvgPicture.asset(
+            SolidSvgAssets.aedifyMark,
+            width: AppOnboardingTokens.splashLogo,
+            height: AppOnboardingTokens.splashLogoHeight,
+            theme: SvgTheme(currentColor: scheme.onSurface),
+            excludeFromSemantics: true,
           ),
-        ),
-        const SizedBox(height: AppOnboardingTokens.splashGap),
-        SizedBox(
-          width: AppOnboardingTokens.splashBarWidth,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(
-              AppOnboardingTokens.segmentRadius,
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: AppOnboardingTokens.splashGap),
+                    Text(
+                      AppStrings.appTitle,
+                      style: AppTextStyles.pageTitle.copyWith(
+                        fontFamily: AppTextStyles.interTight,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: AppOnboardingTokens.brandTracking,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: AppOnboardingTokens.splashGap),
+                    SizedBox(
+                      width: AppOnboardingTokens.splashBarWidth,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                          AppOnboardingTokens.segmentRadius,
+                        ),
+                        child: LinearProgressIndicator(
+                          minHeight: AppOnboardingTokens.splashBarHeight,
+                          backgroundColor: context.semanticColors.surface2,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppOnboardingTokens.splashGap),
+                    Text(
+                      AppStrings.startingApp,
+                      style: AppTextStyles.bodySm.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (isOffline) ...[
+                      AppWhiteSpace.hMd,
+                      Text(
+                        AppStrings.offlineModeInfo,
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-            child: LinearProgressIndicator(
-              minHeight: AppOnboardingTokens.splashBarHeight,
-              backgroundColor: context.semanticColors.surface2,
-              color: scheme.primary,
-            ),
-          ),
-        ),
-        const SizedBox(height: AppOnboardingTokens.splashGap),
-        Text(
-          AppStrings.startingApp,
-          style: AppTextStyles.bodySm.copyWith(color: scheme.onSurfaceVariant),
-          textAlign: TextAlign.center,
-        ),
-        if (isOffline) ...[
-          AppWhiteSpace.hMd,
-          Text(
-            AppStrings.offlineModeInfo,
-            style: AppTextStyles.labelSm.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-            textAlign: TextAlign.center,
           ),
         ],
-      ],
+      ),
     );
   }
 }

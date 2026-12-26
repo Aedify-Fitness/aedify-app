@@ -3,17 +3,16 @@
 ## 2026-12-26 — Native launch screens (iOS, Android)
 
 **Completed**
-- iOS: `LaunchScreen.storyboard` uses Auto Layout. The image view is 120×101, centred horizontally, with centre Y at −63 pt to match `BootstrapScreen`. The background is the named colour `LaunchBackground` (new `LaunchBackground.colorset`, light/dark). `LaunchImage.imageset` holds transparent light/dark PNGs at 1×/2×/3×.
-- Android: new `values/colors.xml` and `values-night/colors.xml` (`launch_background`). `drawable/` and `drawable-v21/launch_background.xml` draw the colour plus `@drawable/launch_mark` with a 126dp bottom inset, which puts its centre 63dp above the middle. `NormalTheme` uses the same colour, so there is no white or black flash.
+- iOS: `LaunchScreen.storyboard` uses Auto Layout. The image view is 120×101, centred on the screen. The background is the named colour `LaunchBackground` (new `LaunchBackground.colorset`, light/dark). `LaunchImage.imageset` holds transparent light/dark PNGs at 1×/2×/3×.
+- Android: new `values/colors.xml` and `values-night/colors.xml` (`launch_background`). `drawable/` and `drawable-v21/launch_background.xml` draw the colour plus `@drawable/launch_mark`, centred. `NormalTheme` uses the same colour, so there is no white or black flash.
 - Android 12+: `values-v31` / `values-night-v31` set `windowSplashScreenBackground` and `windowSplashScreenAnimatedIcon` (`splash_icon`: the mark at 120dp on a 288dp canvas). Light and dark PNGs are in `drawable-{,night-}{m,h,xh,xxh,xxxh}dpi`.
 
-**Known limits**
-- On Android 12+, the system centres the splash icon, so the logo moves up 63dp when Flutter takes over.
-- The −63 offset matches the startup screen at default text size; with larger text, the Flutter column grows and the logo sits slightly higher.
+- `BootstrapScreen` loading state: the logo is centred on screen (`Spacer` above, `Expanded` below holding the name, bar, status and offline text, top-aligned). The Android 12+ system splash can't be offset, so centring is the only way to keep the logo still on every platform and text size. Failure and success states are unchanged.
+- New `test/app/bootstrap/bootstrap_screen_test.dart`: logo centre is the screen centre and the text sits below it, at 1× and 2× text with the offline message, with no overflow.
 
 **Verification**
 - No Xcode or Android SDK in this environment, so neither app was built. The storyboard XML parses. A mock-up of the launch screen from the same images matches the Flutter startup screen preview within 1px, in light and dark.
-- No Dart changes; `dart format .` run.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,293 tests, all passed.
 
 ## 2026-12-26 — Workout logger fixes (rest timer, sound, autofill, notes, screen on)
 
