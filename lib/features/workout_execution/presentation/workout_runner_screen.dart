@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:aedify/core/device/screen_awake.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_policy.dart';
 import 'package:aedify/app/providers/providers.dart';
@@ -89,12 +92,28 @@ class WorkoutRunnerScreen extends ConsumerStatefulWidget {
 }
 
 class _WorkoutRunnerScreenState extends ConsumerState<WorkoutRunnerScreen> {
+  /// The screen stays on for as long as the workout screen is open, paused
+  /// or not. Leaving it (finish, cancel, back) lets the phone sleep again.
+  late final ScreenAwake _screenAwake;
   bool _showRestTimer = false;
   int _restSeconds = 90;
   int _restTimerSerial = 0;
   bool _hasNavigatedToCompletion = false;
   bool _exitSheetOpen = false;
   bool _hasResumedLaunch = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _screenAwake = ref.read(AppProviders.screenAwakeProvider);
+    unawaited(_screenAwake.enable());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_screenAwake.disable());
+    super.dispose();
+  }
 
   ({
     WorkoutRunnerMode mode,

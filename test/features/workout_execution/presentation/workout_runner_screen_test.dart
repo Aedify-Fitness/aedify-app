@@ -1,3 +1,4 @@
+import 'package:aedify/core/device/screen_awake.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/exercise_library/data/exercise_notes_repository.dart';
 import 'package:aedify/features/exercise_library/application/similar_exercises_provider.dart';
@@ -416,6 +417,17 @@ class _TestDependencies {
   final Map<int, String> notes = {};
   final Map<int, List<ExerciseListItem>> similar = {};
   ExerciseNotesRepository? notesRepository;
+  final _FakeScreenAwake screenAwake = _FakeScreenAwake();
+}
+
+class _FakeScreenAwake implements ScreenAwake {
+  final calls = <bool>[];
+
+  @override
+  Future<void> enable() async => calls.add(true);
+
+  @override
+  Future<void> disable() async => calls.add(false);
 }
 
 Widget _withProviders({
@@ -424,6 +436,9 @@ Widget _withProviders({
 }) {
   return ProviderScope(
     overrides: [
+      AppProviders.screenAwakeProvider.overrideWithValue(
+        dependencies.screenAwake,
+      ),
       AppProviders.startWorkoutSessionUseCaseProvider.overrideWithValue(
         dependencies.start,
       ),
@@ -1760,6 +1775,24 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 5));
     },
   );
+
+  testWidgets('the screen stays on while the workout screen is open', (
+    tester,
+  ) async {
+    _setViewport(tester, const Size(390, 844));
+    final dependencies = _TestDependencies();
+    await _pumpLoaded(
+      tester,
+      _testApp(
+        dependencies: dependencies,
+        home: const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
+      ),
+    );
+    expect(dependencies.screenAwake.calls, [true]);
+
+    await tester.pumpWidget(const SizedBox());
+    expect(dependencies.screenAwake.calls, [true, false]);
+  });
 
   testWidgets('final Log Set completes once without starting another session', (
     tester,

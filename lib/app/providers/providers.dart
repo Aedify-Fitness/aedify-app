@@ -2,6 +2,7 @@ import 'package:aedify/features/settings/data/provider_key_validator.dart';
 import 'package:aedify/features/settings/data/provider_capability_refresh_service.dart';
 import 'package:aedify/app/feature_flags/feature_flags.dart';
 import 'package:aedify/app/guard/guard_state.dart';
+import 'package:aedify/core/device/screen_awake.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/core/db/daos/ai_model_capability_dao.dart';
 import 'package:aedify/core/db/daos/ai_provider_config_dao.dart';
@@ -189,6 +190,11 @@ class AppProviders {
   static final preferencesServiceProvider = Provider<PreferencesService>((ref) {
     return PreferencesService();
   });
+
+  /// Keeps the screen on, e.g. for the whole workout screen.
+  static final screenAwakeProvider = Provider<ScreenAwake>(
+    (ref) => const WakelockScreenAwake(),
+  );
 
   static final localFileStoreProvider = Provider<LocalFileStore>((ref) {
     return LocalFileStore();
