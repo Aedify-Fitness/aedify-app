@@ -1,5 +1,10 @@
 # Aedify — Changelog
 
+## 2026-12-26 — Streak bar: days before you started are plain
+
+- Days before the user started no longer show as rest (or missed) on the Home 7-day bar; they show plain grey with no outline. "Started" is the earlier of the profile's creation (onboarding) and the first logged workout. Reported: a Sunday before the first day of use showed as a rest day because it isn't a profile training day.
+- The streak number was already right (it stops at the first workout); only the bar changes.
+
 ## 2026-12-26 — Rest days on the Home 7-day streak bar
 
 - The streak tile's 7-day bar now shows three kinds of day: workout days in solid Ember, planned rest days in soft Ember (`emberSoft`) with a thin Ember outline, so they read apart from missed days even without colour, and missed days in grey. Rest days follow the same rule as the streak (programme schedule, else profile training days), and today shows as rest when it is a planned rest day. A day with a skipped programme workout shows as missed.

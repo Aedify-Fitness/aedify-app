@@ -29,7 +29,7 @@ void main() {
     test('is empty without history', () {
       final summary = HomeStreakSummary.fromCompletions(const [], now);
       expect(summary.streak, 0);
-      expect(summary.lastSevenDays, everyElement(HomeStreakDay.missed));
+      expect(summary.lastSevenDays, everyElement(HomeStreakDay.notStarted));
     });
   });
 

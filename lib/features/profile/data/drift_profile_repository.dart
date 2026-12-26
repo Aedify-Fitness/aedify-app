@@ -81,6 +81,7 @@ class DriftProfileRepository implements ProfileRepository {
       ),
       injuriesLimitations: _decodeJsonList(profile.injuriesLimitationsJson),
       otherNotes: profile.otherNotes,
+      createdAt: profile.createdAt,
     );
   }
 

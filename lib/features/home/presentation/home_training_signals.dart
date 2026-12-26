@@ -79,6 +79,12 @@ class HomeStreakTile extends ConsumerWidget {
       items.map((item) => item.completedAt),
       DateTime.now(),
       restDays: _restDays(ref),
+      startedAt: ref
+          .watch(AppProviders.profileControllerProvider)
+          .asData
+          ?.value
+          .profile
+          ?.createdAt,
     );
     final ember = context.semanticColors.ember;
     return HomeCard(
@@ -132,7 +138,7 @@ class HomeStreakTile extends ConsumerWidget {
                             HomeStreakDay.trained => ember,
                             HomeStreakDay.rest =>
                               context.semanticColors.emberSoft,
-                            HomeStreakDay.missed =>
+                            HomeStreakDay.missed || HomeStreakDay.notStarted =>
                               context.semanticColors.surface2,
                           },
                           border: summary.lastSevenDays[i] == HomeStreakDay.rest

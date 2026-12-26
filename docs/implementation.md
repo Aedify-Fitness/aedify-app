@@ -1,5 +1,17 @@
 # Aedify — Implementation Status
 
+## 2026-12-26 — Streak bar: before-start days
+
+**Completed**
+- `ProfileViewData.createdAt` (optional), mapped from `user_profile.created_at`, which `saveProfile` keeps on edits.
+- `HomeStreakDay.notStarted`. `HomeStreakSummary.fromCompletions(startedAt:)`: start = earlier of the profile's created date and the first workout day. With neither, every day is `notStarted`. Bar days before the start are `notStarted`, rendered like missed (grey, no outline) and not counted as rest.
+- `HomeStreakTile` passes the profile's `createdAt`.
+- Decision made without asking: a workout logged with a date before the profile was created moves the start back to that day.
+
+**Verification**
+- Two new bar tests (the reported case; an earlier logged workout). The empty-history test now expects `notStarted`. The Home widget test sets `createdAt`. The profile repository test checks `createdAt` is mapped.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,311 tests, all passed.
+
 ## 2026-12-26 — Rest days on the Home streak bar
 
 **Completed**

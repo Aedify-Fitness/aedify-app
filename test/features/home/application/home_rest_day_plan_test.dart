@@ -198,6 +198,45 @@ void main() {
       expect(summary.streak, 6);
     });
 
+    test('days before the user started are neither rest nor missed', () {
+      // Like the report: started Thu Dec 17 with a workout; today is Sat.
+      // Profile days Mon–Fri, so the Sunday before reads as rest without
+      // a start date.
+      final summary = HomeStreakSummary.fromCompletions(
+        [DateTime(2026, 12, 17, 18)],
+        DateTime(2026, 12, 19, 9),
+        restDays: HomeRestDayPlan.weekdays(const [
+          TrainingDay.monday,
+          TrainingDay.tuesday,
+          TrainingDay.wednesday,
+          TrainingDay.thursday,
+          TrainingDay.friday,
+        ]),
+        startedAt: DateTime(2026, 12, 17, 8),
+      );
+      const n = HomeStreakDay.notStarted;
+      const t = HomeStreakDay.trained;
+      const m = HomeStreakDay.missed;
+      const r = HomeStreakDay.rest;
+      // Sun Dec 13 … Sat Dec 19.
+      expect(summary.lastSevenDays, [n, n, n, n, t, m, r]);
+      expect(summary.restDays, 1);
+    });
+
+    test('a past workout logged before the profile moves the start back', () {
+      final summary = HomeStreakSummary.fromCompletions(
+        [DateTime(2026, 12, 14, 18)],
+        DateTime(2026, 12, 18, 9),
+        restDays: HomeRestDayPlan.weekdays(const [TrainingDay.monday]),
+        startedAt: DateTime(2026, 12, 17, 8),
+      );
+      const r = HomeStreakDay.rest;
+      const n = HomeStreakDay.notStarted;
+      const t = HomeStreakDay.trained;
+      // Sat Dec 12 … Fri Dec 18: starts at the Monday workout.
+      expect(summary.lastSevenDays, [n, n, t, r, r, r, r]);
+    });
+
     test('today shows as rest on a planned rest day', () {
       final summary = HomeStreakSummary.fromCompletions(
         onSchedule.values,

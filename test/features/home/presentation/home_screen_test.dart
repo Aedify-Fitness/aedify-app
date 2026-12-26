@@ -336,6 +336,8 @@ void main() {
               bench1RmKg: null,
               squat1RmKg: null,
               deadlift1RmKg: null,
+              // Started five days ago: six days ago shows plain, not rest.
+              createdAt: daysAgo(5),
             ),
           ),
         ),
@@ -354,7 +356,7 @@ void main() {
           matching: find.byWidgetPredicate(
             (widget) =>
                 widget is Semantics &&
-                widget.properties.label == HomeStrings.streakSemantics(3, 4),
+                widget.properties.label == HomeStrings.streakSemantics(3, 3),
           ),
         ),
         findsOneWidget,
@@ -367,7 +369,7 @@ void main() {
             final decoration = container.decoration;
             return decoration is BoxDecoration && decoration.border != null;
           });
-      expect(outlined, hasLength(4));
+      expect(outlined, hasLength(3));
     });
 
     testWidgets('guides first-run users to build a program or log a workout', (
