@@ -1,5 +1,20 @@
 # Aedify — Implementation Status
 
+## 2026-12-26 — Native launch screens (iOS, Android)
+
+**Completed**
+- iOS: `LaunchScreen.storyboard` uses Auto Layout. The image view is 120×101, centred horizontally, with centre Y at −63 pt to match `BootstrapScreen`. The background is the named colour `LaunchBackground` (new `LaunchBackground.colorset`, light/dark). `LaunchImage.imageset` holds transparent light/dark PNGs at 1×/2×/3×.
+- Android: new `values/colors.xml` and `values-night/colors.xml` (`launch_background`). `drawable/` and `drawable-v21/launch_background.xml` draw the colour plus `@drawable/launch_mark` with a 126dp bottom inset, which puts its centre 63dp above the middle. `NormalTheme` uses the same colour, so there is no white or black flash.
+- Android 12+: `values-v31` / `values-night-v31` set `windowSplashScreenBackground` and `windowSplashScreenAnimatedIcon` (`splash_icon`: the mark at 120dp on a 288dp canvas). Light and dark PNGs are in `drawable-{,night-}{m,h,xh,xxh,xxxh}dpi`.
+
+**Known limits**
+- On Android 12+, the system centres the splash icon, so the logo moves up 63dp when Flutter takes over.
+- The −63 offset matches the startup screen at default text size; with larger text, the Flutter column grows and the logo sits slightly higher.
+
+**Verification**
+- No Xcode or Android SDK in this environment, so neither app was built. The storyboard XML parses. A mock-up of the launch screen from the same images matches the Flutter startup screen preview within 1px, in light and dark.
+- No Dart changes; `dart format .` run.
+
 ## 2026-12-26 — Workout logger fixes (rest timer, sound, autofill, notes, screen on)
 
 **Completed**
