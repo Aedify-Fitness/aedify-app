@@ -6,7 +6,6 @@ import 'package:aedify/core/storage/preference_key.dart';
 import 'package:aedify/core/storage/preferences_service.dart';
 import 'package:aedify/features/workout_execution/domain/rest_alert_strings.dart';
 import 'package:aedify/shared/constants/sound_assets.dart';
-import 'package:clock/clock.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -146,7 +145,7 @@ class LocalRestTimerAlerts implements RestTimerAlerts {
     required bool vibrate,
   }) async {
     if (!LocalNotificationsHost.supported) return;
-    if (!at.isAfter(clock.now())) return;
+    if (!at.isAfter(DateTime.now())) return;
     try {
       await _host.initialize();
       final exact =

@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:clock/clock.dart';
-
 import 'package:aedify/features/workout_execution/data/rest_timer_alerts.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_runner_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -14,9 +12,9 @@ import 'package:flutter/services.dart';
 
 /// Inline rest card: countdown ring, remaining time, +15s and skip.
 ///
-/// Counts down to an end time rather than ticking a counter, so the time is
-/// right when the app comes back from the background. While the app is in
-/// the background a notification is scheduled for the end time; in the app,
+/// Ticks down once a second while the app is open. Ticks stop in the
+/// background, so the real time away is subtracted when the app comes back,
+/// and a notification is scheduled for the end in the meantime. In the app,
 /// the chime plays instead.
 class RestTimerWidget extends StatefulWidget {
   const RestTimerWidget({
@@ -42,7 +40,7 @@ class RestTimerWidget extends StatefulWidget {
   /// The chime and background notification; none in tests that leave it out.
   final RestTimerAlerts? alerts;
 
-  /// The clock, for tests.
+  /// The real clock, read only when the app leaves and returns; for tests.
   final DateTime Function()? now;
 
   @override
@@ -55,30 +53,25 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
 
   late final ValueNotifier<int> _remaining;
   late final ValueNotifier<int> _total;
-  late DateTime _endsAt;
   Timer? _timer;
   bool _dismissed = false;
   bool _scheduled = false;
 
-  DateTime _now() => widget.now?.call() ?? clock.now();
+  /// When the app left the foreground, from the real clock. Ticks stop in
+  /// the background, so the real time away is subtracted on return.
+  DateTime? _awaySince;
 
-  int _secondsLeft() {
-    final left = _endsAt.difference(_now()).inMilliseconds;
-    if (left <= 0) return 0;
-    return ((left + Duration.millisecondsPerSecond - 1) ~/
-            Duration.millisecondsPerSecond)
-        .clamp(0, _maximumRestSeconds);
-  }
+  DateTime _now() => widget.now?.call() ?? DateTime.now();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    final seconds = widget.seconds.clamp(0, _maximumRestSeconds);
-    _endsAt = _now().add(Duration(seconds: seconds));
-    _remaining = ValueNotifier<int>(seconds);
-    _total = ValueNotifier<int>(seconds);
-    if (seconds > 0) unawaited(widget.alerts?.prepare());
+    _remaining = ValueNotifier<int>(
+      widget.seconds.clamp(0, _maximumRestSeconds),
+    );
+    _total = ValueNotifier<int>(_remaining.value);
+    if (_remaining.value > 0) unawaited(widget.alerts?.prepare());
     _startTimer();
   }
 
@@ -86,10 +79,8 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
   void didUpdateWidget(RestTimerWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.seconds != oldWidget.seconds) {
-      final seconds = widget.seconds.clamp(0, _maximumRestSeconds);
-      _endsAt = _now().add(Duration(seconds: seconds));
-      _remaining.value = seconds;
-      _total.value = seconds;
+      _remaining.value = widget.seconds.clamp(0, _maximumRestSeconds);
+      _total.value = _remaining.value;
       _startTimer();
     }
   }
@@ -99,19 +90,27 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
     if (_dismissed) return;
     switch (state) {
       case AppLifecycleState.hidden || AppLifecycleState.paused:
-        if (!_scheduled && _secondsLeft() > 0) {
-          _scheduled = true;
-          unawaited(
-            widget.alerts?.schedule(
-              _endsAt,
-              sound: widget.sound,
-              vibrate: widget.vibrate,
-            ),
-          );
-        }
+        if (_awaySince != null || _remaining.value == 0) return;
+        final now = _now();
+        _awaySince = now;
+        _scheduled = true;
+        unawaited(
+          widget.alerts?.schedule(
+            now.add(Duration(seconds: _remaining.value)),
+            sound: widget.sound,
+            vibrate: widget.vibrate,
+          ),
+        );
       case AppLifecycleState.resumed:
+        final since = _awaySince;
+        if (since == null) return;
+        _awaySince = null;
         _cancelScheduled();
-        _remaining.value = _secondsLeft();
+        final away = _now().difference(since).inSeconds;
+        _remaining.value = (_remaining.value - away).clamp(
+          0,
+          _maximumRestSeconds,
+        );
         // Rest ran out while away: the notification already told them.
         if (_remaining.value == 0) _finishTimer();
       case AppLifecycleState.inactive || AppLifecycleState.detached:
@@ -136,8 +135,9 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
       return;
     }
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _scheduled) return;
-      _remaining.value = _secondsLeft();
+      // In the background the real time away is counted on return instead.
+      if (!mounted || _awaySince != null) return;
+      _remaining.value = (_remaining.value - 1).clamp(0, _maximumRestSeconds);
       if (_remaining.value == 0) _ranOut();
     });
   }
@@ -160,11 +160,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
 
   void _adjust(int delta) {
     if (_dismissed) return;
-    final left = _secondsLeft();
-    final next = (left + delta).clamp(0, _maximumRestSeconds);
-    // Shift the end rather than restarting it, so the countdown keeps its
-    // place within the second.
-    _endsAt = _endsAt.add(Duration(seconds: next - left));
+    final next = (_remaining.value + delta).clamp(0, _maximumRestSeconds);
     _remaining.value = next;
     if (next > _total.value) _total.value = next;
     if (next == 0) _finishTimer();

@@ -133,8 +133,7 @@ void main() {
 
   testWidgets('running out in the app plays the chime', (tester) async {
     await pumpTimer(tester, seconds: 2);
-    clock.value = clock.value.add(const Duration(seconds: 2));
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 2));
     expect(dismissed, 1);
     expect(alerts.chimes, 1);
     expect(alerts.scheduled, isEmpty);
@@ -142,8 +141,7 @@ void main() {
 
   testWidgets('no chime when the sound switch is off', (tester) async {
     await pumpTimer(tester, seconds: 2, sound: false);
-    clock.value = clock.value.add(const Duration(seconds: 2));
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 2));
     expect(dismissed, 1);
     expect(alerts.chimes, 0);
   });

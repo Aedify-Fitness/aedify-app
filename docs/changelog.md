@@ -2,17 +2,17 @@
 
 ## 2026-12-26 — Workout logger: background rest timer, rest-end sound, target autofill, builder notes, screen stays on
 
-- **Rest timer keeps time in the background.** It counts down to an end time instead of ticking a counter, so the time left is right when you come back. If rest ran out while you were away, the card closes on return.
+- **Rest timer keeps time in the background.** Ticks stop while the app is in the background, so the timer notes the real time when the app leaves and subtracts the time away when it comes back. If rest ran out while you were away, the card closes on return.
 - **Rest-end sound:**
   - In the app: a short chime (bundled, generated in-house). It plays even when the iPhone is on silent, briefly lowering any music.
   - In the background: a local notification at the end time, "Rest is over / Time for your next set." It names no workout or numbers.
   - New **"Sound when rest ends"** switch in the rest timer sheet, on by default. Off silences both the chime and the notification.
   - Vibrate still works as before, and also applies to the notification.
   - The first rest timer asks for notification permission. On Android 12+ it opens "Alarms & reminders" once, so the alert fires on time. Refused, the alert may arrive late.
-- **Builder targets fill empty fields when you log a set.** Reps, weight and RPE come from the workout builder; ranges use the lower end. An RIR-only target fills RPE. Anything you typed is kept. The log button is now enabled when the targets are enough to log the set. Duration and distance are not filled.
+- **Builder targets fill empty fields when you log a set.** Reps, weight, duration, distance and RPE come from the workout builder; ranges use the lower end. An RIR-only target fills RPE. Anything you typed is kept. The log button is now enabled when the targets are enough to log the set.
 - **Builder notes show on the workout screen.** The note written for an exercise in the workout builder shows under the exercise name, above the exercise's own library note. In a superset it is the note of the exercise whose turn it is.
 - **The screen stays on** for the whole workout screen, paused or not, until you leave it. The power button still turns it off.
-- **Packages (approved in this request):** `audioplayers` (chime), `wakelock_plus` (screen on), and `clock` declared directly (was already a transitive dependency; lets tests drive the timer's clock).
+- **Packages (approved in this request):** `audioplayers` (chime) and `wakelock_plus` (screen on).
 - **Android:** `SCHEDULE_EXACT_ALARM` permission.
 - **Shared:** notification setup moved to `core/notifications/local_notifications_host.dart`, used by check-in reminders and the rest timer.
 ## 2026-12-26 — Exercise instruction audio playback (M2)

@@ -3,11 +3,11 @@
 ## 2026-12-26 — Workout logger fixes (rest timer, sound, autofill, notes, screen on)
 
 **Completed**
-- **Autofill:** `WorkoutRunnerSetPolicy.withTargets` fills empty `actualReps`, `actualWeightKg` and effort (`actualRpe` + `actualRir`, stored together as typing does) from the prescription. `WorkoutRunnerController.toggleSetCompleted` applies it before `canComplete`; the runner's `canLogSet` checks the filled set.
+- **Autofill:** `WorkoutRunnerSetPolicy.withTargets` fills empty `actualReps`, `actualWeightKg`, `actualDurationSeconds`, `actualDistanceMeters` and effort (`actualRpe` + `actualRir`, stored together as typing does) from the prescription. `WorkoutRunnerController.toggleSetCompleted` applies it before `canComplete`; the runner's `canLogSet` checks the filled set.
 - **Builder notes:** `WorkoutRunnerTrainingLog.workoutNote` (from `activeExercise.notes`, already copied into the session at start) shows in `_CardHeading` above the library note; shared `_NoteLine` widget; screen-reader label `WorkoutRunnerStrings.workoutNote`.
 - **Rest timer** (`rest_timer_widget.dart`):
-  - Counts to `_endsAt` using `clock.now()` (or an injected clock). +15s shifts the end time.
-  - A `WidgetsBindingObserver` schedules the notification on `hidden`/`paused` and cancels it on `resumed`. Ticks are ignored while backgrounded, so no chime plays there.
+  - Ticks down once a second in the foreground. A `WidgetsBindingObserver` records the real time (`DateTime.now()`, injectable for tests) on `hidden`/`paused` and schedules the notification for then + time left. On `resumed` it cancels the notification and subtracts the whole seconds spent away.
+  - Ticks are ignored while backgrounded, so no chime plays there. No clock package: test fake time drives the ticks, and tests inject the real clock for the time away.
   - Running out in the app vibrates (if on) and chimes (if on). Skip is silent.
 - **Alerts** (`data/rest_timer_alerts.dart`): `RestTimerAlerts` / `LocalRestTimerAlerts`.
   - `prepare()` runs once per app run. It asks for notification permission and, on Android, opens exact alarms once ever (`PreferenceKey.restAlarmPermissionAsked`).
@@ -19,7 +19,7 @@
 - **Screen on:** `ScreenAwake` / `WakelockScreenAwake` (`core/device/screen_awake.dart`), `AppProviders.screenAwakeProvider`. `WorkoutRunnerScreen` enables it in `initState` and disables it in `dispose`.
 
 **Decisions made while building (not asked)**
-- Duration and distance targets are not autofilled (only reps, weight and RPE were asked for); the weight suggestion is not used for autofill.
+- The weight suggestion is not used for autofill (it is an estimate, not a builder target).
 - The notification's vibration follows the existing vibrate switch.
 - The Android chime plays on the media stream (sonification); only the iPhone silent-switch behaviour was specified.
 - Notification permission is asked when the first rest timer starts, not earlier.
@@ -28,7 +28,7 @@
 **Verification**
 - `dart format .`; `flutter analyze` clean (lib and tests, outside test/_preview).
 - New tests:
-  - `withTargets` (5);
+  - `withTargets` (6, including duration and distance);
   - runner: log with targets only plus both notes (1), screen on/off (1);
   - rest timer background, resume, chime, sound off, skip, +15s, prepare (7);
   - rest sheet sound switch (1);
@@ -36,7 +36,7 @@
   - notification host: iOS categories kept, check-in responses still routed (2).
 - Updated: two tests that expected the log button to stay disabled with targets only; the preference-key allowlist test.
 - Previews: the rest sheet (light, dark, 320 px at 2×) and the runner card with both notes (light, dark).
-- Full suite (app, core, features, shared): 2,285 tests, all passed.
+- Full suite (app, core, features, shared): 2,291 tests, all passed (after the duration/distance autofill and clock-package removal, on the merged branch).
 - **Needs a real phone (not checkable here):**
   - the alert arrives on time with the screen locked (iPhone and Android);
   - the chime plays with the iPhone on silent;

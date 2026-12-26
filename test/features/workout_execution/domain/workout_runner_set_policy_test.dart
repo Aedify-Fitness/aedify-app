@@ -77,6 +77,41 @@ void main() {
       expect(filled.actualRir, 3);
     });
 
+    test('fills duration and distance targets', () {
+      final set = WorkoutRunnerSetItem(
+        id: 'cardio',
+        exerciseId: 1,
+        setIndex: 0,
+        setType: SetType.working,
+        performedAt: DateTime(2026),
+        completed: false,
+        skipped: false,
+        prescribedDurationSeconds: 600,
+        prescribedDistanceMeters: 2000,
+      );
+      final filled = WorkoutRunnerSetPolicy.withTargets(set);
+      expect(filled.actualDurationSeconds, 600);
+      expect(filled.actualDistanceMeters, 2000);
+      for (final type in [
+        ExerciseLoggingType.duration,
+        ExerciseLoggingType.distance,
+      ]) {
+        expect(
+          WorkoutRunnerSetPolicy.canComplete(set, loggingType: type),
+          isFalse,
+        );
+        expect(
+          WorkoutRunnerSetPolicy.canComplete(filled, loggingType: type),
+          isTrue,
+        );
+      }
+      final typed = WorkoutRunnerSetPolicy.withTargets(
+        set.copyWith(actualDurationSeconds: 540, actualDistanceMeters: 1850),
+      );
+      expect(typed.actualDurationSeconds, 540);
+      expect(typed.actualDistanceMeters, 1850);
+    });
+
     test('typed values are kept', () {
       final filled = WorkoutRunnerSetPolicy.withTargets(
         _SetFixtures.target.copyWith(

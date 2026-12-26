@@ -60,8 +60,9 @@ abstract final class WorkoutRunnerSetPolicy {
               set.actualRpe! <= 10) &&
       (set.actualRir == null || set.actualRir! >= 0 && set.actualRir! <= 5);
 
-  /// Fills empty reps, weight and effort with the builder's targets. Ranges
-  /// use their lower end. Values already entered are kept.
+  /// Fills empty reps, weight, duration, distance and effort with the
+  /// builder's targets. Ranges use their lower end. Values already entered
+  /// are kept.
   static WorkoutRunnerSetItem withTargets(WorkoutRunnerSetItem set) {
     final reps =
         set.prescribedRepsExact ??
@@ -76,10 +77,26 @@ abstract final class WorkoutRunnerSetPolicy {
     final fillReps = set.actualReps == null && reps != null;
     final fillWeight =
         set.actualWeightKg == null && set.prescribedWeightKg != null;
-    if (!fillEffort && !fillReps && !fillWeight) return set;
+    final fillDuration =
+        set.actualDurationSeconds == null &&
+        set.prescribedDurationSeconds != null;
+    final fillDistance =
+        set.actualDistanceMeters == null &&
+        set.prescribedDistanceMeters != null;
+    if (!fillEffort &&
+        !fillReps &&
+        !fillWeight &&
+        !fillDuration &&
+        !fillDistance) {
+      return set;
+    }
     return set.copyWith(
       actualReps: fillReps ? reps : null,
       actualWeightKg: fillWeight ? set.prescribedWeightKg : null,
+      actualDurationSeconds: fillDuration
+          ? set.prescribedDurationSeconds
+          : null,
+      actualDistanceMeters: fillDistance ? set.prescribedDistanceMeters : null,
       actualRpe: fillEffort ? rpe : null,
       actualRir: fillEffort ? SetEffort.rirFromRpe(rpe) : null,
     );
