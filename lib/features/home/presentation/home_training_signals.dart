@@ -135,6 +135,12 @@ class HomeStreakTile extends ConsumerWidget {
                             HomeStreakDay.missed =>
                               context.semanticColors.surface2,
                           },
+                          border: summary.lastSevenDays[i] == HomeStreakDay.rest
+                              ? Border.all(
+                                  color: ember,
+                                  width: AppSizing.homeStreakRestBorder,
+                                )
+                              : null,
                           borderRadius: BorderRadius.circular(AppRadius.full),
                         ),
                       ),

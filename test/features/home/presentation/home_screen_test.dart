@@ -6,6 +6,9 @@ import 'package:aedify/features/plateau_detection/application/plateau_providers.
 import 'package:aedify/features/home/home_strings.dart';
 import 'package:aedify/features/home/application/home_providers.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/features/profile/domain/profile_view_data.dart';
+import 'package:aedify/shared/domain/experience_level.dart';
+import 'package:aedify/shared/domain/training_day.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/features/home/presentation/home_screen.dart';
 import 'package:aedify/features/lift_log/application/workout_history_controller.dart';
@@ -73,6 +76,7 @@ class _HomeTestFixtures {
     ),
     ProgrammeSync? sync,
     ThemeData? theme,
+    ProfileState profile = const ProfileState(isLoading: false),
   }) {
     return ProviderScope(
       overrides: [
@@ -89,7 +93,7 @@ class _HomeTestFixtures {
           (ref) async => false,
         ),
         AppProviders.profileControllerProvider.overrideWith(
-          () => _FixedProfileController(const ProfileState(isLoading: false)),
+          () => _FixedProfileController(profile),
         ),
         AppProviders.programmeLibraryControllerProvider.overrideWith(
           () => _FixedProgrammeLibraryController(programmeState),
@@ -276,6 +280,94 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('marks planned rest days on the 7-day bar with an outline', (
+      tester,
+    ) async {
+      _HomeTestFixtures.useFixedMobileSurface(tester);
+      final now = DateTime.now();
+      DateTime daysAgo(int days) =>
+          DateTime(now.year, now.month, now.day - days, 12);
+      const trainedDaysAgo = [1, 2, 4];
+      await tester.pumpWidget(
+        _HomeTestFixtures.app(
+          programmeState: const ProgrammeLibraryState(
+            items: [],
+            isLoading: false,
+          ),
+          workoutHistory: WorkoutHistoryState(
+            isLoading: false,
+            items: [
+              for (final days in trainedDaysAgo)
+                WorkoutHistoryListItem(
+                  sessionId: 'session-$days',
+                  name: 'Workout',
+                  source: SessionSource.standalone,
+                  completedAt: daysAgo(days),
+                  durationSeconds: null,
+                  exerciseCount: 1,
+                ),
+            ],
+          ),
+          // Training days are the weekdays trained; the rest are rest days.
+          profile: ProfileState(
+            isLoading: false,
+            profile: ProfileViewData(
+              displayName: null,
+              experienceLevel: ExperienceLevel.values.first,
+              goals: const {},
+              equipmentAccess: const {},
+              trainingDaysPerWeek: trainedDaysAgo.length,
+              trainingDays: [
+                for (final days in trainedDaysAgo)
+                  TrainingDay.values[daysAgo(days).weekday - 1],
+              ],
+              targetSessionLengthMinutes: null,
+              preferredUnits: PreferredUnit.metric,
+              heightCm: null,
+              bodyweightKg: null,
+              favoriteExerciseIds: const [],
+              substitutedExerciseIds: const [],
+              injuriesLimitations: const [],
+              otherNotes: null,
+              sex: null,
+              dateOfBirth: null,
+              bench1RmKg: null,
+              squat1RmKg: null,
+              deadlift1RmKg: null,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final streakTile = find.byKey(const Key('home_streak_tile'));
+      // Three days ago was rest, so the streak runs back to four days ago.
+      expect(
+        find.descendant(of: streakTile, matching: find.text('3')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: streakTile,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics &&
+                widget.properties.label == HomeStrings.streakSemantics(3, 4),
+          ),
+        ),
+        findsOneWidget,
+      );
+      final outlined = tester
+          .widgetList<Container>(
+            find.descendant(of: streakTile, matching: find.byType(Container)),
+          )
+          .where((container) {
+            final decoration = container.decoration;
+            return decoration is BoxDecoration && decoration.border != null;
+          });
+      expect(outlined, hasLength(4));
     });
 
     testWidgets('guides first-run users to build a program or log a workout', (

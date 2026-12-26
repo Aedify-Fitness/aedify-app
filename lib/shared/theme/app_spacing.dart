@@ -1264,6 +1264,9 @@ class AppSizing {
   static const double homeLogoWidth = 26;
   static const double homeLogoHeight = 22;
   static const double homeStreakSegmentHeight = 6;
+
+  /// Ember outline on a rest-day segment, so rest reads apart from missed.
+  static const double homeStreakRestBorder = 1;
   static const double homeWeekDaySize = 38;
   static const double homeWeekDayGap = 6;
   static const double homeAlertIconTile = 36;

@@ -4,15 +4,14 @@
 
 **Completed**
 - `HomeStreakSummary.lastSevenDays` is now `List<HomeStreakDay>` (new enum: `trained`, `rest`, `missed`). A day is `rest` when `HomeRestDayPlan.isRest` says so; today is included. New `restDays` getter.
-- `HomeStreakTile` colours segments Ember / `semanticColors.emberSoft` / `surface2`. `HomeStrings.streakSemantics(trained, rest)`.
-- User decisions: soft Ember for rest; today shows rest on a planned rest day.
+- `HomeStreakTile` colours segments Ember / `semanticColors.emberSoft` / `surface2`; rest segments also get a 1px Ember border (`AppSizing.homeStreakRestBorder`). `HomeStrings.streakSemantics(trained, rest)`.
+- User decisions: soft Ember for rest, with an Ember outline; today shows rest on a planned rest day.
 
-**Known issue (flagged to the user)**
-- Soft Ember and grey are close in lightness (contrast about 1.01:1 light, 1.05:1 dark), so rest and missed differ mostly by hue. The semantics label carries the counts.
+- Soft Ember and grey alone are close in lightness (contrast about 1.01:1 light, 1.05:1 dark); the outline is what separates rest from missed without relying on hue. The semantics label carries the counts.
 
 **Verification**
-- `home_overview_test` updated; two new bar tests in `home_rest_day_plan_test.dart` (programme rest, skip as missed, today as rest). A Home preview with profile training days was checked in light and dark.
-- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,307 tests, all passed.
+- `home_overview_test` updated; two new bar tests in `home_rest_day_plan_test.dart` (programme rest, skip as missed, today as rest). New Home screen widget test: rest days from profile training days give the right streak, the semantics label, and four outlined segments. A Home preview was checked in light and dark.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,308 tests, all passed.
 
 ## 2026-12-26 — Home streak keeps planned rest days
 
