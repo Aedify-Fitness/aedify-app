@@ -11,6 +11,7 @@ import 'package:aedify/features/programmes/application/save_programme_builder_dr
 import 'package:aedify/features/programmes/application/programme_builder_mode.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/native.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/core/db/daos/program_dao.dart';
@@ -22,8 +23,10 @@ import 'package:aedify/core/db/daos/program_workout_dao.dart';
 import 'package:aedify/core/db/daos/program_exercise_dao.dart';
 import 'package:aedify/core/db/daos/program_exercise_set_dao.dart';
 import 'package:aedify/core/db/daos/program_revision_dao.dart';
+import 'package:aedify/core/db/daos/workout_session_dao.dart';
 import 'package:aedify/features/programmes/data/drift_programme_repository.dart';
 import 'package:aedify/features/programmes/data/programme_repository.dart';
+import 'package:aedify/features/programmes/application/today_workout_resolver.dart';
 import 'package:aedify/core/db/transactions/drift_transaction_executor.dart';
 import 'package:aedify/core/db/transactions/no_op_transaction_failure_injection.dart';
 import 'package:aedify/core/db/transactions/transaction_execution_failure.dart';
@@ -667,6 +670,12 @@ void main() {
       );
 
       await repository.saveProgramme(draft);
+      final original = (await repository.getProgramme(programmeId))!;
+      final originalWorkoutId = original.workouts.single.id;
+      final originalWeekId = original.weeks.single.id;
+      final originalExerciseId = original.exercises.single.id;
+      final originalSetId = original.sets.single.id;
+      final originalCreatedAt = original.program.createdAt;
 
       // Second save with modified data
       final updatedDraft = ProgrammeDraft(
@@ -717,8 +726,13 @@ void main() {
 
       expect(aggregate, isNotNull);
       expect(aggregate!.program.name, equals('Replaced Programme Updated'));
+      expect(aggregate.program.createdAt, originalCreatedAt);
+      expect(aggregate.weeks.single.id, originalWeekId);
+      expect(aggregate.workouts.single.id, originalWorkoutId);
+      expect(aggregate.exercises.single.id, originalExerciseId);
+      expect(aggregate.sets.single.id, originalSetId);
 
-      // Old expanded rows replaced
+      // Existing expanded rows are updated in place.
       expect(aggregate.exercises, hasLength(1));
       expect(aggregate.exercises.first.exerciseId, equals(202));
       expect(aggregate.sets, hasLength(1));
@@ -729,6 +743,213 @@ void main() {
       expect(aggregate.weeks, hasLength(1));
       expect(aggregate.workouts, hasLength(1));
     });
+
+    test(
+      'edit preserves completed workout and updates future workout',
+      () async {
+        ProgrammeWorkoutTemplateDraft template(String id, int reps) =>
+            ProgrammeWorkoutTemplateDraft(
+              id: id,
+              templateKey: id,
+              name: id,
+              sortOrder: id == 'first' ? 0 : 1,
+              exercises: [
+                ProgrammeExerciseDraft(
+                  id: '$id-exercise',
+                  exerciseId: 201,
+                  sortOrder: 0,
+                  sets: [
+                    SetPrescriptionDraft(
+                      id: '$id-set',
+                      setIndex: 0,
+                      setType: SetType.working,
+                      prescribedRepsExact: reps,
+                    ),
+                  ],
+                ),
+              ],
+            );
+
+        ProgrammeDraft draft(int firstReps, int secondReps) => ProgrammeDraft(
+          id: 'edit-with-history',
+          name: 'Editable programme',
+          source: WorkoutSource.manual,
+          creationMethod: CreationMethod.manual,
+          status: ProgramStatus.inactive,
+          active: false,
+          goalTags: const {},
+          equipment: const {},
+          weeksTotal: 1,
+          daysPerWeek: 2,
+          weekSlotDayIndices: const [
+            [0, 2],
+          ],
+          weekSlotTemplateIds: const [
+            ['first', 'second'],
+          ],
+          templates: [
+            template('first', firstReps),
+            template('second', secondReps),
+          ],
+        );
+
+        await repository.saveProgramme(draft(5, 8));
+        final before = (await repository.getProgramme('edit-with-history'))!;
+        final first = before.workouts.firstWhere(
+          (workout) => workout.occurrenceRef == 'w1_s0',
+        );
+        final second = before.workouts.firstWhere(
+          (workout) => workout.occurrenceRef == 'w1_s1',
+        );
+        final secondExercise = before.exercises.firstWhere(
+          (exercise) => exercise.programWorkoutId == second.id,
+        );
+        final secondSet = before.sets.firstWhere(
+          (set) => set.programExerciseId == secondExercise.id,
+        );
+        final completedAt = DateTime(2026, 12, 25);
+        await db
+            .into(db.workoutSessions)
+            .insert(
+              WorkoutSessionsCompanion.insert(
+                id: 'completed-first',
+                source: 'program',
+                programId: const Value('edit-with-history'),
+                programWorkoutId: Value(first.id),
+                name: first.name,
+                status: 'completed',
+                startedAt: completedAt,
+                completedAt: Value(completedAt),
+                createdAt: completedAt,
+                updatedAt: completedAt,
+              ),
+            );
+
+        await repository.saveProgramme(draft(10, 12));
+        final after = (await repository.getProgramme('edit-with-history'))!;
+        final firstAfter = after.workouts.firstWhere(
+          (workout) => workout.occurrenceRef == 'w1_s0',
+        );
+        final secondAfter = after.workouts.firstWhere(
+          (workout) => workout.occurrenceRef == 'w1_s1',
+        );
+        expect(firstAfter.id, first.id);
+        expect(secondAfter.id, second.id);
+        expect(after.weeks.single.id, before.weeks.single.id);
+        expect(after.program.createdAt, before.program.createdAt);
+        expect(after.revisions, hasLength(2));
+        expect(after.workouts, hasLength(2));
+        expect(
+          after.sets
+              .firstWhere(
+                (set) =>
+                    set.programExerciseId ==
+                    after.exercises
+                        .firstWhere(
+                          (exercise) => exercise.programWorkoutId == first.id,
+                        )
+                        .id,
+              )
+              .prescribedRepsExact,
+          5,
+        );
+        final changedExercise = after.exercises.firstWhere(
+          (exercise) => exercise.programWorkoutId == second.id,
+        );
+        final changedSet = after.sets.firstWhere(
+          (set) => set.programExerciseId == changedExercise.id,
+        );
+        expect(changedExercise.id, secondExercise.id);
+        expect(changedSet.id, secondSet.id);
+        expect(changedSet.prescribedRepsExact, 12);
+        final resolution =
+            await TodayWorkoutResolver(
+              sessionDao: WorkoutSessionDao(db),
+            ).resolve(
+              aggregate: after,
+              now: completedAt.add(const Duration(days: 2)),
+            );
+        expect(resolution.completedWorkoutIds, contains(first.id));
+        expect(resolution.todayWorkoutId, second.id);
+
+        await repository.saveProgramme(
+          ProgrammeDraft(
+            id: 'edit-with-history',
+            name: 'Editable programme',
+            source: WorkoutSource.manual,
+            creationMethod: CreationMethod.manual,
+            status: ProgramStatus.inactive,
+            active: false,
+            goalTags: const {},
+            equipment: const {},
+            weeksTotal: 1,
+            daysPerWeek: 1,
+            weekSlotDayIndices: const [
+              [2],
+            ],
+            weekSlotTemplateIds: const [
+              ['second'],
+            ],
+            templates: [template('second', 12)],
+          ),
+        );
+        final shortened = (await repository.getProgramme('edit-with-history'))!;
+        expect(
+          shortened.workouts
+              .singleWhere((workout) => workout.id == first.id)
+              .status,
+          'removed',
+        );
+        expect(
+          shortened.workouts
+              .singleWhere((workout) => workout.id == second.id)
+              .occurrenceRef,
+          'w1_s0',
+        );
+        final remaining = await TodayWorkoutResolver(
+          sessionDao: WorkoutSessionDao(db),
+        ).resolve(aggregate: shortened, now: completedAt);
+        expect(remaining.completedWorkoutIds, isEmpty);
+        final editable = await LoadProgrammeBuilderDraftUseCase(
+          programmeRepository: repository,
+        ).loadForEdit('edit-with-history');
+        expect(editable.weeks!.single.slots, hasLength(1));
+        expect(editable.weeks!.single.slots!.single.template!.id, 'second');
+
+        await repository.saveProgramme(
+          ProgrammeDraft(
+            id: 'edit-with-history',
+            name: 'Paused programme',
+            source: WorkoutSource.manual,
+            creationMethod: CreationMethod.manual,
+            status: ProgramStatus.draft,
+            active: false,
+            goalTags: const {},
+            equipment: const {},
+            weeksTotal: 0,
+            daysPerWeek: 0,
+            templates: const [],
+          ),
+        );
+        final cleared = (await repository.getProgramme('edit-with-history'))!;
+        expect(
+          cleared.workouts.map((workout) => workout.id),
+          contains(first.id),
+        );
+        expect(
+          cleared.workouts.map((workout) => workout.id),
+          isNot(contains(second.id)),
+        );
+        expect(cleared.weeks, isEmpty);
+        expect(cleared.workouts.single.programWeekId, isNull);
+        expect(
+          (await LoadProgrammeBuilderDraftUseCase(
+            programmeRepository: repository,
+          ).loadForEdit('edit-with-history')).weeks,
+          isEmpty,
+        );
+      },
+    );
 
     test('archiveProgramme sets archived status', () async {
       final programmeId = 'prog-3';
@@ -902,7 +1123,7 @@ void main() {
       'injected failure during expanded row insertion leaves no partial expanded hierarchy',
       () async {
         final injection = ThrowingTransactionFailureInjection(
-          failOnOperationName: 'programme.insert_expanded',
+          failOnOperationName: 'programme.reconcile_expanded',
           failBefore: true,
         );
         final rollbackDb = AppDatabase(NativeDatabase.memory());

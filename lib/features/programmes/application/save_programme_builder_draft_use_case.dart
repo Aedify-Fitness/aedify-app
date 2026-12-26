@@ -39,6 +39,7 @@ class SaveProgrammeBuilderDraftUseCase {
           : [],
       description: builderDraft.description,
       weekTypes: builderDraft.weeks?.map((w) => w.weekType).toList(),
+      weekIds: builderDraft.weeks?.map((w) => w.id).toList(),
       slotDayIndices: builderDraft.weeks?.firstOrNull?.slots
           ?.map((s) => s.scheduledDayIndex)
           .toList(),

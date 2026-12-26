@@ -117,6 +117,7 @@ class AnalyticsInsightsRepository {
         final localFrom = from?.toLocal();
         final workoutsByProgramme = <String, List<ProgramWorkout>>{};
         for (final workout in workouts) {
+          if (workout.status == 'removed') continue;
           workoutsByProgramme
               .putIfAbsent(workout.programId, () => [])
               .add(workout);

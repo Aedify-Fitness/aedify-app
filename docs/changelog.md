@@ -1,5 +1,18 @@
 # Aedify — Changelog
 
+## 2026-12-26 — Simulator integration test repairs (M4–M6)
+
+- Updated integration tests to use the current workout entry route, exercise library rows, analytics history page, progress check-in controls, comparison view, measurement dialog, CSV export sheet, and deletion options.
+- The affected tests again verify logged weights and RPE, stable library import, native photo/video flows, comparison poses, strength baseline references, measurement conversion, and local deletion/recovery.
+- Verification: `dart format .`, `flutter analyze`, and the full Flutter unit/widget suite (2,264 tests) passed. The M4 offline smoke test and all 10 initially failing simulator integration tests passed after their fixes.
+
+## 2026-12-25 — Programme edits preserve scheduled workout history (M4)
+
+- Programme saves now reconcile weeks, scheduled workouts, exercises and sets by their existing IDs instead of deleting and rebuilding every expanded row. Existing unstarted prescriptions update in place; additions and removals are handled individually.
+- Started and completed workout occurrences keep their prescription rows and session links. Removed occurrences with session history are retained as hidden historical rows; when a whole week is removed, the historical workout is detached from the schedule. Editing a programme no longer resets calendar completion or breaks workout references.
+- Builder saves carry week IDs, and duplicate programmes receive fresh week IDs. Calendar, Plan and Home ignore retired occurrences. The M4 offline smoke test uses the current exercise picker label.
+- Verification: `dart format .`, `flutter analyze`, full `flutter test` (2,264 tests), and programme/home/analytics suites (558 tests) passed.
+
 ## 2026-12-23 — Progress pages pass M (New check-in, Check-in detail, Compare, Reminders, Storage, Recovered video)
 
 - **New check-in page** (designs `ProgCapture`, `ShPhotoSource`):

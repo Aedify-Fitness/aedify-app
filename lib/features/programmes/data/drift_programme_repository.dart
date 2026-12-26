@@ -175,12 +175,9 @@ class DriftProgrammeRepository implements ProgrammeRepository {
         ),
       TransactionStep(
         operation: const TransactionOperation(
-          name: 'programme.delete_expanded',
+          name: 'programme.delete_templates',
         ),
-        run: () async {
-          await _deleteExpandedProgramHierarchy(programId);
-          await _deleteProgramTemplateHierarchy(programId);
-        },
+        run: () => _deleteProgramTemplateHierarchy(programId),
       ),
       TransactionStep(
         operation: const TransactionOperation(
@@ -198,9 +195,9 @@ class DriftProgrammeRepository implements ProgrammeRepository {
       ),
       TransactionStep(
         operation: const TransactionOperation(
-          name: 'programme.insert_expanded',
+          name: 'programme.reconcile_expanded',
         ),
-        run: () => _insertExpandedProgramRows(
+        run: () => _reconcileExpandedProgramRows(
           programId: programId,
           draft: draft,
           now: now,
@@ -444,12 +441,40 @@ class DriftProgrammeRepository implements ProgrammeRepository {
     );
   }
 
-  Future<void> _insertExpandedProgramRows({
+  Future<void> _reconcileExpandedProgramRows({
     required String programId,
     required ProgrammeDraft draft,
     required DateTime now,
   }) async {
-    if (draft.weeksTotal == null || draft.weeksTotal! < 1) return;
+    final oldWeeks = await _programWeekDao.getByProgramIdOrdered(programId);
+    final oldWorkouts = await _programWorkoutDao.getByProgramId(programId);
+    final referencedIds = await _programDao.getReferencedProgramWorkoutIds(
+      oldWorkouts.map((workout) => workout.id).toList(),
+    );
+    final weeksByNumber = {for (final week in oldWeeks) week.weekNumber: week};
+    final weeksById = {for (final week in oldWeeks) week.id: week};
+    final workoutsByRef = {
+      for (final workout in oldWorkouts)
+        if (workout.status != 'removed') workout.occurrenceRef: workout,
+    };
+    final keptWorkoutIds = <String>{};
+    final keptWeekIds = <String>{};
+    await _programWeekDao.deleteBlocks(programId);
+    if (draft.weeksTotal == null || draft.weeksTotal! < 1) {
+      await _retireRemovedWorkouts(
+        oldWorkouts: oldWorkouts,
+        keptWorkoutIds: keptWorkoutIds,
+        referencedIds: referencedIds,
+        now: now,
+      );
+      await _removeUnscheduledWeeks(
+        oldWeeks: oldWeeks,
+        oldWorkouts: oldWorkouts,
+        keptWeekIds: keptWeekIds,
+        referencedIds: referencedIds,
+      );
+      return;
+    }
     for (var i = 0; i < draft.trainingBlocks.length; i++) {
       final block = draft.trainingBlocks[i];
       await _programWeekDao.insertBlock(
@@ -469,7 +494,14 @@ class DriftProgrammeRepository implements ProgrammeRepository {
     }
 
     for (var weekNum = 1; weekNum <= draft.weeksTotal!; weekNum++) {
-      final weekId = _newId();
+      final savedWeekId =
+          draft.weekIds != null && weekNum <= draft.weekIds!.length
+          ? draft.weekIds![weekNum - 1]
+          : null;
+      final weekId = savedWeekId != null
+          ? (weeksById[savedWeekId]?.id ?? savedWeekId)
+          : (weeksByNumber[weekNum]?.id ?? _newId());
+      keptWeekIds.add(weekId);
       final weekType =
           draft.weekTypes != null && weekNum - 1 < draft.weekTypes!.length
           ? draft.weekTypes![weekNum - 1]?.dbValue
@@ -501,7 +533,7 @@ class DriftProgrammeRepository implements ProgrammeRepository {
               : null;
           final template = templateId != null ? templateMap[templateId] : null;
           if (template == null && draft.status != ProgramStatus.draft) continue;
-          await _insertExpandedWorkout(
+          await _reconcileExpandedWorkout(
             programId: programId,
             weekId: weekId,
             weekNum: weekNum,
@@ -510,6 +542,17 @@ class DriftProgrammeRepository implements ProgrammeRepository {
             template: template,
             isDraft: draft.status == ProgramStatus.draft,
             now: now,
+            existing: _findExistingWorkout(
+              ref: 'w${weekNum}_s$slotIdx',
+              weekId: weekId,
+              templateId: template?.id,
+              byRef: workoutsByRef,
+              oldWorkouts: oldWorkouts,
+              keptWorkoutIds: keptWorkoutIds,
+              referencedIds: referencedIds,
+            ),
+            referencedIds: referencedIds,
+            keptWorkoutIds: keptWorkoutIds,
           );
         }
       } else if (draft.slotDayIndices != null &&
@@ -526,7 +569,7 @@ class DriftProgrammeRepository implements ProgrammeRepository {
               : null;
           final template = templateId != null ? templateMap[templateId] : null;
           if (template == null && draft.status != ProgramStatus.draft) continue;
-          await _insertExpandedWorkout(
+          await _reconcileExpandedWorkout(
             programId: programId,
             weekId: weekId,
             weekNum: weekNum,
@@ -535,12 +578,23 @@ class DriftProgrammeRepository implements ProgrammeRepository {
             template: template,
             isDraft: draft.status == ProgramStatus.draft,
             now: now,
+            existing: _findExistingWorkout(
+              ref: 'w${weekNum}_s$slotIdx',
+              weekId: weekId,
+              templateId: template?.id,
+              byRef: workoutsByRef,
+              oldWorkouts: oldWorkouts,
+              keptWorkoutIds: keptWorkoutIds,
+              referencedIds: referencedIds,
+            ),
+            referencedIds: referencedIds,
+            keptWorkoutIds: keptWorkoutIds,
           );
         }
       } else {
         for (var dayIdx = 0; dayIdx < (draft.daysPerWeek ?? 0); dayIdx++) {
           if (dayIdx < draft.templates.length) {
-            await _insertExpandedWorkout(
+            await _reconcileExpandedWorkout(
               programId: programId,
               weekId: weekId,
               weekNum: weekNum,
@@ -548,14 +602,92 @@ class DriftProgrammeRepository implements ProgrammeRepository {
               dayIndex: dayIdx,
               template: draft.templates[dayIdx],
               now: now,
+              existing: _findExistingWorkout(
+                ref: 'w${weekNum}_s$dayIdx',
+                weekId: weekId,
+                templateId: draft.templates[dayIdx].id,
+                byRef: workoutsByRef,
+                oldWorkouts: oldWorkouts,
+                keptWorkoutIds: keptWorkoutIds,
+                referencedIds: referencedIds,
+              ),
+              referencedIds: referencedIds,
+              keptWorkoutIds: keptWorkoutIds,
             );
           }
         }
       }
     }
+    await _retireRemovedWorkouts(
+      oldWorkouts: oldWorkouts,
+      keptWorkoutIds: keptWorkoutIds,
+      referencedIds: referencedIds,
+      now: now,
+    );
+    await _removeUnscheduledWeeks(
+      oldWeeks: oldWeeks,
+      oldWorkouts: oldWorkouts,
+      keptWeekIds: keptWeekIds,
+      referencedIds: referencedIds,
+    );
   }
 
-  Future<void> _insertExpandedWorkout({
+  Future<void> _removeUnscheduledWeeks({
+    required List<ProgramWeek> oldWeeks,
+    required List<ProgramWorkout> oldWorkouts,
+    required Set<String> keptWeekIds,
+    required Set<String> referencedIds,
+  }) async {
+    for (final week in oldWeeks) {
+      if (keptWeekIds.contains(week.id)) continue;
+      for (final workout in oldWorkouts) {
+        if (workout.programWeekId == week.id &&
+            referencedIds.contains(workout.id)) {
+          await _programWorkoutDao.clearProgramWeekId(workout.id);
+        }
+      }
+      await _programWeekDao.deleteWeek(week.id);
+    }
+  }
+
+  ProgramWorkout? _findExistingWorkout({
+    required String ref,
+    required String weekId,
+    required String? templateId,
+    required Map<String, ProgramWorkout> byRef,
+    required List<ProgramWorkout> oldWorkouts,
+    required Set<String> keptWorkoutIds,
+    required Set<String> referencedIds,
+  }) {
+    final atRef = byRef[ref];
+    if (atRef != null &&
+        !keptWorkoutIds.contains(atRef.id) &&
+        atRef.programWeekId == weekId &&
+        atRef.workoutTemplateId == templateId) {
+      return atRef;
+    }
+    if (templateId != null) {
+      for (final workout in oldWorkouts) {
+        if (workout.status != 'removed' &&
+            workout.programWeekId == weekId &&
+            workout.workoutTemplateId == templateId &&
+            (!referencedIds.contains(workout.id) ||
+                workout.occurrenceRef == ref) &&
+            !keptWorkoutIds.contains(workout.id)) {
+          return workout;
+        }
+      }
+    }
+    if (atRef != null &&
+        atRef.programWeekId == weekId &&
+        !keptWorkoutIds.contains(atRef.id) &&
+        !referencedIds.contains(atRef.id)) {
+      return atRef;
+    }
+    return null;
+  }
+
+  Future<void> _reconcileExpandedWorkout({
     required String programId,
     required String weekId,
     required int weekNum,
@@ -564,9 +696,15 @@ class DriftProgrammeRepository implements ProgrammeRepository {
     required ProgrammeWorkoutTemplateDraft? template,
     bool isDraft = false,
     required DateTime now,
+    required ProgramWorkout? existing,
+    required Set<String> referencedIds,
+    required Set<String> keptWorkoutIds,
   }) async {
-    final workoutId = _newId();
+    final workoutId = existing?.id ?? _newId();
     final occurrenceRef = 'w${weekNum}_s$slotIdx';
+    keptWorkoutIds.add(workoutId);
+    // A started session owns the prescription snapshot for this occurrence.
+    if (existing != null && referencedIds.contains(workoutId)) return;
 
     await _programWorkoutDao.upsertWorkout(
       _buildProgramWorkoutCompanion(
@@ -578,15 +716,35 @@ class DriftProgrammeRepository implements ProgrammeRepository {
         programWeekId: weekId,
         workoutTemplateId: template?.id,
         scheduledDayIndex: dayIndex,
-        status: isDraft ? ProgramStatus.draft.dbValue : 'planned',
+        status: existing?.status == 'skipped'
+            ? 'skipped'
+            : isDraft
+            ? ProgramStatus.draft.dbValue
+            : 'planned',
+        createdAt: existing?.createdAt,
       ),
     );
 
-    if (template == null) return;
+    final oldExercises = await _programExerciseDao.getByProgramWorkoutIdOrdered(
+      workoutId,
+    );
+    if (template == null) {
+      for (final exercise in oldExercises) {
+        await _deleteExpandedExercise(exercise.id);
+      }
+      return;
+    }
+    final exercisesBySource = {
+      for (final exercise in oldExercises)
+        if (exercise.sourceTemplateExerciseId != null)
+          exercise.sourceTemplateExerciseId!: exercise,
+    };
+    final keptExerciseIds = <String>{};
     final templateExercises = await _programTemplateExerciseDao
         .getByTemplateIdOrdered(template.id);
     for (final te in templateExercises) {
-      final exerciseId = _newId();
+      final exerciseId = exercisesBySource[te.id]?.id ?? _newId();
+      keptExerciseIds.add(exerciseId);
       await _programExerciseDao.upsertExercise(
         ProgramExercisesCompanion(
           id: Value(exerciseId),
@@ -603,10 +761,20 @@ class DriftProgrammeRepository implements ProgrammeRepository {
 
       final templateSets = await _programTemplateExerciseSetDao
           .getByTemplateExerciseIdOrdered(te.id);
+      final oldSets = await _programExerciseSetDao
+          .getByProgramExerciseIdOrdered(exerciseId);
+      final setsBySource = {
+        for (final set in oldSets)
+          if (set.sourceTemplateSetId != null) set.sourceTemplateSetId!: set,
+      };
+      final keptSetIds = <String>{};
       for (final ts in templateSets) {
+        final existingSet = setsBySource[ts.id];
+        final setId = existingSet?.id ?? _newId();
+        keptSetIds.add(setId);
         await _programExerciseSetDao.upsertSet(
           ProgramExerciseSetsCompanion(
-            id: Value(_newId()),
+            id: Value(setId),
             programExerciseId: Value(exerciseId),
             sourceTemplateSetId: Value(ts.id),
             setIndex: Value(ts.setIndex),
@@ -635,10 +803,58 @@ class DriftProgrammeRepository implements ProgrammeRepository {
             isCalibrationEstimate: Value(ts.isCalibrationEstimate),
             derivedFromWorkingSetIndex: Value(ts.derivedFromWorkingSetIndex),
             warmupWeightRuleJson: Value(ts.warmupWeightRuleJson),
-            createdAt: Value(now),
+            createdAt: Value(existingSet?.createdAt ?? now),
           ),
         );
       }
+      for (final oldSet in oldSets) {
+        if (!keptSetIds.contains(oldSet.id)) {
+          await _programExerciseSetDao.deleteSet(oldSet.id);
+        }
+      }
+    }
+    for (final oldExercise in oldExercises) {
+      if (!keptExerciseIds.contains(oldExercise.id)) {
+        await _deleteExpandedExercise(oldExercise.id);
+      }
+    }
+  }
+
+  Future<void> _deleteExpandedExercise(String id) async {
+    await _programExerciseSetDao.deleteByProgramExerciseId(id);
+    await _programExerciseDao.deleteExercise(id);
+  }
+
+  Future<void> _retireRemovedWorkouts({
+    required List<ProgramWorkout> oldWorkouts,
+    required Set<String> keptWorkoutIds,
+    required Set<String> referencedIds,
+    required DateTime now,
+  }) async {
+    for (final workout in oldWorkouts) {
+      if (keptWorkoutIds.contains(workout.id)) continue;
+      if (referencedIds.contains(workout.id)) {
+        if (workout.status == 'removed') continue;
+        await _programWorkoutDao.upsertWorkout(
+          workout
+              .toCompanion(true)
+              .copyWith(
+                occurrenceRef: Value(
+                  '${workout.occurrenceRef}_removed_${workout.id}',
+                ),
+                status: const Value('removed'),
+                updatedAt: Value(now),
+              ),
+        );
+        continue;
+      }
+      final exercises = await _programExerciseDao.getByProgramWorkoutIdOrdered(
+        workout.id,
+      );
+      for (final exercise in exercises) {
+        await _deleteExpandedExercise(exercise.id);
+      }
+      await _programWorkoutDao.deleteWorkout(workout.id);
     }
   }
 
@@ -792,6 +1008,7 @@ class DriftProgrammeRepository implements ProgrammeRepository {
     required String occurrenceRef,
     required String name,
     required DateTime now,
+    DateTime? createdAt,
     String? programWeekId,
     String? workoutTemplateId,
     String? scheduledDateLocal,
@@ -808,7 +1025,7 @@ class DriftProgrammeRepository implements ProgrammeRepository {
       scheduledDateLocal: Value(scheduledDateLocal),
       scheduledDayIndex: Value(scheduledDayIndex),
       status: Value(status),
-      createdAt: Value(now),
+      createdAt: Value(createdAt ?? now),
       updatedAt: Value(now),
     );
   }

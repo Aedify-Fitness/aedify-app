@@ -32,6 +32,7 @@ class ProgrammeDraft {
     this.experienceLevelAtCreation,
     this.preferredUnitsAtCreation,
     this.weekTypes,
+    this.weekIds,
     this.slotDayIndices,
     this.slotTemplateIds,
     this.weekSlotDayIndices,
@@ -56,6 +57,7 @@ class ProgrammeDraft {
   final int? daysPerWeek;
   final int? sessionLengthMinutes;
   final List<WeekType?>? weekTypes;
+  final List<String>? weekIds;
   final List<int>? slotDayIndices;
   final List<String>? slotTemplateIds;
   final List<List<int>>? weekSlotDayIndices;

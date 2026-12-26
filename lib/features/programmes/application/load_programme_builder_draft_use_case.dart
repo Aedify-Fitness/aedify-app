@@ -65,35 +65,49 @@ class LoadProgrammeBuilderDraftUseCase {
 
     final templateMap = {for (final t in templateList) t.id: t};
 
-    final weeks = aggregate.weeks.map((w) {
-      final weekWorkouts = aggregate.workouts
-          .where((wo) => wo.programWeekId == w.id)
-          .toList();
+    final weeks = aggregate.weeks
+        .where(
+          (week) =>
+              week.weekNumber <= (program.weeksTotal ?? aggregate.weeks.length),
+        )
+        .map((w) {
+          final weekWorkouts =
+              aggregate.workouts
+                  .where(
+                    (wo) => wo.programWeekId == w.id && wo.status != 'removed',
+                  )
+                  .toList()
+                ..sort(
+                  (a, b) => _slotIndex(
+                    a.occurrenceRef,
+                  ).compareTo(_slotIndex(b.occurrenceRef)),
+                );
 
-      final slots = weekWorkouts.asMap().entries.map((entry) {
-        final idx = entry.key;
-        final wo = entry.value;
-        return ProgrammeBuilderWorkoutSlotDraft(
-          slotIndex: idx,
-          scheduledDayIndex: wo.scheduledDayIndex ?? 0,
-          name: wo.name,
-          scheduledDay: wo.scheduledDayIndex != null
-              ? TrainingDay.values[wo.scheduledDayIndex!]
-              : null,
-          template: wo.workoutTemplateId != null
-              ? templateMap[wo.workoutTemplateId]
-              : null,
-        );
-      }).toList();
+          final slots = weekWorkouts.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final wo = entry.value;
+            return ProgrammeBuilderWorkoutSlotDraft(
+              slotIndex: idx,
+              scheduledDayIndex: wo.scheduledDayIndex ?? 0,
+              name: wo.name,
+              scheduledDay: wo.scheduledDayIndex != null
+                  ? TrainingDay.values[wo.scheduledDayIndex!]
+                  : null,
+              template: wo.workoutTemplateId != null
+                  ? templateMap[wo.workoutTemplateId]
+                  : null,
+            );
+          }).toList();
 
-      return ProgrammeBuilderWeekDraft(
-        id: w.id,
-        weekNumber: w.weekNumber,
-        slots: slots,
-        name: w.notes,
-        weekType: WeekType.fromDb(w.weekType),
-      );
-    }).toList();
+          return ProgrammeBuilderWeekDraft(
+            id: w.id,
+            weekNumber: w.weekNumber,
+            slots: slots,
+            name: w.notes,
+            weekType: WeekType.fromDb(w.weekType),
+          );
+        })
+        .toList();
 
     return ProgrammeBuilderDraft(
       id: program.id,
@@ -139,10 +153,17 @@ class LoadProgrammeBuilderDraftUseCase {
         for (final block in draft.trainingBlocks)
           block.copyWith(id: const Uuid().v4()),
       ],
+      weeks: [
+        for (final week in draft.weeks ?? <ProgrammeBuilderWeekDraft>[])
+          week.copyWith(id: const Uuid().v4()),
+      ],
       source: WorkoutSource.manual,
       creationMethod: CreationMethod.manual,
       status: ProgramStatus.draft,
       active: false,
     );
   }
+
+  int _slotIndex(String occurrenceRef) =>
+      int.tryParse(occurrenceRef.split('_s').last) ?? 0;
 }

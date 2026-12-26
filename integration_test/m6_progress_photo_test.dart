@@ -118,7 +118,7 @@ void main() {
       await tester.pumpAndSettle();
       await _PhotoSmoke.reveal(
         tester,
-        find.byKey(const ValueKey('photo_action_front')),
+        find.byKey(const ValueKey('photo_choose_front')),
       );
       await _PhotoSmoke.capture(tester, 'review_light');
       dark = true;
@@ -176,7 +176,7 @@ abstract final class _PhotoSmoke {
     String pose,
     String source,
   ) async {
-    final button = find.byKey(ValueKey('photo_action_$pose'));
+    final button = find.byKey(ValueKey('photo_choose_$pose'));
     await reveal(tester, button);
     await tester.tap(button);
     await tester.pumpAndSettle();

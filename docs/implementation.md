@@ -1,5 +1,27 @@
 # Aedify — Implementation Status
 
+## 2026-12-26 — Integration test maintenance
+
+**Completed**
+- Repaired M4–M6 integration tests whose selectors, routes, copy, and assertions no longer matched current screens. Coverage follows the current check-in, comparison, analytics, CSV, and deletion flows without changing product behavior.
+- The M4 offline smoke test and all 10 integration tests that failed on the first simulator pass were rerun and passed on the iPhone 18 Pro simulator.
+
+**Verification**
+- `dart format .`, `flutter analyze`, and the full Flutter unit/widget suite (2,264 tests) passed.
+- Live Firebase acceptance and the two-phase process recovery test were not part of this offline simulator run; they require their own external or staged setup.
+
+## 2026-12-25 — M4 programme edit reconciliation
+
+**Completed**
+- `DriftProgrammeRepository.saveProgramme` keeps IDs for matching weeks, workout occurrences, exercises and sets. It updates unstarted prescriptions, inserts additions and deletes unreferenced removals within the existing transaction.
+- Occurrences with session history keep their rows. If removed from the schedule, they are marked `removed` and excluded from builder, calendar, Plan, Home and adherence views. Removed weeks detach historical workouts before deletion. Completed session links and revisions remain intact.
+- Builder draft saves pass stable week IDs; duplication assigns new week IDs. Loading a builder draft sorts current slots by occurrence index.
+- Updated the stale exercise picker label in `integration_test/m4_offline_smoke_test.dart` so the full analyzer gate runs cleanly.
+
+**Verification**
+- `dart format .` and `flutter analyze` passed.
+- Programme, Home and Analytics suites passed (558 tests). Full `flutter test` passed after the final code changes (2,264 tests). Focused repository regression covers stable ID, changed future prescription, completed session, slot removal and week removal assertions.
+
 ## 2026-12-23 — Progress pages pass M (New check-in, Check-in detail, Compare, Reminders, Storage, Recovered video)
 
 **Completed**

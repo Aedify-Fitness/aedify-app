@@ -239,6 +239,10 @@ void main() {
       try {
         await mount();
         await tester.pumpAndSettle();
+        final videoView = find.byKey(const ValueKey('session_view_video'));
+        await _DeletionSmoke.reveal(tester, videoView);
+        await tester.tap(videoView);
+        await tester.pumpAndSettle();
         final play = find.byKey(ValueKey('saved_video_${video.file.id}'));
         await _DeletionSmoke.reveal(tester, play);
         await tester.tap(play);
@@ -250,18 +254,19 @@ void main() {
         );
         await playback.player.play();
         await tester.pump(const Duration(milliseconds: 400));
-        final deleteVideo = find.byKey(
-          ValueKey('progress_delete_${video.file.id}'),
-        );
-        await _DeletionSmoke.reveal(tester, deleteVideo);
-        await tester.tap(deleteVideo);
+        final options = find.byKey(const ValueKey('session_options'));
+        await tester.tap(options);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('session_delete_item')));
         await tester.pumpAndSettle();
         expect(find.byType(AppDialog), findsOneWidget);
         await _DeletionSmoke.capture(tester, 'video_confirm_light');
         await tester.tap(find.text(AppStrings.cancel));
         await tester.pumpAndSettle();
         expect(await files.statManagedFile(video.file.relativePath), isNotNull);
-        await tester.tap(deleteVideo);
+        await tester.tap(options);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('session_delete_item')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('progress_confirm_delete')));
         await settle();
@@ -272,9 +277,9 @@ void main() {
         expect(find.text(AppStrings.progressVideoTitle), findsNothing);
         expect(tester.takeException(), isNull);
         files.failPaths.add(photo.file.relativePath);
-        final deleteSession = find.byKey(ValueKey('progress_delete_$mixed'));
-        await _DeletionSmoke.reveal(tester, deleteSession);
-        await tester.tap(deleteSession);
+        await tester.tap(options);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('session_delete_checkin')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('progress_confirm_delete')));
         await settle();
