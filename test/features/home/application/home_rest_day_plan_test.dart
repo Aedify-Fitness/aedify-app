@@ -180,6 +180,24 @@ void main() {
       expect(summary.restDays, 4);
     });
 
+    test('a workout on a rest day shows as a workout day', () {
+      final summary = HomeStreakSummary.fromCompletions(
+        [...onSchedule.values, DateTime(2026, 12, 17, 10)],
+        now,
+        restDays: HomeRestDayPlan.weekdays(const [
+          TrainingDay.monday,
+          TrainingDay.wednesday,
+          TrainingDay.friday,
+        ]),
+      );
+      const t = HomeStreakDay.trained;
+      const r = HomeStreakDay.rest;
+      const m = HomeStreakDay.missed;
+      // Sat Dec 12 … Fri Dec 18; Thu Dec 17 is a rest day with a workout.
+      expect(summary.lastSevenDays, [r, r, t, r, t, t, m]);
+      expect(summary.streak, 6);
+    });
+
     test('today shows as rest on a planned rest day', () {
       final summary = HomeStreakSummary.fromCompletions(
         onSchedule.values,

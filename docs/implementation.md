@@ -10,7 +10,7 @@
 - Soft Ember and grey alone are close in lightness (contrast about 1.01:1 light, 1.05:1 dark); the outline is what separates rest from missed without relying on hue. The semantics label carries the counts.
 
 **Verification**
-- `home_overview_test` updated; two new bar tests in `home_rest_day_plan_test.dart` (programme rest, skip as missed, today as rest). New Home screen widget test: rest days from profile training days give the right streak, the semantics label, and four outlined segments. A Home preview was checked in light and dark.
+- `home_overview_test` updated; two new bar tests in `home_rest_day_plan_test.dart` (programme rest, skip as missed, today as rest). New bar test: a workout on a planned rest day shows as a workout day and adds to the streak. New Home screen widget test: rest days from profile training days give the right streak, the semantics label, and four outlined segments. A Home preview was checked in light and dark.
 - `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,308 tests, all passed.
 
 ## 2026-12-26 — Home streak keeps planned rest days
