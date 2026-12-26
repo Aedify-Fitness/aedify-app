@@ -100,9 +100,22 @@ void main() {
       expect(streak(late), 1);
     });
 
-    test('a skipped workout counts as a rest day', () {
+    test('a skipped workout ends the streak on the day it was skipped', () {
       final completed = {...onSchedule}..remove('2b');
-      expect(streak(completed, skipped: {'2b': DateTime(2026, 12, 16, 8)}), 4);
+      // Skipped Wed Dec 16; Thu is still planned rest.
+      expect(streak(completed, skipped: {'2b': DateTime(2026, 12, 16, 8)}), 0);
+    });
+
+    test('a workout done on the day of a skip still counts', () {
+      // Wed: 2b done, then Friday's 2c skipped ahead.
+      expect(
+        streak(onSchedule, skipped: {'2c': DateTime(2026, 12, 16, 19)}),
+        1,
+      );
+    });
+
+    test('skipping today ends the streak', () {
+      expect(streak(onSchedule, skipped: {'2c': DateTime(2026, 12, 18, 8)}), 0);
     });
 
     test('workouts outside the programme add to the streak', () {

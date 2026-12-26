@@ -12,8 +12,9 @@ class HomeStreakSummary {
   ///
   /// Walking back from today, each workout day adds one. A planned rest day
   /// (from [restDays]) is passed over without breaking the streak or adding
-  /// to it; any other day without a workout ends it. Today never ends it,
-  /// since the day isn't over.
+  /// to it; any other day without a workout ends it. Today without a workout
+  /// doesn't end it, since the day isn't over. A skipped programme workout
+  /// ends it on the day it was skipped, after counting that day's workout.
   factory HomeStreakSummary.fromCompletions(
     Iterable<DateTime> completedAt,
     DateTime now, {
@@ -25,17 +26,15 @@ class HomeStreakSummary {
     var streak = 0;
     if (completedDays.isNotEmpty) {
       final first = completedDays.reduce((a, b) => a.isBefore(b) ? a : b);
-      if (completedDays.contains(today)) streak++;
       for (
-        var day = today.subtract(const Duration(days: 1));
+        var day = today;
         !day.isBefore(first);
         day = day.subtract(const Duration(days: 1))
       ) {
-        if (completedDays.contains(day)) {
-          streak++;
-        } else if (restDays == null || !restDays.isRest(day)) {
-          break;
-        }
+        if (completedDays.contains(day)) streak++;
+        if (restDays?.isSkipDay(day) ?? false) break;
+        if (completedDays.contains(day) || day == today) continue;
+        if (restDays == null || !restDays.isRest(day)) break;
       }
     }
 

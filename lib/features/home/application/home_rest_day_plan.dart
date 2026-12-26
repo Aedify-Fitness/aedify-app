@@ -8,9 +8,10 @@ import 'package:aedify/shared/domain/training_day.dart';
 /// With an active programme, its schedule decides. The programme moves on by
 /// completion, not by date: each completed or skipped programme workout pins
 /// its slot to the day it happened, and later days walk forward one slot a
-/// day until they reach the next workout not yet done. Days on empty or
-/// skipped slots are rest; once the walk reaches that next workout, days
-/// without it are missed workout days. This matches [TodayWorkoutResolver].
+/// day until they reach the next workout not yet done. Days on empty slots
+/// are rest; once the walk reaches that next workout, days without it are
+/// missed workout days. This matches [TodayWorkoutResolver]. The day a
+/// workout is skipped is never rest: see [isSkipDay].
 ///
 /// Before the programme's first pinned workout, after its last slot, or with
 /// no programme, the training days picked in the profile decide: other
@@ -106,7 +107,7 @@ class HomeRestDayPlan {
       pin = candidate;
     }
     if (pin == null) return _weekdayRest(day);
-    if (pin.date == day) return pin.skipped;
+    if (pin.date == day) return false;
 
     final slot = pin.slot + day.difference(pin.date).inDays;
     if (slot >= _totalSlots) return _weekdayRest(day);
@@ -119,6 +120,11 @@ class HomeRestDayPlan {
     }
     return true;
   }
+
+  /// Whether a programme workout was skipped on [day]. A skip ends the
+  /// streak there; a workout done the same day still counts.
+  bool isSkipDay(DateTime day) =>
+      _pins.any((pin) => pin.skipped && pin.date == day);
 
   bool _weekdayRest(DateTime day) {
     if (_trainingDays.isEmpty) return false;
