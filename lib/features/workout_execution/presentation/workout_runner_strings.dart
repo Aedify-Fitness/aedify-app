@@ -20,6 +20,9 @@ abstract final class WorkoutRunnerStrings {
 
   static String targetSummary(String target) => 'Target $target';
 
+  /// Screen-reader label for the workout builder's note on an exercise.
+  static String workoutNote(String note) => 'Workout note: $note';
+
   static String exerciseProgress(int current, int total) =>
       'Exercise $current of $total';
 

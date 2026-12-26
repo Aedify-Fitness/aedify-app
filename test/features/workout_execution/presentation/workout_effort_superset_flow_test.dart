@@ -113,14 +113,15 @@ void main() {
       final rpe = find.byKey(const Key('active_rpe_field'));
       expect(tester.widget<TextField>(rpe).controller!.text, '7');
       expect(find.byKey(const Key('active_rir_field')), findsNothing);
-      // Effort defaults do not fabricate the required performance results.
+      // The builder's reps and weight targets fill empty fields on log, so
+      // the set can be logged before anything is typed.
       expect(
         tester
             .widget<IconButton>(
               find.byKey(Key('workout_runner_set_action_$firstId')),
             )
             .onPressed,
-        isNull,
+        isNotNull,
       );
       await tester.ensureVisible(rpe);
       await tester.enterText(rpe, '8.5');

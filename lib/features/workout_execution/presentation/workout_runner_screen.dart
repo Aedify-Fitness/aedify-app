@@ -574,7 +574,7 @@ class _WorkoutRunnerBody extends ConsumerWidget {
     final canLogSet =
         activeSet != null &&
         WorkoutRunnerSetPolicy.canComplete(
-          activeSet,
+          WorkoutRunnerSetPolicy.withTargets(activeSet),
           loggingType: activeExercise.loggingType,
         );
 

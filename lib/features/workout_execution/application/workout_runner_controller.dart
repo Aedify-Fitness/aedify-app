@@ -650,15 +650,16 @@ class WorkoutRunnerController extends AsyncNotifier<WorkoutRunnerState> {
       if (e.id != exerciseId) return e;
       final updatedSets = e.sets.map((s) {
         if (s.id != setId) return s;
+        final filled = completed ? WorkoutRunnerSetPolicy.withTargets(s) : s;
         if (completed &&
             !WorkoutRunnerSetPolicy.canComplete(
-              s,
+              filled,
               loggingType: e.loggingType,
               currentExerciseId: e.exerciseId,
             )) {
           return s;
         }
-        return s.copyWith(
+        return filled.copyWith(
           completed: completed,
           skipped: completed ? false : s.skipped,
           performedAt: completed ? DateTime.now() : s.performedAt,

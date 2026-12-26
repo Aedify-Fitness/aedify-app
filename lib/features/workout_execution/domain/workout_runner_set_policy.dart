@@ -1,5 +1,6 @@
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_item.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
+import 'package:aedify/shared/domain/set_effort.dart';
 
 /// Validates actual results without treating prescribed targets as results.
 abstract final class WorkoutRunnerSetPolicy {
@@ -58,6 +59,31 @@ abstract final class WorkoutRunnerSetPolicy {
               set.actualRpe! >= 1 &&
               set.actualRpe! <= 10) &&
       (set.actualRir == null || set.actualRir! >= 0 && set.actualRir! <= 5);
+
+  /// Fills empty reps, weight and effort with the builder's targets. Ranges
+  /// use their lower end. Values already entered are kept.
+  static WorkoutRunnerSetItem withTargets(WorkoutRunnerSetItem set) {
+    final reps =
+        set.prescribedRepsExact ??
+        set.prescribedRepsMin ??
+        set.prescribedRepsMax;
+    final rpe =
+        set.prescribedRpeMin ??
+        set.prescribedRpeMax ??
+        SetEffort.rpeFromRir(set.prescribedRir);
+    final fillEffort =
+        set.actualRpe == null && set.actualRir == null && rpe != null;
+    final fillReps = set.actualReps == null && reps != null;
+    final fillWeight =
+        set.actualWeightKg == null && set.prescribedWeightKg != null;
+    if (!fillEffort && !fillReps && !fillWeight) return set;
+    return set.copyWith(
+      actualReps: fillReps ? reps : null,
+      actualWeightKg: fillWeight ? set.prescribedWeightKg : null,
+      actualRpe: fillEffort ? rpe : null,
+      actualRir: fillEffort ? SetEffort.rirFromRpe(rpe) : null,
+    );
+  }
 
   static bool canComplete(
     WorkoutRunnerSetItem set, {

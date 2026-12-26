@@ -21,6 +21,99 @@ abstract final class _SetFixtures {
 }
 
 void main() {
+  group('withTargets', () {
+    test('fills empty reps, weight and effort from the targets', () {
+      final filled = WorkoutRunnerSetPolicy.withTargets(_SetFixtures.target);
+      expect(filled.actualReps, 8);
+      expect(filled.actualWeightKg, 40);
+      expect(filled.actualRpe, 8);
+      expect(filled.actualRir, 2);
+      expect(
+        WorkoutRunnerSetPolicy.canComplete(
+          filled,
+          loggingType: ExerciseLoggingType.repsWeight,
+        ),
+        isTrue,
+      );
+    });
+
+    test('ranges use their lower end', () {
+      final filled = WorkoutRunnerSetPolicy.withTargets(
+        WorkoutRunnerSetItem(
+          id: 'range',
+          exerciseId: 1,
+          setIndex: 0,
+          setType: SetType.working,
+          performedAt: DateTime(2026),
+          completed: false,
+          skipped: false,
+          prescribedRepsMin: 8,
+          prescribedRepsMax: 12,
+          prescribedRpeMin: 7,
+          prescribedRpeMax: 8,
+        ),
+      );
+      expect(filled.actualReps, 8);
+      expect(filled.actualRpe, 7);
+      expect(filled.actualRir, 3);
+      expect(filled.actualWeightKg, isNull);
+    });
+
+    test('an RIR-only target fills effort as its RPE', () {
+      final filled = WorkoutRunnerSetPolicy.withTargets(
+        WorkoutRunnerSetItem(
+          id: 'rir',
+          exerciseId: 1,
+          setIndex: 0,
+          setType: SetType.working,
+          performedAt: DateTime(2026),
+          completed: false,
+          skipped: false,
+          prescribedRepsExact: 5,
+          prescribedRir: 3,
+        ),
+      );
+      expect(filled.actualRpe, 7);
+      expect(filled.actualRir, 3);
+    });
+
+    test('typed values are kept', () {
+      final filled = WorkoutRunnerSetPolicy.withTargets(
+        _SetFixtures.target.copyWith(
+          actualReps: 6,
+          actualWeightKg: 42.5,
+          actualRpe: 9.5,
+          actualRir: 0,
+        ),
+      );
+      expect(filled.actualReps, 6);
+      expect(filled.actualWeightKg, 42.5);
+      expect(filled.actualRpe, 9.5);
+      expect(filled.actualRir, 0);
+    });
+
+    test('nothing prescribed leaves the set unchanged and unloggable', () {
+      final set = WorkoutRunnerSetItem(
+        id: 'empty',
+        exerciseId: 1,
+        setIndex: 0,
+        setType: SetType.working,
+        performedAt: DateTime(2026),
+        completed: false,
+        skipped: false,
+      );
+      final filled = WorkoutRunnerSetPolicy.withTargets(set);
+      expect(identical(filled, set), isTrue);
+      expect(
+        WorkoutRunnerSetPolicy.canComplete(
+          filled,
+          loggingType: ExerciseLoggingType.repsWeight,
+        ),
+        isFalse,
+      );
+    });
+  });
+
   test(
     'duration requires time and keeps distance optional even with distance targets',
     () {

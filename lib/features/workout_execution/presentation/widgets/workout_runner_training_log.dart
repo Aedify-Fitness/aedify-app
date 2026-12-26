@@ -48,6 +48,7 @@ class WorkoutRunnerTrainingLog extends StatefulWidget {
     this.onRemove,
     this.swapSuggestions = const [],
     this.exerciseNote,
+    this.workoutNote,
     this.suggestion,
     this.unit = PreferredUnit.metric,
   });
@@ -82,6 +83,9 @@ class WorkoutRunnerTrainingLog extends StatefulWidget {
   /// The person's own note on the exercise whose turn it is, shown under
   /// the title.
   final String? exerciseNote;
+
+  /// The workout builder's note on the exercise whose turn it is.
+  final String? workoutNote;
 
   /// Shown under the set grid (the weight-suggestion hint).
   final Widget? suggestion;
@@ -220,6 +224,7 @@ class _WorkoutRunnerTrainingLogState extends State<WorkoutRunnerTrainingLog> {
                   unit: widget.unit,
                 ),
                 note: widget.exerciseNote,
+                workoutNote: widget.workoutNote,
                 onOptions: _enabled ? () => _showOptions(activeRow) : null,
               ),
               AppWhiteSpace.hRoomy,
@@ -296,17 +301,64 @@ class _WorkoutRunnerTrainingLogState extends State<WorkoutRunnerTrainingLog> {
   }
 }
 
+class _NoteLine extends StatelessWidget {
+  const _NoteLine({
+    super.key,
+    required this.text,
+    required this.asset,
+    this.semanticsLabel,
+  });
+
+  final String text;
+  final String asset;
+  final String? semanticsLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticsLabel,
+      excludeSemantics: semanticsLabel != null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xxs),
+            child: _RunnerIcon(
+              asset: asset,
+              color: context.semanticColors.iris,
+              size: AppSizing.iconS,
+            ),
+          ),
+          AppWhiteSpace.wXs,
+          Expanded(
+            child: Text(
+              text,
+              style: AppTextStyles.bodySm.copyWith(
+                color: context.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CardHeading extends StatelessWidget {
   const _CardHeading({
     required this.title,
     required this.meta,
     required this.onOptions,
     this.note,
+    this.workoutNote,
   });
 
   final String title;
   final String? meta;
   final String? note;
+
+  /// The note written for this exercise in the workout builder.
+  final String? workoutNote;
   final VoidCallback? onOptions;
 
   @override
@@ -337,30 +389,23 @@ class _CardHeading extends StatelessWidget {
                   ),
                 ),
               ],
+              if (workoutNote?.trim().isNotEmpty ?? false) ...[
+                AppWhiteSpace.hXs,
+                _NoteLine(
+                  key: const Key('workout_runner_workout_note_text'),
+                  text: workoutNote!.trim(),
+                  asset: OutlinedSvgAssets.clipboard,
+                  semanticsLabel: WorkoutRunnerStrings.workoutNote(
+                    workoutNote!.trim(),
+                  ),
+                ),
+              ],
               if (note?.trim().isNotEmpty ?? false) ...[
                 AppWhiteSpace.hXs,
-                Row(
+                _NoteLine(
                   key: const Key('workout_runner_exercise_note_text'),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                      child: _RunnerIcon(
-                        asset: OutlinedSvgAssets.pencil,
-                        color: context.semanticColors.iris,
-                        size: AppSizing.iconS,
-                      ),
-                    ),
-                    AppWhiteSpace.wXs,
-                    Expanded(
-                      child: Text(
-                        note!.trim(),
-                        style: AppTextStyles.bodySm.copyWith(
-                          color: colors.onSurface,
-                        ),
-                      ),
-                    ),
-                  ],
+                  text: note!.trim(),
+                  asset: OutlinedSvgAssets.pencil,
                 ),
               ],
             ],

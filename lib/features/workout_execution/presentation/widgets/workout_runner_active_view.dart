@@ -230,6 +230,7 @@ class _WorkoutRunnerActiveViewState
               onRemove: widget.onRemove,
               swapSuggestions: swapSuggestions,
               exerciseNote: note,
+              workoutNote: widget.activeExercise.notes,
               suggestion:
                   activeSet != null && widget.onUseSuggestedWeight != null
                   ? WorkoutRunnerWeightSuggestion(

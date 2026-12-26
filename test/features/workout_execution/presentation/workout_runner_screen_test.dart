@@ -1677,7 +1677,8 @@ void main() {
       final action = find.byKey(
         const Key('workout_runner_set_action_final-set'),
       );
-      expect(tester.widget<IconButton>(action).onPressed, isNull);
+      // Targets (8 × 80 kg) are enough to log; typed values still win.
+      expect(tester.widget<IconButton>(action).onPressed, isNotNull);
       await tester.enterText(weight, '82.5');
       await tester.enterText(reps, '8');
       await tester.pumpAndSettle();
@@ -1690,6 +1691,73 @@ void main() {
       expect(session.exercises.single.sets.single.actualReps, 8);
       expect(dependencies.complete.calls, 0);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'logging an empty set fills the builder targets and shows builder notes',
+    (tester) async {
+      _setViewport(tester, const Size(390, 1236));
+      final dependencies = _TestDependencies(
+        sessionFactory: () {
+          final session = _RunnerFixtures.finalSetSession();
+          final exercise = session.exercises.single;
+          final target = WorkoutRunnerSetItem(
+            id: 'target-1',
+            exerciseId: 1,
+            setIndex: 0,
+            setType: SetType.working,
+            performedAt: session.startedAt,
+            completed: false,
+            skipped: false,
+            prescribedRepsMin: 8,
+            prescribedRepsMax: 12,
+            prescribedWeightKg: 80,
+            prescribedRpeMin: 7,
+            prescribedRpeMax: 8,
+          );
+          return session.copyWith(
+            exercises: [
+              exercise.copyWith(
+                notes: 'Pause on the chest',
+                sets: [
+                  target,
+                  target.copyWith(id: 'target-2', setIndex: 1),
+                ],
+              ),
+            ],
+          );
+        },
+      )..notes[1] = 'Use the flat bench by the window';
+      await _pumpLoaded(
+        tester,
+        _testApp(
+          dependencies: dependencies,
+          home: const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
+        ),
+      );
+
+      expect(find.text('Pause on the chest'), findsOneWidget);
+      expect(find.text('Use the flat bench by the window'), findsOneWidget);
+      final weight = find.byKey(const Key('active_weight_field'));
+      expect(tester.widget<TextField>(weight).controller!.text, isEmpty);
+      final action = find.byKey(
+        const Key('workout_runner_set_action_target-1'),
+      );
+      expect(tester.widget<IconButton>(action).onPressed, isNotNull);
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pump();
+
+      final logged = _RunnerFixtures.currentSession(
+        tester,
+      ).exercises.single.sets.first;
+      expect(logged.completed, isTrue);
+      expect(logged.actualReps, 8);
+      expect(logged.actualWeightKg, 80);
+      expect(logged.actualRpe, 7);
+      expect(logged.actualRir, 3);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
     },
   );
 
