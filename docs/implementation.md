@@ -1,5 +1,21 @@
 # Aedify — Implementation Status
 
+## 2026-12-28 — Rest chime releases the audio session (iOS)
+
+**Completed**
+- Root cause (read from the plugin source): `audioplayers_darwin` 6.5.0 `WrappedMediaPlayer.onSoundComplete` calls `controlAudioSession()` while `isPlaying` is still true, so `setActive(false)` never runs and ducked audio stays ducked. It is the plugin's only deactivation point, so `stop()`/`dispose()` from Dart don't help. Android's `WrappedPlayer.onCompletion` → `stop()` → `focusManager.handleStop()` abandons focus correctly.
+- New `lib/core/device/audio_session.dart` (`AudioSession.releaseToOthers`): iOS only. It invokes `release` on `aedify/audio_session`; errors are logged.
+- `ios/Runner/AppDelegate.swift`: the `AedifyAudioSession` channel runs `AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)` off the main thread.
+- `LocalRestTimerAlerts` listens to the chime player's `onPlayerComplete` and calls the injectable `releaseAudio` (default `AudioSession.releaseToOthers`). `dispose` cancels the listener and catches player dispose errors.
+
+**Known limits**
+- Deactivating the session would also cut off any other app audio playing at that moment (exercise instruction speech or a video). Both are rare during a rest countdown.
+- Not run on a device: no Xcode here. The Swift was written to match the existing channels but has not been compiled.
+
+**Verification**
+- New `test/core/device/audio_session_test.dart` (iOS calls, Android no-op, failure swallowed). New alerts test: a mocked plugin completion event triggers one release.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,315 tests, all passed.
+
 ## 2026-12-26 — Streak bar: before-start days
 
 **Completed**

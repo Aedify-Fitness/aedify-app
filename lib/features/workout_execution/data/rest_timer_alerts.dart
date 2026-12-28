@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aedify/core/device/audio_session.dart';
 import 'package:aedify/core/logging/app_logger.dart';
 import 'package:aedify/core/notifications/local_notifications_host.dart';
 import 'package:aedify/core/storage/preference_key.dart';
@@ -38,9 +39,11 @@ class LocalRestTimerAlerts implements RestTimerAlerts {
     required PreferencesService preferences,
     LocalNotificationsHost? host,
     AudioPlayer Function()? player,
+    Future<void> Function()? releaseAudio,
   }) : _preferences = preferences,
        _host = host ?? LocalNotificationsHost.instance,
-       _newPlayer = player ?? AudioPlayer.new;
+       _newPlayer = player ?? AudioPlayer.new,
+       _releaseAudio = releaseAudio ?? AudioSession.releaseToOthers;
 
   /// Outside the check-in reminder ids (61000+).
   static const notificationId = 62000;
@@ -50,7 +53,9 @@ class LocalRestTimerAlerts implements RestTimerAlerts {
   final PreferencesService _preferences;
   final LocalNotificationsHost _host;
   final AudioPlayer Function() _newPlayer;
+  final Future<void> Function() _releaseAudio;
   AudioPlayer? _player;
+  StreamSubscription<void>? _completions;
   Future<void>? _preparing;
 
   /// One channel per sound/vibration pair, because Android fixes a channel's
@@ -120,6 +125,11 @@ class LocalRestTimerAlerts implements RestTimerAlerts {
 
   Future<AudioPlayer> _createPlayer() async {
     final player = _newPlayer();
+    // Once the chime ends, give the audio back so lowered music comes back
+    // up (see AudioSession).
+    _completions = player.onPlayerComplete.listen(
+      (_) => unawaited(_releaseAudio()),
+    );
     await player.setReleaseMode(ReleaseMode.stop);
     // Plays even with the iPhone's silent switch on, briefly lowering any
     // music, as the person asked.
@@ -204,5 +214,20 @@ class LocalRestTimerAlerts implements RestTimerAlerts {
     }
   }
 
-  void dispose() => unawaited(_player?.dispose());
+  void dispose() {
+    unawaited(_completions?.cancel());
+    unawaited(_disposePlayer());
+  }
+
+  Future<void> _disposePlayer() async {
+    try {
+      await _player?.dispose();
+    } catch (error, stackTrace) {
+      _logger.warn(
+        'rest_chime_dispose_failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
 }

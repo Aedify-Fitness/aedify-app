@@ -1,5 +1,10 @@
 # Aedify — Changelog
 
+## 2026-12-28 — Music comes back up after the rest chime (iOS)
+
+- **Fixed:** after the in-app rest-end chime lowered other apps' music, the music stayed low. Cause: `audioplayers_darwin` 6.5.0 checks whether any player is playing before it marks the finished player as stopped, so it never deactivates its audio session. The app now deactivates the session itself when the chime ends (`AVAudioSession.setActive(false, .notifyOthersOnDeactivation)` over a new `aedify/audio_session` channel), so other apps' audio returns to full volume. Android already gave audio focus back on completion and is unchanged.
+- The rest-timer alerts service no longer lets an error from disposing the chime player escape as an uncaught error.
+
 ## 2026-12-26 — Streak bar: days before you started are plain
 
 - Days before the user started no longer show as rest (or missed) on the Home 7-day bar; they show plain grey with no outline. "Started" is the earlier of the profile's creation (onboarding) and the first logged workout. Reported: a Sunday before the first day of use showed as a rest day because it isn't a profile training day.

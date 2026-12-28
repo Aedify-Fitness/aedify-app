@@ -30,6 +30,22 @@ import AVFoundation
         exporter.save(data.data, result: result)
       }
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AedifyAudioSession") {
+      // audioplayers leaves its session active after a sound ends, so music it
+      // ducked stays low. Deactivate it once the app's short sound is done.
+      let channel = FlutterMethodChannel(name: "aedify/audio_session", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        guard call.method == "release" else { result(FlutterMethodNotImplemented); return }
+        DispatchQueue.global(qos: .userInitiated).async {
+          do {
+            try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            DispatchQueue.main.async { result(nil) }
+          } catch {
+            DispatchQueue.main.async { result(FlutterError(code: "unavailable", message: nil, details: nil)) }
+          }
+        }
+      }
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AedifyProgressVideo") {
       let channel = FlutterMethodChannel(name: "aedify/progress_video", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler { call, result in

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:aedify/core/notifications/local_notifications_host.dart';
 import 'package:aedify/core/storage/preference_key.dart';
 import 'package:aedify/core/storage/preferences_service.dart';
 import 'package:aedify/features/workout_execution/data/rest_timer_alerts.dart';
 import 'package:aedify/features/workout_execution/domain/rest_alert_strings.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -43,6 +46,43 @@ void main() {
   });
 
   List<String> methods() => calls.map((c) => c.method).toList();
+
+  test('gives the audio back to other apps once the chime ends', () async {
+    const player = MethodChannel('xyz.luan/audioplayers');
+    const global = MethodChannel('xyz.luan/audioplayers.global');
+    const events = EventChannel('xyz.luan/audioplayers/events/chime');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(player, (call) async => null);
+    messenger.setMockMethodCallHandler(global, (call) async => null);
+    MockStreamHandlerEventSink? sink;
+    messenger.setMockStreamHandler(
+      events,
+      MockStreamHandler.inline(onListen: (_, events) => sink = events),
+    );
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(player, null);
+      messenger.setMockMethodCallHandler(global, null);
+      messenger.setMockStreamHandler(events, null);
+    });
+
+    var released = 0;
+    final alerts = LocalRestTimerAlerts(
+      preferences: preferences,
+      player: () => AudioPlayer(playerId: 'chime'),
+      releaseAudio: () async => released++,
+    );
+    addTearDown(alerts.dispose);
+    // Loading the asset never finishes here; only the events matter.
+    unawaited(alerts.chime());
+    await pumpEventQueue();
+    expect(sink, isNotNull);
+    expect(released, 0);
+
+    sink!.success({'event': 'audio.onComplete'});
+    await pumpEventQueue();
+    expect(released, 1);
+  });
 
   test('asks for exact alarms once, ever', () async {
     final alerts = LocalRestTimerAlerts(preferences: preferences);
