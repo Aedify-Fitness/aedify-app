@@ -1,5 +1,14 @@
 # Aedify — Changelog
 
+## 2026-12-29 — Hold records on exercise history
+
+- **Holds get their own exercise history layout.** For strength exercises logged by time (Dead Hang, planks) or weight and time (Plate Weighted Dead Hang), the page used to show empty 1RM numbers. It now shows:
+  - a chart of the **longest hold** per session, plus **session time**;
+  - four records: **Longest hold**, **Most in a session** (time), **Heaviest hold** for weighted holds or **Most holds** (in one session) for unweighted ones, and **Total time** across the range;
+  - session rows listing each hold ("0:45", or "20×0:45" for weighted) and ending with that session's longest hold.
+- **Longest hold:** the longest time at any weight wins, and a tie goes to the heavier hold. Weighted records show their weight, e.g. "20 kg × 1:15". **Heaviest hold:** the heaviest weight wins, and a tie goes to the longer hold.
+- The plateau panel (reps-based) is hidden on hold pages. Stretches and timed cardio keep their current page.
+
 ## 2026-12-29 — Holds and carries log time, not reps
 
 - **Fixed:** Dead Hang and Plate Weighted Dead Hang (and other holds) showed reps. Cause: the dataset files them as strength exercises with a "Hold" force, and the app only timed holds for stretches; strength always logged reps.

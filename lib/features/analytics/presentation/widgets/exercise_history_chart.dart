@@ -46,6 +46,17 @@ class ExerciseHistoryChartMetric {
         summary: ExerciseHistoryStrings.distanceChartSummary,
       );
 
+  /// Longest hold (solid) and time per session (dashed), in seconds,
+  /// labelled as m:ss.
+  factory ExerciseHistoryChartMetric.hold() => ExerciseHistoryChartMetric(
+    primaryLabel: ExerciseHistoryStrings.longestHold,
+    secondaryLabel: ExerciseHistoryStrings.sessionTime,
+    emptyMessage: ExerciseHistoryStrings.holdChartEmpty,
+    display: (seconds) => seconds,
+    format: (seconds) => AnalyticsFormat.clock(seconds.round()),
+    summary: ExerciseHistoryStrings.holdChartSummary,
+  );
+
   final String primaryLabel;
   final String secondaryLabel;
   final String emptyMessage;

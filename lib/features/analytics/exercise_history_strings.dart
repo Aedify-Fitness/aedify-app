@@ -52,8 +52,19 @@ abstract final class ExerciseHistoryStrings {
   static String compactSet(String weight, int reps) => '$weight×$reps';
   static String repsOnly(int reps) => '$reps reps';
   static String seconds(int seconds) => '$seconds s';
-  static String weightedHold(String weight, int seconds) =>
-      '$weight × $seconds s';
+
+  /// A loaded hold: "20×0:45" in set lists, "20 kg × 1:15" in records.
+  static String compactHold(String weight, String time) => '$weight×$time';
+  static String weightedHold(String weight, String time) => '$weight × $time';
+  static const longestHold = 'Longest hold';
+  static const heaviestHold = 'Heaviest hold';
+  static const mostHolds = 'Most holds';
+  static const totalTime = 'Total time';
+  static const sessionTime = 'Session time';
+  static const holdChartEmpty = 'Log timed holds to see your trend.';
+  static String holdChartSummary(String first, String last) =>
+      'Longest hold went from $first to $last';
+  static String holdCount(int count) => count == 1 ? '1 hold' : '$count holds';
   static String meters(String meters) => '$meters m';
   static const setSeparator = ' · ';
 }

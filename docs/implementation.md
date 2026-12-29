@@ -1,5 +1,19 @@
 # Aedify — Implementation Status
 
+## 2026-12-29 — Exercise history hold layout
+
+**Completed**
+- `ExerciseHistorySetSummary.isHold`: time > 0, no reps, no distance. Session summary: `longestHoldSeconds`, `totalHoldSeconds`. `ExerciseHistoryBest` gains `seconds` and `count`.
+- Overview: `longestHold` (time, then weight on ties), `mostHoldTime`, `heaviestHold` (weight, then time), `mostHolds`, `totalHoldSeconds`, `longestHoldTrend`, `holdTimeTrend`. Earliest date kept on ties, as for the other records.
+- Screen: private `_HistoryKind` (strength, distance, hold, weightedHold). It is a hold when the modality is strength and the type is `duration`/`durationWeight`. New `ExerciseHistoryChartMetric.hold()` (m:ss labels). `_holdTiles`; session rows show the longest hold; the plateau panel shows on strength pages only. `AnalyticsFormat.clock` moved out of the screen. On other pages a loaded timed set now reads "20 × 0:45".
+- User decisions: full hold layout; longest time wins and shows its weight; strength holds only.
+- Decision made without asking: the third tile is Heaviest hold for weighted holds and Most holds for unweighted ones, since a heaviest-hold record means nothing without weight.
+
+**Verification**
+- Overview tests: records, ties, trends, and strength records staying empty. New `exercise_history_hold_test.dart`: chart, tiles, rows, weighted tiles, and a reps exercise keeping the strength page.
+- Previews: light, dark, and 320 px at 2× text; no overflow.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,333 tests, all passed.
+
 ## 2026-12-29 — Timed holds and the weight-and-time set type
 
 **Completed**

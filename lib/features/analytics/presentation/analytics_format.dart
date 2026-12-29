@@ -102,6 +102,10 @@ abstract final class AnalyticsFormat {
     return '${NumberFormat.compact().format(display)} ${unit.weightUnit}';
   }
 
+  /// "1:35" for 95 seconds.
+  static String clock(int seconds) =>
+      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+
   static String month(DateTime date) => DateFormat.MMM().format(date.toLocal());
   static String dayMonth(DateTime date) =>
       DateFormat('d MMM').format(date.toLocal());

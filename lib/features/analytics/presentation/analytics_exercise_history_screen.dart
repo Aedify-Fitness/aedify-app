@@ -8,6 +8,7 @@ import 'package:aedify/features/analytics/presentation/analytics_format.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_components.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_plateau_panel.dart';
 import 'package:aedify/features/analytics/presentation/widgets/exercise_history_chart.dart';
+import 'package:aedify/features/exercise_library/domain/exercise_detail_view_data.dart';
 import 'package:aedify/features/analytics/stats_strings.dart';
 import 'package:aedify/features/lift_log/workout_history_strings.dart';
 import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
@@ -17,6 +18,7 @@ import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
+import 'package:aedify/shared/domain/exercise_modality.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/shared/formatters/distance_formatter.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
@@ -74,7 +76,7 @@ class _AnalyticsExerciseHistoryScreenState
         .asData
         ?.value;
     final detailName = detail?.name;
-    final byDistance = detail?.loggingType == ExerciseLoggingType.distance;
+    final kind = _HistoryKind.of(detail);
     final sessions = history.asData?.value;
     final name =
         detailName ??
@@ -125,11 +127,17 @@ class _AnalyticsExerciseHistoryScreenState
           !baseline.recordedAt.isAfter(now) &&
           (from == null || !baseline.recordedAt.isBefore(from));
       children.addAll([
-        if (byDistance)
+        if (kind == _HistoryKind.distance)
           ExerciseHistoryChart(
             primary: overview.totalDistanceTrend,
             secondary: overview.longestSetTrend,
             metric: ExerciseHistoryChartMetric.distance(unit),
+          )
+        else if (kind.isHold)
+          ExerciseHistoryChart(
+            primary: overview.longestHoldTrend,
+            secondary: overview.holdTimeTrend,
+            metric: ExerciseHistoryChartMetric.hold(),
           )
         else
           ExerciseHistoryChart(
@@ -141,9 +149,9 @@ class _AnalyticsExerciseHistoryScreenState
                 : null,
             referenceLabel: ExerciseHistoryStrings.profileMax,
           ),
-        _BestsGrid(overview: overview, unit: unit, byDistance: byDistance),
+        _BestsGrid(overview: overview, unit: unit, kind: kind),
         // Plateau checks read weight × reps sets only.
-        if (!byDistance)
+        if (kind == _HistoryKind.strength)
           AnalyticsPlateauPanel(exerciseId: id, names: {id: name}),
         Semantics(
           header: true,
@@ -165,11 +173,7 @@ class _AnalyticsExerciseHistoryScreenState
               for (final (index, session) in overview.sessions.indexed) ...[
                 if (index > 0)
                   const SizedBox(height: AppExerciseHistoryTokens.gap),
-                _SessionRow(
-                  session: session,
-                  unit: unit,
-                  byDistance: byDistance,
-                ),
+                _SessionRow(session: session, unit: unit, kind: kind),
               ],
             ],
           ),
@@ -195,7 +199,13 @@ abstract final class _Weights {
   static String volume(double kg, PreferredUnit unit) =>
       '${NumberFormat.decimalPattern().format(unit.toDisplayWeight(kg).round())} ${unit.weightUnit}';
 
-  static String set(ExerciseHistorySetSummary set, PreferredUnit unit) {
+  /// One set's label. [compact] holds read "20×0:45"; elsewhere a loaded
+  /// timed set reads "20 × 0:45".
+  static String set(
+    ExerciseHistorySetSummary set,
+    PreferredUnit unit, {
+    bool compact = false,
+  }) {
     final reps = set.reps ?? 0;
     final weight = set.weightKg ?? 0;
     if (weight > 0 && reps > 0) {
@@ -203,8 +213,14 @@ abstract final class _Weights {
     }
     if (reps > 0) return ExerciseHistoryStrings.repsOnly(reps);
     final seconds = set.durationSeconds ?? 0;
-    if (weight > 0 && seconds > 0 && !set.hasDistance) {
-      return ExerciseHistoryStrings.weightedHold(number(weight, unit), seconds);
+    if (seconds > 0 && !set.hasDistance) {
+      final time = clock(seconds);
+      if (weight <= 0) {
+        return compact ? time : ExerciseHistoryStrings.seconds(seconds);
+      }
+      return compact
+          ? ExerciseHistoryStrings.compactHold(number(weight, unit), time)
+          : ExerciseHistoryStrings.weightedHold(number(weight, unit), time);
     }
     if (set.hasDistance) {
       final distance = DistanceFormatter.label(set.distanceMeters!, unit);
@@ -215,25 +231,27 @@ abstract final class _Weights {
     return ExerciseHistoryStrings.seconds(seconds);
   }
 
-  /// "1:35" for 95 seconds.
-  static String clock(int seconds) =>
-      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+  static String clock(int seconds) => AnalyticsFormat.clock(seconds);
 }
 
 class _BestsGrid extends StatelessWidget {
   const _BestsGrid({
     required this.overview,
     required this.unit,
-    required this.byDistance,
+    required this.kind,
   });
 
   final ExerciseHistoryOverview overview;
   final PreferredUnit unit;
-  final bool byDistance;
+  final _HistoryKind kind;
 
   @override
   Widget build(BuildContext context) {
-    final tiles = byDistance ? _distanceTiles() : _strengthTiles();
+    final tiles = switch (kind) {
+      _HistoryKind.distance => _distanceTiles(),
+      _HistoryKind.hold || _HistoryKind.weightedHold => _holdTiles(),
+      _HistoryKind.strength => _strengthTiles(),
+    };
     Widget tile(int i) {
       final (label, value, caption) = tiles[i];
       return _BestTile(
@@ -323,6 +341,46 @@ class _BestsGrid extends StatelessWidget {
     ];
   }
 
+  List<(String, String, String)> _holdTiles() {
+    String clock(ExerciseHistoryBest b) => _Weights.clock(b.seconds!);
+    String hold(ExerciseHistoryBest b) => b.weightKg == null
+        ? clock(b)
+        : ExerciseHistoryStrings.weightedHold(
+            _Weights.weight(b.weightKg!, unit),
+            clock(b),
+          );
+    final total = overview.totalHoldSeconds;
+    return [
+      _best(ExerciseHistoryStrings.longestHold, overview.longestHold, hold),
+      _best(
+        ExerciseHistoryStrings.longestSession,
+        overview.mostHoldTime,
+        clock,
+      ),
+      if (kind == _HistoryKind.weightedHold)
+        _best(ExerciseHistoryStrings.heaviestHold, overview.heaviestHold, hold)
+      else
+        _best(
+          ExerciseHistoryStrings.mostHolds,
+          overview.mostHolds,
+          (b) => ExerciseHistoryStrings.holdCount(b.count!),
+        ),
+      (
+        ExerciseHistoryStrings.totalTime,
+        total == null
+            ? AppStrings.onboardingReviewEmptyValue
+            : _Weights.clock(total),
+        total == null
+            ? StatsStrings.notLogged
+            : ExerciseHistoryStrings.sessionCount(
+                overview.sessions
+                    .where((s) => s.totalHoldSeconds != null)
+                    .length,
+              ),
+      ),
+    ];
+  }
+
   List<(String, String, String)> _strengthTiles() {
     String setValue(ExerciseHistoryBest best) => best.weightKg == null
         ? ExerciseHistoryStrings.repsOnly(best.reps!)
@@ -403,14 +461,15 @@ class _SessionRow extends StatelessWidget {
   const _SessionRow({
     required this.session,
     required this.unit,
-    required this.byDistance,
+    required this.kind,
   });
 
   final ExerciseHistorySessionSummary session;
   final PreferredUnit unit;
 
-  /// Shows the session's total distance where strength rows show e1RM.
-  final bool byDistance;
+  /// Distance rows show the session's distance and hold rows its longest
+  /// hold, where strength rows show e1RM.
+  final _HistoryKind kind;
 
   @override
   Widget build(BuildContext context) {
@@ -418,11 +477,14 @@ class _SessionRow extends StatelessWidget {
     final date =
         '${DateFormat.E().format(session.completedAt.toLocal())} ${AnalyticsFormat.dayMonth(session.completedAt)}';
     final sets = session.sets
-        .map((s) => _Weights.set(s, unit))
+        .map((s) => _Weights.set(s, unit, compact: kind.isHold))
         .join(ExerciseHistoryStrings.setSeparator);
     final total = session.totalDistanceMeters;
-    final e1rm = byDistance
+    final longest = session.longestHoldSeconds;
+    final e1rm = kind == _HistoryKind.distance
         ? (total == null ? '' : DistanceFormatter.label(total, unit))
+        : kind.isHold
+        ? (longest == null ? '' : _Weights.clock(longest))
         : session.bestEstimatedMaxKg == null
         ? ''
         : _Weights.weight(session.bestEstimatedMaxKg!, unit);
@@ -495,4 +557,30 @@ class _SessionRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Which layout the page uses, from the exercise's logging type.
+enum _HistoryKind {
+  strength,
+  distance,
+
+  /// A strength exercise logged by time: dead hangs, planks.
+  hold,
+
+  /// A strength exercise logged by weight and time.
+  weightedHold;
+
+  bool get isHold => this == hold || this == weightedHold;
+
+  static _HistoryKind of(ExerciseDetailViewData? detail) =>
+      switch (detail?.loggingType) {
+        ExerciseLoggingType.distance => distance,
+        ExerciseLoggingType.duration
+            when detail!.modality == ExerciseModality.strength =>
+          hold,
+        ExerciseLoggingType.durationWeight
+            when detail!.modality == ExerciseModality.strength =>
+          weightedHold,
+        _ => strength,
+      };
 }

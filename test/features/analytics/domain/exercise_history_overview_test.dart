@@ -200,4 +200,69 @@ void main() {
     expect(overview.bestEstimatedMax, isNull);
     expect(overview.bestVolume, isNull);
   });
+
+  group('holds', () {
+    WorkoutHistorySetItem hold(int i, int seconds, {double? kg}) =>
+        WorkoutHistorySetItem(
+          id: 'h$i-$seconds-$kg',
+          setIndex: i,
+          setType: SetType.working,
+          completed: true,
+          skipped: false,
+          actualDurationSeconds: seconds,
+          actualWeightKg: kg,
+          loggingType: kg == null
+              ? ExerciseLoggingType.duration
+              : ExerciseLoggingType.durationWeight,
+        );
+
+    ExerciseHistoryOverview overview(
+      List<(int, List<WorkoutHistorySetItem>)> days,
+    ) => ExerciseHistoryOverview.from(
+      [
+        for (final (day, sets) in days)
+          session('s$day', DateTime(2026, 12, day), sets),
+      ],
+      range: ExerciseHistoryRange.allTime,
+      now: now,
+    );
+
+    test('longest hold, most time, most holds and totals', () {
+      final o = overview([
+        (1, [hold(0, 30), hold(1, 75)]),
+        (8, [hold(0, 60), hold(1, 60), hold(2, 60)]),
+        // A later tie does not replace the earlier record.
+        (15, [hold(0, 75)]),
+      ]);
+      expect(o.longestHold!.seconds, 75);
+      expect(o.longestHold!.date, DateTime(2026, 12, 1));
+      expect(o.longestHold!.weightKg, isNull);
+      expect(o.mostHoldTime!.seconds, 180);
+      expect(o.mostHoldTime!.date, DateTime(2026, 12, 8));
+      expect(o.mostHolds!.count, 3);
+      expect(o.heaviestHold, isNull);
+      expect(o.totalHoldSeconds, 360);
+      expect(o.longestHoldTrend.map((p) => p.value), [75, 60, 75]);
+      expect(o.holdTimeTrend.map((p) => p.value), [105, 180, 75]);
+      expect(o.sessions.first.longestHoldSeconds, 75);
+      // Strength records stay empty for holds.
+      expect(o.bestEstimatedMax, isNull);
+      expect(o.heaviestSet, isNull);
+      expect(o.mostReps, isNull);
+    });
+
+    test('weighted: longest time wins, a tie goes to the heavier hold', () {
+      final o = overview([
+        (1, [hold(0, 60, kg: 10), hold(1, 40, kg: 25)]),
+        (8, [hold(0, 60, kg: 20), hold(1, 45, kg: 25)]),
+      ]);
+      expect(o.longestHold!.seconds, 60);
+      expect(o.longestHold!.weightKg, 20);
+      expect(o.longestHold!.date, DateTime(2026, 12, 8));
+      // Heaviest weight wins; a tie goes to the longer hold.
+      expect(o.heaviestHold!.weightKg, 25);
+      expect(o.heaviestHold!.seconds, 45);
+      expect(o.heaviestHold!.date, DateTime(2026, 12, 8));
+    });
+  });
 }

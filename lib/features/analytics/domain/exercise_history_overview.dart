@@ -43,6 +43,10 @@ class ExerciseHistorySetSummary {
 
   bool get hasDistance => (distanceMeters ?? 0) > 0;
 
+  /// A timed set with no reps or distance: a hold, weighted or not.
+  bool get isHold =>
+      (durationSeconds ?? 0) > 0 && (reps ?? 0) == 0 && !hasDistance;
+
   /// Seconds per metre when both distance and time were logged.
   double? get secondsPerMetre => hasDistance && (durationSeconds ?? 0) > 0
       ? durationSeconds! / distanceMeters!
@@ -61,6 +65,8 @@ class ExerciseHistorySessionSummary {
     this.totalDistanceMeters,
     this.longestSetMeters,
     this.bestSecondsPerMetre,
+    this.longestHoldSeconds,
+    this.totalHoldSeconds,
   });
 
   final String sessionId;
@@ -84,6 +90,12 @@ class ExerciseHistorySessionSummary {
 
   /// Fastest pace among sets with both distance and time; null when none.
   final double? bestSecondsPerMetre;
+
+  /// Longest single hold; null when none.
+  final int? longestHoldSeconds;
+
+  /// Sum of hold times; null when none.
+  final int? totalHoldSeconds;
 }
 
 /// A best performance and when it happened.
@@ -95,6 +107,8 @@ class ExerciseHistoryBest {
     this.reps,
     this.distanceMeters,
     this.secondsPerMetre,
+    this.seconds,
+    this.count,
   });
 
   final DateTime date;
@@ -105,6 +119,12 @@ class ExerciseHistoryBest {
   final int? reps;
   final double? distanceMeters;
   final double? secondsPerMetre;
+
+  /// A hold time, or a session's total hold time.
+  final int? seconds;
+
+  /// Sets in one session.
+  final int? count;
 }
 
 /// Everything one exercise's history page shows for a range.
@@ -121,6 +141,10 @@ class ExerciseHistoryOverview {
     this.longestSet,
     this.longestSession,
     this.bestPace,
+    this.longestHold,
+    this.mostHoldTime,
+    this.heaviestHold,
+    this.mostHolds,
   });
 
   factory ExerciseHistoryOverview.from(
@@ -144,6 +168,10 @@ class ExerciseHistoryOverview {
     ExerciseHistoryBest? longestSet;
     ExerciseHistoryBest? longestSession;
     ExerciseHistoryBest? bestPace;
+    ExerciseHistoryBest? longestHold;
+    ExerciseHistoryBest? mostHoldTime;
+    ExerciseHistoryBest? heaviestHold;
+    ExerciseHistoryBest? mostHolds;
     // Oldest first so ties keep the earliest date.
     for (final session in sessions.reversed) {
       final date = session.completedAt;
@@ -168,7 +196,40 @@ class ExerciseHistoryOverview {
           (bestPace == null || pace < bestPace.secondsPerMetre!)) {
         bestPace = ExerciseHistoryBest(date: date, secondsPerMetre: pace);
       }
+      final holdTime = session.totalHoldSeconds;
+      if (holdTime != null && holdTime > (mostHoldTime?.seconds ?? 0)) {
+        mostHoldTime = ExerciseHistoryBest(date: date, seconds: holdTime);
+      }
+      final holds = session.sets.where((set) => set.isHold).length;
+      if (holds > (mostHolds?.count ?? 0)) {
+        mostHolds = ExerciseHistoryBest(date: date, count: holds);
+      }
       for (final set in session.sets) {
+        if (set.isHold) {
+          final seconds = set.durationSeconds!;
+          final weight = set.weightKg ?? 0;
+          // Longest time wins; a tie goes to the heavier hold.
+          if (seconds > (longestHold?.seconds ?? 0) ||
+              (seconds == longestHold?.seconds &&
+                  weight > (longestHold?.weightKg ?? 0))) {
+            longestHold = ExerciseHistoryBest(
+              date: date,
+              seconds: seconds,
+              weightKg: weight > 0 ? weight : null,
+            );
+          }
+          // Heaviest weight wins; a tie goes to the longer hold.
+          if (weight > 0 &&
+              (weight > (heaviestHold?.weightKg ?? 0) ||
+                  (weight == heaviestHold?.weightKg &&
+                      seconds > heaviestHold!.seconds!))) {
+            heaviestHold = ExerciseHistoryBest(
+              date: date,
+              seconds: seconds,
+              weightKg: weight,
+            );
+          }
+        }
         final reps = set.reps ?? 0;
         final weight = set.weightKg ?? 0;
         if (set.isWeighted &&
@@ -201,6 +262,10 @@ class ExerciseHistoryOverview {
       longestSet: longestSet,
       longestSession: longestSession,
       bestPace: bestPace,
+      longestHold: longestHold,
+      mostHoldTime: mostHoldTime,
+      heaviestHold: heaviestHold,
+      mostHolds: mostHolds,
     );
   }
 
@@ -218,6 +283,38 @@ class ExerciseHistoryOverview {
 
   /// Fastest pace in the range (lowest seconds per metre).
   final ExerciseHistoryBest? bestPace;
+
+  /// Longest single hold in the range; carries its weight when loaded.
+  final ExerciseHistoryBest? longestHold;
+
+  /// Most hold time in one session in the range.
+  final ExerciseHistoryBest? mostHoldTime;
+
+  /// Heaviest loaded hold in the range, with its time.
+  final ExerciseHistoryBest? heaviestHold;
+
+  /// Most holds in one session in the range.
+  final ExerciseHistoryBest? mostHolds;
+
+  /// Hold time across every session in the range; null when none.
+  int? get totalHoldSeconds {
+    final totals = sessions.map((s) => s.totalHoldSeconds).nonNulls;
+    return totals.isEmpty ? null : totals.fold<int>(0, (a, b) => a + b);
+  }
+
+  /// Longest hold per session, oldest first, in seconds.
+  List<({DateTime date, double value})> get longestHoldTrend => [
+    for (final s in sessions.reversed)
+      if (s.longestHoldSeconds != null)
+        (date: s.completedAt, value: s.longestHoldSeconds!.toDouble()),
+  ];
+
+  /// Hold time per session, oldest first, in seconds.
+  List<({DateTime date, double value})> get holdTimeTrend => [
+    for (final s in sessions.reversed)
+      if (s.totalHoldSeconds != null)
+        (date: s.completedAt, value: s.totalHoldSeconds!.toDouble()),
+  ];
 
   /// Distance across every session in the range; null when none.
   double? get totalDistanceMeters {
@@ -262,6 +359,8 @@ class ExerciseHistoryOverview {
     double? distance;
     double? longest;
     double? pace;
+    int? holdLongest;
+    int? holdTotal;
     for (final exercise in session.exercises) {
       for (final set in exercise.sets) {
         if (!_isWorking(set)) continue;
@@ -272,6 +371,13 @@ class ExerciseHistoryOverview {
           distanceMeters: set.actualDistanceMeters,
         );
         sets.add(summary);
+        if (summary.isHold) {
+          final seconds = summary.durationSeconds!;
+          holdTotal = (holdTotal ?? 0) + seconds;
+          holdLongest = holdLongest == null || seconds > holdLongest
+              ? seconds
+              : holdLongest;
+        }
         if (summary.hasDistance) {
           final metres = summary.distanceMeters!;
           distance = (distance ?? 0) + metres;
@@ -304,6 +410,8 @@ class ExerciseHistoryOverview {
       totalDistanceMeters: distance,
       longestSetMeters: longest,
       bestSecondsPerMetre: pace,
+      longestHoldSeconds: holdLongest,
+      totalHoldSeconds: holdTotal,
     );
   }
 
