@@ -45,6 +45,10 @@ class WorkoutHistoryStrings {
   static String weightTimesReps(String weight, String unit, String reps) =>
       '$weight $unit × $reps';
 
+  /// A weighted hold such as "20 kg × 45 s".
+  static String weightTimesTime(String weight, String unit, String time) =>
+      '$weight $unit × $time';
+
   static String feelLabel(SessionFeel feel) => switch (feel) {
     SessionFeel.easy => 'Easy',
     SessionFeel.good => 'Good',

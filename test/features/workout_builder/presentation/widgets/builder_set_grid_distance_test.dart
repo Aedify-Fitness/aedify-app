@@ -128,4 +128,38 @@ void main() {
     );
     expect(field(tester, 'builder_weight_w'), '220.46');
   });
+
+  testWidgets('weighted holds plan a weight and a time, no reps', (
+    tester,
+  ) async {
+    const hold = SetPrescriptionDraft(
+      id: 'h1',
+      setIndex: 0,
+      setType: SetType.working,
+      prescribedWeightKg: 20,
+      durationSeconds: 45,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: BuilderSetGrid(
+            sets: const [hold],
+            loggingType: ExerciseLoggingType.durationWeight,
+            unit: PreferredUnit.metric,
+            onUpdate: (_) {},
+            onRemove: (_) {},
+            onAdd: () {},
+            onRest: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text(AppStrings.weight), findsOneWidget);
+    expect(find.text(WorkoutBuilderStrings.time), findsOneWidget);
+    expect(find.text(AppStrings.reps), findsNothing);
+    expect(find.byKey(const ValueKey('builder_reps_h1')), findsNothing);
+    expect(field(tester, 'builder_weight_h1'), '20');
+    expect(field(tester, 'builder_duration_h1'), '0:45');
+  });
 }

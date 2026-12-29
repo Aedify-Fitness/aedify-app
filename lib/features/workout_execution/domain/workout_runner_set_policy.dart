@@ -16,7 +16,11 @@ abstract final class WorkoutRunnerSetPolicy {
                   set.prescribedRepsMax == null &&
                   (set.actualDurationSeconds != null ||
                       set.actualDistanceMeters != null))
-          ? ExerciseLoggingType.duration
+          ? (set.prescribedDistanceMeters == null &&
+                    (set.prescribedWeightKg != null ||
+                        set.actualWeightKg != null)
+                ? ExerciseLoggingType.durationWeight
+                : ExerciseLoggingType.duration)
           : set.prescribedWeightKg != null || set.actualWeightKg != null
           ? ExerciseLoggingType.repsWeight
           : ExerciseLoggingType.repsOnly);
@@ -42,6 +46,7 @@ abstract final class WorkoutRunnerSetPolicy {
       ExerciseLoggingType.repsOnly => reps,
       ExerciseLoggingType.duration => duration,
       ExerciseLoggingType.distance => distance,
+      ExerciseLoggingType.durationWeight => duration && weight,
       null => reps || duration || distance,
     };
   }
@@ -119,6 +124,8 @@ abstract final class WorkoutRunnerSetPolicy {
       ExerciseLoggingType.repsOnly => set.actualReps != null,
       ExerciseLoggingType.duration => set.actualDurationSeconds != null,
       ExerciseLoggingType.distance => set.actualDistanceMeters != null,
+      ExerciseLoggingType.durationWeight =>
+        set.actualDurationSeconds != null && set.actualWeightKg != null,
     };
   }
 }

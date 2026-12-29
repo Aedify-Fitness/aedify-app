@@ -139,6 +139,7 @@ class DriftExerciseRepository implements ExerciseRepository {
           .toList(),
       isFavorite: exercise.isFavorite,
       isSubstitutedOut: exercise.isSubstitutedOut,
+      isCustom: exercise.isCustom,
       loggingType: _resolveLoggingType(
         exercise.loggingType,
         exerciseId: exercise.id,

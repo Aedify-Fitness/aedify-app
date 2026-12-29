@@ -2,7 +2,10 @@ enum ExerciseLoggingType {
   repsWeight,
   repsOnly,
   duration,
-  distance;
+  distance,
+
+  /// A timed set with an external load: weighted holds and carries.
+  durationWeight;
 
   String get dbValue => name;
 

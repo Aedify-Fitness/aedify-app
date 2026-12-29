@@ -203,6 +203,9 @@ abstract final class _Weights {
     }
     if (reps > 0) return ExerciseHistoryStrings.repsOnly(reps);
     final seconds = set.durationSeconds ?? 0;
+    if (weight > 0 && seconds > 0 && !set.hasDistance) {
+      return ExerciseHistoryStrings.weightedHold(number(weight, unit), seconds);
+    }
     if (set.hasDistance) {
       final distance = DistanceFormatter.label(set.distanceMeters!, unit);
       return seconds > 0

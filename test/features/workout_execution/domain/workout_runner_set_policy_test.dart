@@ -381,4 +381,70 @@ void main() {
       isFalse,
     );
   });
+
+  test('weighted holds need both a time and a weight', () {
+    WorkoutRunnerSetItem set({double? kg, int? seconds}) =>
+        WorkoutRunnerSetItem(
+          id: 'h',
+          exerciseId: 1639,
+          setIndex: 0,
+          setType: SetType.working,
+          performedAt: DateTime(2026, 12, 29),
+          completed: true,
+          skipped: false,
+          actualWeightKg: kg,
+          actualDurationSeconds: seconds,
+        );
+    const type = ExerciseLoggingType.durationWeight;
+    expect(
+      WorkoutRunnerSetPolicy.canComplete(set(seconds: 45), loggingType: type),
+      isFalse,
+    );
+    expect(
+      WorkoutRunnerSetPolicy.canComplete(set(kg: 20), loggingType: type),
+      isFalse,
+    );
+    expect(
+      WorkoutRunnerSetPolicy.canComplete(
+        set(kg: 20, seconds: 45),
+        loggingType: type,
+      ),
+      isTrue,
+    );
+    expect(
+      WorkoutRunnerSetPolicy.hasCompletedLog(
+        set(kg: 20, seconds: 45),
+        loggingType: type,
+      ),
+      isTrue,
+    );
+  });
+
+  test('weight and time targets autofill and infer the weighted hold type', () {
+    final target = WorkoutRunnerSetItem(
+      id: 'h',
+      exerciseId: 1639,
+      setIndex: 0,
+      setType: SetType.working,
+      performedAt: DateTime(2026, 12, 29),
+      completed: false,
+      skipped: false,
+      prescribedWeightKg: 20,
+      prescribedDurationSeconds: 45,
+    );
+    expect(
+      WorkoutRunnerSetPolicy.loggingType(target),
+      ExerciseLoggingType.durationWeight,
+    );
+    final filled = WorkoutRunnerSetPolicy.withTargets(target);
+    expect(filled.actualWeightKg, 20);
+    expect(filled.actualDurationSeconds, 45);
+    expect(
+      WorkoutRunnerSetPolicy.canComplete(
+        filled,
+        loggingType: ExerciseLoggingType.durationWeight,
+      ),
+      isTrue,
+    );
+  });
 }

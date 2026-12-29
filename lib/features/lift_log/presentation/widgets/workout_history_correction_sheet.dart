@@ -57,7 +57,8 @@ class _WorkoutHistoryCorrectionSheetState
         PreferredUnit.metric;
     final timed =
         type == ExerciseLoggingType.duration ||
-        type == ExerciseLoggingType.distance;
+        type == ExerciseLoggingType.distance ||
+        type == ExerciseLoggingType.durationWeight;
     _fields = {
       if (type == ExerciseLoggingType.distance)
         WorkoutHistoryStrings.meters: TextEditingController(
@@ -67,7 +68,8 @@ class _WorkoutHistoryCorrectionSheetState
         AppStrings.actualReps: TextEditingController(
           text: item.actualReps?.toString() ?? '',
         ),
-      if (type == ExerciseLoggingType.repsWeight)
+      if (type == ExerciseLoggingType.repsWeight ||
+          type == ExerciseLoggingType.durationWeight)
         AppStrings.actualWeight: TextEditingController(
           text: WeightFormatter.input(item.actualWeightKg, _unit),
         ),

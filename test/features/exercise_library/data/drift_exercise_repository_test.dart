@@ -255,6 +255,7 @@ void main() {
       expect(detail.videos.length, 1);
       expect(detail.videos.first.angle, ExerciseVideoAngle.front);
       expect(detail.steps.length, 2);
+      expect(detail.isCustom, isFalse);
     });
 
     test('returns null for missing exercise', () async {
@@ -335,6 +336,8 @@ void main() {
       final detail = await repository.getCustomExerciseDetail(id);
       expect(detail, isNotNull);
       expect(detail!.name, 'My Custom Exercise');
+      // The detail page shows its edit button only for custom exercises.
+      expect((await repository.getExerciseDetail(id))!.isCustom, isTrue);
     });
 
     test('createCustomExercise stores uuid and source=custom', () async {

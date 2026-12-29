@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:aedify/shared/domain/exercise_logging_type_resolver.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/core/db/daos/exercise_dao.dart';
 import 'package:uuid/uuid.dart';
@@ -65,6 +66,10 @@ class LoadWorkoutDraftUseCase {
     }
 
     final modalityMap = <int, String>{};
+    // Library exercises follow the app's current rule, so a rule change
+    // (holds now timed) reaches workouts saved before it. Custom exercises
+    // keep the type saved with the workout.
+    final loggingTypeMap = <int, String>{};
     if (_exerciseDao != null) {
       final exerciseIds = aggregate.exercises
           .map((e) => e.exerciseId)
@@ -72,7 +77,16 @@ class LoadWorkoutDraftUseCase {
           .toList();
       for (final id in exerciseIds) {
         final ex = await _exerciseDao.getExerciseById(id);
-        if (ex != null) modalityMap[id] = ex.modality;
+        if (ex == null) continue;
+        modalityMap[id] = ex.modality;
+        if (ex.isCustom) continue;
+        loggingTypeMap[id] = ExerciseLoggingTypeResolver.resolveStored(
+          exerciseId: ex.id,
+          modality: ex.modality,
+          loggingType: ex.loggingType,
+          equipment: ex.equipment,
+          force: ex.force,
+        ).dbValue;
       }
     }
 
@@ -96,7 +110,7 @@ class LoadWorkoutDraftUseCase {
             exerciseId: e.exerciseId,
             name: e.exerciseRef ?? '',
             modality: modalityMap[e.exerciseId] ?? '',
-            loggingType: e.loggingType,
+            loggingType: loggingTypeMap[e.exerciseId] ?? e.loggingType,
           ),
           sortOrder: e.sortOrder,
           exerciseRole: ExerciseRole.fromDb(e.exerciseRole),

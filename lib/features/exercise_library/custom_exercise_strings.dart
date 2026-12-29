@@ -85,6 +85,7 @@ abstract final class CustomExerciseStrings {
     ExerciseLoggingType.repsOnly => 'Reps only',
     ExerciseLoggingType.duration => 'Time',
     ExerciseLoggingType.distance => AppStrings.distance,
+    ExerciseLoggingType.durationWeight => 'Weight × time',
   };
 
   static String loggingExample(
@@ -95,5 +96,7 @@ abstract final class CustomExerciseStrings {
     ExerciseLoggingType.repsOnly => '12 reps',
     ExerciseLoggingType.duration => '0:45',
     ExerciseLoggingType.distance => metric ? '400 m' : '440 yd',
+    ExerciseLoggingType.durationWeight =>
+      metric ? '20 kg × 0:45' : '45 lb × 0:45',
   };
 }

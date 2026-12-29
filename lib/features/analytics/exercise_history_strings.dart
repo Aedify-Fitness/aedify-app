@@ -52,6 +52,8 @@ abstract final class ExerciseHistoryStrings {
   static String compactSet(String weight, int reps) => '$weight×$reps';
   static String repsOnly(int reps) => '$reps reps';
   static String seconds(int seconds) => '$seconds s';
+  static String weightedHold(String weight, int seconds) =>
+      '$weight × $seconds s';
   static String meters(String meters) => '$meters m';
   static const setSeparator = ' · ';
 }

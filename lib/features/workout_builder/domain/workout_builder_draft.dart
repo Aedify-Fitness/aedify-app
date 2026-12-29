@@ -46,7 +46,9 @@ class WorkoutBuilderDraft {
       final loggingType = ExerciseLoggingType.fromDbWithDefault(
         exercise.exercise.loggingType,
       );
-      final isDurationType = loggingType == ExerciseLoggingType.duration;
+      final isDurationType =
+          loggingType == ExerciseLoggingType.duration ||
+          loggingType == ExerciseLoggingType.durationWeight;
       final isDistanceType = loggingType == ExerciseLoggingType.distance;
       for (final set in exercise.sets) {
         final effectiveRest =

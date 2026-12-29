@@ -1,5 +1,27 @@
 # Aedify — Implementation Status
 
+## 2026-12-29 — Timed holds and the weight-and-time set type
+
+**Completed**
+- `ExerciseLoggingType.durationWeight` (stored as `durationWeight` in the existing text columns; no migration).
+- `ExerciseLoggingTypeResolver`: strength + `ExerciseForce.hold` → `duration` for equipment in the reps-only set (or none), else `durationWeight`. Exceptions: `holdTaggedRepExerciseIds` (573, 1158, 1333, 1522, 1572, 1592, 1593, 1774) keep the equipment rule. New `resolveStored(...)` for raw exercise rows.
+- Set rules: `WorkoutRunnerSetPolicy` (inference: a time target plus weight, without distance → `durationWeight`; `canComplete` and `hasCompletedLog` need time and weight), `WorkoutHistorySetItem.hasCompletedLog`, `WorkoutHistorySetCorrection`, and the analytics `_hasResults`. Volume, e1RM, PRs and plateaus stay reps × weight only.
+- UI: builder grid (Weight + Time, duration estimate), runner table (weight, duration; weight is the primary input; target "20 × 45s"), history row and correction sheet (weight + seconds), exercise history set label, and the custom exercise logging cards (a fifth card).
+- Existing plans: `LoadWorkoutDraftUseCase` and `StartWorkoutSessionUseCase` use the library exercise's current type, falling back to the saved snapshot for custom exercises. Programme sessions already used the current type.
+- `ExerciseRepository.getExerciseDetail` now sets `isCustom`. It was always false, which hid the custom-exercise edit button on the detail page, and the start-session rule needs it.
+- User decisions: holds minus mis-tagged; weight + time for loaded holds; carries treated like weighted holds; existing workouts switch.
+
+**Known limits**
+- Old rep targets on switched exercises are kept in storage but not shown; the user sets a target time.
+- Exercise history's best tiles (heaviest set, most reps) don't yet have a "longest hold" equivalent for timed holds.
+- At 320 px with 2× text the builder grid squeezes its headings and values. That already happens for reps + weight; not changed here.
+- Medicine Ball Hollow Hold logs time without weight, because medicine-ball exercises are reps-only elsewhere.
+
+**Verification**
+- Resolver tests, including a check of all 51 bundled strength holds against the rule. Set-policy tests (completion, autofill, inference). Builder grid, history row and runner column tests. Start-session test: a library hold saved as reps starts timed, while the custom-exercise snapshot test still holds. Repository test: `isCustom` mapped.
+- Previews: Dead Hang and Plate Weighted Dead Hang in the logger and builder at 390 px 1× and 320 px 2×.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,328 tests, all passed.
+
 ## 2026-12-28 — Rest chime releases the audio session (iOS)
 
 **Completed**

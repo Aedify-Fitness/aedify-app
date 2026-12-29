@@ -190,6 +190,11 @@ class BuilderSetGrid extends StatelessWidget {
       unit.distanceUnit,
       WorkoutBuilderStrings.time,
     ],
+    ExerciseLoggingType.durationWeight => [
+      WorkoutBuilderStrings.type,
+      AppStrings.weight,
+      WorkoutBuilderStrings.time,
+    ],
   };
 
   @override
@@ -417,7 +422,8 @@ class _SetRowState extends State<_SetRow> {
           widget.onUpdate(_current);
         },
       ),
-      if (widget.loggingType == ExerciseLoggingType.repsWeight)
+      if (widget.loggingType == ExerciseLoggingType.repsWeight ||
+          widget.loggingType == ExerciseLoggingType.durationWeight)
         _FieldCell(
           key: ValueKey('builder_weight_$id'),
           controller: _weight,

@@ -260,6 +260,12 @@ class AnalyticsViewMapper {
       log.actualDistanceMeters != null &&
           log.actualDistanceMeters!.isFinite &&
           log.actualDistanceMeters! > 0,
+    ExerciseLoggingType.durationWeight =>
+      log.actualDurationSeconds != null &&
+          log.actualDurationSeconds! > 0 &&
+          log.actualWeightKg != null &&
+          log.actualWeightKg!.isFinite &&
+          log.actualWeightKg! >= 0,
     null =>
       log.actualReps != null && log.actualReps! > 0 ||
           log.actualDurationSeconds != null && log.actualDurationSeconds! > 0,

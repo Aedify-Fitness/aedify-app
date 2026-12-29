@@ -505,6 +505,10 @@ abstract final class _RunnerTableLayout {
         _RunnerColumn.distance,
         _RunnerColumn.duration,
       ],
+      ExerciseLoggingType.durationWeight => [
+        _RunnerColumn.weight,
+        _RunnerColumn.duration,
+      ],
     },
     _RunnerColumn.rpe,
     _RunnerColumn.log,
@@ -541,6 +545,7 @@ abstract final class _RunnerTableLayout {
     ExerciseLoggingType.repsOnly => _RunnerColumn.reps,
     ExerciseLoggingType.duration => _RunnerColumn.duration,
     ExerciseLoggingType.distance => _RunnerColumn.distance,
+    ExerciseLoggingType.durationWeight => _RunnerColumn.weight,
   };
 
   static String heading(_RunnerColumn column, PreferredUnit unit) =>
@@ -1390,6 +1395,11 @@ abstract final class _RunnerSetFormatting {
       return '${WeightFormatter.input(weight, unit)} × $reps';
     }
     if (reps != null) return reps;
+    final seconds = set.prescribedDurationSeconds;
+    if (weight != null && seconds != null) {
+      return '${WeightFormatter.input(weight, unit)} × '
+          '$seconds${AppStrings.secondsUnitAbbreviation}';
+    }
     if (weight != null) return WeightFormatter.label(weight, unit);
     if (set.prescribedDurationSeconds != null) {
       return '${set.prescribedDurationSeconds}${AppStrings.secondsUnitAbbreviation}';

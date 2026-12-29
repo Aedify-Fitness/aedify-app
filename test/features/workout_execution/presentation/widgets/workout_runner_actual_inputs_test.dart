@@ -228,6 +228,10 @@ void main() {
             AppStrings.metresUnitAbbreviation,
             WorkoutRunnerStrings.durationColumn,
           ],
+          ExerciseLoggingType.durationWeight => [
+            AppStrings.metricWeightUnit,
+            WorkoutRunnerStrings.durationColumn,
+          ],
         },
         AppStrings.rpe,
         '',
@@ -240,6 +244,7 @@ void main() {
         ExerciseLoggingType.repsOnly => ['reps', 'rpe'],
         ExerciseLoggingType.duration => ['duration', 'distance', 'rpe'],
         ExerciseLoggingType.distance => ['distance', 'duration', 'rpe'],
+        ExerciseLoggingType.durationWeight => ['weight', 'duration', 'rpe'],
       };
       expect(
         tester.widgetList<TextField>(find.byType(TextField)).length,

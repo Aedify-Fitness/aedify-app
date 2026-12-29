@@ -115,6 +115,37 @@ void main() {
       expect(find.text('45 s · 400 m'), findsOneWidget);
     });
 
+    testWidgets('a weighted hold reads as weight × time', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          Column(
+            children: [
+              WorkoutHistorySetRow(
+                item: _set(
+                  actualReps: null,
+                  actualWeightKg: 20,
+                  actualDurationSeconds: 45,
+                  loggingType: ExerciseLoggingType.durationWeight,
+                ),
+              ),
+              WorkoutHistorySetRow(
+                item: _set(
+                  id: 's2',
+                  actualReps: null,
+                  actualWeightKg: null,
+                  actualDurationSeconds: 30,
+                  loggingType: ExerciseLoggingType.durationWeight,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(find.text('20 kg × 45 s'), findsOneWidget);
+      // Without a weight the set isn't a complete weighted-hold log.
+      expect(find.text('30 s'), findsNothing);
+    });
+
     testWidgets('a skipped set shows its status and planned target', (
       tester,
     ) async {

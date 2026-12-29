@@ -1,5 +1,14 @@
 # Aedify — Changelog
 
+## 2026-12-29 — Holds and carries log time, not reps
+
+- **Fixed:** Dead Hang and Plate Weighted Dead Hang (and other holds) showed reps. Cause: the dataset files them as strength exercises with a "Hold" force, and the app only timed holds for stretches; strength always logged reps.
+- **New rule for library strength holds** (43 exercises): unloaded holds (bodyweight, band, TRX, Bosu, medicine ball, pull-up bar) log **time**. Loaded holds and carries (plate, dumbbell, kettlebell, barbell), such as Plate Weighted Dead Hang, weighted planks, Weighted Wall Sit and Farmer Walk, log **weight and time**, a new set type.
+- Eight exercises the dataset tags "Hold" that are really done for reps keep reps: Plank Saw, Plank Jack, Plank Arm Lift, Alternating Heel Touch, Plank IYTW, Stir The Pot, Thoracic Spine Rotation and Kettlebell Farmers March.
+- **Weight and time sets:** the builder plans Weight + Time, and the logger shows kg/lb + Sec, autofills both from the targets, and needs both to log. History reads "20 kg × 45 s", exercise history "20 kg × 45 s", and the custom exercise page offers "Weight × time". They don't count toward reps volume, estimated 1RM or plateau checks.
+- **Saved workouts and programmes follow the new rule.** A library exercise now uses the app's current type when a saved workout is edited or started, so workouts saved with Dead Hang as reps switch to time; their old rep targets no longer show, so set target times once. Custom exercises keep the type saved with the workout, as before. Past history is unchanged.
+- **Also fixed:** the edit button on a custom exercise's detail page never appeared, because the detail loader didn't pass on "custom".
+
 ## 2026-12-28 — Music comes back up after the rest chime (iOS)
 
 - **Fixed:** after the in-app rest-end chime lowered other apps' music, the music stayed low. Cause: `audioplayers_darwin` 6.5.0 checks whether any player is playing before it marks the finished player as stopped, so it never deactivates its audio session. The app now deactivates the session itself when the chime ends (`AVAudioSession.setActive(false, .notifyOthersOnDeactivation)` over a new `aedify/audio_session` channel), so other apps' audio returns to full volume. Android already gave audio focus back on completion and is unchanged.

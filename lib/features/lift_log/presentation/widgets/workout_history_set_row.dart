@@ -193,6 +193,22 @@ abstract final class WorkoutHistoryFormat {
     required int? seconds,
     required double? meters,
   }) {
+    if (type == ExerciseLoggingType.durationWeight) {
+      final time = seconds == null
+          ? null
+          : WorkoutHistoryStrings.measured(
+              '$seconds',
+              AppStrings.secondsUnitAbbreviation,
+            );
+      if (time == null) return '';
+      return weightKg != null && weightKg > 0
+          ? WorkoutHistoryStrings.weightTimesTime(
+              number(unit.toDisplayWeight(weightKg)),
+              unit.weightUnit,
+              time,
+            )
+          : time;
+    }
     if (type == ExerciseLoggingType.duration ||
         type == ExerciseLoggingType.distance) {
       final time = seconds == null
