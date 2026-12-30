@@ -68,11 +68,11 @@ void main() {
   });
   tearDown(() => db.close());
 
-  test('canonical identities match the unchanged bundled catalogue', () async {
+  test('canonical identities match the published catalogue', () async {
     final json =
         jsonDecode(
               await File(
-                'assets/datasets/exercises/exercises.json',
+                'test/fixtures/exercise_library/catalogue/exercises.json',
               ).readAsString(),
             )
             as Map<String, dynamic>;

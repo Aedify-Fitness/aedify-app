@@ -86,9 +86,6 @@ import 'package:aedify/features/exercise_library/data/custom_exercise_media_stor
 import 'package:aedify/features/exercise_library/data/exercise_notes_repository.dart';
 import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_download_service.dart';
-import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_source.dart';
-import 'package:aedify/features/exercise_library/data/dataset/bundled_exercise_dataset_source.dart';
-import 'package:aedify/app/feature_flags/exercise_dataset_config.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_library_importer.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_video_playback_state.dart';
 import 'package:aedify/features/exercise_library/data/candidate_exercise_query_service.dart';
@@ -377,17 +374,8 @@ class AppProviders {
     return FirebaseStorageClient();
   });
 
-  static final useBundledExerciseDatasetProvider = Provider<bool>(
-    (ref) => ExerciseDatasetConfig.useBundledExercises,
-  );
-
   static final exerciseDatasetDownloadServiceProvider =
-      Provider<ExerciseDatasetSource>((ref) {
-        if (ref.watch(useBundledExerciseDatasetProvider)) {
-          return BundledExerciseDatasetSource(
-            fileStore: ref.read(localFileStoreProvider),
-          );
-        }
+      Provider<ExerciseDatasetDownloadService>((ref) {
         return ExerciseDatasetDownloadService(
           authService: ref.read(firebaseAuthServiceProvider),
           storageClient: ref.read(firebaseStorageClientProvider),

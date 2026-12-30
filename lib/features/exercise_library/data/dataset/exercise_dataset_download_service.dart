@@ -8,10 +8,9 @@ import 'package:aedify/core/storage/local_file_store.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_download_failure.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_download_result.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_manifest.dart';
-import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_source.dart';
 import 'package:aedify/shared/constants/db_constants.dart';
 
-class ExerciseDatasetDownloadService extends ExerciseDatasetSource {
+class ExerciseDatasetDownloadService {
   ExerciseDatasetDownloadService({
     required FirebaseAuthService authService,
     required FirebaseStorageClient storageClient,
@@ -29,10 +28,6 @@ class ExerciseDatasetDownloadService extends ExerciseDatasetSource {
 
   static const String manifestRemotePath = 'datasets/exercises/manifest.json';
 
-  @override
-  bool get requiresNetwork => true;
-
-  @override
   Future<ExerciseDatasetManifest> fetchManifest() async {
     try {
       _logger.info('Auth — ensureAnonymousSignIn');
@@ -76,7 +71,6 @@ class ExerciseDatasetDownloadService extends ExerciseDatasetSource {
     }
   }
 
-  @override
   Future<ExerciseDatasetDownloadResult> downloadActiveDataset() async {
     _logger.info('Download active dataset — start');
     final manifest = await fetchManifest();
@@ -140,7 +134,6 @@ class ExerciseDatasetDownloadService extends ExerciseDatasetSource {
     );
   }
 
-  @override
   bool hasCompatibleMinimumAppSchema(ExerciseDatasetManifest manifest) {
     return DbConstants.supportedExerciseDatasetSchemaVersion >=
         manifest.active.minimumSupportedAppSchemaVersion;

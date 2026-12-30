@@ -121,9 +121,11 @@ void main() {
       );
     });
 
-    test('every bundled strength hold resolves as decided', () {
+    test('every catalogue strength hold resolves as decided', () {
       final raw = jsonDecode(
-        File('assets/datasets/exercises/exercises.json').readAsStringSync(),
+        File(
+          'test/fixtures/exercise_library/catalogue/exercises.json',
+        ).readAsStringSync(),
       );
       final items =
           (raw is List ? raw : (raw as Map).values.whereType<List>().first)

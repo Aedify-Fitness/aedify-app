@@ -1,5 +1,11 @@
 # Aedify — Changelog
 
+## 2026-12-30 — Exercises load from Firebase again
+
+- The app downloads the exercise library from Firebase Storage again. The temporary copy shipped inside the app since 2026-11-07 is gone, along with its build flag `AEDIFY_USE_BUNDLED_EXERCISES`.
+- A first install now needs a connection to load exercises. Libraries already on a device stay and keep working offline.
+- The live Firebase check (sign-in, download, import, offline use) passed on the iOS simulator. Android has not been checked live.
+
 ## 2026-12-30 — M7 AI infrastructure
 
 - **Added the shared AI layer** that later milestones build on: a registry of AI operations, prompt building from the bundled instruction set and reference files, exercise candidate selection, OpenAI/Anthropic/Gemini adapters using the user's own key, local validation of every answer, one automatic repair (plus one the user can ask for), consent, cost checks, cancellation and local run records.

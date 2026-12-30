@@ -16,6 +16,7 @@ import 'package:aedify/features/onboarding/data/drift_onboarding_repository.dart
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/domain/experience_level.dart';
 import 'package:aedify/shared/domain/profile_strength_lift.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,9 +45,6 @@ void main() {
           AppProviders.localFileStoreProvider.overrideWithValue(
             LocalFileStore(basePath: root.path),
           ),
-          AppProviders.useBundledExerciseDatasetProvider.overrideWithValue(
-            true,
-          ),
           AppProviders.firebaseAuthServiceProvider.overrideWith(
             (_) => throw StateError('Firebase must remain unused'),
           ),
@@ -74,10 +72,7 @@ void main() {
         ],
       );
       try {
-        await container
-            .read(AppProviders.exerciseDatasetSyncControllerProvider.notifier)
-            .initialize();
-        expect((await db.select(db.exercises).get()).length, 1902);
+        await _StrengthExercises.seed(db);
         await DriftOnboardingRepository(database: db).completeOnboarding(
           const OnboardingDraft(
             experienceLevel: ExperienceLevel.intermediate,
@@ -173,6 +168,38 @@ void main() {
       }
     },
   );
+}
+
+/// The three catalogue exercises that profile maxes link to.
+abstract final class _StrengthExercises {
+  static const _names = {
+    ProfileStrengthLift.bench: 'Barbell Bench Press',
+    ProfileStrengthLift.squat: 'Barbell Squat',
+    ProfileStrengthLift.deadlift: 'Barbell Deadlift',
+  };
+
+  static Future<void> seed(AppDatabase db) async {
+    final now = DateTime.utc(2026);
+    for (final MapEntry(key: lift, value: name) in _names.entries) {
+      await db
+          .into(db.exercises)
+          .insert(
+            ExercisesCompanion.insert(
+              id: Value(lift.exerciseId),
+              source: 'musclewiki',
+              name: name,
+              nameNormalized: name.toLowerCase(),
+              primaryMusclesJson: '[]',
+              muscleGroupsJson: '[]',
+              modality: 'strength',
+              gripsJson: '[]',
+              stepsJson: '[]',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+    }
+  }
 }
 
 class _BlockedHttp extends HttpOverrides {

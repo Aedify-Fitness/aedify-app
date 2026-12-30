@@ -1,5 +1,7 @@
 # Temporary bundled exercise library
 
+> **Removed on 2026-12-30.** The app loads exercises from Firebase again and the build flag no longer exists. The files below are kept only as test fixtures in `test/fixtures/exercise_library/catalogue/`. The rest of this page is history.
+
 Date: 2026-11-07. The user explicitly requested using their local exercise catalogue while Firebase Storage payment/setup is deferred. This is a temporary source override, not a change to the locked Firebase publishing contract. M7 remains unstarted.
 
 ## Supplied files

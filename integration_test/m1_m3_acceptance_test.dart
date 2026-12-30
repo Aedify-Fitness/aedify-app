@@ -235,9 +235,6 @@ void main() {
         overrides: [
           AppProviders.appDatabaseProvider.overrideWithValue(db),
           AppProviders.firebaseAuthServiceProvider.overrideWithValue(auth),
-          AppProviders.useBundledExerciseDatasetProvider.overrideWithValue(
-            false,
-          ),
           AppProviders.firebaseStorageClientProvider.overrideWithValue(storage),
           AppProviders.localFileStoreProvider.overrideWithValue(
             LocalFileStore(basePath: root.path),

@@ -276,6 +276,24 @@ void main() {
       },
     );
 
+    test('the app loads exercises from Firebase', () {
+      final container = ProviderContainer(
+        overrides: [
+          AppProviders.firebaseAuthServiceProvider.overrideWithValue(
+            _StubAuthService(),
+          ),
+          AppProviders.firebaseStorageClientProvider.overrideWithValue(
+            _StubStorageClient(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      expect(
+        container.read(AppProviders.exerciseDatasetDownloadServiceProvider),
+        isA<ExerciseDatasetDownloadService>(),
+      );
+    });
+
     test('initial state is never synced when no local meta exists', () async {
       final container = createContainer(
         database: db,

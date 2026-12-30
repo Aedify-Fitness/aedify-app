@@ -1,5 +1,22 @@
 # Aedify — Implementation Status
 
+## 2026-12-30 — Firebase exercise loading restored
+
+**Completed**
+- Removed `BundledExerciseDatasetSource`, `ExerciseDatasetSource`, `ExerciseDatasetConfig`, `useBundledExerciseDatasetProvider`, their strings and tests, and the packaged `assets/datasets/exercises/`. `exerciseDatasetDownloadServiceProvider` always returns the Firebase `ExerciseDatasetDownloadService`, and sync checks the connection first.
+- The catalogue files moved unchanged to `test/fixtures/exercise_library/catalogue/`, because two unit tests check against them. They are not shipped.
+- `integration_test/profile_strength_baselines_test.dart` seeds its three exercises instead of importing the packaged catalogue.
+
+**Needed in Firebase**
+- Anonymous sign-in enabled, and Storage rules that let signed-in users read `datasets/exercises/`.
+- `datasets/exercises/manifest.json` and `datasets/exercises/exercises.json` uploaded, matching the size and SHA-256 in the manifest.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean; all 2,528 host tests passed, run in four parts.
+- Live Firebase, run at the user's request: `integration_test/m2_live_firebase_acceptance_test.dart` passed on the iPhone 18 Pro/iOS 27 simulator. It covers anonymous sign-in, manifest and dataset download, import, an unchanged second refresh, and offline search and detail after reopening.
+- `integration_test/profile_strength_baselines_test.dart` (changed above) passed on the same simulator.
+- Not run: live Firebase on Android or a physical device. M3 real-key and M6 physical-device checks remain on hold.
+
 ## 2026-12-30 — M7 AI infrastructure
 
 **Completed** (tickets M7-001 to M7-010; started on the user's instruction, which replaces the earlier "Do not start M7" note)

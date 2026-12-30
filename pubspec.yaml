@@ -92,7 +92,6 @@ flutter:
     - assets/svgs/solid/
     - assets/svgs/outline/
     - assets/svgs/bodymap/
-    - assets/datasets/exercises/
     - assets/sounds/
     - assets/ai/
     - assets/reference/
