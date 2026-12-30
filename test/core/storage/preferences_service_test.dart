@@ -59,6 +59,10 @@ void main() {
           'theme_mode',
           'last_opened_library_filter',
           'feature_flag_overrides',
+          'paused_workout_session_id',
+          'vibrate_on_rest_end',
+          'sound_on_rest_end',
+          'rest_alarm_permission_asked',
         }),
       );
     });

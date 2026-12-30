@@ -9,6 +9,147 @@ import 'package:path/path.dart' as p;
 void main() {
   group('Migration', () {
     test(
+      'v24 upgrade keeps the reminder and leaves its time unset (08:00)',
+      () async {
+        final root = await Directory.systemTemp.createTemp('reminder_v25_');
+        addTearDown(() => root.delete(recursive: true));
+        final file = File(p.join(root.path, 'fixture.sqlite'));
+        final original = AppDatabase(NativeDatabase(file));
+        final now = DateTime.utc(2026, 12, 23);
+        await original
+            .into(original.progressMediaReminderSettings)
+            .insert(
+              ProgressMediaReminderSettingsCompanion.insert(
+                enabled: const Value(true),
+                cadence: const Value('monthly'),
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await original.customStatement(
+          'ALTER TABLE progress_media_reminder_settings '
+          'DROP COLUMN remind_at_minutes',
+        );
+        await original.customStatement('PRAGMA user_version = 24');
+        await original.close();
+
+        final upgraded = AppDatabase(NativeDatabase(file));
+        addTearDown(upgraded.close);
+        final row =
+            (await upgraded
+                    .select(upgraded.progressMediaReminderSettings)
+                    .get())
+                .single;
+        expect(row.enabled, isTrue);
+        expect(row.cadence, 'monthly');
+        expect(row.remindAtMinutes, isNull);
+        expect(
+          (await upgraded.select(upgraded.schemaMigrationsLog).get()).any(
+            (m) => m.fromVersion == 24 && m.toVersion == 25,
+          ),
+          isTrue,
+        );
+      },
+    );
+    test(
+      'v23 upgrade keeps exercises and adds the custom exercise fields',
+      () async {
+        final root = await Directory.systemTemp.createTemp('custom_v24_');
+        addTearDown(() => root.delete(recursive: true));
+        final file = File(p.join(root.path, 'fixture.sqlite'));
+        final original = AppDatabase(NativeDatabase(file));
+        final now = DateTime.utc(2026, 12, 22);
+        await original
+            .into(original.exercises)
+            .insert(
+              ExercisesCompanion.insert(
+                id: const Value(-1),
+                isCustom: const Value(true),
+                source: 'custom',
+                name: 'Landmine press',
+                nameNormalized: 'landmine press',
+                primaryMusclesJson: '["Shoulders"]',
+                muscleGroupsJson: '["Shoulders"]',
+                modality: 'strength',
+                gripsJson: '[]',
+                stepsJson: '[]',
+                userNotes: const Value('Keep ribs down'),
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        for (final column in [
+          'secondary_muscles_json',
+          'is_unilateral',
+          'demo_media_path',
+          'demo_media_type',
+        ]) {
+          await original.customStatement(
+            'ALTER TABLE exercises DROP COLUMN $column',
+          );
+        }
+        await original.customStatement('PRAGMA user_version = 23');
+        await original.close();
+
+        final upgraded = AppDatabase(NativeDatabase(file));
+        addTearDown(upgraded.close);
+        final row = (await upgraded.select(upgraded.exercises).get()).single;
+        expect(row.name, 'Landmine press');
+        expect(row.userNotes, 'Keep ribs down');
+        expect(row.secondaryMusclesJson, isNull);
+        expect(row.isUnilateral, isFalse);
+        expect(row.demoMediaPath, isNull);
+        expect(row.demoMediaType, isNull);
+        expect(
+          (await upgraded.select(upgraded.schemaMigrationsLog).get()).any(
+            (m) => m.fromVersion == 23 && m.toVersion == 25,
+          ),
+          isTrue,
+        );
+      },
+    );
+    test(
+      'v22 upgrade keeps saved workouts and defaults them to not favourite',
+      () async {
+        final root = await Directory.systemTemp.createTemp('favourite_v23_');
+        addTearDown(() => root.delete(recursive: true));
+        final file = File(p.join(root.path, 'fixture.sqlite'));
+        final original = AppDatabase(NativeDatabase(file));
+        final now = DateTime.utc(2026, 12, 20);
+        await original
+            .into(original.savedWorkouts)
+            .insert(
+              SavedWorkoutsCompanion.insert(
+                id: 'upper',
+                name: 'Upper A',
+                source: 'manual',
+                creationMethod: 'manual',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await original.customStatement(
+          'ALTER TABLE saved_workouts DROP COLUMN is_favorite',
+        );
+        await original.customStatement('PRAGMA user_version = 22');
+        await original.close();
+
+        final upgraded = AppDatabase(NativeDatabase(file));
+        addTearDown(upgraded.close);
+        final row =
+            (await upgraded.select(upgraded.savedWorkouts).get()).single;
+        expect(row.id, 'upper');
+        expect(row.name, 'Upper A');
+        expect(row.isFavorite, isFalse);
+        expect(
+          (await upgraded.select(upgraded.schemaMigrationsLog).get()).any(
+            (m) => m.fromVersion == 22 && m.toVersion == 25,
+          ),
+          isTrue,
+        );
+      },
+    );
+    test(
       'v20 measurement upgrade preserves historical values and adds nullable manual metrics',
       () async {
         final root = await Directory.systemTemp.createTemp('measurement_v21_');
@@ -63,7 +204,7 @@ void main() {
         );
         expect(
           (await upgraded.select(upgraded.schemaMigrationsLog).get()).any(
-            (m) => m.fromVersion == 20 && m.toVersion == 22,
+            (m) => m.fromVersion == 20 && m.toVersion == 25,
           ),
           isTrue,
         );
@@ -158,7 +299,7 @@ void main() {
         final logs = await upgraded.select(upgraded.schemaMigrationsLog).get();
         expect(
           logs
-              .where((log) => log.fromVersion == 19 && log.toVersion == 22)
+              .where((log) => log.fromVersion == 19 && log.toVersion == 25)
               .length,
           1,
         );
@@ -274,11 +415,11 @@ void main() {
         expect(
           (await upgraded.customSelect('PRAGMA user_version').getSingle())
               .read<int>('user_version'),
-          22,
+          25,
         );
         final logs = await upgraded.select(upgraded.schemaMigrationsLog).get();
         expect(
-          logs.any((log) => log.fromVersion == 7 && log.toVersion == 22),
+          logs.any((log) => log.fromVersion == 7 && log.toVersion == 25),
           isTrue,
         );
       },
@@ -332,7 +473,7 @@ void main() {
           await upgraded.select(upgraded.workoutSessionExercises).get(),
           isEmpty,
         );
-        expect(upgraded.schemaVersion, 22);
+        expect(upgraded.schemaVersion, 25);
       },
     );
 
@@ -450,7 +591,7 @@ void main() {
       );
       final logs = await upgraded.select(upgraded.schemaMigrationsLog).get();
       expect(
-        logs.any((entry) => entry.fromVersion == 14 && entry.toVersion == 22),
+        logs.any((entry) => entry.fromVersion == 14 && entry.toVersion == 25),
         isTrue,
       );
       await upgraded.close();
@@ -479,7 +620,7 @@ void main() {
       final logRows = await db.select(db.schemaMigrationsLog).get();
       expect(logRows, isNotEmpty);
       expect(logRows.first.fromVersion, equals(0));
-      expect(logRows.first.toVersion, equals(22));
+      expect(logRows.first.toVersion, equals(25));
 
       db.close();
     });

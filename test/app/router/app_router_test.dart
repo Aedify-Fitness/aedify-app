@@ -4,11 +4,13 @@ import 'package:aedify/app/bootstrap/app_bootstrap.dart';
 import 'package:aedify/app/bootstrap/controllers/bootstrap_controller.dart';
 import 'package:aedify/app/feature_flags/feature_flags.dart';
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/analytics/domain/stats_tab.dart';
 import 'package:aedify/features/analytics/presentation/analytics_screen.dart';
 import 'package:aedify/app/guard/guard_state.dart';
 import 'package:aedify/app/router/app_router.dart';
 import 'package:aedify/app/router/bottom_nav_shell.dart';
 import 'package:aedify/core/db/app_database.dart';
+import 'package:aedify/features/workout_execution/presentation/log_workout_screen.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_runner_screen.dart';
 import 'package:aedify/features/workout_execution/domain/workout_launch_strings.dart';
 import 'package:aedify/features/programmes/presentation/programme_builder_screen.dart';
@@ -16,6 +18,7 @@ import 'package:aedify/features/programmes/presentation/programme_calendar_scree
 import 'package:aedify/features/programmes/presentation/programmes_screen.dart';
 import 'package:aedify/features/programmes/presentation/workout_detail_screen.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,8 +45,29 @@ void main() {
       required AiAvailability ai,
       required DraftGuard draft,
       FeatureFlags flags = FeatureFlags.defaultFlags,
+      bool withHistory = false,
     }) async {
       GoRouter? router;
+      if (withHistory) {
+        // One completed session moves Home past its first-run layout.
+        final completedAt = DateTime(2026, 11, 1, 12);
+        await tester.runAsync(
+          () => testDatabase
+              .into(testDatabase.workoutSessions)
+              .insert(
+                WorkoutSessionsCompanion.insert(
+                  id: 'history-session',
+                  source: 'standalone',
+                  name: 'Workout',
+                  startedAt: completedAt.subtract(const Duration(hours: 1)),
+                  completedAt: Value(completedAt),
+                  status: 'completed',
+                  createdAt: completedAt,
+                  updatedAt: completedAt,
+                ),
+              ),
+        );
+      }
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -89,7 +113,7 @@ void main() {
     });
 
     testWidgets(
-      'Home Manual log starts a persisted standalone session through the real router',
+      'first-run Just log a workout starts a persisted standalone session',
       (tester) async {
         final router = await pumpApp(
           tester: tester,
@@ -98,7 +122,7 @@ void main() {
           draft: DraftGuard.clear,
         );
         await tester.pumpAndSettle();
-        final manualLog = find.byKey(const Key('home_manual_log_action'));
+        final manualLog = find.byKey(const Key('home_just_log_workout_button'));
         await tester.scrollUntilVisible(
           manualLog,
           300,
@@ -108,6 +132,9 @@ void main() {
         await tester.ensureVisible(manualLog);
         await tester.pumpAndSettle();
         await tester.tap(manualLog);
+        await tester.pumpAndSettle();
+        expect(find.byType(LogWorkoutScreen), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('log_workout_empty')));
         await tester.pumpAndSettle();
         expect(find.byType(WorkoutRunnerScreen), findsOneWidget);
         expect(router.canPop(), isTrue);
@@ -130,6 +157,7 @@ void main() {
         onboarding: OnboardingStatus.complete,
         ai: AiAvailability.available,
         draft: DraftGuard.clear,
+        withHistory: true,
       );
       await tester.pumpAndSettle();
       final card = find.byKey(const Key('home_volume_signal'));
@@ -150,6 +178,30 @@ void main() {
       await tester.pump();
     });
 
+    testWidgets('the old lift log path opens Stats on the History tab', (
+      tester,
+    ) async {
+      final router = await pumpApp(
+        tester: tester,
+        onboarding: OnboardingStatus.complete,
+        ai: AiAvailability.available,
+        draft: DraftGuard.clear,
+      );
+      router.goNamed(AppRoutes.liftLog().name);
+      await tester.pumpAndSettle();
+      final uri = router.routeInformationProvider.value.uri;
+      expect(uri.path, AppRoutes.analytics().path);
+      expect(
+        uri.queryParameters[AppRoutes.statsTabQuery],
+        AppRoutes.statsHistoryTab,
+      );
+      expect(
+        tester.widget<AnalyticsScreen>(find.byType(AnalyticsScreen)).initialTab,
+        StatsTab.history,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
       'Home Progress Photo still respects the production feature guard',
       (tester) async {
@@ -159,6 +211,7 @@ void main() {
           ai: AiAvailability.available,
           draft: DraftGuard.clear,
           flags: const FeatureFlags(progressMediaEnabled: false),
+          withHistory: true,
         );
         await tester.pumpAndSettle();
         final tile = find.byKey(const Key('home_progress_photo_action'));
@@ -240,9 +293,7 @@ void main() {
       );
     });
 
-    testWidgets('chat with missing key redirects to ai unavailable', (
-      tester,
-    ) async {
+    testWidgets('chat with missing key stays on the AI tab', (tester) async {
       final router = await pumpApp(
         tester: tester,
         onboarding: OnboardingStatus.complete,
@@ -258,11 +309,11 @@ void main() {
 
       expect(
         router.routeInformationProvider.value.uri.path,
-        equals(AppRoutes.aiUnavailable().path),
+        equals(AppRoutes.chat().path),
       );
     });
 
-    testWidgets('chat with unsupported redirects to ai unsupported', (
+    testWidgets('chat with unsupported model stays on the AI tab', (
       tester,
     ) async {
       final router = await pumpApp(
@@ -280,7 +331,7 @@ void main() {
 
       expect(
         router.routeInformationProvider.value.uri.path,
-        equals(AppRoutes.aiUnsupported().path),
+        equals(AppRoutes.chat().path),
       );
     });
 

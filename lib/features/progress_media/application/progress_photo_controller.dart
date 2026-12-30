@@ -171,6 +171,56 @@ class ProgressPhotoController extends AsyncNotifier<ProgressPhotoState> {
     }
   }
 
+  /// Adds the recovered video to saved check-in [sessionId] (which has no
+  /// video yet). True once it is saved there.
+  Future<bool> attachRecoveredVideo(String sessionId) async {
+    final current = state.asData?.value;
+    final video = current?.recoveredVideo;
+    if (current == null || video == null || current.busy || current.saved) {
+      return false;
+    }
+    state = AsyncData(current.copyWith(busy: true));
+    try {
+      await _files.attachVideo(
+        sessionId: sessionId,
+        video: video,
+        source: ProgressMediaSource.camera,
+        videoLimits: _videoLimits(current.videoLimitSeconds),
+      );
+      if (ref.mounted) {
+        state = AsyncData(current.copyWith(clearRecoveredVideo: true));
+      }
+      return true;
+    } catch (_) {
+      if (ref.mounted) {
+        state = AsyncData(
+          current.copyWith(failure: ProgressPhotoFailure.storage),
+        );
+      }
+      return false;
+    }
+  }
+
+  /// Deletes the recovered video without saving it anywhere.
+  Future<void> discardRecoveredVideo() async {
+    final current = state.asData?.value;
+    final video = current?.recoveredVideo;
+    if (current == null || video == null || current.busy) return;
+    state = AsyncData(current.copyWith(busy: true));
+    try {
+      await _files.remove(video);
+      if (ref.mounted) {
+        state = AsyncData(current.copyWith(clearRecoveredVideo: true));
+      }
+    } catch (_) {
+      if (ref.mounted) {
+        state = AsyncData(
+          current.copyWith(failure: ProgressPhotoFailure.cleanup),
+        );
+      }
+    }
+  }
+
   void setVideoLimit(int seconds) {
     final current = state.asData?.value;
     if (current == null ||
@@ -374,19 +424,62 @@ class ProgressPhotoController extends AsyncNotifier<ProgressPhotoState> {
     state = AsyncData(current.copyWith(notes: notes, bodyweight: bodyweight));
   }
 
+  void updateMeasurement(ProgressCheckinMeasure measure, String text) {
+    final current = state.asData?.value;
+    if (current == null || current.busy || current.saved) return;
+    state = AsyncData(
+      current.copyWith(lengths: {...current.lengths, measure: text}),
+    );
+  }
+
+  /// Null for empty text; NaN for text that isn't a positive number.
+  static double? _parse(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return null;
+    final value = double.tryParse(trimmed.replaceAll(',', '.'));
+    return value == null || !value.isFinite || value <= 0 ? double.nan : value;
+  }
+
   Future<bool> save() async {
     final current = state.asData?.value;
     if (current == null || !current.canSave) return false;
-    final text = current.bodyweight.trim();
-    final input = text.isEmpty
-        ? null
-        : double.tryParse(text.replaceAll(',', '.'));
-    if (text.isNotEmpty && (input == null || !input.isFinite || input <= 0)) {
+    final input = _parse(current.bodyweight);
+    if (input != null && input.isNaN) {
       state = AsyncData(
         current.copyWith(failure: ProgressPhotoFailure.bodyweight),
       );
       return false;
     }
+    final lengths = {
+      for (final entry in current.lengths.entries)
+        entry.key: ?_parse(entry.value),
+    };
+    if (lengths.values.any((value) => value.isNaN)) {
+      state = AsyncData(
+        current.copyWith(failure: ProgressPhotoFailure.measurement),
+      );
+      return false;
+    }
+    final bodyweightKg = input == null
+        ? null
+        : current.units.toCanonicalWeight(input);
+    double? cm(ProgressCheckinMeasure measure) {
+      final value = lengths[measure];
+      return value == null ? null : current.units.toCanonicalHeight(value);
+    }
+
+    final measurements = bodyweightKg == null && lengths.isEmpty
+        ? null
+        : ProgressMeasurementSnapshot(
+            measuredAt: _capturedAt,
+            bodyweightKg: bodyweightKg,
+            waistCm: cm(ProgressCheckinMeasure.waist),
+            hipsCm: cm(ProgressCheckinMeasure.hips),
+            leftArmCm: cm(ProgressCheckinMeasure.leftArm),
+            rightArmCm: cm(ProgressCheckinMeasure.rightArm),
+            leftThighCm: cm(ProgressCheckinMeasure.leftThigh),
+            rightThighCm: cm(ProgressCheckinMeasure.rightThigh),
+          );
     state = AsyncData(current.copyWith(busy: true));
     try {
       await _files.save(
@@ -396,9 +489,8 @@ class ProgressPhotoController extends AsyncNotifier<ProgressPhotoState> {
         video: current.video,
         videoLimits: _videoLimits(current.videoLimitSeconds),
         notes: current.notes.trim().isEmpty ? null : current.notes.trim(),
-        bodyweightKg: input == null
-            ? null
-            : current.units.toCanonicalWeight(input),
+        bodyweightKg: bodyweightKg,
+        measurements: measurements,
       );
       if (ref.mounted) state = AsyncData(current.copyWith(saved: true));
       return true;

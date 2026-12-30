@@ -12,7 +12,6 @@ import 'package:aedify/features/analytics/domain/analytics_insights.dart';
 import 'package:aedify/features/analytics/presentation/analytics_screen.dart';
 import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
-import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -110,46 +109,46 @@ void main() {
           "INSERT INTO workout_sessions(id,source,program_id,program_workout_id,name,started_at,completed_at,status,created_at,updated_at) VALUES('s','program','p','one','Synthetic session',1,1,'completed',1,1)",
         );
         await mount();
-        await _GapUi.tap(tester, 'analytics_record_measurement');
         for (final entry in {
           'bodyweightKg': '165.3467',
           'bodyFatPercent': '21',
           'neckCm': '15',
           'waistCm': '32',
         }.entries) {
+          await _GapUi.tap(tester, 'analytics_record_measurement');
+          if (entry.key != 'bodyweightKg') {
+            await _GapUi.tap(tester, 'measurement_chip_${entry.key}');
+          }
           final input = find.byKey(ValueKey('measurement_${entry.key}'));
           await tester.ensureVisible(input);
           await tester.enterText(input, entry.value);
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          await _GapUi.tap(tester, 'measurement_save');
+          expect(find.byKey(const ValueKey('measurement_save')), findsNothing);
         }
-        FocusManager.instance.primaryFocus?.unfocus();
-        await tester.pumpAndSettle();
-        await _GapUi.tap(tester, 'measurement_save');
-        expect(find.byKey(const ValueKey('measurement_save')), findsNothing);
         final view = await container
             .read(AnalyticsInsightsProviders.repository)
             .load(now: now);
-        expect(view.measurements, hasLength(2));
+        expect(view.measurements, hasLength(5));
         expect(
-          view.measurements.last.values[BodyMetric.bodyweightKg],
-          closeTo(75, 0.001),
+          view.measurements.map((m) => m.values[BodyMetric.bodyweightKg]),
+          contains(closeTo(75, 0.001)),
         );
         expect(
-          view.measurements.last.values[BodyMetric.waistCm],
-          closeTo(81.28, 0.001),
+          view.measurements.map((m) => m.values[BodyMetric.waistCm]),
+          contains(closeTo(81.28, 0.001)),
         );
         expect(
-          view.measurements.last.values[BodyMetric.neckCm],
-          closeTo(38.1, 0.001),
+          view.measurements.map((m) => m.values[BodyMetric.neckCm]),
+          contains(closeTo(38.1, 0.001)),
         );
-        expect(view.measurements.last.values[BodyMetric.bodyFatPercent], 21);
+        expect(
+          view.measurements.map((m) => m.values[BodyMetric.bodyFatPercent]),
+          contains(21),
+        );
         expect(view.adherence.single.percent, 50);
-        await _GapUi.reveal(
-          tester,
-          find.byKey(const ValueKey('analytics_body_metric')),
-        );
-        await tester.tap(find.byKey(const ValueKey('analytics_body_metric')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(AnalyticsStrings.bodyFat).last);
+        await _GapUi.tap(tester, 'analytics_measurement_bodyFatPercent');
         await tester.pumpAndSettle();
         await _GapUi.capture(tester, 'measurements_light');
         dark = true;
@@ -159,11 +158,11 @@ void main() {
         expect(find.textContaining('1 of 2 completed'), findsOneWidget);
         await _GapUi.capture(tester, 'adherence_dark');
         await _GapUi.tap(tester, 'analytics_export_csv');
-        await tester.tap(find.text(AppStrings.cancel));
+        await tester.tap(find.byKey(const ValueKey('analytics_export_cancel')));
         await tester.pumpAndSettle();
         expect(destination.calls, 0);
         await _GapUi.tap(tester, 'analytics_export_csv');
-        await tester.tap(find.text(AppStrings.continueLabel));
+        await tester.tap(find.byKey(const ValueKey('analytics_export_save')));
         await tester.pumpAndSettle();
         expect(find.text(AnalyticsStrings.exportSaved), findsOneWidget);
         final payload = destination.bytes!;
@@ -191,7 +190,7 @@ void main() {
                   .read(AnalyticsInsightsProviders.repository)
                   .load(now: now))
               .measurements,
-          hasLength(2),
+          hasLength(5),
         );
         if (Platform.isAndroid) {
           final health = await const MethodChannel(

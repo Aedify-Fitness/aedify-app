@@ -1,5 +1,782 @@
 # Aedify — Implementation Status
 
+## 2026-12-30 — Programme cache refresh
+
+**Completed**
+- `ProgrammeLibraryController.programmesChanged()` invalidates the `programmeSyncProvider`, `programmeCalendarControllerProvider` and `workoutDetailControllerProvider` families, then reloads the list. Archive, delete, activate and deactivate call it. The builder's save calls it in place of `library.reload()` plus a single calendar reload.
+- `programmeBuilderControllerProvider` is now `autoDispose`: the open builder screen keeps it alive (sub-routes such as the template workout builder sit on top of it), and closing the screen releases it.
+
+**Verification**
+- Library controller test: a cached `programmeSyncProvider` is re-read after `programmesChanged`, activate and deactivate. Builder controller test: closing the builder drops unsaved edits. Both fail without their fix.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,335 tests, all passed.
+- Not checked on a device.
+
+## 2026-12-29 — Exercise history hold layout
+
+**Completed**
+- `ExerciseHistorySetSummary.isHold`: time > 0, no reps, no distance. Session summary: `longestHoldSeconds`, `totalHoldSeconds`. `ExerciseHistoryBest` gains `seconds` and `count`.
+- Overview: `longestHold` (time, then weight on ties), `mostHoldTime`, `heaviestHold` (weight, then time), `mostHolds`, `totalHoldSeconds`, `longestHoldTrend`, `holdTimeTrend`. Earliest date kept on ties, as for the other records.
+- Screen: private `_HistoryKind` (strength, distance, hold, weightedHold). It is a hold when the modality is strength and the type is `duration`/`durationWeight`. New `ExerciseHistoryChartMetric.hold()` (m:ss labels). `_holdTiles`; session rows show the longest hold; the plateau panel shows on strength pages only. `AnalyticsFormat.clock` moved out of the screen. On other pages a loaded timed set now reads "20 × 0:45".
+- User decisions: full hold layout; longest time wins and shows its weight; strength holds only.
+- Decision made without asking: the third tile is Heaviest hold for weighted holds and Most holds for unweighted ones, since a heaviest-hold record means nothing without weight.
+
+**Verification**
+- Overview tests: records, ties, trends, and strength records staying empty. New `exercise_history_hold_test.dart`: chart, tiles, rows, weighted tiles, and a reps exercise keeping the strength page.
+- Previews: light, dark, and 320 px at 2× text; no overflow.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,333 tests, all passed.
+
+## 2026-12-29 — Timed holds and the weight-and-time set type
+
+**Completed**
+- `ExerciseLoggingType.durationWeight` (stored as `durationWeight` in the existing text columns; no migration).
+- `ExerciseLoggingTypeResolver`: strength + `ExerciseForce.hold` → `duration` for equipment in the reps-only set (or none), else `durationWeight`. Exceptions: `holdTaggedRepExerciseIds` (573, 1158, 1333, 1522, 1572, 1592, 1593, 1774) keep the equipment rule. New `resolveStored(...)` for raw exercise rows.
+- Set rules: `WorkoutRunnerSetPolicy` (inference: a time target plus weight, without distance → `durationWeight`; `canComplete` and `hasCompletedLog` need time and weight), `WorkoutHistorySetItem.hasCompletedLog`, `WorkoutHistorySetCorrection`, and the analytics `_hasResults`. Volume, e1RM, PRs and plateaus stay reps × weight only.
+- UI: builder grid (Weight + Time, duration estimate), runner table (weight, duration; weight is the primary input; target "20 × 45s"), history row and correction sheet (weight + seconds), exercise history set label, and the custom exercise logging cards (a fifth card).
+- Existing plans: `LoadWorkoutDraftUseCase` and `StartWorkoutSessionUseCase` use the library exercise's current type, falling back to the saved snapshot for custom exercises. Programme sessions already used the current type.
+- `ExerciseRepository.getExerciseDetail` now sets `isCustom`. It was always false, which hid the custom-exercise edit button on the detail page, and the start-session rule needs it.
+- User decisions: holds minus mis-tagged; weight + time for loaded holds; carries treated like weighted holds; existing workouts switch.
+
+**Known limits**
+- Old rep targets on switched exercises are kept in storage but not shown; the user sets a target time.
+- Exercise history's best tiles (heaviest set, most reps) don't yet have a "longest hold" equivalent for timed holds.
+- At 320 px with 2× text the builder grid squeezes its headings and values. That already happens for reps + weight; not changed here.
+- Medicine Ball Hollow Hold logs time without weight, because medicine-ball exercises are reps-only elsewhere.
+
+**Verification**
+- Resolver tests, including a check of all 51 bundled strength holds against the rule. Set-policy tests (completion, autofill, inference). Builder grid, history row and runner column tests. Start-session test: a library hold saved as reps starts timed, while the custom-exercise snapshot test still holds. Repository test: `isCustom` mapped.
+- Previews: Dead Hang and Plate Weighted Dead Hang in the logger and builder at 390 px 1× and 320 px 2×.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,328 tests, all passed.
+
+## 2026-12-28 — Rest chime releases the audio session (iOS)
+
+**Completed**
+- Root cause (read from the plugin source): `audioplayers_darwin` 6.5.0 `WrappedMediaPlayer.onSoundComplete` calls `controlAudioSession()` while `isPlaying` is still true, so `setActive(false)` never runs and ducked audio stays ducked. It is the plugin's only deactivation point, so `stop()`/`dispose()` from Dart don't help. Android's `WrappedPlayer.onCompletion` → `stop()` → `focusManager.handleStop()` abandons focus correctly.
+- New `lib/core/device/audio_session.dart` (`AudioSession.releaseToOthers`): iOS only. It invokes `release` on `aedify/audio_session`; errors are logged.
+- `ios/Runner/AppDelegate.swift`: the `AedifyAudioSession` channel runs `AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)` off the main thread.
+- `LocalRestTimerAlerts` listens to the chime player's `onPlayerComplete` and calls the injectable `releaseAudio` (default `AudioSession.releaseToOthers`). `dispose` cancels the listener and catches player dispose errors.
+
+**Known limits**
+- Deactivating the session would also cut off any other app audio playing at that moment (exercise instruction speech or a video). Both are rare during a rest countdown.
+- Not run on a device: no Xcode here. The Swift was written to match the existing channels but has not been compiled.
+
+**Verification**
+- New `test/core/device/audio_session_test.dart` (iOS calls, Android no-op, failure swallowed). New alerts test: a mocked plugin completion event triggers one release.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,315 tests, all passed.
+
+## 2026-12-26 — Streak bar: before-start days
+
+**Completed**
+- `ProfileViewData.createdAt` (optional), mapped from `user_profile.created_at`, which `saveProfile` keeps on edits.
+- `HomeStreakDay.notStarted`. `HomeStreakSummary.fromCompletions(startedAt:)`: start = earlier of the profile's created date and the first workout day. With neither, every day is `notStarted`. Bar days before the start are `notStarted`, rendered like missed (grey, no outline) and not counted as rest.
+- `HomeStreakTile` passes the profile's `createdAt`.
+- Decision made without asking: a workout logged with a date before the profile was created moves the start back to that day.
+
+**Verification**
+- Two new bar tests (the reported case; an earlier logged workout). The empty-history test now expects `notStarted`. The Home widget test sets `createdAt`. The profile repository test checks `createdAt` is mapped.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,311 tests, all passed.
+
+## 2026-12-26 — Rest days on the Home streak bar
+
+**Completed**
+- `HomeStreakSummary.lastSevenDays` is now `List<HomeStreakDay>` (new enum: `trained`, `rest`, `missed`). A day is `rest` when `HomeRestDayPlan.isRest` says so; today is included. New `restDays` getter.
+- `HomeStreakTile` colours segments Ember / `semanticColors.emberSoft` / `surface2`; rest segments also get a 1px Ember border (`AppSizing.homeStreakRestBorder`). `HomeStrings.streakSemantics(trained, rest)`.
+- User decisions: soft Ember for rest, with an Ember outline; today shows rest on a planned rest day.
+
+- Soft Ember and grey alone are close in lightness (contrast about 1.01:1 light, 1.05:1 dark); the outline is what separates rest from missed without relying on hue. The semantics label carries the counts.
+
+**Verification**
+- `home_overview_test` updated; two new bar tests in `home_rest_day_plan_test.dart` (programme rest, skip as missed, today as rest). New bar test: a workout on a planned rest day shows as a workout day and adds to the streak. New Home screen widget test: rest days from profile training days give the right streak, the semantics label, and four outlined segments. A Home preview was checked in light and dark.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,308 tests, all passed.
+
+## 2026-12-26 — Home streak keeps planned rest days
+
+**Completed**
+- New `features/home/application/home_rest_day_plan.dart` (`HomeRestDayPlan`), pure.
+  - `programme(...)` lays programme workouts on flat slots (week × 7 + day), as `TodayWorkoutResolver` does. Each completed or skipped workout pins its slot to its local date. A later day walks forward one slot a day from the latest pin; it is rest unless the walk reaches a workout not done by that day.
+  - `isSkipDay(day)`: a programme workout was skipped that day; such a day is never rest. Before the first pin or past the last slot, it falls back to `weekdays(trainingDays)`: profile days not picked are rest, and with none picked no day is rest.
+- `HomeStreakSummary.fromCompletions` takes an optional `restDays`. Walking back from today to the first workout day: a workout day adds 1; a skip day ends the streak after counting that day's workout; a rest day is passed over; any other day ends it. Today without a workout or skip never ends it.
+- `TodayWorkoutResolution` gains `completedAtByWorkoutId` and `skippedAtByWorkoutId` (default empty), filled by the resolver from data it already loads.
+- `HomeStreakTile` builds the plan from the profile's `trainingDays` and the active programme's `programmeSyncProvider`; with no programme loaded, it uses the profile days.
+- User decisions: programme rest days; the number counts workout days only; with no programme, the profile's selected training days; skipping a programme workout breaks the streak.
+- Decisions made without asking:
+  - a workout done on the day of a skip still counts, and the streak ends there (covers skipping ahead);
+  - with no training days picked and no programme, every day off breaks the streak (as before);
+  - the 7-day bar is unchanged (it still shows workout days only).
+
+**Verification**
+- New `home_rest_day_plan_test.dart` (12 tests: rest between workouts, late workout, skip, workout on a skip day, skip today, quick logs, today, before and after the programme, profile days, no days picked). The resolver test checks the new date maps.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,305 tests, all passed.
+
+## 2026-12-26 — Native launch screens (iOS, Android)
+
+**Completed**
+- iOS: `LaunchScreen.storyboard` uses Auto Layout. The image view is 120×101, centred on the screen. The background is the named colour `LaunchBackground` (new `LaunchBackground.colorset`, light/dark). `LaunchImage.imageset` holds transparent light/dark PNGs at 1×/2×/3×.
+- Android: new `values/colors.xml` and `values-night/colors.xml` (`launch_background`). `drawable/` and `drawable-v21/launch_background.xml` draw the colour plus `@drawable/launch_mark`, centred. `NormalTheme` uses the same colour, so there is no white or black flash.
+- Android 12+: `values-v31` / `values-night-v31` set `windowSplashScreenBackground` and `windowSplashScreenAnimatedIcon` (`splash_icon`: the mark at 120dp on a 288dp canvas). Light and dark PNGs are in `drawable-{,night-}{m,h,xh,xxh,xxxh}dpi`.
+
+- `BootstrapScreen` loading state: the logo is centred on screen (`Spacer` above, `Expanded` below holding the name, bar, status and offline text, top-aligned). The Android 12+ system splash can't be offset, so centring is the only way to keep the logo still on every platform and text size. Failure and success states are unchanged.
+- New `test/app/bootstrap/bootstrap_screen_test.dart`: logo centre is the screen centre and the text sits below it, at 1× and 2× text with the offline message, with no overflow.
+
+**Verification**
+- No Xcode or Android SDK in this environment, so neither app was built. The storyboard XML parses. A mock-up of the launch screen from the same images matches the Flutter startup screen preview within 1px, in light and dark.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,293 tests, all passed.
+
+## 2026-12-26 — Workout logger fixes (rest timer, sound, autofill, notes, screen on)
+
+**Completed**
+- **Autofill:** `WorkoutRunnerSetPolicy.withTargets` fills empty `actualReps`, `actualWeightKg`, `actualDurationSeconds`, `actualDistanceMeters` and effort (`actualRpe` + `actualRir`, stored together as typing does) from the prescription. `WorkoutRunnerController.toggleSetCompleted` applies it before `canComplete`; the runner's `canLogSet` checks the filled set.
+- **Builder notes:** `WorkoutRunnerTrainingLog.workoutNote` (from `activeExercise.notes`, already copied into the session at start) shows in `_CardHeading` above the library note; shared `_NoteLine` widget; screen-reader label `WorkoutRunnerStrings.workoutNote`.
+- **Rest timer** (`rest_timer_widget.dart`):
+  - Ticks down once a second in the foreground. A `WidgetsBindingObserver` records the real time (`DateTime.now()`, injectable for tests) on `hidden`/`paused` and schedules the notification for then + time left. On `resumed` it cancels the notification and subtracts the whole seconds spent away.
+  - Ticks are ignored while backgrounded, so no chime plays there. No clock package: test fake time drives the ticks, and tests inject the real clock for the time away.
+  - Running out in the app vibrates (if on) and chimes (if on). Skip is silent.
+- **Alerts** (`data/rest_timer_alerts.dart`): `RestTimerAlerts` / `LocalRestTimerAlerts`.
+  - `prepare()` runs once per app run. It asks for notification permission and, on Android, opens exact alarms once ever (`PreferenceKey.restAlarmPermissionAsked`).
+  - `chime()` plays `assets/sounds/rest_end.wav` via audioplayers, with iOS `playback` + `duckOthers`.
+  - `schedule()` uses `zonedSchedule` with id 62000, exact or inexact by permission, on one of four Android channels (sound × vibration).
+  - Failures are logged with `warn` and swallowed.
+  - Provider: `RestTimerPreferences.alertsProvider`; switch: `RestTimerPreferences.soundProvider` (`PreferenceKey.soundOnRestEnd`).
+- **Notification host:** `LocalNotificationsHost.instance` initializes the plugin once with the union of every feature's iOS categories and one response handler, re-initializing only when a new category appears. `LocalProgressReminderScheduler` now uses it and filters responses through `decode`.
+- **Screen on:** `ScreenAwake` / `WakelockScreenAwake` (`core/device/screen_awake.dart`), `AppProviders.screenAwakeProvider`. `WorkoutRunnerScreen` enables it in `initState` and disables it in `dispose`.
+
+**Decisions made while building (not asked)**
+- The weight suggestion is not used for autofill (it is an estimate, not a builder target).
+- The notification's vibration follows the existing vibrate switch.
+- The Android chime plays on the media stream (sonification); only the iPhone silent-switch behaviour was specified.
+- Notification permission is asked when the first rest timer starts, not earlier.
+- If the app is force-quit during rest, the notification still fires, but the rest card is gone when the app reopens.
+
+**Verification**
+- `dart format .`; `flutter analyze` clean (lib and tests, outside test/_preview).
+- New tests:
+  - `withTargets` (6, including duration and distance);
+  - runner: log with targets only plus both notes (1), screen on/off (1);
+  - rest timer background, resume, chime, sound off, skip, +15s, prepare (7);
+  - rest sheet sound switch (1);
+  - alerts service: exact alarm asked once, channel and generic copy, inexact fallback, past time, failures swallowed (5);
+  - notification host: iOS categories kept, check-in responses still routed (2).
+- Updated: two tests that expected the log button to stay disabled with targets only; the preference-key allowlist test.
+- Previews: the rest sheet (light, dark, 320 px at 2×) and the runner card with both notes (light, dark).
+- Full suite (app, core, features, shared): 2,291 tests, all passed (after the duration/distance autofill and clock-package removal, on the merged branch).
+- **Needs a real phone (not checkable here):**
+  - the alert arrives on time with the screen locked (iPhone and Android);
+  - the chime plays with the iPhone on silent;
+  - nothing plays with sound off;
+  - the "Alarms & reminders" prompt appears once on Android 12+;
+  - the screen doesn't dim during a long rest.
+## 2026-12-26 — M2 exercise instruction audio fix
+
+**Completed**
+- `FlutterExerciseTtsService.isAvailable` treats iOS speech as available without calling Android-only `getEngines`; Android retains the installed-engine check and declares the TTS service query in its manifest.
+- Step synthesis now requests a managed absolute output path, awaits native completion, and validates the returned success code and file before caching.
+- `ExerciseStepAudioController.playStep` clears its speaking state after completion without overwriting a manual Stop.
+- Added service unit tests and `integration_test/exercise_instruction_audio_smoke_test.dart` for native iOS speech and local synthesis.
+
+**Verification**
+- `dart format .`, `flutter analyze`, all 2,268 unit/widget tests, and the iOS simulator smoke test passed. Android device playback has not been tested.
+
+## 2026-12-26 — Integration test maintenance
+
+**Completed**
+- Repaired M4–M6 integration tests whose selectors, routes, copy, and assertions no longer matched current screens. Coverage follows the current check-in, comparison, analytics, CSV, and deletion flows without changing product behavior.
+- The M4 offline smoke test and all 10 integration tests that failed on the first simulator pass were rerun and passed on the iPhone 18 Pro simulator.
+
+**Verification**
+- `dart format .`, `flutter analyze`, and the full Flutter unit/widget suite (2,264 tests) passed.
+- Live Firebase acceptance and the two-phase process recovery test were not part of this offline simulator run; they require their own external or staged setup.
+
+## 2026-12-25 — M4 programme edit reconciliation
+
+**Completed**
+- `DriftProgrammeRepository.saveProgramme` keeps IDs for matching weeks, workout occurrences, exercises and sets. It updates unstarted prescriptions, inserts additions and deletes unreferenced removals within the existing transaction.
+- Occurrences with session history keep their rows. If removed from the schedule, they are marked `removed` and excluded from builder, calendar, Plan, Home and adherence views. Removed weeks detach historical workouts before deletion. Completed session links and revisions remain intact.
+- Builder draft saves pass stable week IDs; duplication assigns new week IDs. Loading a builder draft sorts current slots by occurrence index.
+- Updated the stale exercise picker label in `integration_test/m4_offline_smoke_test.dart` so the full analyzer gate runs cleanly.
+
+**Verification**
+- `dart format .` and `flutter analyze` passed.
+- Programme, Home and Analytics suites passed (558 tests). Full `flutter test` passed after the final code changes (2,264 tests). Focused repository regression covers stable ID, changed future prescription, completed session, slot removal and week removal assertions.
+
+## 2026-12-23 — Progress pages pass M (New check-in, Check-in detail, Compare, Reminders, Storage, Recovered video)
+
+**Completed**
+- **M1, new check-in** (`progress_media_screen.dart`, `progress_checkin_parts.dart`, `ProgressPhotoSourceSheet`):
+  - `ProgressCheckinMeasure` and `ProgressPhotoState.lengths`; `ProgressPhotoController.updateMeasurement`.
+  - `save()` validates bodyweight, then lengths, and builds a `ProgressMeasurementSnapshot`. Invalid input fails as `ProgressPhotoFailure.measurement`.
+  - `DriftProgressMediaRepository.saveSession` also writes a `body_measurements` row with the check-in's id. `ProgressMediaDeletionService` deletes that row with the check-in.
+- **M2, check-in detail** (`progress_session_screen.dart`):
+  - Pinned header with an options sheet. Deleting goes through the new `ProgressDeleteFlow.run`: confirm, then the deletion controller.
+  - View chips; measurements and notes cards.
+- **M2, Compare** (`progress_comparison_screen.dart`, `progress_before_after.dart`):
+  - `AppSegmentedTabs` (keys `compare_mode_0..2`), before/after slider, pose chips, change table.
+  - Rows come from `ProgressCheckins.compareRows` / `ProgressCompareMetric`; labels from `ProgressCompareLabels`.
+  - The router passes an optional focus check-in id as go_router `extra`.
+- **M3, reminders:**
+  - New column `remind_at_minutes`; schema v25, with a guarded `addColumn` migration.
+  - `ProgressMediaReminderState.minutes` (default 480).
+  - `ProgressReminderPolicy.anchor` (last check-in's local date at the chosen time) and `preview`. `dates`, `choose`, the save path, the delete path and skip all use the anchor.
+  - `choose(cadence, minutes:)` runs through the service and the controller.
+  - Panel rebuilt with `AppRadioCard`, a time row (`showTimePicker`, 24-hour when the device uses it) and a `reminder_next` line.
+- **M3, storage:**
+  - `ProgressCleanupStatus` gains photo and video counts and bytes from live items. `otherBytes` is the rest of the session total.
+  - `ProgressStorageFormat` shows KB, MB or GB. The retry-cleanup button only shows while cleanup is pending.
+- **M4, recovered video:**
+  - `ProgressMediaRepository.attachVideo(sessionId, items)`. It validates paths with the storage policy, refuses a check-in that already has a video, inserts rows and file records, and sets the type to `both`, adding the size. `_sizes` / `_insertItems` are now shared with `saveSession`.
+  - `ProgressPhotoFileService.attachVideo` copies staged files into the target check-in's folder and cleans up on failure.
+  - Controller: `attachRecoveredVideo` / `discardRecoveredVideo`.
+  - `ProgressPhotoProviders.recoveryTargetProvider` gives the latest check-in when it has no video.
+  - `ProgressRecoveredVideoSheet` opens once from the capture page; the video panel's review button reopens it.
+
+**Decisions made while building (not asked)**
+- **New check-in:**
+  - Added tiles show the photo with a check badge.
+  - Removing a photo is a row in the source sheet.
+  - The video row border is solid, not dashed.
+  - The 30/60 s limit chips show once a video is added.
+  - Notes sit inside the Measurements card.
+- **Measurements:**
+  - A bodyweight-only check-in also creates a snapshot and a history row.
+  - Check-ins don't update the profile bodyweight.
+  - Chest has no field, so it stays empty.
+- **Compare:**
+  - Table labels carry the unit ("Waist (cm)").
+  - Videos stay side by side below the photo.
+  - Changes show one decimal, with a "−" sign.
+- **Reminders:**
+  - The page defaults to Monthly when nothing is chosen yet.
+  - "Next reminder" previews the selected (not yet applied) rhythm and time.
+  - Snooze still moves the reminder exactly 1 day.
+  - Choosing Off keeps the saved time.
+- **Storage:**
+  - The third row reads "Thumbnails", not the design's "Thumbnails and notes": notes are not counted in these bytes.
+- **Recovered video:**
+  - Recovered videos are recorded with source "camera", to match the sheet's "Recording stopped before it was saved."
+  - The sheet opens once per capture page.
+  - Adding to the latest check-in shows a snackbar.
+
+**Verification**
+- `dart format .`; `flutter analyze` clean (lib and tests, outside test/_preview). `build_runner` re-run for the new column.
+- New and updated tests:
+  - measurements save and history (3);
+  - detail options and view switch, Compare from a check-in with the imperial change table, pose chips and slider semantics (3);
+  - v24→v25 migration (1);
+  - reminder time saved and kept across check-ins, policy anchor and preview (2);
+  - storage breakdown and size format (2);
+  - attach to latest, conflict, delete (3);
+  - recovered sheet widget flow (2).
+  - Existing reminder tests now expect 08:00 instead of the check-in's time. Migration and schema-version tests were moved to v25.
+- Previews reviewed in light, dark and 320 px at 2× text for every page and sheet. Fixed: the notes header overflow, measurement labels breaking mid-word, the change table at large text, and overlapping date labels on the slider.
+- Full suite (app, core, features, shared): 2,263 tests, all passed.
+- Known flake: `progress_deletion_test` "startup job waits for readiness…" failed once in a loaded run, then passed alone and in two more folder runs.
+
+## 2026-12-23 — Training sheets pass L (Create template, Select day)
+
+**Completed**
+- `WorkoutBuilderController.startNew({name, copyOfId})` (create mode only) and `copyOf`, which gives every exercise and set a new id and remaps superset groups.
+- `programmes/presentation/widgets/create_template_sheet.dart`: `CreateTemplateSheet.openBuilder` shows the sheet, starts the draft and pushes `workoutBuilderCreate`. Used by `saved_workout_library_screen.dart` and the Plan tab.
+- `programmes/presentation/widgets/select_day_sheet.dart`, opened from `ProgrammeCalendarGrid.onOpenWeek`.
+- `ProgrammeBuilderScreen.edit` takes an optional `ProgrammeBuilderFocus` (week number, day index). The router reads it from go_router `extra`. The builder opens on Define workouts at that week and selects that day's workout.
+- `WeekViewData.blockName`, filled by `ProgrammeCalendarController` from the training blocks in order.
+- `AppRadioCard` (`shared/components/app_radio_card.dart`).
+- Removed doubled spacers in the pass K sheets (rest timer, weight suggestion, note, reorder, swap).
+
+**Decisions made while building (not asked)**
+- Create template: "Open in builder" needs a name, and a chosen workout when copying. Archived workouts aren't offered for copying. The copy option is disabled when there are none.
+- Select day: the sheet starts on today if it trains in that week, otherwise the first training day. A week with no training days has an inert label.
+- If the programme can't reach Define workouts (for example its details are incomplete), or the week no longer exists, the builder stays on the step it would otherwise show. The focus is only passed in memory; it is not a URL deep link.
+
+**Verification**
+- `dart format .`; `flutter analyze` clean (lib and tests, outside test/_preview).
+- New tests: start new (2), create template sheet (2), calendar week label → Select day → builder route with focus (1), builder focus opens Define workouts / ignores a missing week (2).
+- Previews reviewed for both sheets in light, dark and 320 px at 2× text (fixed day names breaking mid-word), and the pass K sheets re-checked after the spacing fix.
+- Full suite (app, core, features, shared): 2,246 tests, all passed.
+
+## 2026-12-23 — Workout screen sheets pass K (Exercise options, Rest timer, Weight suggestion)
+
+**Completed**
+- Controller (`WorkoutRunnerController`):
+  - `removeExercise` keeps completed sets, clears a broken superset and renumbers.
+  - `reorderExercises` needs exactly the session's exercise ids.
+  - `setRest` changes pending sets, all or just the next one.
+  - `useWeightSuggestion` now replaces an entered weight.
+- Sheets in `workout_execution/presentation/widgets/`: `exercise_options_sheet.dart`, `swap_exercise_sheet.dart`, `reorder_exercises_sheet.dart`, `rest_timer_sheet.dart`, `weight_suggestion_sheet.dart`, `workout_note_sheet.dart`. Strings are in `WorkoutSheetStrings`.
+- Providers:
+  - `RunnerExerciseNotes.provider` reads the exercise note through `ExerciseNotesRepository`. Saving invalidates it and Exercise detail.
+  - `RestTimerPreferences.vibrateProvider` reads `shared_preferences`, as a device preference.
+- `RestTimerWidget` vibrates (`HapticFeedback.vibrate`) when the countdown ends, if the preference is on.
+- The training log shows the exercise note under the name. The screen wires each option to its sheet and the controller.
+
+**Decisions made while building (not asked)**
+- Vibrate only works while the app is open. It comes from the in-app timer; no notification is scheduled.
+- Rest sheet: Done with no preset selected changes nothing. The "superset pairs rest after the second lift" subtitle shows only in supersets.
+- Reorder is offered only when the workout has 2 or more exercises. Swap's similar list leaves out exercises already in the workout and shows up to 6.
+- Weight sheet:
+  - The 1RM estimate shows one decimal.
+  - The explanation's "drop to …" weight is one plate step below the suggestion.
+  - At large text, the basis rows and buttons stack.
+
+**Verification**
+- `dart format .`; `flutter analyze` clean (lib and tests, outside test/_preview).
+- New tests:
+  - controller exercise options (5);
+  - screen exercise options (6): rows, similar swap, rest next-only, remove with confirm, drag reorder, exercise note save;
+  - weight suggestion widget (3).
+- Updated tests: substitute flow (now via "Search all exercises"), Use replacing an entered weight.
+- Previews reviewed for all five sheets in light, dark and 320 px at 2× text. Fixed the weight sheet's basis alignment, and a word break at 2×.
+- Full suite (app, core, features, shared): 2,239 tests; 2,238 passed on the first run. The one failure was the preference-key allowlist test, now updated for `vibrate_on_rest_end`; it passes, as do the workout_execution and core/storage folders re-run after the last change.
+
+## 2026-12-23 — Exercise library pass J (Browse by muscle)
+
+**Completed**
+- Screen: `bodymap_screen.dart`, rewritten to the `Bodymap` / `BodymapBack` designs.
+- Tap detection: `bodymap_hit_regions.dart` parses the SVG `d` outlines with `path_parsing` and maps taps through `BoxFit.contain`. `BodymapFigure` takes an optional `onTap`.
+- State:
+  - `BodymapSelectionController` holds a set of muscles plus the side. It is auto-disposed and starts from the Library's body-map muscles.
+  - `bodymap_results_providers.dart`: live count and "Also worked", keyed by a muscle bitmask.
+- Data: `ExerciseFilterState.muscles`, DAO any-of muscle filter, `ExerciseBrowseRepository.muscleOverlap`.
+- Library: removable body-map chip, results heading, quick chips replace the muscles.
+- Strings in `BodymapStrings`; tokens in `AppBodymapTokens`.
+
+**Decisions made while building (not asked)**
+- Chips include Neck and Feet on both sides, after the design's chips, since the figure can select them. Shoulders, Forearms and Calves show on both sides.
+- Back traps map to Back (per the user's answer, and how the dataset groups trap exercises). In the generated drawing the traps region sits on the outer shoulder caps, so tapping there selects Back.
+- "Also worked" uses muscle groups and custom exercises' secondary muscles, with a 1-in-10 threshold. Library exercises store no separate secondary-muscle list.
+- Applying muscles also clears a Cardio quick chip, so no hidden filter narrows the results.
+- The back button changes nothing in the Library; only "Show N exercises" applies. Showing with nothing chosen removes the body-map muscles.
+
+**Known limitations**
+- The generated body-map SVGs are simple outlines, not the design's anatomical figure, and the body is drawn slightly left of centre.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean outside test/_preview.
+- New or rewritten tests: selection controller (4), hit regions (4, including every mapped muscle being tappable), screen (7), repository overlap (1), DAO any-of (1), filter state (1), Library chip (2). Figure test updated for traps.
+- Previews reviewed: empty, front and back selections, each in light, dark and 320 px at 2× text.
+- Full suite (app, core, features, shared): 2,226 passed.
+
+## 2026-12-23 — Exercise library pass I (Search empty, Filters, Add exercises)
+
+**Completed**
+- Filters sheet: `exercise_filters_sheet.dart`, opened by `ExerciseFilterButton` in the Library and in the picker.
+- No-results state: `exercise_search_empty_state.dart`.
+- Picker rewrite: `add_exercise_bottom_sheet.dart`, with the same public API.
+- Shared sheet footer that stacks at large text: `exercise_sheet_actions.dart`.
+- Data and state:
+  - Multi-select `ExerciseFilterState` and DAO filters (mechanic, customOnly).
+  - `ExerciseBrowseRepository` for equipment in use and the Recent list. Recent counts completed, not skipped sets in completed workouts.
+  - The search controller drops stale results, and gains `clearFiltersKeepingSearch` and `count`.
+- Custom editor: the create route takes a `name` query parameter (`AppRoutes.customExerciseNameParameter`) and seeds the name without marking the draft as changed.
+
+**Decisions made while building (not asked)**
+- The picker's chip row starts with "All", so people can return to the full list. The design shows Recent, Chest, Favourites, Back only.
+- The picker's Favourites and Recent chips narrow the list in the picker only. They are independent of the sheet's "Favourites only" switch.
+- The filter badge counts each chip that is on, not each group.
+- The picker no longer has "Clear all". People untick rows instead, as in the design.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean outside test/_preview.
+- New tests:
+  - `exercise_filter_state_test`: 6.
+  - `exercise_browse_repository_test`: 2 (Recent rules, equipment in use).
+  - Repository filters: 3 (multi-select, mechanic, custom only).
+  - Picker: 5 (separate state, Recent order, Favourites and muscle chips, filter sheet, create from search).
+  - Library: 1 (sheet apply, no-results hint, clear keeps search, create with name).
+  - Editor: 1 (name seeded, no discard dialog).
+- Updated tests: search controller, runner, quick-create and onboarding stubs and labels.
+- Previews reviewed: Filters sheet, Show more, no-results, picker and Recent, each in light, dark and 320 px at 2× text.
+- Full suite (app, core, features, shared): 2,220 passed.
+
+## 2026-12-23 — Set weights follow the unit setting
+
+**Completed**
+- Imperial users see and type pounds on these screens:
+  - workout screen;
+  - builder and programme set grids;
+  - history correction sheet;
+  - weight suggestion.
+- Storage stays in kg.
+- Suggestions round down to 5 lb for imperial (user choice).
+
+**Not changed (unreachable code)**
+- These widgets still say kg, but no screen uses them: `SetPrescriptionEditorRow`, `WorkoutRunnerSetRow`, `CompleteWorkoutSheet`, and `ProgrammeWorkoutDetailController.weightDisplay` (built but never shown). They are candidates for removal.
+- The analytics CSV export keeps `kg` on purpose, because it exports stored values.
+
+**Known limitations**
+- At 2× text the builder grid still clips values in four-cell rows.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean outside test/_preview.
+- New tests:
+  - `weight_formatter_test`: 4, including a lb round trip.
+  - `rpe_load_estimator_test`: 3, for kg and 5 lb rounding.
+  - Builder format: 1. Builder grid: 1.
+  - Runner pounds: 1.
+  - Correction sheet pounds: 1.
+  - Suggestion card in lb: 1.
+- Updated tests: runner heading constants.
+- Previews reviewed: runner and builder in lb at 390 px and at 320 px with 2× text.
+- Full suite (app, core, features, shared): 2,203 passed.
+
+## 2026-12-23 — Distance logging type
+
+**Completed**
+- `ExerciseLoggingType.distance` end to end:
+  - custom exercise editor card;
+  - library resolver (15 IDs);
+  - builder and programme set grids;
+  - workout screen;
+  - history rows and corrections;
+  - exercise history stats.
+- User decisions:
+  - distance required, time optional, with pace;
+  - m/yd input, km/mi for long values;
+  - longest set, session total and best pace in stats;
+  - library rowers, ski erg, treadmills, bikes, elliptical and shuttle sprint switch;
+  - saved data keeps Time.
+
+**Decisions**
+- Library distance IDs live in the resolver, so the versioned dataset stays untouched.
+- Distance inputs are whole numbers from 100 up and one decimal below, so values fit narrow fields. The correction sheet keeps the stored value when the field is unchanged, so rounding never alters data.
+- The plateau card is hidden for distance exercises.
+
+**Known limitations**
+- The workout screen and builder still show weight in kg only, whatever the unit setting. This predates this change; distance does follow the setting.
+- At 2× text the builder grid clips values in four-cell rows (weight rows and distance rows alike).
+- `AppStrings.distanceColumn` was already unused before this change; it is left in place.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean outside test/_preview.
+- New tests:
+  - `distance_formatter_test`: 4.
+  - Resolver: 3.
+  - Set policy: 1.
+  - Overview distance stats: 1.
+  - Builder grid: 3.
+  - History format and corrections: 5.
+  - Editor card: 1.
+  - Exercise history page: 2.
+  - Runner distance and yards: 2.
+- Updated tests: runner headers, analytics chart field names.
+- Full suite (app, core, features, shared; previews not included): 2,191 passed.
+- Previews reviewed: exercise history in light, dark-imperial and 320 px at 2×; runner and builder at 390 px and 320 px at 2× imperial.
+
+## 2026-12-22 — Exercise library pass H (Custom exercise page)
+
+**Completed**
+- Custom exercise create/edit page matches the CustomExercise design.
+- Stored new fields (user decision "add everything and make sure the app stores them"):
+  - secondary muscles;
+  - compound / isolation;
+  - one side;
+  - demo photo or video, kept on the device.
+- Drift schema 23 → 24.
+- Demo media: on-device store with size limits, cleanup on replace/remove/delete, and an orphan sweep after save.
+- Exercise detail shows custom demo media, the One side tag and an Edit button.
+
+**Decisions**
+- Distance logging is not built. The design draws four logging cards, but `ExerciseLoggingType` has no distance type. Adding one would change the runner, logging and analytics, so it needs the user's approval.
+- Difficulty is removed from the editor UI. Existing values are kept.
+- The body figure is display-only: muscles are picked with chips in the sheet. Tap-to-select on the figure comes with the pass J body map.
+- Mechanic starts unselected. Recovery modality isn't offered.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean outside test/_preview.
+- New and updated tests:
+  - Editor screen: 26.
+  - Controller: 4 new.
+  - Save/delete media handling: 9.
+  - Media store with temp files: 5.
+  - `BodymapFigure`: 3.
+  - Repository round trip: 2.
+  - 23→24 migration: 1.
+  - Detail screen: 2 new.
+- Full suite (app, core, features, shared; previews not included): 2,164 passed on the first run. 4 old migration tests failed because they hard-coded schema 23; I set them to 24 and re-ran them, and they pass. Total: 2,168.
+- Previews reviewed in light, dark and 320 px at 2× text, plus the muscles and demo sheets.
+
+**Next**
+- Pass I: search empty, filters, add-exercise picker.
+- Pass J: body map.
+- Pass K: workout sheets.
+
+## 2026-12-22 — Exercise library pass G (Exercise detail, Exercise history)
+
+**Completed**
+- Exercise detail matches the ExerciseDetail design.
+- Per-exercise private notes are saved (`ExerciseNotesRepository`, `ExerciseDao.setUserNotes`).
+- Substitutions are local lists from the same main muscle group (`SimilarExercises`).
+- "Play audio" reads all steps (`playAll`).
+- Exercise history matches the ExerciseHistory design (`ExerciseHistoryOverview`, `ExerciseHistoryChart`, 1M/3M/6M/All).
+
+**Decisions**
+- Performance is a link to the history page (as drawn), not an inline tab.
+- Best tiles follow the chosen range.
+- Secondary muscles appear only when stored. Library data has none; pass H stores them for custom exercises.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean outside test/_preview.
+- New and updated tests:
+  - Detail screen: 23 tests.
+  - Analytics screens: 28.
+  - `exercise_history_overview_test`: 5.
+  - Notes repository and similar-exercise ranking: 2.
+  - `playAll`: 2.
+- Full suite: 2,304 tests passed (including git-excluded previews).
+- Previews reviewed in light, dark and 320 px at 2× text.
+
+**Next**
+- Pass H: custom exercise page, with new fields for primary/secondary muscles, mechanic, one side and demo media.
+- Pass I: search empty, filters, add-exercise picker.
+- Pass J: body map.
+- Pass K: workout sheets.
+
+## 2026-12-22 — Recover workout and Ready to publish dialogs
+
+- Completed: DlgRecover and DlgPublished, the two dialogs left from the Dialogs v2 pass, built as new behaviour with the user's approval.
+- User decisions:
+  - Recovery shows only when the app closed mid-workout, not for deliberate pauses.
+  - Finish saves and opens the summary.
+  - Discard asks first.
+  - Publish names the programme that stops being active, with no second confirmation.
+- Agent decisions:
+  - The check runs once per launch, on the first answer about the active session; workouts started later never prompt.
+  - The duration counts up to the last logged set (or uses the stored paused duration).
+  - Finish is hidden with no logged sets, because completing needs at least one.
+  - Dismissing either dialog does nothing.
+  - The publish success message is "Programme activated." when activation actually happened, otherwise "Programme saved.".
+  - The pause marker is a simple preference (no secrets, no private data beyond a session id), so it stays within the storage rules.
+- Known limits:
+  - "Finish and save it" briefly shows the runner before the summary.
+  - A pause on an older build has no marker, so a workout paused before this update gets the prompt once.
+- Verification: `dart format .` (0 changed); `flutter analyze` clean outside the git-excluded preview folder; full `flutter test` passed (2,161 committed tests, 19 new). Previews of both dialogs reviewed in light, dark and 320px at 2× text. Not run on a device.
+- Fixed during verification: pausing awaited the new preference write, which never completes in widget tests and would make Pause wait on non-critical storage. It is now fire-and-forget.
+
+## 2026-12-22 — Dialogs v2, word-safe page titles
+
+- Completed: the Dlg* designs (CancelWorkout, Unsaved, UnsavedProgram, ActiveProgram, AddWeek, Archive, Delete, DeleteExercise, DiscardExercise, DeleteCheckin, DeleteAllMedia, DeleteKey, Bodyweight, Measurement) in light and dark, through one shared `AppDialog`. Also the follow-up fix for page titles breaking mid-word at 2× text.
+- Not built: DlgRecover (the app has no crash-recovery prompt) and DlgPublished (publishing has no "make active" prompt). Both would be new behaviour.
+- Decisions (agent):
+  - Design copy is used only where it is true. Delete keeps history (soft delete); archived programmes cannot be restored yet, so that promise is left out. "Removed from this device" became "removed from your Plan", because rows with history are soft-deleted.
+  - The cancel-workout message doesn't include the logged-set count shown in the design.
+  - Delete-all progress media needs the acknowledgement box (from the design).
+  - The active-programme warning's Cancel leaves the builder.
+  - Dialogs not in the design (programme-builder confirmations, activate programme, edit notes, discard progress media) use the same shell: ember for destructive actions, iris for neutral ones.
+  - Long title words scale down to fit, instead of moving the title under the back button.
+- Verification: `dart format .` (0 changed); `flutter analyze` (issues only in the git-excluded preview folder); full `flutter test` passed (2,142 committed tests). Dialog and header previews reviewed at 390px light/dark and 320px at 2×. Integration tests were updated but not run (they need a device).
+- Known follow-ups: none from this pass.
+
+## 2026-12-22 — Training v2, pass F (History tab, History detail, session feel)
+
+- Completed: the LiftLog (Stats → History) and HistoryDetail designs in light and dark, plus the Complete design's "How did it feel?" row.
+- Decisions (user):
+  - History switches in place inside Stats; the Lift log page is removed and its path redirects.
+  - The month card has weekday initials, ‹ › arrows, and trained days that can be tapped.
+  - Share is shown as coming soon (dimmed, not tappable). Nothing is shared.
+  - The runner now asks "How did it feel?" (optional) on the Complete screen, stored as perceived difficulty 1–4. The detail page's third tile shows Feel when set, otherwise Sets.
+- Decisions (agent):
+  - The list shows the selected month's workouts. Tapping a day scrolls to its newest workout.
+  - The record badge counts non-baseline records per session; one record reads "Exercise · Record kind".
+  - Volume uses the Complete screen's format (e.g. "3.18K kg"), not the design's "6.8 t".
+  - Older perceived-difficulty values outside 1–4 are ignored, so the tile falls back to Sets.
+  - Set rows drop the Working / Warm-up pills and the separate planned line. Warm-ups show W, working sets are numbered from 1, and unlogged sets keep their planned target.
+- Verification: `dart format .` (0 changed); `flutter analyze` (issues only in the git-excluded preview folder); full `flutter test` passed (2,131 committed tests). Light, dark and 320px-at-2× previews reviewed. The integration test only had its route list updated and was not run (it needs a device).
+- Known follow-ups: dialog restyles and the header title break (both done in the next entry).
+
+## 2026-12-22 — Training v2, pass E (Log a workout, Finish early)
+
+- Completed: the Launch ("Log a workout") and ExitSheet ("Finish early?") designs in light and dark.
+- Decisions (user):
+  - All start buttons (Home, Stats, Lift log) open Log a workout. "Empty workout" keeps the instant start.
+  - With a workout in progress, the dark card becomes a Resume card.
+  - One sheet for both runner entry points, keeping the reason chips; back / swipe adds "Pause and leave".
+  - Discard asks for confirmation first.
+- Decisions (agent):
+  - Start, resume and repeat replace the Log a workout page in the back stack; the saved-workout library is a normal push.
+  - "Repeat a recent session" shows the 3 newest completed sessions and is hidden when there are none.
+  - The saved-workout row says "Pick one of your templates" if the count cannot be loaded.
+  - When every set is logged, the sheet says "Finish workout?" and hides the reasons.
+  - Volume uses the Complete screen's format (e.g. "7.68K kg"), not the design's "3.9 t".
+  - The Discard confirmation is the existing dialog; its v2 restyle (DlgCancelWorkout) is still to do.
+- Verification: `dart format .`; `flutter analyze` (issues only in the git-excluded preview folder); full `flutter test` passed (2,109 committed tests). Light, dark and 320px-at-2× previews reviewed.
+- Known follow-ups: pass F (History tab in Stats, History detail); dialog restyles including DlgCancelWorkout; the shared header's mid-word title break at 2× text.
+
+## 2026-12-22 — Training v2, pass D (programme calendar)
+
+- Completed: the ProgrammeCal design in light and dark (header with options, three tiles, week × day grid with legend, dark Today card).
+- Decisions (user):
+  - The Today card's Open goes to the workout detail. It reads Resume when today's session is in progress.
+  - The ⋯ menu matches the Plan card (Edit, Set active / inactive, Archive, Delete) with the same confirmations.
+  - Tapping a training cell opens that day's workout. The week list and exercise previews were removed.
+  - Only skipped workouts show as Missed. Past planned workouts stay Planned.
+- Decisions (agent):
+  - Today wins over Missed. Done wins over Today.
+  - Deload colour applies only to planned days in deload weeks. Done, today and missed keep their own colours.
+  - With no workout today, the Today card shows "Rest day" with no button. It is hidden when the programme has no current week.
+  - The Ends tile shows — when there is no start date.
+  - The KPI tiles stack at large text sizes.
+- Verification: `dart format .` (0 changed); `flutter analyze` (issues only in the git-excluded preview folder); full `flutter test` passed (2,100 committed tests). The light, dark and 320px-at-2× previews were reviewed.
+- Known follow-ups:
+  - The shared `AppPageHeader` breaks a long title mid-word at 2× text on 320px (seen on this page as "Strengt / h").
+  - The rest of the training passes (E: Log a workout and the Finish early sheet; F: History tab and History detail).
+
+## 2026-12-22 — Training v2, pass C (programme builder)
+
+- Completed: the 5-step ProgramBuilder designs (Details, Blocks, Schedule, Workouts, Review) in light and dark.
+- Decisions (user):
+  - Tapping an exercise row in Define workouts opens a sheet with the v2 set grid and notes.
+  - Weeks use a grid: tap to select; tap the selected week again or long-press for Duplicate / Deload / Remove; the Weeks stepper adds or removes weeks at the end.
+  - Save draft stays a header pill.
+  - The Duration stepper sets total weeks and blocks are fitted to it. Equipment starts from the profile and Edit opens a chip sheet.
+- Decisions (agent):
+  - Adding and removing training days moved from Define workouts to the Schedule day sheet.
+  - The workout card got a Change pill to pick a different workout.
+  - Review adds an "Average working sets / week" row and a busiest-week caption. It keeps the RIR hint under intensity.
+  - Equipment edits stay on the programme draft and do not change the profile.
+  - At large text sizes the footer buttons and the workout card's pills stack.
+  - The old widgets and their tests were deleted rather than kept unused.
+- Follow-up: the app no longer uses these widgets from earlier passes; only their own tests do. They were not deleted:
+  - `add_week_dialog`, `pattern_deload_painter`, `programme_list_tile`, `programme_template_quick_create_sheet`, `week_selector_pills`
+  - `workout_builder_header`, `workout_exercise_list`, `workout_name_field`
+- Verification: format clean, analyze no issues, full host suite 2,123 committed tests passed. Not run: device/native builds.
+- Next: pass D, the programme calendar.
+
+## 2026-12-22 — Training v2, pass B (workout builder, Make superset)
+
+- Completed: the WorkoutBuilder and SupersetSelect designs in light and dark.
+- Decisions (user):
+  - The set grid adds a Weight column; one Rest button sets the rest for all of an exercise's sets.
+  - Focus and Rest between exercises move to a Workout settings sheet; coach notes move into the open exercise card.
+  - Superset Rounds and rests write through to the linked exercises' sets.
+- Decisions (agent):
+  - The Save pill stays visible and is disabled until the workout can be saved.
+  - Discard leaves the builder in every mode.
+  - Duplicate, Move up / Move down and Remove from superset live in the ⋯ menu of the open card.
+  - Make superset is a route that takes the builder key as `extra`. Without it, the route redirects home.
+  - Make superset is disabled until 2 exercises are unlinked.
+  - Already-linked exercises can't be picked.
+  - Exercises keep the full rep/RPE/RIR/weight/duration parsing they had before.
+- Verification: format clean, analyze no issues, full host suite 2,137 committed tests passed. Not run: device/native builds.
+- Next: pass C, the 5-step programme builder (which still uses `WorkoutExerciseConfigPanel`).
+
+## 2026-12-22 — Training v2, pass A (saved workouts, workout detail)
+
+- Completed: the SavedWorkouts and WorkoutDetail designs in light and dark.
+- Decisions (user):
+  - Saved workouts can be favourited: a new local-only column, so the schema is now v23.
+  - History moves into Stats as a tab (pass F).
+  - Home's Start buttons will open the new "Log a workout" page (pass E).
+  - Finish early keeps its reason chips (pass E).
+- Decisions (agent):
+  - The design's "In program" / "Draft" tags have no data behind them. The tag shows the workout's focus instead, or "Archived".
+  - Archived workouts can be restored from the card menu.
+  - Cards no longer start workouts directly.
+  - Workout detail shows Edit only for saved workouts, and Share only when sharing is enabled. It opens the existing share page; there is no per-workout share yet.
+  - The detail title is capped at 3 lines.
+- Verification: format clean, analyze no issues, full host suite 2,123 committed tests passed. Not run: device/native builds.
+- Next: pass B, the workout builder and the Make superset page.
+
+## 2026-12-18 — Account v2 (Profile, Settings, AI key, capabilities, AI tab)
+
+- Completed: the Account, settings & AI canvas group in light and dark. This covers Profile with its per-row sheets, Settings, the AI key page with the model sheet and delete dialog, Model capabilities, the AI tab coming-soon page, and the shared feature-off page.
+- Decisions (user):
+  - Profile uses one sheet per row, and each sheet saves on its own.
+  - Settings keeps its rows and saves on tap, with no Save button.
+  - The AI key page keeps the saved-providers list.
+  - The AI tab shows a coming-soon page.
+- Decisions (agent):
+  - Settings: the units row cycles to the next unit on tap; storage shows whole MiB from 10 MiB up.
+  - AI key page:
+    - Only the three supported providers are shown (no "Other supported" card).
+    - The model sheet shows cost per workout instead of the design's model descriptions.
+    - The design's "list comes from your provider" note is dropped, because models come from a static catalogue.
+  - Capabilities: "Refresh capabilities" is kept.
+  - Profile:
+    - 1RM tiles show "Not set" only when unset. The design's "Set <date>" line is not shown, because no date is stored.
+    - The favourites and avoided sheets repeat the section label above their exercise chips.
+    - Saving equipment always keeps bodyweight, as in onboarding.
+    - Body metrics show in the profile's units.
+- Verification: format clean, analyze no issues, full host suite 2,115 committed tests passed. Not run: device/native builds.
+- Pending: the remaining canvas page groups (user to choose).
+
+## 2026-12-18 — Profile: display name required
+
+- Completed: Profile refuses to save a blank display name (user decision), with an inline field error and the validation banner; names are trimmed on save.
+- Fixed along the way: clearing the name kept the old value; a race between `evaluateImpact` and `save` erased validation messages on Save.
+- Watch: `test/features/progress_media/progress_deletion_test.dart` ("startup job waits for readiness and recovers persisted tombstones…") failed once under full-suite load and passed on every rerun; likely timing-sensitive.
+- Verification: format clean, analyze no issues, full host suite **2,097/2,097 passed**. Not run: device/native builds.
+
+## 2026-12-18 — Onboarding: display name required
+
+- Completed: step 1 requires a non-blank display name (user decision, matching PRD 5.1.2); its skip action is removed; drafts without a name resume at step 1.
+- Profile now requires the name too (see above).
+- Verification: format clean, analyze no issues, full host suite **2,095/2,095 passed**. Not run: device/native builds.
+
+## 2026-12-18 — Onboarding v2
+
+- Completed: Startup, Welcome and onboarding steps 1–9 follow the canvas in light and dark, using the existing draft, controller, repository and BYOK form.
+- Decisions (user): no training-style chips; keep favourites, Flexibility and Ankle; "Add an API key" reveals the BYOK form inline on step 8; equipment banner reads "You can change your equipment any time in Profile."
+- Decisions (agent): display name stayed optional in this pass (later made required by the user, see above); "Skip for now" keeps anything entered; "I don't know mine yet" clears the lifts; bodyweight is always added to equipment and is not a tile; "None" clears other areas and vice versa; review gained Personal details, Max lifts, Favourites and Notes rows; step 8's main button reads Continue once a key is saved; the top bar stays pinned; the BYOK form keeps its current look until the Account → BYOK page is built; splash progress is indeterminate.
+- Follow-up: 12 old onboarding photos in `ImageAssets` (`onboarding*`) are now unused and can be deleted.
+- Verification: format clean, analyze no issues, full host suite **2,092/2,092 passed**. Not run: device/native builds.
+- Pending: next canvas page group (user to choose).
+
+## 2026-12-18 — Core screens v2 (pass 6: Progress check-ins)
+
+- Completed: Progress check-ins and its Filters sheet follow the canvas in light and dark, with local data only (saved check-ins, their measurement snapshots and reminder state). Core screens are now all on v2.
+- Decisions (user): Compare opens from the Baseline vs latest card; storage lives in Settings (and on each check-in's page); left and right arm are separate tiles; filters follow the updated design (chips + sheet).
+- Decisions (agent): with no baseline marked, the card compares the oldest and latest check-ins; with one check-in it shows "Save another check-in to compare your progress."; the card uses the first pose (front, back, left, right) present in both; the four change tiles sit 2 × 2 at phone width (the canvas shows three in a row), one per row at large text; "Photos" / "Videos" keep the old meaning of "includes photos / includes video"; the Settings row has no size figure, to avoid Settings depending on progress-media storage code.
+- Verification: format clean, analyze no issues, full host suite **2,108/2,108 passed**. Not run: device/native builds.
+- Pending: next canvas page group (user to choose).
+
+## 2026-12-18 — Core screens v2 (pass 5b: Stats adjustments)
+
+- Completed: the plateau evidence sheet, export review sheet, one-metric measurement dialog and strength-history picker from the canvas; "View strength history" link; 4-week default; deload-week tint on weekly volume.
+- Decisions (user): plateau sheet shows evidence only (no advice, per PRD FR-7.1.5); measurements are entered one at a time; the strength history link opens a lift picker and rows stay tappable.
+- Decisions (agent): the current-week bar stays primary even in a deload week; the export sheet starts on the screen's range; the plateau sheet uses a 4-week window, matching plateau checks.
+- Remaining deviation: the adherence strip shows the latest 24 workouts.
+- Verification: format clean, analyze no issues, full host suite **2,099/2,099 passed**. Not run: device/native builds.
+- Pending (Core screens): Progress check-ins.
+
+## 2026-12-18 — Core screens v2 (pass 5: Stats tab)
+
+- Completed: Stats follows the updated canvas in light and dark. Every number comes from local data, with new read-only calculations for exercise trends, session totals, PR flags, record sets and the ordered adherence strip.
+- Decisions (user): derive the extra numbers from logged sets; add the ordered adherence query; keep the existing plateau, export and measurement flows for now.
+- Deviations: the plateau, export and measurement sheets from the canvas are not built (later Bottom sheets / Dialogs pages); no single "View strength history" button (each Starting strength row opens its exercise); the adherence strip is capped at the latest 24 workouts; the weekly volume bars do not tint deload weeks.
+- Verification: format clean, analyze no issues, full host suite **2,097/2,097 passed**. Not run: device/native builds.
+- Pending (Core screens): Progress check-ins.
+
+## 2026-12-18 — Core screens v2 (pass 4: Library tab)
+
+- Completed: Library tab follows the canvas in light and dark with local data (dataset count, search results, saved workout count, favourites). Favourites can now be toggled from the list.
+- Deviations: no filter button (no filter sheet exists yet); extra All / Core / Cardio chips kept; Library no longer has its own Saved workouts tab (shortcut card instead).
+- Verification: format clean, analyze no issues, full host suite **2,083/2,083 passed**. Not run: device/native builds.
+- Pending (Core screens): Stats, Progress check-ins.
+
+## 2026-12-18 — Core screens v2 (pass 3: Plan tab)
+
+- Completed: Plan tab follows the canvas in light and dark, with real local data (programme list, aggregate, completed sessions). Programme actions are unchanged; they moved into a per-programme "…" menu.
+- Deviations: filter pills and the unwired import card removed; "…" menu instead of a chevron; rest-day rows say "Recovery" (the design's "Walk, mobility" is not stored anywhere). Very long single words in the programme name still break at 320 px with 2× text.
+- Verification: format clean, analyze no issues, full host suite **2,084/2,084 passed**. Not run: device/native builds.
+- Pending (Core screens): Library, Stats, Progress check-ins. The Library hub still has its own Saved workouts tab.
+
+## 2026-12-17 — Core screens v2 (pass 2: workout runner, session complete)
+
+- Completed: runner and both session-complete screens follow the canvas in light and dark (see changelog for the layout). Logging, rest, supersets, set types, corrections and finish-early behaviour are unchanged; only layout and entry points moved (Finish to the header; guide/substitute/note/skip to the exercise options sheet).
+- Deviations, chosen because the data or storage does not exist: Target column instead of "Previous"; no "How did it feel?" rating or note; no share button; no −15s rest control. Personal records use existing local PR history.
+- Verification: `dart format .` clean, `flutter analyze` no issues, full host suite **2,075/2,075 passed**. Runner previews checked at 390 px and at 320 px with 2× text. Not run: device/native builds.
+- Pending (Core screens): Plan, Library, Stats, Progress check-ins.
+
+## 2026-12-17 — Core screens v2 (pass 1: Home, first-run Home, docked navigation)
+
+- Completed: Home and first-run Home match the canvas in light and dark; docked v2 bottom navigation. All data shown is local and real: streak from workout history, volume change from the Stats providers, week strip from the programme resolver, checklist from profile/programme/history/baseline check-in.
+- Verification: `dart format .` clean, `flutter analyze` no issues, full host suite **2,067/2,067 passed**. Light/dark previews of Home, first-run Home and the bar were reviewed against the canvas at 390 px, plus Home at 320 px with 2× text. Not run: device/native builds.
+- Pending (Core screens): workout runner, session complete, Plan, Library, Stats, Progress check-ins. The runner and session-complete designs need structural changes and data that does not exist yet (personal-record callouts, "How did it feel?" rating); scope confirmation requested from the user.
+
+## 2026-12-17 — Design system v2 foundation
+
+- Completed: design system v2 tokens and app theme (palette, Material role mapping, `AppSemanticColors`, type scale with bundled Inter Tight, radii, 20 px margin, component themes) and v2 shared components (`AppDialog`, `AppBottomSheet`, `AppBadge`, `CreateActionFab`, `AppButtonStyles`). `DESIGN.md` rewritten to v2 with user approval. Manrope removed.
+- Verification: format clean (931 files), analysis clean, full host suite **2,063/2,063 passed** (14 new theme tests). No device/native run; no screenshot review of real screens yet.
+- Planned next (user chose page-by-page): implement canvas screens starting with Core screens (Home, first-run Home, workout runner, session complete, Plan, Library, Stats, Progress check-ins) and the docked bottom navigation; then Onboarding, Training, Library & stats, Progress media, Account/AI, Dialogs, Bottom sheets.
+- Known gaps: v1-era per-feature style helpers still branch on brightness (`isDark ? primaryContainer : secondary`); they render v2 colours via the role mapping but should migrate to `primary`/`semanticColors` during screen passes. Some feature widgets still draw soft shadows (e.g. Home quick-action tiles) that v2 removes.
+
 ## 2026-12-17 — M6 progress reminder test repair
 
 - Fixed three date-sensitive progress media tests: scheduler fixtures now request future notifications, and the deletion test uses a single pinned clock for its expected reminder date. Fixture cleanup handles an already removed temporary directory.

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/programmes/domain/programme_builder_template_draft.dart';
 import 'package:aedify/features/programmes/domain/programme_exercise_draft.dart';
 import 'package:aedify/features/programmes/domain/set_prescription_draft.dart';
@@ -66,11 +65,7 @@ class _ProgrammeTemplateQuickCreateSheetState
           }
         },
       ),
-    ).then((_) {
-      ref
-          .read(AppProviders.exerciseSearchControllerProvider.notifier)
-          .clearFilters();
-    });
+    );
   }
 
   void _createTemplate() {

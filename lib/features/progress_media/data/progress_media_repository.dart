@@ -6,6 +6,13 @@ abstract interface class ProgressMediaRepository {
   /// Failed saves leave staging files owned by the caller for retry/cancel.
   Future<void> saveSession(ProgressMediaSessionDraft draft);
 
+  /// Adds a staged video (and its thumbnail) to a saved check-in that has
+  /// no video yet. Paths must already sit in that check-in's folder.
+  Future<void> attachVideo(
+    String sessionId,
+    List<ProgressMediaFileDraft> items,
+  );
+
   Future<List<ProgressMediaSession>> loadTimeline();
   Stream<List<ProgressMediaSession>> watchTimeline();
   Future<ProgressMediaSessionDetails?> getSessionDetails(String sessionId);

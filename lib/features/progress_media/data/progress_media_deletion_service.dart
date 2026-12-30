@@ -140,6 +140,10 @@ class ProgressMediaDeletionService {
           await (_db.delete(
             _db.progressMeasurementSnapshots,
           )..where((s) => s.id.equals(snapshot))).go();
+          // The check-in's row in measurement history shares its id.
+          await (_db.delete(
+            _db.bodyMeasurements,
+          )..where((m) => m.id.equals(snapshot))).go();
         }
       } else {
         final photos = originals
@@ -216,7 +220,11 @@ class ProgressMediaDeletionService {
                         cadence != null &&
                         cadence != ProgressReminderCadence.off
                     ? ProgressReminderPolicy.next(
-                        latest.toLocal(),
+                        ProgressReminderPolicy.anchor(
+                          latest,
+                          reminder.remindAtMinutes ??
+                              ProgressMediaReminderState.defaultMinutes,
+                        ),
                         cadence,
                         _now().toLocal(),
                       ).toUtc()
@@ -436,7 +444,24 @@ class ProgressMediaDeletionService {
     final deletedSessions = await (_db.select(
       _db.progressMediaSessions,
     )..where((s) => s.deletedAt.isNotNull())).get();
+    final active = {for (final s in sessions) s.id};
+    final live =
+        (await (_db.select(
+          _db.progressMediaItems,
+        )..where((i) => i.deletedAt.isNull())).get()).where(
+          (i) => active.contains(i.sessionId),
+        );
+    final photos = live.where(
+      (i) => i.type == ProgressMediaItemType.photo.dbValue,
+    );
+    final videos = live.where(
+      (i) => i.type == ProgressMediaItemType.video.dbValue,
+    );
     return ProgressCleanupStatus(
+      photoCount: photos.length,
+      photoBytes: photos.fold(0, (sum, i) => sum + i.fileSizeBytes),
+      videoCount: videos.length,
+      videoBytes: videos.fold(0, (sum, i) => sum + i.fileSizeBytes),
       sessionCount: sessions.length,
       activeBytes: sessions.fold(0, (sum, s) => sum + s.storageSizeBytes),
       pendingFiles: items.length,

@@ -16,7 +16,11 @@ class ProgramWeekDao extends DatabaseAccessor<AppDatabase>
           .get();
 
   Future<void> upsertWeek(ProgramWeeksCompanion entry) =>
-      into(programWeeks).insert(entry);
+      into(programWeeks).insertOnConflictUpdate(entry);
+
+  Future<void> deleteWeek(String id) async {
+    await (delete(programWeeks)..where((t) => t.id.equals(id))).go();
+  }
 
   Future<List<ProgramTrainingBlock>> getBlocks(String programId) =>
       (select(programTrainingBlocks)

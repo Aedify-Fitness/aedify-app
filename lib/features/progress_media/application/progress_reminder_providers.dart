@@ -93,7 +93,9 @@ class ProgressReminderController extends AsyncNotifier<ProgressReminderView> {
     }
   }
 
-  Future<void> choose(ProgressReminderCadence cadence) async {
+  /// Applies [cadence] and, when given, the time of day ([minutes] after
+  /// midnight).
+  Future<void> choose(ProgressReminderCadence cadence, {int? minutes}) async {
     final current = state.asData?.value;
     if (_choosing ||
         current == null ||
@@ -114,6 +116,7 @@ class ProgressReminderController extends AsyncNotifier<ProgressReminderView> {
           .read(ProgressReminderProviders.serviceProvider)
           .refresh(
             choice: cadence,
+            minutes: minutes,
             request: cadence != ProgressReminderCadence.off,
           );
       if (ref.mounted) state = AsyncData(value);

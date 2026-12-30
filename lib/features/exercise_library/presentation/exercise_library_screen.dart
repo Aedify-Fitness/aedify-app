@@ -1,10 +1,17 @@
+import 'package:aedify/features/exercise_library/presentation/widgets/exercise_search_empty_state.dart';
+import 'package:aedify/features/exercise_library/presentation/widgets/exercise_filters_sheet.dart';
+import 'package:aedify/features/exercise_library/presentation/widgets/exercise_filter_button.dart';
+import 'package:aedify/features/exercise_library/exercise_filter_strings.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
-import 'package:aedify/features/exercise_library/presentation/widgets/exercise_card.dart';
+import 'package:aedify/features/exercise_library/domain/exercise_filter_state.dart';
+import 'package:aedify/features/exercise_library/presentation/library_strings.dart';
+import 'package:aedify/features/exercise_library/presentation/widgets/library_exercise_row.dart';
+import 'package:aedify/features/exercise_library/presentation/widgets/library_shortcut_cards.dart';
+import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/exercise_library_style.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
-import 'package:aedify/shared/constants/svg_assets_bodymap.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/domain/exercise_modality.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
@@ -17,8 +24,11 @@ import 'package:go_router/go_router.dart';
 
 /// Browses local exercises as a standalone page or inside the library hub.
 class ExerciseLibraryScreen extends ConsumerStatefulWidget {
-  const ExerciseLibraryScreen({super.key, this.embedded = false});
+  const ExerciseLibraryScreen({super.key, this.embedded = false, this.header});
   final bool embedded;
+
+  /// Replaces the standalone heading (the Library hub passes its own).
+  final Widget? header;
 
   @override
   ConsumerState<ExerciseLibraryScreen> createState() =>
@@ -49,11 +59,18 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     super.dispose();
   }
 
-  Future<void> _createExercise() async {
+  Future<void> _createExercise({String? name}) async {
     if (_creating) return;
     setState(() => _creating = true);
     try {
-      await context.pushNamed<bool>(AppRoutes.customExerciseCreate().name);
+      await context.pushNamed<bool>(
+        AppRoutes.customExerciseCreate().name,
+        queryParameters: {
+          if (name != null && name.trim().isNotEmpty)
+            AppRoutes.customExerciseNameParameter:
+                ExerciseFilterStrings.nameFromQuery(name),
+        },
+      );
       if (mounted) {
         await ref
             .read(AppProviders.exerciseSearchControllerProvider.notifier)
@@ -62,6 +79,18 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     } finally {
       if (mounted) setState(() => _creating = false);
     }
+  }
+
+  Future<void> _openFilters() async {
+    final notifier = ref.read(
+      AppProviders.exerciseSearchControllerProvider.notifier,
+    );
+    final chosen = await ExerciseFiltersSheet.show(
+      context,
+      initial: ref.read(AppProviders.exerciseSearchControllerProvider).filters,
+      count: notifier.count,
+    );
+    if (chosen != null && mounted) await notifier.updateFilters(chosen);
   }
 
   Future<void> _openBodymap() async {
@@ -100,6 +129,12 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
             context,
             fallback: AppSpacing.xxxl * 2,
           );
+    final savedWorkouts = ref
+        .watch(AppProviders.savedWorkoutLibraryControllerProvider)
+        .asData
+        ?.value;
+    final selectedChip = _FilterChipData.selected(search.filters);
+    final bodymapLabel = LibraryStrings.muscles(search.filters.muscles);
     final content = SafeArea(
       top: !widget.embedded,
       bottom: false,
@@ -113,95 +148,109 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.marginMobile,
+                ),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      AppWhiteSpace.hMd,
-                      if (!widget.embedded) ...[
+                      if (widget.header case final header?)
+                        header
+                      else ...[
+                        AppWhiteSpace.hMd,
                         Semantics(
                           header: true,
                           child: Text(
                             AppStrings.exerciseLibrary,
-                            style: ExerciseLibraryStyle.heading(context),
+                            style: AppTextStyles.pageTitle.copyWith(
+                              color: context.colorScheme.onSurface,
+                            ),
                           ),
                         ),
-                        AppWhiteSpace.hMd,
                       ],
-                      _SearchField(
-                        controller: _searchController,
-                        focusNode: _searchFocus,
-                        onChanged: notifier.updateSearchQuery,
-                      ),
-                      AppWhiteSpace.hSm,
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: AppSpacing.md,
+                      AppWhiteSpace.hMd,
+                      Row(
                         children: [
-                          Text(
-                            AppStrings.browseByMuscle,
-                            style: ExerciseLibraryStyle.label(context),
+                          Expanded(
+                            child: _SearchField(
+                              controller: _searchController,
+                              focusNode: _searchFocus,
+                              onChanged: notifier.updateSearchQuery,
+                            ),
                           ),
-                          TextButton.icon(
-                            key: const ValueKey('exercise_library_bodymap'),
-                            onPressed: _openingBodymap ? null : _openBodymap,
-                            style: TextButton.styleFrom(
-                              foregroundColor: ExerciseLibraryStyle.accent(
-                                context,
-                              ),
-                              minimumSize: const Size(
-                                AppExerciseLibraryTokens.controlSize,
-                                AppExerciseLibraryTokens.controlSize,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.controlGap,
-                                vertical: AppSpacing.controlGap,
-                              ),
-                              textStyle: ExerciseLibraryStyle.label(
-                                context,
-                              ).copyWith(inherit: false),
-                            ),
-                            icon: SvgPicture.asset(
-                              BodymapSvgAssets.front,
-                              width: AppSizing.iconMd,
-                              height: AppSizing.iconMd,
-                              colorFilter: ColorFilter.mode(
-                                ExerciseLibraryStyle.accent(context),
-                                BlendMode.srcIn,
-                              ),
-                            ),
-                            label: const Text(AppStrings.bodymap),
+                          AppWhiteSpace.wSm,
+                          ExerciseFilterButton(
+                            key: const ValueKey('exercise_library_filters'),
+                            count: search.filters.sheetFilterCount,
+                            onPressed: _openFilters,
                           ),
                         ],
                       ),
-                      AppWhiteSpace.hSm,
+                      AppWhiteSpace.hMd,
                       _MuscleGroupChips(
                         selectedBucket: search.filters.muscleGroup,
                         selectedModality: search.filters.modality,
+                        bodymapMuscles: search.filters.muscles,
+                        onClearBodymap: () => notifier.updateFilters(
+                          search.filters.copyWith(muscles: const {}),
+                        ),
                         onSelected: (bucket, modality) =>
                             notifier.updateFilters(
                               search.filters.copyWith(
                                 muscleGroup: bucket,
                                 modality: modality,
+                                muscles: const {},
                                 clearMuscleGroup: bucket == null,
                                 clearModality: modality == null,
                               ),
                             ),
                       ),
                       AppWhiteSpace.hMd,
-                      if (!search.isLoading &&
-                          search.errorCode == null &&
-                          !search.isEmpty) ...[
-                        Text(
-                          AppStrings.exerciseLibraryResults(
-                            search.items.length,
-                          ),
-                          style: ExerciseLibraryStyle.caption(context),
+                      LibraryShortcutCards(
+                        onBodymap: _openingBodymap ? null : _openBodymap,
+                        onSavedWorkouts: () => context.pushNamed(
+                          AppRoutes.savedWorkoutLibrary().name,
                         ),
-                        AppWhiteSpace.hMd,
-                      ],
+                        savedWorkoutCount:
+                            savedWorkouts == null || savedWorkouts.isLoading
+                            ? null
+                            : savedWorkouts.items.length,
+                      ),
+                      AppWhiteSpace.hLg,
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.end,
+                        spacing: AppSpacing.sm,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              bodymapLabel ??
+                                  (selectedChip == null ||
+                                          selectedChip.muscleBucket == null &&
+                                              selectedChip.modality == null
+                                      ? LibraryStrings.allExercises
+                                      : selectedChip.label),
+                              style: AppTextStyles.titleMd.copyWith(
+                                color: context.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          if (!search.isLoading &&
+                              search.errorCode == null &&
+                              !search.isEmpty)
+                            Text(
+                              LibraryStrings.results(search.items.length),
+                              key: const ValueKey('exercise_library_count'),
+                              style: AppTextStyles.labelSm.copyWith(
+                                color: context.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                        ],
+                      ),
+                      AppWhiteSpace.hXs,
                     ],
                   ),
                 ),
@@ -227,34 +276,51 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                   ),
                 )
               else if (search.isEmpty)
-                SliverToBoxAdapter(
-                  child: _LibraryMessage(
-                    title: AppStrings.noExercisesFound,
-                    message: AppStrings.exerciseLibraryEmptyHint,
-                    icon: OutlinedSvgAssets.magnifyingGlass,
-                    actionLabel: search.filters.hasActiveFilters
-                        ? AppStrings.clearFilters
-                        : null,
-                    onAction: search.filters.hasActiveFilters
-                        ? notifier.clearFilters
-                        : null,
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.marginMobile,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: ExerciseSearchEmptyState(
+                      query: search.filters.searchQuery,
+                      activeFilters: ExerciseFilterStrings.activeLabels(
+                        search.filters,
+                        chip:
+                            bodymapLabel ??
+                            (selectedChip?.isAll ?? true
+                                ? null
+                                : selectedChip!.label),
+                      ),
+                      onCreate: _creating
+                          ? null
+                          : () => _createExercise(
+                              name: search.filters.searchQuery,
+                            ),
+                      onClearFilters: _hasFilters(search.filters)
+                          ? notifier.clearFiltersKeepingSearch
+                          : null,
+                    ),
                   ),
                 )
               else
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
+                    horizontal: AppSpacing.marginMobile,
                   ),
-                  sliver: SliverList.separated(
+                  sliver: SliverList.builder(
                     itemCount: search.items.length,
-                    separatorBuilder: (_, _) => AppWhiteSpace.hMd,
-                    itemBuilder: (context, index) => ExerciseCard(
-                      item: search.items[index],
-                      onTap: () => context.pushNamed(
-                        AppRoutes.exerciseDetail().name,
-                        pathParameters: {'id': '${search.items[index].id}'},
-                      ),
-                    ),
+                    itemBuilder: (context, index) {
+                      final item = search.items[index];
+                      return LibraryExerciseRow(
+                        item: item,
+                        onTap: () => context.pushNamed(
+                          AppRoutes.exerciseDetail().name,
+                          pathParameters: {'id': '${item.id}'},
+                        ),
+                        onFavorite: () =>
+                            notifier.setFavorite(item.id, !item.isFavorite),
+                      );
+                    },
                   ),
                 ),
               SliverToBoxAdapter(
@@ -312,9 +378,10 @@ class _SearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = context.colorScheme;
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      borderSide: BorderSide.none,
+      borderRadius: BorderRadius.circular(AppLibraryTokens.searchRadius),
+      borderSide: BorderSide(color: context.semanticColors.line),
     );
     return Semantics(
       label: AppStrings.searchExercises,
@@ -326,52 +393,57 @@ class _SearchField extends StatelessWidget {
         onSubmitted: (_) => focusNode.unfocus(),
         onTapOutside: (_) => focusNode.unfocus(),
         textInputAction: TextInputAction.search,
-        style: ExerciseLibraryStyle.body(context),
+        style: AppTextStyles.bodyMd.copyWith(color: cs.onSurface),
         decoration: InputDecoration(
           hintText: AppStrings.searchExercises,
-          hintStyle: ExerciseLibraryStyle.body(
-            context,
-          ).copyWith(color: context.colorScheme.onSurfaceVariant),
+          hintStyle: AppTextStyles.bodyMd.copyWith(color: cs.onSurfaceVariant),
           prefixIcon: ExcludeSemantics(
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.controlGap,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.roomy),
               child: SvgPicture.asset(
                 OutlinedSvgAssets.magnifyingGlass,
-                width: AppSizing.iconSm,
-                height: AppSizing.iconSm,
+                width: AppSizing.iconS,
+                height: AppSizing.iconS,
                 colorFilter: ColorFilter.mode(
-                  context.colorScheme.onSurfaceVariant,
+                  cs.onSurfaceVariant,
                   BlendMode.srcIn,
                 ),
               ),
             ),
           ),
           prefixIconConstraints: const BoxConstraints(
-            minWidth: AppExerciseLibraryTokens.controlSize,
-            minHeight: AppExerciseLibraryTokens.controlSize,
+            minHeight: AppLibraryTokens.searchHeight,
+          ),
+          constraints: const BoxConstraints(
+            minHeight: AppLibraryTokens.searchHeight,
           ),
           border: border,
           enabledBorder: border,
           focusedBorder: border.copyWith(
             borderSide: BorderSide(
-              color: ExerciseLibraryStyle.accent(context),
+              color: context.semanticColors.blueText,
               width: AppSizing.strokeWidth,
             ),
           ),
           filled: true,
-          fillColor: ExerciseLibraryStyle.panel(context),
+          fillColor: cs.surfaceContainerLowest,
+          isDense: true,
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
+            horizontal: AppSpacing.roomy,
+            vertical: AppSpacing.roomy,
           ),
         ),
       ),
     );
   }
 }
+
+/// Whether anything besides the search text narrows the list.
+bool _hasFilters(ExerciseFilterState filters) =>
+    filters.muscleGroup != null ||
+    filters.modality != null ||
+    filters.muscles.isNotEmpty ||
+    filters.hasSheetFilters;
 
 class _FilterChipData {
   const _FilterChipData({
@@ -382,6 +454,17 @@ class _FilterChipData {
   final String label;
   final BodymapBucket? muscleBucket;
   final ExerciseModality? modality;
+
+  bool get isAll => muscleBucket == null && modality == null;
+
+  /// The chip matching [filters], if any.
+  static _FilterChipData? selected(ExerciseFilterState filters) => items
+      .where(
+        (chip) =>
+            chip.muscleBucket == filters.muscleGroup &&
+            chip.modality == filters.modality,
+      )
+      .firstOrNull;
 
   static const items = [
     _FilterChipData(label: AppStrings.filterAll),
@@ -420,50 +503,66 @@ class _MuscleGroupChips extends StatelessWidget {
   const _MuscleGroupChips({
     required this.selectedBucket,
     required this.selectedModality,
+    required this.bodymapMuscles,
+    required this.onClearBodymap,
     required this.onSelected,
   });
   final BodymapBucket? selectedBucket;
   final ExerciseModality? selectedModality;
+
+  /// Muscles chosen on the body map; shown first as one removable chip.
+  final Set<BodymapBucket> bodymapMuscles;
+  final VoidCallback onClearBodymap;
   final void Function(BodymapBucket?, ExerciseModality?) onSelected;
 
   @override
   Widget build(BuildContext context) {
-    final choices = _FilterChipData.items.map((chip) {
-      final selected =
-          chip.muscleBucket == selectedBucket &&
-          chip.modality == selectedModality;
-      return MergeSemantics(
-        child: Semantics(
-          selected: selected,
-          inMutuallyExclusiveGroup: true,
-          child: TextButton(
-            key: ValueKey('exercise_library_filter_${chip.label}'),
-            onPressed: () => onSelected(chip.muscleBucket, chip.modality),
-            style: TextButton.styleFrom(
-              foregroundColor: selected
-                  ? ExerciseLibraryStyle.actionForeground(context)
-                  : context.colorScheme.onSurfaceVariant,
-              backgroundColor: selected
-                  ? ExerciseLibraryStyle.actionFill(context)
-                  : ExerciseLibraryStyle.panel(context),
-              minimumSize: const Size(
-                AppExerciseLibraryTokens.controlSize,
-                AppExerciseLibraryTokens.controlSize,
+    final cs = context.colorScheme;
+    final bodymap = LibraryStrings.muscles(bodymapMuscles);
+    final choices = <Widget>[
+      if (bodymap != null)
+        _BodymapChip(label: bodymap, onClear: onClearBodymap),
+      ..._FilterChipData.items.map((chip) {
+        final selected =
+            bodymap == null &&
+            chip.muscleBucket == selectedBucket &&
+            chip.modality == selectedModality;
+        return MergeSemantics(
+          child: Semantics(
+            selected: selected,
+            inMutuallyExclusiveGroup: true,
+            child: TextButton(
+              key: ValueKey('exercise_library_filter_${chip.label}'),
+              onPressed: () => onSelected(chip.muscleBucket, chip.modality),
+              style: TextButton.styleFrom(
+                foregroundColor: selected ? cs.surface : cs.onSurface,
+                backgroundColor: selected
+                    ? cs.onSurface
+                    : cs.surfaceContainerLowest,
+                minimumSize: const Size(
+                  AppLibraryTokens.chipHeight,
+                  AppLibraryTokens.chipHeight,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppLibraryTokens.chipHorizontal,
+                ),
+                textStyle: AppTextStyles.labelMd.copyWith(
+                  fontSize: AppFontSizes.sm,
+                  fontWeight: FontWeight.w500,
+                  inherit: false,
+                ),
+                shape: StadiumBorder(
+                  side: selected
+                      ? BorderSide.none
+                      : BorderSide(color: context.semanticColors.line),
+                ),
               ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.controlGap,
-              ),
-              textStyle: ExerciseLibraryStyle.label(
-                context,
-              ).copyWith(inherit: false),
-              shape: const StadiumBorder(),
+              child: Text(chip.label),
             ),
-            child: Text(chip.label),
           ),
-        ),
-      );
-    }).toList();
+        );
+      }),
+    ];
     final largeText =
         MediaQuery.textScalerOf(context).scale(AppFontSizes.sm) >
         AppFontSizes.sm * AppExerciseLibraryTokens.largeTextBreakpoint;
@@ -488,17 +587,63 @@ class _MuscleGroupChips extends StatelessWidget {
   }
 }
 
+/// The body-map choice ("Chest, Back") as a selected chip; tapping it
+/// removes the choice.
+class _BodymapChip extends StatelessWidget {
+  const _BodymapChip({required this.label, required this.onClear});
+  final String label;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colorScheme;
+    return Semantics(
+      button: true,
+      selected: true,
+      excludeSemantics: true,
+      label: LibraryStrings.removeMuscles(label),
+      child: TextButton.icon(
+        key: const ValueKey('exercise_library_filter_bodymap'),
+        onPressed: onClear,
+        iconAlignment: IconAlignment.end,
+        style: TextButton.styleFrom(
+          foregroundColor: cs.surface,
+          backgroundColor: cs.onSurface,
+          minimumSize: const Size(
+            AppLibraryTokens.chipHeight,
+            AppLibraryTokens.chipHeight,
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppLibraryTokens.chipHorizontal,
+          ),
+          textStyle: AppTextStyles.labelMd.copyWith(
+            fontSize: AppFontSizes.sm,
+            fontWeight: FontWeight.w500,
+            inherit: false,
+          ),
+          shape: const StadiumBorder(),
+        ),
+        icon: SvgPicture.asset(
+          OutlinedSvgAssets.xMark,
+          width: AppSizing.iconS,
+          height: AppSizing.iconS,
+          colorFilter: ColorFilter.mode(cs.surface, BlendMode.srcIn),
+        ),
+        label: Text(label),
+      ),
+    );
+  }
+}
+
 class _LibraryMessage extends StatelessWidget {
   const _LibraryMessage({
     required this.title,
     required this.icon,
-    this.message,
     this.actionLabel,
     this.onAction,
   });
   final String title;
   final String icon;
-  final String? message;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -533,14 +678,6 @@ class _LibraryMessage extends StatelessWidget {
             style: ExerciseLibraryStyle.title(context),
           ),
         ),
-        if (message != null) ...[
-          AppWhiteSpace.hSm,
-          Text(
-            message!,
-            textAlign: TextAlign.center,
-            style: ExerciseLibraryStyle.small(context),
-          ),
-        ],
         if (onAction != null && actionLabel != null) ...[
           AppWhiteSpace.hMd,
           TextButton(

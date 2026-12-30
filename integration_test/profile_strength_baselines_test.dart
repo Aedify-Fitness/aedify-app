@@ -6,10 +6,11 @@ import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/core/storage/local_file_store.dart';
 import 'package:aedify/features/analytics/analytics_strings.dart';
+import 'package:aedify/features/analytics/exercise_history_strings.dart';
 import 'package:aedify/features/analytics/application/strength_baseline_providers.dart';
 import 'package:aedify/features/analytics/presentation/analytics_exercise_history_screen.dart';
 import 'package:aedify/features/analytics/presentation/analytics_screen.dart';
-import 'package:aedify/features/analytics/presentation/widgets/analytics_trend_chart.dart';
+import 'package:aedify/features/analytics/presentation/widgets/exercise_history_chart.dart';
 import 'package:aedify/features/onboarding/application/onboarding_state.dart';
 import 'package:aedify/features/onboarding/data/drift_onboarding_repository.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
@@ -137,12 +138,11 @@ void main() {
           );
           await tester.tap(link);
           await tester.pumpAndSettle();
-          expect(find.text(baseline.exerciseName), findsWidgets);
-          final chartFinder = find.byWidgetPredicate(
-            (w) =>
-                w is AnalyticsTrendChart &&
-                w.title == AnalyticsStrings.strengthHistory,
+          expect(
+            find.text(ExerciseHistoryStrings.title(baseline.exerciseName)),
+            findsOneWidget,
           );
+          final chartFinder = find.byType(ExerciseHistoryChart);
           await tester.scrollUntilVisible(
             chartFinder,
             250,
@@ -152,10 +152,10 @@ void main() {
           if (baseline.exerciseId == 4) {
             await _StrengthCapture.save(tester, 'aedify_strength_exercise.png');
           }
-          final chart = tester.widget<AnalyticsTrendChart>(chartFinder);
-          expect(chart.points.single.value, baseline.weightKg);
-          expect(chart.points.single.isUserEnteredMax, isTrue);
-          expect(chart.points.single.date, baseline.recordedAt);
+          final chart = tester.widget<ExerciseHistoryChart>(chartFinder);
+          expect(chart.reference?.value, baseline.weightKg);
+          expect(chart.reference?.date, baseline.recordedAt);
+          expect(chart.referenceLabel, ExerciseHistoryStrings.profileMax);
           expect(tester.takeException(), isNull);
           router.pop();
           await tester.pumpAndSettle();

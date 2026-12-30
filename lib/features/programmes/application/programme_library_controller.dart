@@ -36,12 +36,23 @@ class ProgrammeLibraryController extends AsyncNotifier<ProgrammeLibraryState> {
     state = AsyncData(await _load());
   }
 
+  /// Programmes changed in storage. Home, the Plan tab, calendars and
+  /// programme workout pages each cache a programme, so all of them are
+  /// refreshed along with this list; otherwise edits show only after a
+  /// restart.
+  Future<void> programmesChanged() async {
+    ref.invalidate(AppProviders.programmeSyncProvider);
+    ref.invalidate(AppProviders.programmeCalendarControllerProvider);
+    ref.invalidate(AppProviders.workoutDetailControllerProvider);
+    await reload();
+  }
+
   Future<void> archiveProgramme(String id) async {
     _logger.info('archiveProgramme — id: $id');
     try {
       final repo = ref.read(AppProviders.programmeRepositoryProvider);
       await repo.archiveProgramme(id);
-      await reload();
+      await programmesChanged();
     } catch (e) {
       _logger.error('archiveProgramme — failure', error: e);
     }
@@ -52,7 +63,7 @@ class ProgrammeLibraryController extends AsyncNotifier<ProgrammeLibraryState> {
     try {
       final repo = ref.read(AppProviders.programmeRepositoryProvider);
       await repo.deleteProgramme(id);
-      await reload();
+      await programmesChanged();
     } catch (e) {
       _logger.error('deleteProgramme — failure', error: e);
     }
@@ -63,7 +74,7 @@ class ProgrammeLibraryController extends AsyncNotifier<ProgrammeLibraryState> {
     try {
       final repo = ref.read(AppProviders.programmeRepositoryProvider);
       await repo.activateProgramme(id);
-      await reload();
+      await programmesChanged();
     } catch (e) {
       _logger.error('activateProgramme — failure', error: e);
     }
@@ -74,7 +85,7 @@ class ProgrammeLibraryController extends AsyncNotifier<ProgrammeLibraryState> {
     try {
       final repo = ref.read(AppProviders.programmeRepositoryProvider);
       await repo.deactivateProgramme(id);
-      await reload();
+      await programmesChanged();
     } catch (e) {
       _logger.error('deactivateProgramme — failure', error: e);
     }

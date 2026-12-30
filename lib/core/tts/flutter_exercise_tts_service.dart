@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path/path.dart' as p;
 import 'package:aedify/core/logging/app_logger.dart';
@@ -11,17 +12,23 @@ class FlutterExerciseTtsService implements ExerciseTtsService {
   FlutterExerciseTtsService({
     required FlutterTts flutterTts,
     required LocalFileStore fileStore,
+    TargetPlatform? platform,
   }) : _flutterTts = flutterTts,
-       _fileStore = fileStore;
+       _fileStore = fileStore,
+       _platform = platform ?? defaultTargetPlatform;
 
   final FlutterTts _flutterTts;
   final LocalFileStore _fileStore;
+  final TargetPlatform _platform;
 
   @override
   Future<bool> isAvailable() async {
     try {
+      // iOS uses the system speech synthesizer and has no engine-list API.
+      if (_platform == TargetPlatform.iOS) return true;
+      if (_platform != TargetPlatform.android) return false;
       final engines = await _flutterTts.getEngines;
-      final available = engines != null && engines.isNotEmpty;
+      final available = engines is List && engines.isNotEmpty;
       _logger.info('isAvailable — result: $available');
       return available;
     } catch (_) {
@@ -32,6 +39,8 @@ class FlutterExerciseTtsService implements ExerciseTtsService {
   @override
   Future<void> speak(String text) async {
     _flutterTts.setCompletionHandler(() {});
+    // Completes when speech ends (or is stopped) so callers can reset state.
+    await _flutterTts.awaitSpeakCompletion(true);
     await _flutterTts.speak(text);
   }
 
@@ -53,15 +62,16 @@ class FlutterExerciseTtsService implements ExerciseTtsService {
         await dir.create(recursive: true);
       }
 
-      _flutterTts.setCompletionHandler(() {});
-      final result = await _flutterTts.synthesizeToFile(text, absolutePath);
+      await _flutterTts.awaitSynthCompletion(true);
+      final result = await _flutterTts.synthesizeToFile(
+        text,
+        absolutePath,
+        true,
+      );
 
-      if (result != null && result.isNotEmpty) {
-        final file = File(result);
-        if (await file.exists()) {
-          _logger.info('synthesizeToFile — complete');
-          return relativeOutputPath;
-        }
+      if (result == 1 && await File(absolutePath).exists()) {
+        _logger.info('synthesizeToFile — complete');
+        return relativeOutputPath;
       }
 
       return null;

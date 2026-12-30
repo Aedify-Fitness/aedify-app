@@ -105,7 +105,9 @@ void main() {
       await tester.pumpWidget(app(ThemeMode.dark));
       await tester.pumpAndSettle();
       await tap(find.byKey(ValueKey('byok-edit-$id')));
+      await tap(find.byKey(const ValueKey('byok-model-picker')));
       await tap(find.byKey(const ValueKey('byok-model-gpt-4o-mini')));
+      await tap(find.byKey(const ValueKey('byok-use-model')));
       await tap(find.text(AppStrings.saveKey));
       final configs = await repository.getConfigs();
       expect(configs, hasLength(1));
@@ -126,16 +128,17 @@ void main() {
       expect(screen.modelName, 'gpt-4o-mini');
       expect(find.text(AppStrings.providerCapabilityTitle), findsWidgets);
       expect(
-        find.byKey(const ValueKey('provider-capability-text-input-available')),
+        find.byKey(
+          const ValueKey('provider-capability-trainer-chat-available'),
+        ),
         findsOneWidget,
       );
       final before = adapter.requests.length;
       await tap(find.text(AppStrings.refreshCapabilities));
       expect(adapter.requests.length, before + 1);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      await tap(find.byKey(const ValueKey('app_page_back')));
       await tap(find.byKey(ValueKey('byok-delete-$id')));
-      await tap(find.widgetWithText(FilledButton, AppStrings.deleteKey));
+      await tap(find.byKey(const ValueKey('byok-delete-confirm')));
       expect(await repository.getConfigs(), isEmpty);
       expect(await secure.readProviderApiKey(id), isNull);
       expect(tester.takeException(), isNull);

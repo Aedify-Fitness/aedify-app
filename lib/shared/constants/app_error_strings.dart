@@ -51,6 +51,8 @@ class AppErrorStrings {
       'Could not remove the temporary photo. Try again before leaving.';
   static const progressPhotoBodyweight =
       'Enter a positive bodyweight, or leave it empty.';
+  static const progressMeasurementInvalid =
+      'Enter positive measurements, or leave them empty.';
   static const progressMediaInvalid =
       'Check the progress media and measurements before saving.';
   static const progressMediaMissing =
@@ -153,6 +155,8 @@ class AppErrorStrings {
   // Workout execution and history
   static const workoutHistoryCorrectionInvalid =
       'Check the logged results: reps, duration and distance must be positive, weight cannot be negative, and RPE must be 1–10.';
+  static const sessionFeelSaveFailed =
+      "Couldn't save how the workout felt. Try again.";
   static const workoutHistoryCorrectionFailed =
       'Could not save the correction. Try again.';
   static const workoutHistoryCorrectionConflict =

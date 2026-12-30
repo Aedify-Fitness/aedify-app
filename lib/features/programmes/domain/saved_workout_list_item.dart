@@ -11,6 +11,10 @@ class SavedWorkoutListItem {
     required this.focus,
     this.description,
     this.estimatedDurationMinutes,
+    this.isFavorite = false,
+    this.supersetCount = 0,
+    this.muscleGroups = const [],
+    this.lastRunAt,
   });
 
   final String id;
@@ -22,4 +26,18 @@ class SavedWorkoutListItem {
   final String focus;
   final String? description;
   final int? estimatedDurationMinutes;
+
+  /// Local-only star the user set from the saved workouts list.
+  final bool isFavorite;
+
+  /// Number of distinct superset groups in the workout.
+  final int supersetCount;
+
+  /// Most-trained muscle groups, most frequent first.
+  final List<String> muscleGroups;
+
+  /// When a session started from this workout last completed.
+  final DateTime? lastRunAt;
+
+  bool get isArchived => status == SavedWorkoutStatus.archived;
 }

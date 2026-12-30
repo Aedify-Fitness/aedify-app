@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
-import 'package:aedify/shared/theme/app_colors.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 
@@ -39,6 +38,7 @@ class AppBottomSheet extends StatelessWidget {
       context: context,
       isScrollControlled: isScrollControlled,
       backgroundColor: Colors.transparent,
+      barrierColor: context.colorScheme.scrim,
       builder: (_) => AppBottomSheet(
         title: title,
         showCloseButton: showCloseButton,
@@ -51,15 +51,17 @@ class AppBottomSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final brightness = context.theme.brightness;
 
     final content = Container(
       height: heightFactor != null
           ? MediaQuery.of(context).size.height * heightFactor!
           : null,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-        color: colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.sheet),
+        ),
+        color: colorScheme.surfaceContainerLowest,
+        border: Border(top: BorderSide(color: context.semanticColors.line)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -71,12 +73,10 @@ class AppBottomSheet extends StatelessWidget {
             child: Center(
               child: Container(
                 width: AppSizing.handleWidth,
-                height: AppSpacing.xs,
+                height: AppSizing.handleHeight,
                 decoration: BoxDecoration(
-                  color: brightness == Brightness.light
-                      ? AedifyLightColors.handleBarColor
-                      : AedifyDarkColors.handleBarColor,
-                  borderRadius: BorderRadius.circular(AppRadius.xxs),
+                  color: context.semanticColors.line,
+                  borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
               ),
             ),

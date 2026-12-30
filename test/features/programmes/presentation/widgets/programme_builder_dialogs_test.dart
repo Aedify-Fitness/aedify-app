@@ -1,3 +1,4 @@
+import 'package:aedify/shared/constants/dialog_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -69,7 +70,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      await tester.tap(find.widgetWithText(TextButton, AppStrings.addWeek));
+      await tester.tap(find.widgetWithText(FilledButton, AppStrings.addWeek));
       await tester.pump();
       await tester.pump();
       expect(result, isTrue);
@@ -111,6 +112,21 @@ void main() {
       expect(find.text(AppStrings.unsavedProgrammeChanges), findsWidgets);
     });
 
+    testWidgets('explains what is lost for a new and an edited programme', (
+      tester,
+    ) async {
+      await _showDialog(
+        tester,
+        const DiscardProgrammeChangesDialog(isNew: true),
+      );
+      expect(find.text(DialogStrings.leaveNewProgramMessage), findsOneWidget);
+      await _showDialog(tester, const DiscardProgrammeChangesDialog());
+      expect(
+        find.text(AppStrings.unsavedProgrammeChangesMessage),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('returns true when discard is tapped', (tester) async {
       bool? result;
       await tester.pumpWidget(
@@ -134,9 +150,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      await tester.tap(
-        find.widgetWithText(TextButton, AppStrings.discardProgrammeChanges),
-      );
+      await tester.tap(find.text(AppStrings.discardProgrammeChanges));
       await tester.pump();
       await tester.pump();
       expect(result, isTrue);
@@ -165,7 +179,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      await tester.tap(find.text(AppStrings.cancel));
+      await tester.tap(find.text(DialogStrings.keepBuilding));
       await tester.pump();
       await tester.pump();
       expect(result, isFalse);
@@ -175,7 +189,8 @@ void main() {
   group('ActiveProgrammeWarningDialog', () {
     testWidgets('displays warning', (tester) async {
       await _showDialog(tester, const ActiveProgrammeWarningDialog());
-      expect(find.text(AppStrings.activeProgrammeWarning), findsWidgets);
+      expect(find.text(DialogStrings.activeProgramTitle), findsOneWidget);
+      expect(find.text(DialogStrings.activeProgramMessage), findsOneWidget);
     });
 
     testWidgets('returns true when continue is tapped', (tester) async {
@@ -201,7 +216,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      await tester.tap(find.text(AppStrings.continueLabel));
+      await tester.tap(find.text(DialogStrings.continueEditing));
       await tester.pump();
       await tester.pump();
       expect(result, isTrue);

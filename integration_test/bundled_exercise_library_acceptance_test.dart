@@ -6,7 +6,7 @@ import 'package:aedify/core/network/network_status.dart';
 import 'package:aedify/core/storage/local_file_store.dart';
 import 'package:aedify/features/exercise_library/application/exercise_dataset_sync_state.dart';
 import 'package:aedify/features/exercise_library/presentation/exercise_library_screen.dart';
-import 'package:aedify/features/exercise_library/presentation/widgets/exercise_card.dart';
+import 'package:aedify/features/exercise_library/presentation/widgets/library_exercise_row.dart';
 import 'package:aedify/features/exercise_library/presentation/exercise_detail_screen.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:drift/native.dart';
@@ -90,7 +90,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField).first, 'Barbell Curl');
         await tester.pumpAndSettle();
-        final card = find.widgetWithText(ExerciseCard, 'Barbell Curl');
+        final card = find.widgetWithText(LibraryExerciseRow, 'Barbell Curl');
         expect(card, findsOneWidget);
         expect(blocked.attempts, 0);
         FocusManager.instance.primaryFocus?.unfocus();

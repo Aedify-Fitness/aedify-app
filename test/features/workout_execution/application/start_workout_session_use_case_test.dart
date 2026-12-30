@@ -39,6 +39,64 @@ void main() {
   });
 
   test(
+    'a library hold saved as reps starts with the current timed type',
+    () async {
+      final exerciseId = await _StartFixture.createExercise(
+        container,
+        'Dead Hang',
+        ExerciseLoggingType.repsOnly,
+      );
+      // Make it a library hold with no stored type, as the dataset has.
+      await (database.update(
+        database.exercises,
+      )..where((t) => t.id.equals(exerciseId))).write(
+        const ExercisesCompanion(
+          isCustom: Value(false),
+          loggingType: Value(null),
+          equipment: Value('Bodyweight'),
+          force: Value('Hold'),
+        ),
+      );
+      await container
+          .read(AppProviders.savedWorkoutRepositoryProvider)
+          .saveSavedWorkout(
+            SavedWorkoutDraft(
+              id: 'hang-workout',
+              name: 'Grip',
+              source: WorkoutSource.manual,
+              creationMethod: CreationMethod.manual,
+              status: SavedWorkoutStatus.active,
+              goalTags: const {},
+              equipment: const {},
+              exercises: [
+                SavedWorkoutExerciseDraft(
+                  id: 'hang',
+                  exerciseId: exerciseId,
+                  loggingType: ExerciseLoggingType.repsOnly.dbValue,
+                  sortOrder: 0,
+                  sets: const [
+                    SetPrescriptionDraft(
+                      id: 'hang-set',
+                      setIndex: 0,
+                      setType: SetType.working,
+                      prescribedRepsExact: 10,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+      final session = await container
+          .read(AppProviders.startWorkoutSessionUseCaseProvider)
+          .startFromSavedWorkout('hang-workout');
+      expect(
+        session.exercises.single.loggingType,
+        ExerciseLoggingType.duration,
+      );
+    },
+  );
+
+  test(
     'saved workout captures duration, distance, RIR and saved logging type durably',
     () async {
       final exerciseRepository = container.read(

@@ -27,11 +27,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Take progress photos and videos to save privately on this device.</string>
+	<string>Take progress or exercise demo photos and videos to save privately on this device.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Record audio with progress videos saved privately on this device.</string>
+	<string>Record audio with progress or exercise demo videos saved privately on this device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose progress photos and videos to save privately on this device.</string>
+	<string>Choose progress or exercise demo photos and videos to save privately on this device.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

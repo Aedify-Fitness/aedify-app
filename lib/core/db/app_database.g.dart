@@ -336,6 +336,17 @@ class $ExercisesTable extends Exercises
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _secondaryMusclesJsonMeta =
+      const VerificationMeta('secondaryMusclesJson');
+  @override
+  late final GeneratedColumn<String> secondaryMusclesJson =
+      GeneratedColumn<String>(
+        'secondary_muscles_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _categoryMeta = const VerificationMeta(
     'category',
   );
@@ -463,6 +474,43 @@ class $ExercisesTable extends Exercises
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isUnilateralMeta = const VerificationMeta(
+    'isUnilateral',
+  );
+  @override
+  late final GeneratedColumn<bool> isUnilateral = GeneratedColumn<bool>(
+    'is_unilateral',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_unilateral" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _demoMediaPathMeta = const VerificationMeta(
+    'demoMediaPath',
+  );
+  @override
+  late final GeneratedColumn<String> demoMediaPath = GeneratedColumn<String>(
+    'demo_media_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _demoMediaTypeMeta = const VerificationMeta(
+    'demoMediaType',
+  );
+  @override
+  late final GeneratedColumn<String> demoMediaType = GeneratedColumn<String>(
+    'demo_media_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _importedFromShareMeta = const VerificationMeta(
     'importedFromShare',
   );
@@ -535,6 +583,7 @@ class $ExercisesTable extends Exercises
     difficulty,
     primaryMusclesJson,
     muscleGroupsJson,
+    secondaryMusclesJson,
     category,
     modality,
     loggingType,
@@ -546,6 +595,9 @@ class $ExercisesTable extends Exercises
     isFavorite,
     isSubstitutedOut,
     userNotes,
+    isUnilateral,
+    demoMediaPath,
+    demoMediaType,
     importedFromShare,
     originalShareKey,
     createdAt,
@@ -655,6 +707,15 @@ class $ExercisesTable extends Exercises
     } else if (isInserting) {
       context.missing(_muscleGroupsJsonMeta);
     }
+    if (data.containsKey('secondary_muscles_json')) {
+      context.handle(
+        _secondaryMusclesJsonMeta,
+        secondaryMusclesJson.isAcceptableOrUnknown(
+          data['secondary_muscles_json']!,
+          _secondaryMusclesJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('category')) {
       context.handle(
         _categoryMeta,
@@ -731,6 +792,33 @@ class $ExercisesTable extends Exercises
       context.handle(
         _userNotesMeta,
         userNotes.isAcceptableOrUnknown(data['user_notes']!, _userNotesMeta),
+      );
+    }
+    if (data.containsKey('is_unilateral')) {
+      context.handle(
+        _isUnilateralMeta,
+        isUnilateral.isAcceptableOrUnknown(
+          data['is_unilateral']!,
+          _isUnilateralMeta,
+        ),
+      );
+    }
+    if (data.containsKey('demo_media_path')) {
+      context.handle(
+        _demoMediaPathMeta,
+        demoMediaPath.isAcceptableOrUnknown(
+          data['demo_media_path']!,
+          _demoMediaPathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('demo_media_type')) {
+      context.handle(
+        _demoMediaTypeMeta,
+        demoMediaType.isAcceptableOrUnknown(
+          data['demo_media_type']!,
+          _demoMediaTypeMeta,
+        ),
       );
     }
     if (data.containsKey('imported_from_share')) {
@@ -826,6 +914,10 @@ class $ExercisesTable extends Exercises
         DriftSqlType.string,
         data['${effectivePrefix}muscle_groups_json'],
       )!,
+      secondaryMusclesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}secondary_muscles_json'],
+      ),
       category: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}category'],
@@ -870,6 +962,18 @@ class $ExercisesTable extends Exercises
         DriftSqlType.string,
         data['${effectivePrefix}user_notes'],
       ),
+      isUnilateral: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_unilateral'],
+      )!,
+      demoMediaPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}demo_media_path'],
+      ),
+      demoMediaType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}demo_media_type'],
+      ),
       importedFromShare: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}imported_from_share'],
@@ -911,6 +1015,10 @@ class Exercise extends DataClass implements Insertable<Exercise> {
   final String? difficulty;
   final String primaryMusclesJson;
   final String muscleGroupsJson;
+
+  /// Custom exercises only: body-map regions trained secondarily. Library
+  /// exercises leave it null because the dataset has no secondary muscles.
+  final String? secondaryMusclesJson;
   final String? category;
   final String modality;
   final String? loggingType;
@@ -922,6 +1030,16 @@ class Exercise extends DataClass implements Insertable<Exercise> {
   final bool isFavorite;
   final bool isSubstitutedOut;
   final String? userNotes;
+
+  /// Custom exercises only: trained one side at a time.
+  final bool isUnilateral;
+
+  /// Custom exercises only: managed relative path of an on-device demo photo
+  /// or video. Never exported, shared or uploaded.
+  final String? demoMediaPath;
+
+  /// `photo` or `video` when [demoMediaPath] is set.
+  final String? demoMediaType;
   final bool importedFromShare;
   final String? originalShareKey;
   final DateTime createdAt;
@@ -939,6 +1057,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     this.difficulty,
     required this.primaryMusclesJson,
     required this.muscleGroupsJson,
+    this.secondaryMusclesJson,
     this.category,
     required this.modality,
     this.loggingType,
@@ -950,6 +1069,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     required this.isFavorite,
     required this.isSubstitutedOut,
     this.userNotes,
+    required this.isUnilateral,
+    this.demoMediaPath,
+    this.demoMediaType,
     required this.importedFromShare,
     this.originalShareKey,
     required this.createdAt,
@@ -978,6 +1100,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     }
     map['primary_muscles_json'] = Variable<String>(primaryMusclesJson);
     map['muscle_groups_json'] = Variable<String>(muscleGroupsJson);
+    if (!nullToAbsent || secondaryMusclesJson != null) {
+      map['secondary_muscles_json'] = Variable<String>(secondaryMusclesJson);
+    }
     if (!nullToAbsent || category != null) {
       map['category'] = Variable<String>(category);
     }
@@ -1000,6 +1125,13 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     map['is_substituted_out'] = Variable<bool>(isSubstitutedOut);
     if (!nullToAbsent || userNotes != null) {
       map['user_notes'] = Variable<String>(userNotes);
+    }
+    map['is_unilateral'] = Variable<bool>(isUnilateral);
+    if (!nullToAbsent || demoMediaPath != null) {
+      map['demo_media_path'] = Variable<String>(demoMediaPath);
+    }
+    if (!nullToAbsent || demoMediaType != null) {
+      map['demo_media_type'] = Variable<String>(demoMediaType);
     }
     map['imported_from_share'] = Variable<bool>(importedFromShare);
     if (!nullToAbsent || originalShareKey != null) {
@@ -1034,6 +1166,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           : Value(difficulty),
       primaryMusclesJson: Value(primaryMusclesJson),
       muscleGroupsJson: Value(muscleGroupsJson),
+      secondaryMusclesJson: secondaryMusclesJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(secondaryMusclesJson),
       category: category == null && nullToAbsent
           ? const Value.absent()
           : Value(category),
@@ -1057,6 +1192,13 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       userNotes: userNotes == null && nullToAbsent
           ? const Value.absent()
           : Value(userNotes),
+      isUnilateral: Value(isUnilateral),
+      demoMediaPath: demoMediaPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(demoMediaPath),
+      demoMediaType: demoMediaType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(demoMediaType),
       importedFromShare: Value(importedFromShare),
       originalShareKey: originalShareKey == null && nullToAbsent
           ? const Value.absent()
@@ -1094,6 +1236,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
         json['primaryMusclesJson'],
       ),
       muscleGroupsJson: serializer.fromJson<String>(json['muscleGroupsJson']),
+      secondaryMusclesJson: serializer.fromJson<String?>(
+        json['secondaryMusclesJson'],
+      ),
       category: serializer.fromJson<String?>(json['category']),
       modality: serializer.fromJson<String>(json['modality']),
       loggingType: serializer.fromJson<String?>(json['loggingType']),
@@ -1105,6 +1250,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       isFavorite: serializer.fromJson<bool>(json['isFavorite']),
       isSubstitutedOut: serializer.fromJson<bool>(json['isSubstitutedOut']),
       userNotes: serializer.fromJson<String?>(json['userNotes']),
+      isUnilateral: serializer.fromJson<bool>(json['isUnilateral']),
+      demoMediaPath: serializer.fromJson<String?>(json['demoMediaPath']),
+      demoMediaType: serializer.fromJson<String?>(json['demoMediaType']),
       importedFromShare: serializer.fromJson<bool>(json['importedFromShare']),
       originalShareKey: serializer.fromJson<String?>(json['originalShareKey']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -1127,6 +1275,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       'difficulty': serializer.toJson<String?>(difficulty),
       'primaryMusclesJson': serializer.toJson<String>(primaryMusclesJson),
       'muscleGroupsJson': serializer.toJson<String>(muscleGroupsJson),
+      'secondaryMusclesJson': serializer.toJson<String?>(secondaryMusclesJson),
       'category': serializer.toJson<String?>(category),
       'modality': serializer.toJson<String>(modality),
       'loggingType': serializer.toJson<String?>(loggingType),
@@ -1138,6 +1287,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       'isFavorite': serializer.toJson<bool>(isFavorite),
       'isSubstitutedOut': serializer.toJson<bool>(isSubstitutedOut),
       'userNotes': serializer.toJson<String?>(userNotes),
+      'isUnilateral': serializer.toJson<bool>(isUnilateral),
+      'demoMediaPath': serializer.toJson<String?>(demoMediaPath),
+      'demoMediaType': serializer.toJson<String?>(demoMediaType),
       'importedFromShare': serializer.toJson<bool>(importedFromShare),
       'originalShareKey': serializer.toJson<String?>(originalShareKey),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -1158,6 +1310,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     Value<String?> difficulty = const Value.absent(),
     String? primaryMusclesJson,
     String? muscleGroupsJson,
+    Value<String?> secondaryMusclesJson = const Value.absent(),
     Value<String?> category = const Value.absent(),
     String? modality,
     Value<String?> loggingType = const Value.absent(),
@@ -1169,6 +1322,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     bool? isFavorite,
     bool? isSubstitutedOut,
     Value<String?> userNotes = const Value.absent(),
+    bool? isUnilateral,
+    Value<String?> demoMediaPath = const Value.absent(),
+    Value<String?> demoMediaType = const Value.absent(),
     bool? importedFromShare,
     Value<String?> originalShareKey = const Value.absent(),
     DateTime? createdAt,
@@ -1192,6 +1348,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     difficulty: difficulty.present ? difficulty.value : this.difficulty,
     primaryMusclesJson: primaryMusclesJson ?? this.primaryMusclesJson,
     muscleGroupsJson: muscleGroupsJson ?? this.muscleGroupsJson,
+    secondaryMusclesJson: secondaryMusclesJson.present
+        ? secondaryMusclesJson.value
+        : this.secondaryMusclesJson,
     category: category.present ? category.value : this.category,
     modality: modality ?? this.modality,
     loggingType: loggingType.present ? loggingType.value : this.loggingType,
@@ -1203,6 +1362,13 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     isFavorite: isFavorite ?? this.isFavorite,
     isSubstitutedOut: isSubstitutedOut ?? this.isSubstitutedOut,
     userNotes: userNotes.present ? userNotes.value : this.userNotes,
+    isUnilateral: isUnilateral ?? this.isUnilateral,
+    demoMediaPath: demoMediaPath.present
+        ? demoMediaPath.value
+        : this.demoMediaPath,
+    demoMediaType: demoMediaType.present
+        ? demoMediaType.value
+        : this.demoMediaType,
     importedFromShare: importedFromShare ?? this.importedFromShare,
     originalShareKey: originalShareKey.present
         ? originalShareKey.value
@@ -1238,6 +1404,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       muscleGroupsJson: data.muscleGroupsJson.present
           ? data.muscleGroupsJson.value
           : this.muscleGroupsJson,
+      secondaryMusclesJson: data.secondaryMusclesJson.present
+          ? data.secondaryMusclesJson.value
+          : this.secondaryMusclesJson,
       category: data.category.present ? data.category.value : this.category,
       modality: data.modality.present ? data.modality.value : this.modality,
       loggingType: data.loggingType.present
@@ -1255,6 +1424,15 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           ? data.isSubstitutedOut.value
           : this.isSubstitutedOut,
       userNotes: data.userNotes.present ? data.userNotes.value : this.userNotes,
+      isUnilateral: data.isUnilateral.present
+          ? data.isUnilateral.value
+          : this.isUnilateral,
+      demoMediaPath: data.demoMediaPath.present
+          ? data.demoMediaPath.value
+          : this.demoMediaPath,
+      demoMediaType: data.demoMediaType.present
+          ? data.demoMediaType.value
+          : this.demoMediaType,
       importedFromShare: data.importedFromShare.present
           ? data.importedFromShare.value
           : this.importedFromShare,
@@ -1281,6 +1459,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           ..write('difficulty: $difficulty, ')
           ..write('primaryMusclesJson: $primaryMusclesJson, ')
           ..write('muscleGroupsJson: $muscleGroupsJson, ')
+          ..write('secondaryMusclesJson: $secondaryMusclesJson, ')
           ..write('category: $category, ')
           ..write('modality: $modality, ')
           ..write('loggingType: $loggingType, ')
@@ -1292,6 +1471,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           ..write('isFavorite: $isFavorite, ')
           ..write('isSubstitutedOut: $isSubstitutedOut, ')
           ..write('userNotes: $userNotes, ')
+          ..write('isUnilateral: $isUnilateral, ')
+          ..write('demoMediaPath: $demoMediaPath, ')
+          ..write('demoMediaType: $demoMediaType, ')
           ..write('importedFromShare: $importedFromShare, ')
           ..write('originalShareKey: $originalShareKey, ')
           ..write('createdAt: $createdAt, ')
@@ -1314,6 +1496,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     difficulty,
     primaryMusclesJson,
     muscleGroupsJson,
+    secondaryMusclesJson,
     category,
     modality,
     loggingType,
@@ -1325,6 +1508,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     isFavorite,
     isSubstitutedOut,
     userNotes,
+    isUnilateral,
+    demoMediaPath,
+    demoMediaType,
     importedFromShare,
     originalShareKey,
     createdAt,
@@ -1346,6 +1532,7 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           other.difficulty == this.difficulty &&
           other.primaryMusclesJson == this.primaryMusclesJson &&
           other.muscleGroupsJson == this.muscleGroupsJson &&
+          other.secondaryMusclesJson == this.secondaryMusclesJson &&
           other.category == this.category &&
           other.modality == this.modality &&
           other.loggingType == this.loggingType &&
@@ -1357,6 +1544,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           other.isFavorite == this.isFavorite &&
           other.isSubstitutedOut == this.isSubstitutedOut &&
           other.userNotes == this.userNotes &&
+          other.isUnilateral == this.isUnilateral &&
+          other.demoMediaPath == this.demoMediaPath &&
+          other.demoMediaType == this.demoMediaType &&
           other.importedFromShare == this.importedFromShare &&
           other.originalShareKey == this.originalShareKey &&
           other.createdAt == this.createdAt &&
@@ -1376,6 +1566,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
   final Value<String?> difficulty;
   final Value<String> primaryMusclesJson;
   final Value<String> muscleGroupsJson;
+  final Value<String?> secondaryMusclesJson;
   final Value<String?> category;
   final Value<String> modality;
   final Value<String?> loggingType;
@@ -1387,6 +1578,9 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
   final Value<bool> isFavorite;
   final Value<bool> isSubstitutedOut;
   final Value<String?> userNotes;
+  final Value<bool> isUnilateral;
+  final Value<String?> demoMediaPath;
+  final Value<String?> demoMediaType;
   final Value<bool> importedFromShare;
   final Value<String?> originalShareKey;
   final Value<DateTime> createdAt;
@@ -1404,6 +1598,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     this.difficulty = const Value.absent(),
     this.primaryMusclesJson = const Value.absent(),
     this.muscleGroupsJson = const Value.absent(),
+    this.secondaryMusclesJson = const Value.absent(),
     this.category = const Value.absent(),
     this.modality = const Value.absent(),
     this.loggingType = const Value.absent(),
@@ -1415,6 +1610,9 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     this.isFavorite = const Value.absent(),
     this.isSubstitutedOut = const Value.absent(),
     this.userNotes = const Value.absent(),
+    this.isUnilateral = const Value.absent(),
+    this.demoMediaPath = const Value.absent(),
+    this.demoMediaType = const Value.absent(),
     this.importedFromShare = const Value.absent(),
     this.originalShareKey = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1433,6 +1631,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     this.difficulty = const Value.absent(),
     required String primaryMusclesJson,
     required String muscleGroupsJson,
+    this.secondaryMusclesJson = const Value.absent(),
     this.category = const Value.absent(),
     required String modality,
     this.loggingType = const Value.absent(),
@@ -1444,6 +1643,9 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     this.isFavorite = const Value.absent(),
     this.isSubstitutedOut = const Value.absent(),
     this.userNotes = const Value.absent(),
+    this.isUnilateral = const Value.absent(),
+    this.demoMediaPath = const Value.absent(),
+    this.demoMediaType = const Value.absent(),
     this.importedFromShare = const Value.absent(),
     this.originalShareKey = const Value.absent(),
     required DateTime createdAt,
@@ -1471,6 +1673,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     Expression<String>? difficulty,
     Expression<String>? primaryMusclesJson,
     Expression<String>? muscleGroupsJson,
+    Expression<String>? secondaryMusclesJson,
     Expression<String>? category,
     Expression<String>? modality,
     Expression<String>? loggingType,
@@ -1482,6 +1685,9 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     Expression<bool>? isFavorite,
     Expression<bool>? isSubstitutedOut,
     Expression<String>? userNotes,
+    Expression<bool>? isUnilateral,
+    Expression<String>? demoMediaPath,
+    Expression<String>? demoMediaType,
     Expression<bool>? importedFromShare,
     Expression<String>? originalShareKey,
     Expression<DateTime>? createdAt,
@@ -1504,6 +1710,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
       if (primaryMusclesJson != null)
         'primary_muscles_json': primaryMusclesJson,
       if (muscleGroupsJson != null) 'muscle_groups_json': muscleGroupsJson,
+      if (secondaryMusclesJson != null)
+        'secondary_muscles_json': secondaryMusclesJson,
       if (category != null) 'category': category,
       if (modality != null) 'modality': modality,
       if (loggingType != null) 'logging_type': loggingType,
@@ -1515,6 +1723,9 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
       if (isFavorite != null) 'is_favorite': isFavorite,
       if (isSubstitutedOut != null) 'is_substituted_out': isSubstitutedOut,
       if (userNotes != null) 'user_notes': userNotes,
+      if (isUnilateral != null) 'is_unilateral': isUnilateral,
+      if (demoMediaPath != null) 'demo_media_path': demoMediaPath,
+      if (demoMediaType != null) 'demo_media_type': demoMediaType,
       if (importedFromShare != null) 'imported_from_share': importedFromShare,
       if (originalShareKey != null) 'original_share_key': originalShareKey,
       if (createdAt != null) 'created_at': createdAt,
@@ -1535,6 +1746,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     Value<String?>? difficulty,
     Value<String>? primaryMusclesJson,
     Value<String>? muscleGroupsJson,
+    Value<String?>? secondaryMusclesJson,
     Value<String?>? category,
     Value<String>? modality,
     Value<String?>? loggingType,
@@ -1546,6 +1758,9 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     Value<bool>? isFavorite,
     Value<bool>? isSubstitutedOut,
     Value<String?>? userNotes,
+    Value<bool>? isUnilateral,
+    Value<String?>? demoMediaPath,
+    Value<String?>? demoMediaType,
     Value<bool>? importedFromShare,
     Value<String?>? originalShareKey,
     Value<DateTime>? createdAt,
@@ -1564,6 +1779,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
       difficulty: difficulty ?? this.difficulty,
       primaryMusclesJson: primaryMusclesJson ?? this.primaryMusclesJson,
       muscleGroupsJson: muscleGroupsJson ?? this.muscleGroupsJson,
+      secondaryMusclesJson: secondaryMusclesJson ?? this.secondaryMusclesJson,
       category: category ?? this.category,
       modality: modality ?? this.modality,
       loggingType: loggingType ?? this.loggingType,
@@ -1575,6 +1791,9 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
       isFavorite: isFavorite ?? this.isFavorite,
       isSubstitutedOut: isSubstitutedOut ?? this.isSubstitutedOut,
       userNotes: userNotes ?? this.userNotes,
+      isUnilateral: isUnilateral ?? this.isUnilateral,
+      demoMediaPath: demoMediaPath ?? this.demoMediaPath,
+      demoMediaType: demoMediaType ?? this.demoMediaType,
       importedFromShare: importedFromShare ?? this.importedFromShare,
       originalShareKey: originalShareKey ?? this.originalShareKey,
       createdAt: createdAt ?? this.createdAt,
@@ -1621,6 +1840,11 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     if (muscleGroupsJson.present) {
       map['muscle_groups_json'] = Variable<String>(muscleGroupsJson.value);
     }
+    if (secondaryMusclesJson.present) {
+      map['secondary_muscles_json'] = Variable<String>(
+        secondaryMusclesJson.value,
+      );
+    }
     if (category.present) {
       map['category'] = Variable<String>(category.value);
     }
@@ -1654,6 +1878,15 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     if (userNotes.present) {
       map['user_notes'] = Variable<String>(userNotes.value);
     }
+    if (isUnilateral.present) {
+      map['is_unilateral'] = Variable<bool>(isUnilateral.value);
+    }
+    if (demoMediaPath.present) {
+      map['demo_media_path'] = Variable<String>(demoMediaPath.value);
+    }
+    if (demoMediaType.present) {
+      map['demo_media_type'] = Variable<String>(demoMediaType.value);
+    }
     if (importedFromShare.present) {
       map['imported_from_share'] = Variable<bool>(importedFromShare.value);
     }
@@ -1686,6 +1919,7 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
           ..write('difficulty: $difficulty, ')
           ..write('primaryMusclesJson: $primaryMusclesJson, ')
           ..write('muscleGroupsJson: $muscleGroupsJson, ')
+          ..write('secondaryMusclesJson: $secondaryMusclesJson, ')
           ..write('category: $category, ')
           ..write('modality: $modality, ')
           ..write('loggingType: $loggingType, ')
@@ -1697,6 +1931,9 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
           ..write('isFavorite: $isFavorite, ')
           ..write('isSubstitutedOut: $isSubstitutedOut, ')
           ..write('userNotes: $userNotes, ')
+          ..write('isUnilateral: $isUnilateral, ')
+          ..write('demoMediaPath: $demoMediaPath, ')
+          ..write('demoMediaType: $demoMediaType, ')
           ..write('importedFromShare: $importedFromShare, ')
           ..write('originalShareKey: $originalShareKey, ')
           ..write('createdAt: $createdAt, ')
@@ -20483,6 +20720,21 @@ class $SavedWorkoutsTable extends SavedWorkouts
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isFavoriteMeta = const VerificationMeta(
+    'isFavorite',
+  );
+  @override
+  late final GeneratedColumn<bool> isFavorite = GeneratedColumn<bool>(
+    'is_favorite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_favorite" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _deletedAtMeta = const VerificationMeta(
     'deletedAt',
   );
@@ -20519,6 +20771,7 @@ class $SavedWorkoutsTable extends SavedWorkouts
     createdAt,
     updatedAt,
     archivedAt,
+    isFavorite,
     deletedAt,
   ];
   @override
@@ -20722,6 +20975,12 @@ class $SavedWorkoutsTable extends SavedWorkouts
         archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
       );
     }
+    if (data.containsKey('is_favorite')) {
+      context.handle(
+        _isFavoriteMeta,
+        isFavorite.isAcceptableOrUnknown(data['is_favorite']!, _isFavoriteMeta),
+      );
+    }
     if (data.containsKey('deleted_at')) {
       context.handle(
         _deletedAtMeta,
@@ -20829,6 +21088,10 @@ class $SavedWorkoutsTable extends SavedWorkouts
         DriftSqlType.dateTime,
         data['${effectivePrefix}archived_at'],
       ),
+      isFavorite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_favorite'],
+      )!,
       deletedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
@@ -20866,6 +21129,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? archivedAt;
+  final bool isFavorite;
   final DateTime? deletedAt;
   const SavedWorkout({
     required this.id,
@@ -20891,6 +21155,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     required this.createdAt,
     required this.updatedAt,
     this.archivedAt,
+    required this.isFavorite,
     this.deletedAt,
   });
   @override
@@ -20951,6 +21216,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     if (!nullToAbsent || archivedAt != null) {
       map['archived_at'] = Variable<DateTime>(archivedAt);
     }
+    map['is_favorite'] = Variable<bool>(isFavorite);
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
@@ -21009,6 +21275,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
       archivedAt: archivedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(archivedAt),
+      isFavorite: Value(isFavorite),
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
@@ -21058,6 +21325,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
+      isFavorite: serializer.fromJson<bool>(json['isFavorite']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
     );
   }
@@ -21094,6 +21362,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'archivedAt': serializer.toJson<DateTime?>(archivedAt),
+      'isFavorite': serializer.toJson<bool>(isFavorite),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
     };
   }
@@ -21122,6 +21391,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> archivedAt = const Value.absent(),
+    bool? isFavorite,
     Value<DateTime?> deletedAt = const Value.absent(),
   }) => SavedWorkout(
     id: id ?? this.id,
@@ -21165,6 +21435,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
+    isFavorite: isFavorite ?? this.isFavorite,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
   );
   SavedWorkout copyWithCompanion(SavedWorkoutsCompanion data) {
@@ -21224,6 +21495,9 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
       archivedAt: data.archivedAt.present
           ? data.archivedAt.value
           : this.archivedAt,
+      isFavorite: data.isFavorite.present
+          ? data.isFavorite.value
+          : this.isFavorite,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
   }
@@ -21254,6 +21528,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('archivedAt: $archivedAt, ')
+          ..write('isFavorite: $isFavorite, ')
           ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
@@ -21284,6 +21559,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     createdAt,
     updatedAt,
     archivedAt,
+    isFavorite,
     deletedAt,
   ]);
   @override
@@ -21314,6 +21590,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.archivedAt == this.archivedAt &&
+          other.isFavorite == this.isFavorite &&
           other.deletedAt == this.deletedAt);
 }
 
@@ -21341,6 +21618,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> archivedAt;
+  final Value<bool> isFavorite;
   final Value<DateTime?> deletedAt;
   final Value<int> rowid;
   const SavedWorkoutsCompanion({
@@ -21367,6 +21645,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.archivedAt = const Value.absent(),
+    this.isFavorite = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -21394,6 +21673,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     required DateTime createdAt,
     required DateTime updatedAt,
     this.archivedAt = const Value.absent(),
+    this.isFavorite = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -21426,6 +21706,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? archivedAt,
+    Expression<bool>? isFavorite,
     Expression<DateTime>? deletedAt,
     Expression<int>? rowid,
   }) {
@@ -21460,6 +21741,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (archivedAt != null) 'archived_at': archivedAt,
+      if (isFavorite != null) 'is_favorite': isFavorite,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -21489,6 +21771,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? archivedAt,
+    Value<bool>? isFavorite,
     Value<DateTime?>? deletedAt,
     Value<int>? rowid,
   }) {
@@ -21520,6 +21803,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       archivedAt: archivedAt ?? this.archivedAt,
+      isFavorite: isFavorite ?? this.isFavorite,
       deletedAt: deletedAt ?? this.deletedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -21607,6 +21891,9 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     if (archivedAt.present) {
       map['archived_at'] = Variable<DateTime>(archivedAt.value);
     }
+    if (isFavorite.present) {
+      map['is_favorite'] = Variable<bool>(isFavorite.value);
+    }
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
@@ -21642,6 +21929,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('archivedAt: $archivedAt, ')
+          ..write('isFavorite: $isFavorite, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -31459,6 +31747,17 @@ class $ProgressMediaReminderSettingsTable extends ProgressMediaReminderSettings
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _remindAtMinutesMeta = const VerificationMeta(
+    'remindAtMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> remindAtMinutes = GeneratedColumn<int>(
+    'remind_at_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -31489,6 +31788,7 @@ class $ProgressMediaReminderSettingsTable extends ProgressMediaReminderSettings
     lastSessionAt,
     nextReminderAt,
     lastPromptedAt,
+    remindAtMinutes,
     createdAt,
     updatedAt,
   ];
@@ -31546,6 +31846,15 @@ class $ProgressMediaReminderSettingsTable extends ProgressMediaReminderSettings
         ),
       );
     }
+    if (data.containsKey('remind_at_minutes')) {
+      context.handle(
+        _remindAtMinutesMeta,
+        remindAtMinutes.isAcceptableOrUnknown(
+          data['remind_at_minutes']!,
+          _remindAtMinutesMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -31598,6 +31907,10 @@ class $ProgressMediaReminderSettingsTable extends ProgressMediaReminderSettings
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_prompted_at'],
       ),
+      remindAtMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remind_at_minutes'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -31623,6 +31936,10 @@ class ProgressMediaReminderSettingsRow extends DataClass
   final DateTime? lastSessionAt;
   final DateTime? nextReminderAt;
   final DateTime? lastPromptedAt;
+
+  /// Local time of day reminders fire, in minutes after midnight; null
+  /// means the default (08:00).
+  final int? remindAtMinutes;
   final DateTime createdAt;
   final DateTime updatedAt;
   const ProgressMediaReminderSettingsRow({
@@ -31632,6 +31949,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
     this.lastSessionAt,
     this.nextReminderAt,
     this.lastPromptedAt,
+    this.remindAtMinutes,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -31651,6 +31969,9 @@ class ProgressMediaReminderSettingsRow extends DataClass
     }
     if (!nullToAbsent || lastPromptedAt != null) {
       map['last_prompted_at'] = Variable<DateTime>(lastPromptedAt);
+    }
+    if (!nullToAbsent || remindAtMinutes != null) {
+      map['remind_at_minutes'] = Variable<int>(remindAtMinutes);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -31673,6 +31994,9 @@ class ProgressMediaReminderSettingsRow extends DataClass
       lastPromptedAt: lastPromptedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastPromptedAt),
+      remindAtMinutes: remindAtMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remindAtMinutes),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -31690,6 +32014,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
       lastSessionAt: serializer.fromJson<DateTime?>(json['lastSessionAt']),
       nextReminderAt: serializer.fromJson<DateTime?>(json['nextReminderAt']),
       lastPromptedAt: serializer.fromJson<DateTime?>(json['lastPromptedAt']),
+      remindAtMinutes: serializer.fromJson<int?>(json['remindAtMinutes']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -31704,6 +32029,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
       'lastSessionAt': serializer.toJson<DateTime?>(lastSessionAt),
       'nextReminderAt': serializer.toJson<DateTime?>(nextReminderAt),
       'lastPromptedAt': serializer.toJson<DateTime?>(lastPromptedAt),
+      'remindAtMinutes': serializer.toJson<int?>(remindAtMinutes),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -31716,6 +32042,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
     Value<DateTime?> lastSessionAt = const Value.absent(),
     Value<DateTime?> nextReminderAt = const Value.absent(),
     Value<DateTime?> lastPromptedAt = const Value.absent(),
+    Value<int?> remindAtMinutes = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => ProgressMediaReminderSettingsRow(
@@ -31731,6 +32058,9 @@ class ProgressMediaReminderSettingsRow extends DataClass
     lastPromptedAt: lastPromptedAt.present
         ? lastPromptedAt.value
         : this.lastPromptedAt,
+    remindAtMinutes: remindAtMinutes.present
+        ? remindAtMinutes.value
+        : this.remindAtMinutes,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -31750,6 +32080,9 @@ class ProgressMediaReminderSettingsRow extends DataClass
       lastPromptedAt: data.lastPromptedAt.present
           ? data.lastPromptedAt.value
           : this.lastPromptedAt,
+      remindAtMinutes: data.remindAtMinutes.present
+          ? data.remindAtMinutes.value
+          : this.remindAtMinutes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -31764,6 +32097,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
           ..write('lastSessionAt: $lastSessionAt, ')
           ..write('nextReminderAt: $nextReminderAt, ')
           ..write('lastPromptedAt: $lastPromptedAt, ')
+          ..write('remindAtMinutes: $remindAtMinutes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -31778,6 +32112,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
     lastSessionAt,
     nextReminderAt,
     lastPromptedAt,
+    remindAtMinutes,
     createdAt,
     updatedAt,
   );
@@ -31791,6 +32126,7 @@ class ProgressMediaReminderSettingsRow extends DataClass
           other.lastSessionAt == this.lastSessionAt &&
           other.nextReminderAt == this.nextReminderAt &&
           other.lastPromptedAt == this.lastPromptedAt &&
+          other.remindAtMinutes == this.remindAtMinutes &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -31803,6 +32139,7 @@ class ProgressMediaReminderSettingsCompanion
   final Value<DateTime?> lastSessionAt;
   final Value<DateTime?> nextReminderAt;
   final Value<DateTime?> lastPromptedAt;
+  final Value<int?> remindAtMinutes;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -31813,6 +32150,7 @@ class ProgressMediaReminderSettingsCompanion
     this.lastSessionAt = const Value.absent(),
     this.nextReminderAt = const Value.absent(),
     this.lastPromptedAt = const Value.absent(),
+    this.remindAtMinutes = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -31824,6 +32162,7 @@ class ProgressMediaReminderSettingsCompanion
     this.lastSessionAt = const Value.absent(),
     this.nextReminderAt = const Value.absent(),
     this.lastPromptedAt = const Value.absent(),
+    this.remindAtMinutes = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -31836,6 +32175,7 @@ class ProgressMediaReminderSettingsCompanion
     Expression<DateTime>? lastSessionAt,
     Expression<DateTime>? nextReminderAt,
     Expression<DateTime>? lastPromptedAt,
+    Expression<int>? remindAtMinutes,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -31847,6 +32187,7 @@ class ProgressMediaReminderSettingsCompanion
       if (lastSessionAt != null) 'last_session_at': lastSessionAt,
       if (nextReminderAt != null) 'next_reminder_at': nextReminderAt,
       if (lastPromptedAt != null) 'last_prompted_at': lastPromptedAt,
+      if (remindAtMinutes != null) 'remind_at_minutes': remindAtMinutes,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -31860,6 +32201,7 @@ class ProgressMediaReminderSettingsCompanion
     Value<DateTime?>? lastSessionAt,
     Value<DateTime?>? nextReminderAt,
     Value<DateTime?>? lastPromptedAt,
+    Value<int?>? remindAtMinutes,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -31871,6 +32213,7 @@ class ProgressMediaReminderSettingsCompanion
       lastSessionAt: lastSessionAt ?? this.lastSessionAt,
       nextReminderAt: nextReminderAt ?? this.nextReminderAt,
       lastPromptedAt: lastPromptedAt ?? this.lastPromptedAt,
+      remindAtMinutes: remindAtMinutes ?? this.remindAtMinutes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -31898,6 +32241,9 @@ class ProgressMediaReminderSettingsCompanion
     if (lastPromptedAt.present) {
       map['last_prompted_at'] = Variable<DateTime>(lastPromptedAt.value);
     }
+    if (remindAtMinutes.present) {
+      map['remind_at_minutes'] = Variable<int>(remindAtMinutes.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -31919,6 +32265,7 @@ class ProgressMediaReminderSettingsCompanion
           ..write('lastSessionAt: $lastSessionAt, ')
           ..write('nextReminderAt: $nextReminderAt, ')
           ..write('lastPromptedAt: $lastPromptedAt, ')
+          ..write('remindAtMinutes: $remindAtMinutes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -32188,6 +32535,7 @@ typedef $$ExercisesTableCreateCompanionBuilder =
       Value<String?> difficulty,
       required String primaryMusclesJson,
       required String muscleGroupsJson,
+      Value<String?> secondaryMusclesJson,
       Value<String?> category,
       required String modality,
       Value<String?> loggingType,
@@ -32199,6 +32547,9 @@ typedef $$ExercisesTableCreateCompanionBuilder =
       Value<bool> isFavorite,
       Value<bool> isSubstitutedOut,
       Value<String?> userNotes,
+      Value<bool> isUnilateral,
+      Value<String?> demoMediaPath,
+      Value<String?> demoMediaType,
       Value<bool> importedFromShare,
       Value<String?> originalShareKey,
       required DateTime createdAt,
@@ -32218,6 +32569,7 @@ typedef $$ExercisesTableUpdateCompanionBuilder =
       Value<String?> difficulty,
       Value<String> primaryMusclesJson,
       Value<String> muscleGroupsJson,
+      Value<String?> secondaryMusclesJson,
       Value<String?> category,
       Value<String> modality,
       Value<String?> loggingType,
@@ -32229,6 +32581,9 @@ typedef $$ExercisesTableUpdateCompanionBuilder =
       Value<bool> isFavorite,
       Value<bool> isSubstitutedOut,
       Value<String?> userNotes,
+      Value<bool> isUnilateral,
+      Value<String?> demoMediaPath,
+      Value<String?> demoMediaType,
       Value<bool> importedFromShare,
       Value<String?> originalShareKey,
       Value<DateTime> createdAt,
@@ -32347,6 +32702,11 @@ class $$ExercisesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get secondaryMusclesJson => $composableBuilder(
+    column: $table.secondaryMusclesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get category => $composableBuilder(
     column: $table.category,
     builder: (column) => ColumnFilters(column),
@@ -32399,6 +32759,21 @@ class $$ExercisesTableFilterComposer
 
   ColumnFilters<String> get userNotes => $composableBuilder(
     column: $table.userNotes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isUnilateral => $composableBuilder(
+    column: $table.isUnilateral,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get demoMediaPath => $composableBuilder(
+    column: $table.demoMediaPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get demoMediaType => $composableBuilder(
+    column: $table.demoMediaType,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -32542,6 +32917,11 @@ class $$ExercisesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get secondaryMusclesJson => $composableBuilder(
+    column: $table.secondaryMusclesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get category => $composableBuilder(
     column: $table.category,
     builder: (column) => ColumnOrderings(column),
@@ -32594,6 +32974,21 @@ class $$ExercisesTableOrderingComposer
 
   ColumnOrderings<String> get userNotes => $composableBuilder(
     column: $table.userNotes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isUnilateral => $composableBuilder(
+    column: $table.isUnilateral,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get demoMediaPath => $composableBuilder(
+    column: $table.demoMediaPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get demoMediaType => $composableBuilder(
+    column: $table.demoMediaType,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -32679,6 +33074,11 @@ class $$ExercisesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get secondaryMusclesJson => $composableBuilder(
+    column: $table.secondaryMusclesJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get category =>
       $composableBuilder(column: $table.category, builder: (column) => column);
 
@@ -32717,6 +33117,21 @@ class $$ExercisesTableAnnotationComposer
 
   GeneratedColumn<String> get userNotes =>
       $composableBuilder(column: $table.userNotes, builder: (column) => column);
+
+  GeneratedColumn<bool> get isUnilateral => $composableBuilder(
+    column: $table.isUnilateral,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get demoMediaPath => $composableBuilder(
+    column: $table.demoMediaPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get demoMediaType => $composableBuilder(
+    column: $table.demoMediaType,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get importedFromShare => $composableBuilder(
     column: $table.importedFromShare,
@@ -32831,6 +33246,7 @@ class $$ExercisesTableTableManager
                 Value<String?> difficulty = const Value.absent(),
                 Value<String> primaryMusclesJson = const Value.absent(),
                 Value<String> muscleGroupsJson = const Value.absent(),
+                Value<String?> secondaryMusclesJson = const Value.absent(),
                 Value<String?> category = const Value.absent(),
                 Value<String> modality = const Value.absent(),
                 Value<String?> loggingType = const Value.absent(),
@@ -32842,6 +33258,9 @@ class $$ExercisesTableTableManager
                 Value<bool> isFavorite = const Value.absent(),
                 Value<bool> isSubstitutedOut = const Value.absent(),
                 Value<String?> userNotes = const Value.absent(),
+                Value<bool> isUnilateral = const Value.absent(),
+                Value<String?> demoMediaPath = const Value.absent(),
+                Value<String?> demoMediaType = const Value.absent(),
                 Value<bool> importedFromShare = const Value.absent(),
                 Value<String?> originalShareKey = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -32859,6 +33278,7 @@ class $$ExercisesTableTableManager
                 difficulty: difficulty,
                 primaryMusclesJson: primaryMusclesJson,
                 muscleGroupsJson: muscleGroupsJson,
+                secondaryMusclesJson: secondaryMusclesJson,
                 category: category,
                 modality: modality,
                 loggingType: loggingType,
@@ -32870,6 +33290,9 @@ class $$ExercisesTableTableManager
                 isFavorite: isFavorite,
                 isSubstitutedOut: isSubstitutedOut,
                 userNotes: userNotes,
+                isUnilateral: isUnilateral,
+                demoMediaPath: demoMediaPath,
+                demoMediaType: demoMediaType,
                 importedFromShare: importedFromShare,
                 originalShareKey: originalShareKey,
                 createdAt: createdAt,
@@ -32889,6 +33312,7 @@ class $$ExercisesTableTableManager
                 Value<String?> difficulty = const Value.absent(),
                 required String primaryMusclesJson,
                 required String muscleGroupsJson,
+                Value<String?> secondaryMusclesJson = const Value.absent(),
                 Value<String?> category = const Value.absent(),
                 required String modality,
                 Value<String?> loggingType = const Value.absent(),
@@ -32900,6 +33324,9 @@ class $$ExercisesTableTableManager
                 Value<bool> isFavorite = const Value.absent(),
                 Value<bool> isSubstitutedOut = const Value.absent(),
                 Value<String?> userNotes = const Value.absent(),
+                Value<bool> isUnilateral = const Value.absent(),
+                Value<String?> demoMediaPath = const Value.absent(),
+                Value<String?> demoMediaType = const Value.absent(),
                 Value<bool> importedFromShare = const Value.absent(),
                 Value<String?> originalShareKey = const Value.absent(),
                 required DateTime createdAt,
@@ -32917,6 +33344,7 @@ class $$ExercisesTableTableManager
                 difficulty: difficulty,
                 primaryMusclesJson: primaryMusclesJson,
                 muscleGroupsJson: muscleGroupsJson,
+                secondaryMusclesJson: secondaryMusclesJson,
                 category: category,
                 modality: modality,
                 loggingType: loggingType,
@@ -32928,6 +33356,9 @@ class $$ExercisesTableTableManager
                 isFavorite: isFavorite,
                 isSubstitutedOut: isSubstitutedOut,
                 userNotes: userNotes,
+                isUnilateral: isUnilateral,
+                demoMediaPath: demoMediaPath,
+                demoMediaType: demoMediaType,
                 importedFromShare: importedFromShare,
                 originalShareKey: originalShareKey,
                 createdAt: createdAt,
@@ -41617,6 +42048,7 @@ typedef $$SavedWorkoutsTableCreateCompanionBuilder =
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> archivedAt,
+      Value<bool> isFavorite,
       Value<DateTime?> deletedAt,
       Value<int> rowid,
     });
@@ -41645,6 +42077,7 @@ typedef $$SavedWorkoutsTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> archivedAt,
+      Value<bool> isFavorite,
       Value<DateTime?> deletedAt,
       Value<int> rowid,
     });
@@ -41770,6 +42203,11 @@ class $$SavedWorkoutsTableFilterComposer
 
   ColumnFilters<DateTime> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -41903,6 +42341,11 @@ class $$SavedWorkoutsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
     column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
@@ -42019,6 +42462,11 @@ class $$SavedWorkoutsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 }
@@ -42077,6 +42525,7 @@ class $$SavedWorkoutsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> archivedAt = const Value.absent(),
+                Value<bool> isFavorite = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SavedWorkoutsCompanion(
@@ -42103,6 +42552,7 @@ class $$SavedWorkoutsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 archivedAt: archivedAt,
+                isFavorite: isFavorite,
                 deletedAt: deletedAt,
                 rowid: rowid,
               ),
@@ -42131,6 +42581,7 @@ class $$SavedWorkoutsTableTableManager
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> archivedAt = const Value.absent(),
+                Value<bool> isFavorite = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SavedWorkoutsCompanion.insert(
@@ -42157,6 +42608,7 @@ class $$SavedWorkoutsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 archivedAt: archivedAt,
+                isFavorite: isFavorite,
                 deletedAt: deletedAt,
                 rowid: rowid,
               ),
@@ -47139,6 +47591,7 @@ typedef $$ProgressMediaReminderSettingsTableCreateCompanionBuilder =
       Value<DateTime?> lastSessionAt,
       Value<DateTime?> nextReminderAt,
       Value<DateTime?> lastPromptedAt,
+      Value<int?> remindAtMinutes,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -47151,6 +47604,7 @@ typedef $$ProgressMediaReminderSettingsTableUpdateCompanionBuilder =
       Value<DateTime?> lastSessionAt,
       Value<DateTime?> nextReminderAt,
       Value<DateTime?> lastPromptedAt,
+      Value<int?> remindAtMinutes,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -47192,6 +47646,11 @@ class $$ProgressMediaReminderSettingsTableFilterComposer
 
   ColumnFilters<DateTime> get lastPromptedAt => $composableBuilder(
     column: $table.lastPromptedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remindAtMinutes => $composableBuilder(
+    column: $table.remindAtMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -47245,6 +47704,11 @@ class $$ProgressMediaReminderSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get remindAtMinutes => $composableBuilder(
+    column: $table.remindAtMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -47286,6 +47750,11 @@ class $$ProgressMediaReminderSettingsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get lastPromptedAt => $composableBuilder(
     column: $table.lastPromptedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get remindAtMinutes => $composableBuilder(
+    column: $table.remindAtMinutes,
     builder: (column) => column,
   );
 
@@ -47348,6 +47817,7 @@ class $$ProgressMediaReminderSettingsTableTableManager
                 Value<DateTime?> lastSessionAt = const Value.absent(),
                 Value<DateTime?> nextReminderAt = const Value.absent(),
                 Value<DateTime?> lastPromptedAt = const Value.absent(),
+                Value<int?> remindAtMinutes = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -47358,6 +47828,7 @@ class $$ProgressMediaReminderSettingsTableTableManager
                 lastSessionAt: lastSessionAt,
                 nextReminderAt: nextReminderAt,
                 lastPromptedAt: lastPromptedAt,
+                remindAtMinutes: remindAtMinutes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -47370,6 +47841,7 @@ class $$ProgressMediaReminderSettingsTableTableManager
                 Value<DateTime?> lastSessionAt = const Value.absent(),
                 Value<DateTime?> nextReminderAt = const Value.absent(),
                 Value<DateTime?> lastPromptedAt = const Value.absent(),
+                Value<int?> remindAtMinutes = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -47380,6 +47852,7 @@ class $$ProgressMediaReminderSettingsTableTableManager
                 lastSessionAt: lastSessionAt,
                 nextReminderAt: nextReminderAt,
                 lastPromptedAt: lastPromptedAt,
+                remindAtMinutes: remindAtMinutes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

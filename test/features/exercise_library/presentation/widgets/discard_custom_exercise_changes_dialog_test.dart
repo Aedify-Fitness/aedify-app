@@ -1,3 +1,4 @@
+import 'package:aedify/shared/constants/dialog_strings.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/discard_custom_exercise_changes_dialog.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:flutter/material.dart';
@@ -45,7 +46,7 @@ void main() {
         find.text(AppStrings.customExerciseUnsavedChangesMessage),
         findsOneWidget,
       );
-      expect(find.text(AppStrings.cancel), findsOneWidget);
+      expect(find.text(DialogStrings.keepEditing), findsOneWidget);
       expect(find.text(AppStrings.customExerciseDiscard), findsOneWidget);
     });
 
@@ -81,7 +82,7 @@ void main() {
       await tester.tap(find.text('Show'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(AppStrings.cancel));
+      await tester.tap(find.text(DialogStrings.keepEditing));
       await tester.pumpAndSettle();
 
       expect(discarded, isFalse);

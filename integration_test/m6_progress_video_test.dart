@@ -144,13 +144,21 @@ void main() {
         if (mixed) {
           await _VideoSmoke.reveal(
             tester,
-            find.byKey(const ValueKey('photo_action_front')),
+            find.byKey(const ValueKey('photo_choose_front')),
           );
-          await tester.tap(find.byKey(const ValueKey('photo_action_front')));
+          await tester.tap(find.byKey(const ValueKey('photo_choose_front')));
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(const ValueKey('photo_source_camera')));
           await tester.pumpAndSettle();
         }
+        await _VideoSmoke.reveal(
+          tester,
+          find.byKey(const ValueKey('video_add')),
+        );
+        await tester.tap(find.byKey(const ValueKey('video_add')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('photo_source_gallery')));
+        await tester.pumpAndSettle();
         await _VideoSmoke.reveal(
           tester,
           find.byKey(const ValueKey('video_limit_30')),

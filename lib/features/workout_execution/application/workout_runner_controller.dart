@@ -9,6 +9,7 @@ import 'package:aedify/core/logging/app_logger.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/workout_execution/application/workout_recovery_providers.dart';
 import 'package:aedify/features/workout_execution/application/workout_runner_phase.dart';
 import 'package:aedify/features/workout_execution/application/workout_runner_state.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_completion_draft.dart';
@@ -162,6 +163,7 @@ class WorkoutRunnerController extends AsyncNotifier<WorkoutRunnerState> {
 
   Future<void> resumeRecoveredSession() async {
     _logger.info('resumeRecoveredSession');
+    unawaited(ref.read(WorkoutRecoveryProviders.pauseMarkerProvider).clear());
     final current = _editableState;
     if (current == null || !current.hasRecoveredSession) return;
     final session = current.session;
@@ -194,8 +196,9 @@ class WorkoutRunnerController extends AsyncNotifier<WorkoutRunnerState> {
     await _cancelWorkout(discardRecovered: true);
   }
 
-  /// Applies only to the still-active, empty weight input. Proposals never log
-  /// a set or modify prescriptions, effort, repetitions or linked members.
+  /// Sets the still-active set's weight, replacing any weight typed. Proposals
+  /// never log a set or modify prescriptions, effort, repetitions or linked
+  /// members.
   Future<void> useWeightSuggestion(WeightSuggestion suggestion) async {
     final current = _editableState;
     final session = current?.session;
@@ -225,7 +228,6 @@ class WorkoutRunnerController extends AsyncNotifier<WorkoutRunnerState> {
         active.set.id != suggestion.setId ||
         active.set.exerciseId != suggestion.exerciseId ||
         active.set.setType != SetType.working ||
-        active.set.actualWeightKg != null ||
         WorkoutRunnerSetPolicy.loggingType(
               active.set,
               snapshot: active.exercise.loggingType,
@@ -340,6 +342,111 @@ class WorkoutRunnerController extends AsyncNotifier<WorkoutRunnerState> {
       ),
     );
     await saveProgress();
+  }
+
+  /// Takes an exercise out of the workout. Completed sets stay in the
+  /// session (and so in history); its other sets go. With nothing logged
+  /// the exercise is removed entirely. It leaves its superset, and a
+  /// superset left with one exercise becomes a single exercise.
+  Future<void> removeExercise(String sessionExerciseId) async {
+    _logger.info('removeExercise — sessionExerciseId: $sessionExerciseId');
+    final current = _editableState;
+    final session = current?.session;
+    if (current == null ||
+        session == null ||
+        current.phase != WorkoutRunnerPhase.ready) {
+      return;
+    }
+    final target = session.exercises
+        .where((exercise) => exercise.id == sessionExerciseId)
+        .firstOrNull;
+    if (target == null) return;
+    final groupId = target.supersetGroupId;
+    final logged = target.sets.where((set) => set.completed).toList();
+    final remaining = <WorkoutRunnerExerciseItem>[
+      for (final exercise in session.exercises)
+        if (exercise.id != sessionExerciseId)
+          exercise
+        else if (logged.isNotEmpty)
+          exercise.copyWith(sets: logged, clearSuperset: true),
+    ];
+    final partners = groupId == null
+        ? const <WorkoutRunnerExerciseItem>[]
+        : remaining.where((e) => e.supersetGroupId == groupId).toList();
+    final exercises = [
+      for (final (index, exercise) in remaining.indexed)
+        if (partners.length == 1 && exercise.id == partners.single.id)
+          exercise.copyWith(sortOrder: index, clearSuperset: true)
+        else
+          exercise.copyWith(sortOrder: index),
+    ];
+    state = AsyncData(
+      current.copyWith(session: session.copyWith(exercises: exercises)),
+    );
+    await saveProgress();
+  }
+
+  /// Puts the session's exercises in the order of [sessionExerciseIds],
+  /// which must name each of them once.
+  Future<void> reorderExercises(List<String> sessionExerciseIds) async {
+    final current = _editableState;
+    final session = current?.session;
+    if (current == null || session == null) return;
+    final byId = {for (final e in session.exercises) e.id: e};
+    if (sessionExerciseIds.length != byId.length ||
+        !sessionExerciseIds.every(byId.containsKey) ||
+        sessionExerciseIds.toSet().length != byId.length) {
+      return;
+    }
+    final exercises = [
+      for (final (index, id) in sessionExerciseIds.indexed)
+        byId[id]!.copyWith(sortOrder: index),
+    ];
+    state = AsyncData(
+      current.copyWith(session: session.copyWith(exercises: exercises)),
+    );
+    await saveProgress();
+  }
+
+  /// Sets the rest after this exercise's sets still to do; only the next
+  /// one when [allRemaining] is false. Logged and skipped sets keep theirs.
+  Future<void> setRest({
+    required String exerciseId,
+    required int seconds,
+    required bool allRemaining,
+  }) async {
+    final current = _editableState;
+    final session = current?.session;
+    if (current == null || session == null || seconds <= 0) return;
+    final exercise = session.exercises
+        .where((item) => item.id == exerciseId)
+        .firstOrNull;
+    if (exercise == null) return;
+    final pending = [
+      for (final set in exercise.sets)
+        if (!set.completed && !set.skipped) set.id,
+    ];
+    final ids = allRemaining ? pending.toSet() : pending.take(1).toSet();
+    if (ids.isEmpty) return;
+    final exercises = [
+      for (final item in session.exercises)
+        if (item.id != exerciseId)
+          item
+        else
+          item.copyWith(
+            sets: [
+              for (final set in item.sets)
+                if (ids.contains(set.id))
+                  set.copyWith(restSeconds: seconds)
+                else
+                  set,
+            ],
+          ),
+    ];
+    state = AsyncData(
+      current.copyWith(session: session.copyWith(exercises: exercises)),
+    );
+    _scheduleAutoSave();
   }
 
   Future<void> addSet({required String exerciseId}) async {
@@ -543,15 +650,16 @@ class WorkoutRunnerController extends AsyncNotifier<WorkoutRunnerState> {
       if (e.id != exerciseId) return e;
       final updatedSets = e.sets.map((s) {
         if (s.id != setId) return s;
+        final filled = completed ? WorkoutRunnerSetPolicy.withTargets(s) : s;
         if (completed &&
             !WorkoutRunnerSetPolicy.canComplete(
-              s,
+              filled,
               loggingType: e.loggingType,
               currentExerciseId: e.exerciseId,
             )) {
           return s;
         }
-        return s.copyWith(
+        return filled.copyWith(
           completed: completed,
           skipped: completed ? false : s.skipped,
           performedAt: completed ? DateTime.now() : s.performedAt,
@@ -657,6 +765,12 @@ class WorkoutRunnerController extends AsyncNotifier<WorkoutRunnerState> {
       } else if (afterSave != null &&
           afterSave.phase == WorkoutRunnerPhase.ready) {
         state = AsyncData(afterSave.copyWith(phase: WorkoutRunnerPhase.paused));
+        // Non-critical: pausing never waits on the preference write.
+        unawaited(
+          ref
+              .read(WorkoutRecoveryProviders.pauseMarkerProvider)
+              .markPaused(session.sessionId),
+        );
       }
     } finally {
       _finishPauseTransition();
@@ -665,6 +779,9 @@ class WorkoutRunnerController extends AsyncNotifier<WorkoutRunnerState> {
 
   Future<void> continueWorkout() async {
     if (_changingPauseState) return;
+    if (_editableState?.phase == WorkoutRunnerPhase.paused) {
+      unawaited(ref.read(WorkoutRecoveryProviders.pauseMarkerProvider).clear());
+    }
     final current = _editableState;
     if (current == null) return;
     if (current.phase != WorkoutRunnerPhase.paused) return;

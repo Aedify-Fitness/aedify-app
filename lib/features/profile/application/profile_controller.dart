@@ -118,11 +118,11 @@ class ProfileController extends AsyncNotifier<ProfileState> {
   }
 
   Future<void> updateDraft(ProfileEditDraft draft) async {
-    final current = state.requireValue;
     final repository = ref.read(AppProviders.profileRepositoryProvider);
     final impact = await repository.evaluateSaveImpact(draft);
+    // Read state after the await so concurrent updates are not overwritten.
     state = AsyncData(
-      current.copyWith(
+      state.requireValue.copyWith(
         draft: draft,
         impact: impact,
         clearValidationMessage: true,
@@ -135,7 +135,9 @@ class ProfileController extends AsyncNotifier<ProfileState> {
     if (current.draft == null) return;
     final repository = ref.read(AppProviders.profileRepositoryProvider);
     final impact = await repository.evaluateSaveImpact(current.draft!);
-    state = AsyncData(current.copyWith(impact: impact));
+    // Read state after the await so a concurrent save's validation message
+    // or result is not overwritten.
+    state = AsyncData(state.requireValue.copyWith(impact: impact));
   }
 
   Future<void> save() async {
@@ -143,7 +145,7 @@ class ProfileController extends AsyncNotifier<ProfileState> {
     if (current.draft == null) return;
 
     _logger.info('saveProfile');
-    final validationMessage = _validateDraft(current.draft!);
+    final validationMessage = validateDraft(current.draft!);
     if (validationMessage != null) {
       _logger.info('saveProfile — validation failed: $validationMessage');
       state = AsyncData(current.copyWith(validationMessage: validationMessage));
@@ -154,14 +156,17 @@ class ProfileController extends AsyncNotifier<ProfileState> {
 
     try {
       final repository = ref.read(AppProviders.profileRepositoryProvider);
-      await repository.saveProfile(current.draft!);
+      final draft = current.draft!.copyWith(
+        displayName: current.draft!.displayName!.trim(),
+      );
+      await repository.saveProfile(draft);
       final updatedProfile = await repository.getProfile();
       _logger.info('saveProfile — success');
       state = AsyncData(
         current.copyWith(
           isSaving: false,
           profile: updatedProfile,
-          draft: current.draft,
+          draft: draft,
           clearValidationMessage: true,
           clearError: true,
         ),
@@ -175,6 +180,48 @@ class ProfileController extends AsyncNotifier<ProfileState> {
           errorMessage: AppErrorStrings.profileSaveFailedMessage,
         ),
       );
+    }
+  }
+
+  /// Whether saving [draft] may affect active programmes. Leaves the state
+  /// untouched, so a sheet can warn before it saves.
+  Future<ProfileSaveImpact> previewImpact(ProfileEditDraft draft) async {
+    try {
+      return await ref
+          .read(AppProviders.profileRepositoryProvider)
+          .evaluateSaveImpact(draft);
+    } catch (e) {
+      _logger.error('previewImpact — failed', error: e);
+      return ProfileSaveImpact.none;
+    }
+  }
+
+  /// Saves one section edited in a sheet. Returns null on success, or the
+  /// message to show in the sheet; the page state only changes on success.
+  Future<String?> saveSection(ProfileEditDraft draft) async {
+    final validationMessage = validateDraft(draft);
+    if (validationMessage != null) return validationMessage;
+
+    _logger.info('saveSection');
+    final trimmed = draft.copyWith(displayName: draft.displayName!.trim());
+    try {
+      final repository = ref.read(AppProviders.profileRepositoryProvider);
+      await repository.saveProfile(trimmed);
+      final updatedProfile = await repository.getProfile();
+      final impact = await repository.evaluateSaveImpact(trimmed);
+      state = AsyncData(
+        state.requireValue.copyWith(
+          profile: updatedProfile,
+          draft: trimmed,
+          impact: impact,
+          clearValidationMessage: true,
+          clearError: true,
+        ),
+      );
+      return null;
+    } catch (e) {
+      _logger.error('saveSection — failed', error: e);
+      return AppErrorStrings.profileSaveFailedMessage;
     }
   }
 
@@ -221,7 +268,15 @@ class ProfileController extends AsyncNotifier<ProfileState> {
     await updateDraft(draft.copyWith(heightCm: canonical));
   }
 
-  String? _validateDraft(ProfileEditDraft draft) {
+  /// Whether [draft] has a non-blank display name (PRD 5.1.2).
+  static bool hasDisplayName(ProfileEditDraft draft) =>
+      draft.displayName?.trim().isNotEmpty ?? false;
+
+  /// The message blocking a save of [draft], or null when it can be saved.
+  static String? validateDraft(ProfileEditDraft draft) {
+    if (!hasDisplayName(draft)) {
+      return AppStrings.displayNameRequired;
+    }
     if (draft.experienceLevel == null) {
       return AppStrings.onboardingValidationRequired;
     }

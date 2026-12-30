@@ -7,7 +7,9 @@ import 'package:aedify/features/workout_execution/domain/workout_runner_set_poli
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_training_log.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/shared/domain/set_type.dart';
+import 'package:aedify/features/workout_execution/presentation/workout_runner_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,9 +17,13 @@ class _ActualEntryHarness extends StatefulWidget {
   const _ActualEntryHarness({
     super.key,
     this.type = ExerciseLoggingType.repsWeight,
+    this.unit = PreferredUnit.metric,
   });
   final ExerciseLoggingType type;
-  bool get timed => type == ExerciseLoggingType.duration;
+  final PreferredUnit unit;
+  bool get timed =>
+      type == ExerciseLoggingType.duration ||
+      type == ExerciseLoggingType.distance;
 
   @override
   State<_ActualEntryHarness> createState() => _ActualEntryHarnessState();
@@ -51,6 +57,7 @@ class _ActualEntryHarnessState extends State<_ActualEntryHarness> {
 
   @override
   Widget build(BuildContext context) => WorkoutRunnerTrainingLog(
+    unit: widget.unit,
     block: WorkoutRunnerBlock(
       members: [
         WorkoutRunnerExerciseItem(
@@ -205,21 +212,29 @@ void main() {
           .map((text) => text.data)
           .toList();
       expect(headings, [
-        AppStrings.setNumberColumn,
-        AppStrings.targetColumn,
+        WorkoutRunnerStrings.setColumn,
+        WorkoutRunnerStrings.targetColumn,
         ...switch (type) {
           ExerciseLoggingType.repsWeight => [
-            AppStrings.kilogramsAbbreviation,
-            AppStrings.repsColumn,
+            AppStrings.metricWeightUnit,
+            WorkoutRunnerStrings.repsColumn,
           ],
-          ExerciseLoggingType.repsOnly => [AppStrings.repsColumn],
+          ExerciseLoggingType.repsOnly => [WorkoutRunnerStrings.repsColumn],
           ExerciseLoggingType.duration => [
-            AppStrings.durationColumn,
-            AppStrings.distanceColumn,
+            WorkoutRunnerStrings.durationColumn,
+            AppStrings.metresUnitAbbreviation,
+          ],
+          ExerciseLoggingType.distance => [
+            AppStrings.metresUnitAbbreviation,
+            WorkoutRunnerStrings.durationColumn,
+          ],
+          ExerciseLoggingType.durationWeight => [
+            AppStrings.metricWeightUnit,
+            WorkoutRunnerStrings.durationColumn,
           ],
         },
         AppStrings.rpe,
-        AppStrings.logColumn,
+        '',
       ]);
       expect(find.byType(ExpansionTile), findsNothing);
       expect(find.textContaining(AppStrings.rir), findsNothing);
@@ -228,6 +243,8 @@ void main() {
         ExerciseLoggingType.repsWeight => ['weight', 'reps', 'rpe'],
         ExerciseLoggingType.repsOnly => ['reps', 'rpe'],
         ExerciseLoggingType.duration => ['duration', 'distance', 'rpe'],
+        ExerciseLoggingType.distance => ['distance', 'duration', 'rpe'],
+        ExerciseLoggingType.durationWeight => ['weight', 'duration', 'rpe'],
       };
       expect(
         tester.widgetList<TextField>(find.byType(TextField)).length,
@@ -296,4 +313,87 @@ void main() {
       },
     );
   }
+
+  testWidgets('distance sets need a distance; time is optional', (
+    tester,
+  ) async {
+    final key = GlobalKey<_ActualEntryHarnessState>();
+    await _ActualEntryFixtures.pump(
+      tester,
+      _ActualEntryHarness(key: key, type: ExerciseLoggingType.distance),
+    );
+    // Planned distance leads the target and the card summary.
+    expect(find.text('300 m'), findsOneWidget);
+    expect(find.textContaining('1 × 300 m'), findsOneWidget);
+    final log = find.byKey(const Key('workout_runner_set_action_set'));
+    await _ActualEntryFixtures.enter(tester, 'active_duration_field', '95');
+    expect(tester.widget<IconButton>(log).onPressed, isNull);
+    await _ActualEntryFixtures.enter(tester, 'active_distance_field', '400');
+    expect(tester.widget<IconButton>(log).onPressed, isNotNull);
+    await _ActualEntryFixtures.enter(tester, 'active_duration_field', '');
+    expect(tester.widget<IconButton>(log).onPressed, isNotNull);
+    await tester.ensureVisible(log);
+    await tester.tap(log);
+    await tester.pumpAndSettle();
+    expect(key.currentState!.logged, 1);
+    expect(key.currentState!.set.actualDistanceMeters, 400);
+    expect(key.currentState!.set.actualDurationSeconds, isNull);
+  });
+
+  testWidgets('imperial users type distance in yards; it is stored in metres', (
+    tester,
+  ) async {
+    final key = GlobalKey<_ActualEntryHarnessState>();
+    await _ActualEntryFixtures.pump(
+      tester,
+      _ActualEntryHarness(
+        key: key,
+        type: ExerciseLoggingType.distance,
+        unit: PreferredUnit.imperial,
+      ),
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('workout_runner_table_columns')),
+        matching: find.text(AppStrings.yardsUnitAbbreviation),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('328 yd'), findsOneWidget);
+    await _ActualEntryFixtures.enter(tester, 'active_distance_field', '440');
+    expect(key.currentState!.set.actualDistanceMeters, closeTo(402.336, 0.001));
+  });
+
+  testWidgets('imperial users read and type weight in pounds; kg is stored', (
+    tester,
+  ) async {
+    final key = GlobalKey<_ActualEntryHarnessState>();
+    await _ActualEntryFixtures.pump(
+      tester,
+      _ActualEntryHarness(key: key, unit: PreferredUnit.imperial),
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('workout_runner_table_columns')),
+        matching: find.text(AppStrings.imperialWeightUnit),
+      ),
+      findsOneWidget,
+    );
+    // 40 kg planned reads as 88.18 lb in the hint and the target.
+    final weight = tester.widget<TextField>(
+      find.byKey(const Key('active_weight_field')),
+    );
+    expect(weight.decoration!.hintText, '88.18');
+    expect(find.text('88.18 × 8'), findsOneWidget);
+    await _ActualEntryFixtures.enter(tester, 'active_weight_field', '225');
+    expect(key.currentState!.set.actualWeightKg, closeTo(102.0582, 0.0001));
+    await tester.pump();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('active_weight_field')))
+          .controller!
+          .text,
+      '225',
+    );
+  });
 }

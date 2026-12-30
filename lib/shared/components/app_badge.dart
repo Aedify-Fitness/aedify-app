@@ -37,7 +37,7 @@ class AppBadge extends StatelessWidget {
           ),
       decoration: BoxDecoration(
         color: backgroundColor ?? context.colorScheme.secondary,
-        borderRadius: BorderRadius.circular(borderRadius ?? AppRadius.sm),
+        borderRadius: BorderRadius.circular(borderRadius ?? AppRadius.tag),
       ),
       child: Text(
         label,

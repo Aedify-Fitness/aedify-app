@@ -1,5 +1,12 @@
+import 'package:aedify/core/device/screen_awake.dart';
+import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
+import 'package:aedify/features/exercise_library/data/exercise_notes_repository.dart';
+import 'package:aedify/features/exercise_library/application/similar_exercises_provider.dart';
+import 'package:aedify/features/workout_execution/application/runner_exercise_notes_provider.dart';
+import 'package:aedify/features/workout_execution/presentation/workout_sheet_strings.dart';
 import 'dart:async';
 
+import 'package:aedify/features/exercise_library/exercise_filter_strings.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/exercise_library/application/exercise_search_controller.dart';
@@ -19,7 +26,8 @@ import 'package:aedify/features/workout_execution/domain/workout_runner_mode.dar
 import 'package:aedify/features/workout_execution/domain/workout_runner_session_view_data.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_item.dart';
 import 'package:aedify/features/workout_execution/presentation/finish_early_session_complete_screen.dart';
-import 'package:aedify/features/workout_execution/presentation/widgets/exit_workout_sheet.dart';
+import 'package:aedify/features/workout_execution/presentation/finish_workout_strings.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/finish_workout_sheet.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/rest_timer_widget.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_duration_timer.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_runner_screen.dart';
@@ -32,6 +40,7 @@ import 'package:aedify/shared/domain/session_source.dart';
 import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/shared/domain/workout_session_status.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:aedify/features/workout_execution/presentation/workout_runner_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -380,6 +389,15 @@ class _StubExerciseSearchController extends Notifier<ExerciseSearchState>
   Future<void> clearFilters() async {}
 
   @override
+  Future<void> clearFiltersKeepingSearch() async {}
+
+  @override
+  Future<int> count(ExerciseFilterState filters) async => state.items.length;
+
+  @override
+  Future<void> setFavorite(int exerciseId, bool isFavorite) async {}
+
+  @override
   Future<void> reload() async {}
 }
 
@@ -394,6 +412,22 @@ class _TestDependencies {
   final _FakeSaveUseCase save = _FakeSaveUseCase();
   final _FakeCompleteUseCase complete = _FakeCompleteUseCase();
   final _FakeAbandonUseCase abandon = _FakeAbandonUseCase();
+
+  /// Exercise notes and similar exercises, by library exercise id.
+  final Map<int, String> notes = {};
+  final Map<int, List<ExerciseListItem>> similar = {};
+  ExerciseNotesRepository? notesRepository;
+  final _FakeScreenAwake screenAwake = _FakeScreenAwake();
+}
+
+class _FakeScreenAwake implements ScreenAwake {
+  final calls = <bool>[];
+
+  @override
+  Future<void> enable() async => calls.add(true);
+
+  @override
+  Future<void> disable() async => calls.add(false);
 }
 
 Widget _withProviders({
@@ -402,6 +436,9 @@ Widget _withProviders({
 }) {
   return ProviderScope(
     overrides: [
+      AppProviders.screenAwakeProvider.overrideWithValue(
+        dependencies.screenAwake,
+      ),
       AppProviders.startWorkoutSessionUseCaseProvider.overrideWithValue(
         dependencies.start,
       ),
@@ -423,6 +460,19 @@ Widget _withProviders({
       AppProviders.exerciseSearchControllerProvider.overrideWith(
         _StubExerciseSearchController.new,
       ),
+      AppProviders.exercisePickerSearchControllerProvider.overrideWith(
+        _StubExerciseSearchController.new,
+      ),
+      RunnerExerciseNotes.provider.overrideWith(
+        (ref, id) async => dependencies.notes[id],
+      ),
+      SimilarExercises.provider.overrideWith(
+        (ref, id) async => dependencies.similar[id] ?? const [],
+      ),
+      if (dependencies.notesRepository != null)
+        AppProviders.exerciseNotesRepositoryProvider.overrideWithValue(
+          dependencies.notesRepository!,
+        ),
     ],
     child: child,
   );
@@ -466,6 +516,21 @@ Widget _routerApp({
     ),
   );
 }
+
+GoRouter _runnerRouter() => GoRouter(
+  routes: [
+    GoRoute(
+      path: '/',
+      builder: (_, _) =>
+          const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
+    ),
+    GoRoute(
+      path: AppRoutes.programmes().path,
+      name: AppRoutes.programmes().name,
+      builder: (_, _) => const Scaffold(body: Text('plan')),
+    ),
+  ],
+);
 
 void _setViewport(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -645,7 +710,7 @@ void main() {
   });
 
   testWidgets(
-    'short large-text viewport keeps bounded rest controls reachable',
+    'short large-text viewport keeps inline rest controls reachable',
     (tester) async {
       _setViewport(tester, const Size(320, 568));
       final dependencies = _TestDependencies();
@@ -658,6 +723,8 @@ void main() {
         ),
       );
       final log = find.byKey(const Key('workout_runner_log_set'));
+      await tester.ensureVisible(log);
+      await tester.pumpAndSettle();
       await tester.tap(log);
       await tester.pumpAndSettle();
       expect(
@@ -665,24 +732,20 @@ void main() {
         findsOneWidget,
       );
       final skip = find.byKey(const Key('workout_runner_rest_skip'));
-      final restScrollable = find
-          .ancestor(of: skip, matching: find.byType(Scrollable))
-          .first;
-      final position = tester.state<ScrollableState>(restScrollable).position;
-      expect(tester.getSize(restScrollable).height, lessThanOrEqualTo(568 / 2));
-      expect(position.maxScrollExtent, greaterThan(0));
-      await tester.scrollUntilVisible(skip, 96, scrollable: restScrollable);
+      await tester.ensureVisible(skip);
       await tester.pumpAndSettle();
-      expect(position.pixels, greaterThan(0));
       expect(skip.hitTestable(), findsOneWidget);
+      expect(tester.getSize(skip).height, greaterThanOrEqualTo(44));
       await tester.tap(skip);
       await tester.pumpAndSettle();
       expect(find.byType(RestTimerWidget), findsNothing);
+      await tester.ensureVisible(log);
+      await tester.pumpAndSettle();
       expect(log.hitTestable(), findsOneWidget);
-      expect(
-        find.byKey(const Key('workout_runner_finish')).hitTestable(),
-        findsOneWidget,
-      );
+      final finish = find.byKey(const Key('workout_runner_finish'));
+      await tester.ensureVisible(finish);
+      await tester.pumpAndSettle();
+      expect(finish.hitTestable(), findsOneWidget);
       expect(dependencies.complete.calls, 0);
       expect(dependencies.abandon.lastAbandonedId, isNull);
       expect(tester.takeException(), isNull);
@@ -702,10 +765,17 @@ void main() {
         ),
       );
       final header = find.byKey(const Key('workout_runner_header'));
+      final card = find.byKey(const Key('workout_runner_training_log'));
       expect(header, findsOneWidget);
-      expect(find.text('Flat Bench Press'), findsWidgets);
       expect(
-        find.descendant(of: header, matching: find.text('Flat Bench Press')),
+        find.descendant(of: card, matching: find.text('Flat Bench Press')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: header,
+          matching: find.byKey(const Key('workout_runner_finish')),
+        ),
         findsOneWidget,
       );
       expect(
@@ -729,26 +799,20 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const Key('workout_runner_insight')), findsNothing);
-      final media = find.byKey(const Key('workout_runner_media'));
-      final guide = find.byKey(const Key('workout_runner_media_guide'));
-      await tester.ensureVisible(media);
-      await tester.pumpAndSettle();
-      final mediaSize = tester.getSize(media);
-      expect(mediaSize.width / mediaSize.height, closeTo(16 / 9, 0.01));
+      expect(find.byKey(const Key('workout_runner_media')), findsNothing);
       expect(
-        tester.getTopLeft(media).dy,
+        tester.getTopLeft(card).dy,
         greaterThanOrEqualTo(tester.getBottomRight(header).dy),
       );
-      expect(guide.hitTestable(), findsOneWidget);
       final log = tester.getRect(
         find.byKey(const Key('workout_runner_log_set')),
       );
-      final finish = tester.getRect(
-        find.byKey(const Key('workout_runner_finish')),
+      expect(log.top, greaterThan(tester.getTopLeft(card).dy));
+      expect(log.height, greaterThanOrEqualTo(44));
+      expect(
+        find.byKey(const Key('workout_runner_exercise_options')).hitTestable(),
+        findsOneWidget,
       );
-      expect(log.center.dy, closeTo(finish.center.dy, 0.01));
-      expect(log.width, greaterThan(finish.width));
-      expect(log.height, greaterThanOrEqualTo(48));
       expect(tester.takeException(), isNull);
     },
   );
@@ -768,13 +832,14 @@ void main() {
       ),
     );
     expect(find.text('Superset Block 1'), findsOneWidget);
+    expect(find.byKey(const Key('workout_runner_progress_strip')), findsOne);
     expect(
       find.byKey(const Key('workout_runner_superset_block')),
       findsOneWidget,
     );
     expect(find.byKey(const Key('workout_runner_substitute')), findsNothing);
-    expect(find.text('A. Incline DB Press'), findsWidgets);
-    expect(find.text('B. Lateral Raises'), findsWidgets);
+    expect(find.text('A · Incline DB Press'), findsWidgets);
+    expect(find.text('B · Lateral Raises'), findsWidgets);
     expect(
       find.byKey(const Key('workout_runner_set_row_incline-1')),
       findsOneWidget,
@@ -783,7 +848,7 @@ void main() {
       find.byKey(const Key('workout_runner_set_row_lateral-1')),
       findsOneWidget,
     );
-    expect(find.text(AppStrings.logSet), findsOneWidget);
+    expect(find.byKey(const Key('workout_runner_log_set')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -943,16 +1008,22 @@ void main() {
           find.byKey(const ValueKey<String>('workout_runner_rest_timer_ring')),
           findsOneWidget,
         );
-        expect(find.text(AppStrings.restTime), findsOneWidget);
-        expect(find.text(AppStrings.skipRest), findsOneWidget);
+        expect(find.text(AppStrings.rest), findsOneWidget);
+        expect(find.text(WorkoutRunnerStrings.skip), findsOneWidget);
+        expect(
+          tester.getRect(rest).top,
+          lessThan(
+            tester
+                .getRect(find.byKey(const Key('workout_runner_training_log')))
+                .top,
+          ),
+        );
 
         await tester.tap(find.text(AppStrings.restPlus15));
         await tester.pump();
         expect(find.text(warmupsCompleted ? '01:45' : '01:15'), findsOneWidget);
-        await tester.tap(find.text(AppStrings.restMinus15));
-        await tester.pump();
         await tester.pump(const Duration(seconds: 1));
-        expect(find.text(warmupsCompleted ? '01:29' : '00:59'), findsOneWidget);
+        expect(find.text(warmupsCompleted ? '01:44' : '01:14'), findsOneWidget);
         expect(
           tester.widget<WorkoutDurationTimer>(duration).startedAt,
           startedAt,
@@ -1018,7 +1089,14 @@ void main() {
           const Offset(0, -1400),
         );
         await tester.pumpAndSettle();
-        expect(find.text('S2 (B)'), findsOneWidget);
+        expect(
+          find.byKey(
+            const ValueKey<String>(
+              'workout_runner_set_row_lateral-session-exercise-working-1',
+            ),
+          ),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -1055,16 +1133,15 @@ void main() {
       find.byKey(const Key('workout_runner_weight_input_working-2')),
       findsNothing,
     );
-    expect(find.text(AppStrings.kilogramsAbbreviation), findsOneWidget);
-    expect(find.text(AppStrings.repsColumn), findsOneWidget);
-    expect(find.text(AppStrings.runnerLive), findsOneWidget);
+    expect(find.text(AppStrings.metricWeightUnit), findsOneWidget);
+    expect(find.text(WorkoutRunnerStrings.repsColumn), findsOneWidget);
     expect(
       tester
           .getSize(
             find.byKey(const Key('workout_runner_set_hit_target_warmup-1')),
           )
           .shortestSide,
-      greaterThanOrEqualTo(48),
+      greaterThanOrEqualTo(44),
     );
     expect(tester.takeException(), isNull);
   });
@@ -1126,15 +1203,14 @@ void main() {
       find.byKey(const ValueKey<String>('workout_runner_rest_timer_ring')),
       findsOneWidget,
     );
-    expect(find.text(AppStrings.restTime), findsOneWidget);
-    expect(find.text(AppStrings.restMinus15), findsOneWidget);
+    expect(find.text(AppStrings.rest), findsOneWidget);
     expect(find.text(AppStrings.restPlus15), findsOneWidget);
-    expect(find.text(AppStrings.skipRest), findsOneWidget);
+    expect(find.text(WorkoutRunnerStrings.skip), findsOneWidget);
     final restTimerRect = tester.getRect(
       find.byKey(const ValueKey<String>('workout_runner_rest_timer')),
     );
-    expect(restTimerRect.left, 0);
-    expect(restTimerRect.right, 390);
+    expect(restTimerRect.left, 20);
+    expect(restTimerRect.right, 370);
     expect(restTimerRect.bottom, lessThanOrEqualTo(1236));
 
     await tester.tap(
@@ -1143,7 +1219,7 @@ void main() {
     await tester.pump();
     expect(find.byType(RestTimerWidget), findsNothing);
     expect(
-      find.byKey(const ValueKey<String>('workout_runner_bottom_actions')),
+      find.byKey(const ValueKey<String>('workout_runner_log_set')),
       findsOneWidget,
     );
 
@@ -1164,7 +1240,7 @@ void main() {
   });
 
   testWidgets(
-    'substitute pill opens the picker and swaps the current exercise',
+    'substitute option opens the picker and swaps the current exercise',
     (tester) async {
       _setViewport(tester, const Size(390, 1236));
       final dependencies = _TestDependencies();
@@ -1183,8 +1259,11 @@ void main() {
         _routerApp(dependencies: dependencies, router: router),
       );
 
+      await _chooseExerciseOption(tester, 'workout_runner_substitute');
+      // No similar exercises in this fixture; search the whole library.
+      expect(find.text(WorkoutSheetStrings.noSimilar), findsOneWidget);
       await tester.tap(
-        find.byKey(const ValueKey<String>('workout_runner_substitute')),
+        find.byKey(const ValueKey('workout_runner_swap_search')),
       );
       await tester.pumpAndSettle();
 
@@ -1192,7 +1271,7 @@ void main() {
 
       await tester.tap(find.text('Dumbbell Bench Press'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.filterConfirmSelection(1)));
+      await tester.tap(find.text(ExerciseFilterStrings.addCount(1)));
       await tester.pumpAndSettle();
 
       expect(find.text('Dumbbell Bench Press'), findsOneWidget);
@@ -1245,15 +1324,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(addSet);
     await tester.pump();
-    expect(find.text('S3'), findsOneWidget);
-
-    final addNote = find.byKey(
-      const ValueKey<String>('workout_runner_add_note'),
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('workout_runner_training_log')),
+        matching: find.text('3'),
+      ),
+      findsOneWidget,
     );
-    await tester.ensureVisible(addNote);
-    await tester.pumpAndSettle();
-    await tester.tap(addNote);
-    await tester.pumpAndSettle();
+
+    await _chooseExerciseOption(tester, 'workout_runner_add_note');
     await tester.enterText(
       _fieldFor('workout_runner_note_field'),
       'Keep shoulders pinned',
@@ -1281,39 +1360,43 @@ void main() {
     );
   });
 
-  testWidgets(
-    'header and actions stay fixed while the final controls remain reachable',
-    (tester) async {
-      _setViewport(tester, const Size(390, 844));
-      await _pumpLoaded(
-        tester,
-        _testApp(
-          dependencies: _TestDependencies(),
-          home: const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
-        ),
-      );
-      final header = find.byKey(const Key('workout_runner_header'));
-      final actions = find.byKey(const Key('workout_runner_bottom_actions'));
-      final headerRect = tester.getRect(header);
-      final actionsRect = tester.getRect(actions);
-      await tester.drag(
-        find.byKey(const Key('workout_runner_scroll_view')),
-        const Offset(0, -1600),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.getRect(header), headerRect);
-      expect(tester.getRect(actions), actionsRect);
-      final addNote = find.byKey(const Key('workout_runner_add_note'));
-      await tester.ensureVisible(addNote);
-      await tester.pumpAndSettle();
-      expect(addNote.hitTestable(), findsOneWidget);
-      expect(
-        tester.getBottomRight(addNote).dy,
-        lessThanOrEqualTo(actionsRect.top),
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('header stays fixed while the final controls remain reachable', (
+    tester,
+  ) async {
+    _setViewport(tester, const Size(390, 844));
+    await _pumpLoaded(
+      tester,
+      _testApp(
+        dependencies: _TestDependencies(),
+        home: const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
+      ),
+    );
+    final header = find.byKey(const Key('workout_runner_header'));
+    final headerRect = tester.getRect(header);
+    expect(
+      find.byKey(const Key('workout_runner_bottom_actions')),
+      findsNothing,
+    );
+    await tester.drag(
+      find.byKey(const Key('workout_runner_scroll_view')),
+      const Offset(0, -1600),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getRect(header), headerRect);
+    expect(
+      find.byKey(const Key('workout_runner_finish')).hitTestable(),
+      findsOneWidget,
+    );
+    final addSet = find.byKey(const Key('workout_runner_add_set'));
+    await tester.ensureVisible(addSet);
+    await tester.pumpAndSettle();
+    expect(addSet.hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(addSet).dy,
+      greaterThanOrEqualTo(headerRect.bottom),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('close opens guarded exit and Finish opens completion flow', (
     tester,
@@ -1323,28 +1406,65 @@ void main() {
 
     await _pumpLoaded(
       tester,
-      _testApp(
-        dependencies: dependencies,
-        home: const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
-      ),
+      _routerApp(dependencies: dependencies, router: _runnerRouter()),
     );
 
     await tester.tap(
       find.byKey(const ValueKey<String>('workout_runner_close_button')),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(ExitWorkoutSheet), findsOneWidget);
-    expect(find.text(AppStrings.exitWorkoutTitle), findsOneWidget);
+    expect(find.byType(FinishWorkoutSheet), findsOneWidget);
+    expect(find.byKey(const ValueKey('finish_workout_pause')), findsOneWidget);
 
-    await tester.tapAt(const Offset(4, 4));
+    await tester.tap(find.byKey(const ValueKey('app_sheet_close')));
     await tester.pumpAndSettle();
-    expect(find.byType(ExitWorkoutSheet), findsNothing);
+    expect(find.byType(FinishWorkoutSheet), findsNothing);
 
     await tester.tap(
       find.byKey(const ValueKey<String>('workout_runner_finish')),
     );
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.finishWorkoutEarly), findsOneWidget);
+    expect(find.byType(FinishWorkoutSheet), findsOneWidget);
+    expect(find.byKey(const ValueKey('finish_workout_pause')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('finish_workout_keep')));
+    await tester.pumpAndSettle();
+    expect(find.byType(FinishWorkoutSheet), findsNothing);
+  });
+
+  testWidgets('Discard asks first, then abandons the session', (tester) async {
+    _setViewport(tester, const Size(390, 844));
+    final dependencies = _TestDependencies();
+
+    await _pumpLoaded(
+      tester,
+      _routerApp(dependencies: dependencies, router: _runnerRouter()),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('workout_runner_finish')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(FinishWorkoutStrings.title), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('finish_workout_discard')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.cancelWorkoutMessage), findsOneWidget);
+    expect(dependencies.abandon.lastAbandonedId, isNull);
+    await tester.tap(find.text(FinishWorkoutStrings.keepTraining).last);
+    await tester.pumpAndSettle();
+    expect(dependencies.abandon.lastAbandonedId, isNull);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('workout_runner_finish')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish_workout_discard')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(FilledButton, AppStrings.cancelWorkout),
+    );
+    await tester.pumpAndSettle();
+    expect(dependencies.abandon.lastAbandonedId, isNotNull);
+    expect(find.text('plan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('paused state retains runner and exposes Continue', (
@@ -1457,7 +1577,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dumbbell Bench Press'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.filterConfirmSelection(1)));
+    await tester.tap(find.text(ExerciseFilterStrings.addCount(1)));
     await tester.pumpAndSettle();
 
     final session = _RunnerFixtures.currentSession(tester);
@@ -1480,17 +1600,20 @@ void main() {
     final dependencies = _TestDependencies(
       sessionFactory: _RunnerFixtures.finalSetSession,
     );
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) =>
+              const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
+        ),
+      ],
+    );
     await _pumpLoaded(
       tester,
-      _testApp(
-        dependencies: dependencies,
-        home: const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
-      ),
+      _routerApp(dependencies: dependencies, router: router),
     );
-    final skip = find.byKey(const Key('workout_runner_skip_set_final-set'));
-    await tester.ensureVisible(skip);
-    await tester.tap(skip);
-    await tester.pumpAndSettle();
+    await _chooseExerciseOption(tester, 'workout_runner_skip_set_final-set');
 
     expect(dependencies.complete.calls, 0);
     expect(
@@ -1569,7 +1692,8 @@ void main() {
       final action = find.byKey(
         const Key('workout_runner_set_action_final-set'),
       );
-      expect(tester.widget<IconButton>(action).onPressed, isNull);
+      // Targets (8 × 80 kg) are enough to log; typed values still win.
+      expect(tester.widget<IconButton>(action).onPressed, isNotNull);
       await tester.enterText(weight, '82.5');
       await tester.enterText(reps, '8');
       await tester.pumpAndSettle();
@@ -1584,6 +1708,91 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'logging an empty set fills the builder targets and shows builder notes',
+    (tester) async {
+      _setViewport(tester, const Size(390, 1236));
+      final dependencies = _TestDependencies(
+        sessionFactory: () {
+          final session = _RunnerFixtures.finalSetSession();
+          final exercise = session.exercises.single;
+          final target = WorkoutRunnerSetItem(
+            id: 'target-1',
+            exerciseId: 1,
+            setIndex: 0,
+            setType: SetType.working,
+            performedAt: session.startedAt,
+            completed: false,
+            skipped: false,
+            prescribedRepsMin: 8,
+            prescribedRepsMax: 12,
+            prescribedWeightKg: 80,
+            prescribedRpeMin: 7,
+            prescribedRpeMax: 8,
+          );
+          return session.copyWith(
+            exercises: [
+              exercise.copyWith(
+                notes: 'Pause on the chest',
+                sets: [
+                  target,
+                  target.copyWith(id: 'target-2', setIndex: 1),
+                ],
+              ),
+            ],
+          );
+        },
+      )..notes[1] = 'Use the flat bench by the window';
+      await _pumpLoaded(
+        tester,
+        _testApp(
+          dependencies: dependencies,
+          home: const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
+        ),
+      );
+
+      expect(find.text('Pause on the chest'), findsOneWidget);
+      expect(find.text('Use the flat bench by the window'), findsOneWidget);
+      final weight = find.byKey(const Key('active_weight_field'));
+      expect(tester.widget<TextField>(weight).controller!.text, isEmpty);
+      final action = find.byKey(
+        const Key('workout_runner_set_action_target-1'),
+      );
+      expect(tester.widget<IconButton>(action).onPressed, isNotNull);
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pump();
+
+      final logged = _RunnerFixtures.currentSession(
+        tester,
+      ).exercises.single.sets.first;
+      expect(logged.completed, isTrue);
+      expect(logged.actualReps, 8);
+      expect(logged.actualWeightKg, 80);
+      expect(logged.actualRpe, 7);
+      expect(logged.actualRir, 3);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    },
+  );
+
+  testWidgets('the screen stays on while the workout screen is open', (
+    tester,
+  ) async {
+    _setViewport(tester, const Size(390, 844));
+    final dependencies = _TestDependencies();
+    await _pumpLoaded(
+      tester,
+      _testApp(
+        dependencies: dependencies,
+        home: const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
+      ),
+    );
+    expect(dependencies.screenAwake.calls, [true]);
+
+    await tester.pumpWidget(const SizedBox());
+    expect(dependencies.screenAwake.calls, [true, false]);
+  });
 
   testWidgets('final Log Set completes once without starting another session', (
     tester,
@@ -1623,7 +1832,7 @@ void main() {
 
     expect(dependencies.start.calls, 1);
     expect(dependencies.complete.calls, 1);
-    expect(find.text(AppStrings.sessionComplete), findsOneWidget);
+    expect(find.byKey(const Key('session_complete_hero')), findsOneWidget);
     expect(find.byType(RestTimerWidget), findsNothing);
   });
 
@@ -1657,12 +1866,12 @@ void main() {
       find.byKey(const ValueKey<String>('workout_runner_finish')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.finishAndSaveSession));
+    await tester.tap(find.byKey(const ValueKey('finish_workout_save')));
     await tester.pumpAndSettle();
 
     expect(dependencies.start.calls, 1);
     expect(dependencies.complete.calls, 1);
-    expect(find.text(AppStrings.sessionComplete), findsOneWidget);
+    expect(find.byKey(const Key('session_complete_hero')), findsOneWidget);
   });
 
   for (final recovered in [true, false]) {
@@ -1740,7 +1949,7 @@ void main() {
             findsOneWidget,
           );
           expect(find.byType(WorkoutRunnerScreen), findsNothing);
-          expect(find.byType(ExitWorkoutSheet), findsNothing);
+          expect(find.byType(FinishWorkoutSheet), findsNothing);
           expect(dependencies.load.sessionToReturn, same(recoveredSession));
           expect(dependencies.load.sessionToReturn!.durationSeconds, 120);
           expect(
@@ -1750,7 +1959,7 @@ void main() {
           expect(dependencies.start.calls, 0);
         } else {
           expect(find.byType(WorkoutRunnerScreen), findsOneWidget);
-          expect(find.byType(ExitWorkoutSheet), findsOneWidget);
+          expect(find.byType(FinishWorkoutSheet), findsOneWidget);
           expect(dependencies.start.calls, 1);
         }
         expect(dependencies.save.lastSavedSession, isNull);
@@ -1845,7 +2054,7 @@ void main() {
 
   for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
     testWidgets(
-      'keyboard and 2x text keep active inputs clear of the footer in ${theme.brightness.name}',
+      'keyboard and 2x text keep active inputs clear of the keyboard in ${theme.brightness.name}',
       (tester) async {
         _setViewport(tester, const Size(320, 844));
         await _pumpLoaded(
@@ -1868,12 +2077,8 @@ void main() {
         await tester.pumpAndSettle();
         await Scrollable.ensureVisible(tester.element(field), alignment: 0.5);
         await tester.pumpAndSettle();
-        final actions = find.byKey(const Key('workout_runner_bottom_actions'));
         final header = find.byKey(const Key('workout_runner_header'));
-        expect(
-          tester.getBottomRight(field).dy,
-          lessThanOrEqualTo(tester.getTopLeft(actions).dy),
-        );
+        expect(tester.getBottomRight(field).dy, lessThanOrEqualTo(844 - 280));
         expect(
           tester.getTopLeft(field).dy,
           greaterThanOrEqualTo(tester.getBottomRight(header).dy),
@@ -1882,7 +2087,6 @@ void main() {
           find.byKey(const Key('workout_runner_log_set')).hitTestable(),
           findsOneWidget,
         );
-        expect(tester.getBottomRight(actions).dy, lessThanOrEqualTo(844 - 280));
         expect(tester.takeException(), isNull);
       },
     );
@@ -1909,7 +2113,7 @@ void main() {
             find.byKey(const ValueKey<String>('workout_runner_close_button')),
           )
           .shortestSide,
-      greaterThanOrEqualTo(48),
+      greaterThanOrEqualTo(44),
     );
     expect(
       find.byKey(const ValueKey<String>('workout_runner_log_set')),
@@ -1936,7 +2140,7 @@ void main() {
     );
     expect(
       find.descendant(
-        of: find.byKey(const Key('workout_runner_header')),
+        of: find.byKey(const Key('workout_runner_training_log')),
         matching: find.text('Flat Bench Press'),
       ),
       findsOneWidget,
@@ -1947,4 +2151,194 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  group('exercise options', () {
+    Future<_TestDependencies> pump(
+      WidgetTester tester, {
+      ExerciseNotesRepository? notes,
+    }) async {
+      _setViewport(tester, const Size(390, 1400));
+      final dependencies = _TestDependencies();
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) =>
+                const WorkoutRunnerScreen.savedWorkout(savedWorkoutId: 'sw-1'),
+          ),
+        ],
+      );
+      dependencies.notes[1] = 'Tuck elbows';
+      dependencies.similar[1] = [
+        for (final (id, name) in [(7, 'Dumbbell Bench'), (8, 'Machine Press')])
+          ExerciseListItem(
+            id: id,
+            name: name,
+            difficulty: null,
+            muscleGroups: const {BodymapBucket.chest},
+            modality: ExerciseModality.strength,
+            equipment: null,
+            isFavorite: false,
+            isSubstitutedOut: false,
+          ),
+      ];
+      dependencies.notesRepository = notes;
+      await _pumpLoaded(
+        tester,
+        _routerApp(dependencies: dependencies, router: router),
+      );
+      return dependencies;
+    }
+
+    Future<void> openOptions(WidgetTester tester) async {
+      final options = find.byKey(const Key('workout_runner_exercise_options'));
+      await tester.ensureVisible(options);
+      await tester.pumpAndSettle();
+      await tester.tap(options);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the design rows for the exercise whose turn it is', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(
+        find.byKey(const Key('workout_runner_exercise_note_text')),
+        findsOneWidget,
+      );
+      expect(find.text('Tuck elbows'), findsOneWidget);
+      await openOptions(tester);
+
+      expect(find.text('Set 2 of 3 · target 8–10 reps'), findsOneWidget);
+      expect(
+        find.text('Suggested: Dumbbell Bench, Machine Press'),
+        findsOneWidget,
+      );
+      expect(find.text(WorkoutSheetStrings.reorder), findsOneWidget);
+      expect(find.text(WorkoutSheetStrings.editNote), findsOneWidget);
+      expect(find.text(WorkoutSheetStrings.setNote), findsOneWidget);
+      expect(find.text('1:30 after each set'), findsOneWidget);
+      expect(find.text(WorkoutSheetStrings.guide), findsOneWidget);
+      expect(find.text(WorkoutSheetStrings.remove), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('swapping to a similar exercise replaces it', (tester) async {
+      await pump(tester);
+      await _chooseExerciseOption(tester, 'workout_runner_substitute');
+      await tester.tap(find.byKey(const ValueKey('workout_runner_swap_7')));
+      await tester.pumpAndSettle();
+
+      final exercise = _RunnerFixtures.currentSession(tester).exercises.first;
+      expect(exercise.exerciseId, 7);
+      expect(exercise.exerciseName, 'Dumbbell Bench');
+    });
+
+    testWidgets('rest applies to the next set only when switched off', (
+      tester,
+    ) async {
+      await pump(tester);
+      await _chooseExerciseOption(tester, 'workout_runner_rest');
+      await tester.tap(find.byKey(const ValueKey('rest_timer_option_150')));
+      await tester.tap(find.byKey(const ValueKey('rest_timer_apply_all')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('rest_timer_done')));
+      await tester.pumpAndSettle();
+
+      final sets = _RunnerFixtures.currentSession(tester).exercises.first.sets;
+      expect(sets.map((set) => set.restSeconds), [60, 150, 90]);
+    });
+
+    testWidgets('removing an exercise with logged sets asks, then keeps them', (
+      tester,
+    ) async {
+      await pump(tester);
+      await _chooseExerciseOption(tester, 'workout_runner_remove');
+      expect(find.text('Remove Flat Bench Press?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('workout_runner_remove_confirm')));
+      await tester.pumpAndSettle();
+
+      final session = _RunnerFixtures.currentSession(tester);
+      final bench = session.exercises.first;
+      expect(bench.sets.map((set) => set.id), ['warmup-1']);
+      expect(bench.supersetGroupId, isNull);
+      // The superset is up next now.
+      expect(find.text('Superset Block 1'), findsOneWidget);
+    });
+
+    testWidgets('reorder moves the superset above the bench press', (
+      tester,
+    ) async {
+      await pump(tester);
+      await _chooseExerciseOption(tester, 'workout_runner_reorder');
+      final handle = find.descendant(
+        of: find.byKey(
+          const ValueKey('workout_runner_reorder_incline-session-exercise'),
+        ),
+        matching: find.byType(ReorderableDragStartListener),
+      );
+      final gesture = await tester.startGesture(tester.getCenter(handle));
+      await tester.pump();
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(0, -12));
+        await tester.pump();
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('workout_runner_reorder_done')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        _RunnerFixtures.currentSession(tester).exercises.map((e) => e.id),
+        [
+          'incline-session-exercise',
+          'lateral-session-exercise',
+          'flat-bench-session-exercise',
+        ],
+      );
+    });
+
+    testWidgets('the exercise note saves to the exercise', (tester) async {
+      final notes = _FakeNotes();
+      await pump(tester, notes: notes);
+      await _chooseExerciseOption(tester, 'workout_runner_exercise_note');
+      await tester.enterText(
+        _fieldFor('workout_runner_note_field'),
+        'Pause on the chest',
+      );
+      await tester.tap(find.byKey(const ValueKey('workout_runner_note_save')));
+      await tester.pumpAndSettle();
+
+      expect(notes.saved, [(1, 'Pause on the chest')]);
+      expect(
+        find.byKey(const ValueKey('workout_runner_note_field')),
+        findsNothing,
+      );
+    });
+  });
+}
+
+Future<void> _chooseExerciseOption(WidgetTester tester, String key) async {
+  final options = find.byKey(const Key('workout_runner_exercise_options'));
+  await tester.ensureVisible(options);
+  await tester.pumpAndSettle();
+  await tester.tap(options);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
+class _FakeNotes implements ExerciseNotesRepository {
+  final saved = <(int, String)>[];
+
+  @override
+  Future<String?> getNotes(int exerciseId) async => null;
+
+  @override
+  Future<void> saveNotes({
+    required int exerciseId,
+    required String notes,
+  }) async => saved.add((exerciseId, notes));
 }

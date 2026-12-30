@@ -1,7 +1,5 @@
 class AppStrings {
   static const progressStorage = 'Progress storage';
-  static const progressStorageHint =
-      'Saved media stays on this device. Storage totals include registered originals and derived files.';
   static const progressDeleteItem = 'Delete media';
   static const progressDeleteSession = 'Delete check-in';
   static const progressDeleteAll = 'Delete all progress media';
@@ -18,9 +16,6 @@ class AppStrings {
       'This check-in is no longer available.';
   static const progressBackToTimeline = 'Back to check-ins';
   static const progressRetryCleanup = 'Retry cleanup';
-  static String progressStorageSummary(int count, String size) => count == 1
-      ? '1 saved check-in · $size'
-      : '$count saved check-ins · $size';
   static String progressPendingSummary(int count, String size) => count == 1
       ? '1 file awaiting cleanup · $size'
       : '$count files awaiting cleanup · $size';
@@ -29,8 +24,6 @@ class AppStrings {
   static const progressReminderTitle = 'Check-in reminders';
   static const progressReminderPrompt =
       'When would you like your next check-in?';
-  static const progressReminderHint =
-      'Keep a rhythm that suits you. Reminders stay on this device.';
   static const progressReminderTwoWeeks = 'Every 2 weeks';
   static const progressReminderMonthly = 'Monthly';
   static const progressReminderThreeMonths = 'Every 3 months';
@@ -59,11 +52,7 @@ class AppStrings {
   static const progressNoMatches = 'No check-ins match these filters.';
   static const progressLocal = 'Photos, videos and notes stay on this device.';
   static const progressCompare = 'Compare check-ins';
-  static const progressCompareHint =
-      'Choose two different check-ins. Match the same view and similar lighting for a useful comparison.';
   static const progressBaselineLatest = 'Baseline vs latest';
-  static const progressPreviousLatest = 'Previous vs latest';
-  static const progressAnyTwo = 'Any two check-ins';
   static const progressBaseline = 'Baseline';
   static const progressSetBaseline = 'Use as baseline';
   static const progressBaselineSaved = 'Baseline updated.';
@@ -73,8 +62,6 @@ class AppStrings {
       'This selection needs two different check-ins. Choose another comparison mode or two check-ins.';
   static const progressNoMatchingPose =
       'These check-ins have no matching photo views. You can still view each check-in separately.';
-  static const progressFirstSession = 'First check-in';
-  static const progressSecondSession = 'Second check-in';
   static const progressPhotos = 'Photos';
   static const progressMixed = 'Photos and video';
   static const progressPose = 'View';
@@ -85,10 +72,8 @@ class AppStrings {
   static const progressIncomplete = 'Partial photo set';
   static const progressComplete = 'Four-view photo set';
   static const progressEditNotes = 'Edit notes';
-  static const refresh = 'Refresh';
   static const progressSavedVideoMuted = 'Playback starts muted.';
   static const progressPlayVideo = 'Play video';
-  static const progressMeasurementSnapshot = 'Measurements at check-in';
   static const progressWaist = 'Waist';
   static const progressHips = 'Hips';
   static const progressLeftArm = 'Left arm';
@@ -97,8 +82,6 @@ class AppStrings {
   static const progressRightThigh = 'Right thigh';
   static String progressSessionLabel(String date, String time, String type) =>
       '$date · $time · $type';
-  static String progressMeasurement(String label, String value, String unit) =>
-      '$label: $value $unit';
 
   static const progressVideoTitle = 'All-sides video';
   static const progressVideoHint =
@@ -111,7 +94,7 @@ class AppStrings {
   static const progressVideoRemove = 'Remove video';
   static const progressVideoRecovered = 'A video was recovered';
   static const progressVideoRecoveredHint =
-      'Confirm its original source, then review the preview before saving.';
+      'Choose where it goes: a saved check-in, this one, or delete it.';
   static const progressVideoRecoveredSource = 'Where did this video come from?';
   static const progressVideoReview = 'Review recovered video';
   static const progressVideoMuted =
@@ -119,30 +102,15 @@ class AppStrings {
   static const progressVideoThumbnailMissing =
       'Thumbnail unavailable. You can still preview and save the video.';
   static const progressVideoPreparing = 'Preparing video preview…';
-  static const progressMediaSave = 'Save progress media';
   static const progressMediaDiscard = 'Discard this progress media?';
   static String progressVideoLimitLabel(int seconds) => '$seconds-second limit';
   static String progressVideoDuration(int seconds) => '$seconds seconds';
   static const progressPhotoTitle = 'Progress photos';
-  static const progressPhotoIntroduction = 'Your progress, in perspective.';
-  static const progressPhotoDescription =
-      'Capture the same views over time. Your media stays on this device.';
-  static const progressPhotoGuidance =
-      'Use similar lighting, clothing, camera distance and time of day.';
-  static const progressPhotoPartialHint =
-      'Four views are recommended. You can save a partial set.';
-  static const progressPhotoBaselineHint =
-      'Your first saved session becomes your baseline.';
   static const progressPhotoLeft = 'Left side';
   static const progressPhotoRight = 'Right side';
-  static const progressPhotoAdd = 'Add photo';
-  static const progressPhotoReplace = 'Replace photo';
   static const progressPhotoRemove = 'Remove photo';
-  static const progressPhotoCamera = 'Camera';
-  static const progressPhotoGallery = 'Photo library';
   static const progressPhotoSource = 'Choose a photo source';
   static const progressPhotoDetails = 'Session details';
-  static const progressPhotoSave = 'Save progress photos';
   static const progressPhotoSaved = 'Saved on this device';
   static const progressPhotoSavedHint =
       'Your progress media and session details are saved privately.';
@@ -158,13 +126,8 @@ class AppStrings {
   static const progressPhotoRecoveredSource = 'Where did this photo come from?';
   static const progressPhotoPreviewUnavailable = 'Preview unavailable';
   static String progressPhotoCount(int count) => '$count of 4 views';
-  static String progressPhotoAction(String action, String pose) =>
-      '$action: $pose';
   static String progressPhotoWeight(String unit) => 'Bodyweight ($unit)';
   AppStrings._();
-
-  static String onboardingStepLabel(int currentStep, int totalSteps) =>
-      'Step $currentStep of $totalSteps';
 
   static const save = 'Save';
   static const proceed = 'Proceed';
@@ -177,11 +140,9 @@ class AppStrings {
   static const goodAfternoon = 'Good afternoon';
   static const goodEvening = 'Good evening';
   static const readyForSession = "Ready for your best session yet?";
-  static const dayStreak = 'Day Streak';
-  static const plateauAlert = 'Plateau Alert';
+  static const plateauAlert = 'Plateau alert';
   static const scheduledToday = 'Scheduled Today';
-  static const viewDetails = 'View Details';
-  static const activeProgramLabel = 'Active Program';
+  static const activeProgramLabel = 'Active program';
   static const noActiveProgramme = 'No active programme';
   static const noActiveProgrammeHint =
       'Activate a programme to see today\u0027s scheduled workout.';
@@ -191,10 +152,10 @@ class AppStrings {
       '$count ${count == 1 ? 'session' : 'sessions'} remaining this week';
   static String weekOf(int current, int total) => 'Week $current of $total';
   static const volumeThisWeek = 'Volume this week';
-  static const generateWorkout = 'Generate\nWorkout';
-  static const manualLog = 'Manual\nLog';
-  static const logBodyweight = 'Log\nBodyweight';
-  static const progressPhoto = 'Progress\nPhoto';
+  static const generateWorkout = 'Generate workout';
+  static const manualLog = 'Manual log';
+  static const logBodyweight = 'Log body-weight';
+  static const progressPhoto = 'Progress photo';
   static const comingSoon = 'Coming soon';
   static const appTitle = 'Aedify';
   static const sex = 'Sex';
@@ -206,12 +167,11 @@ class AppStrings {
   static const light = 'Light';
   static const notes = 'Notes';
   static const retry = 'Retry';
-  static const quickActions = 'Quick Actions';
+  static const quickActions = 'Quick actions';
   static const sexMale = 'Male';
   static const system = 'System';
   static const import = 'Import';
   static const height = 'Height';
-  static const filterAny = 'Any';
   static const aiChat = 'AI Chat';
   static const backLabel = 'Back';
   static const workout = 'Workout';
@@ -219,7 +179,6 @@ class AppStrings {
   static const profile = 'Profile';
   static const sharing = 'Sharing';
   static const filters = 'Filters';
-  static const bodymap = 'Bodymap';
   static const enabled = 'Enabled';
   static const bodymapBack = 'Back';
   static const sexFemale = 'Female';
@@ -237,6 +196,12 @@ class AppStrings {
   static const metricWeightHint = '70';
   static const metricHeightUnit = 'cm';
   static const metricWeightUnit = 'kg';
+  static const metresUnitAbbreviation = 'm';
+  static const yardsUnitAbbreviation = 'yd';
+  static const kilometresUnitAbbreviation = 'km';
+  static const milesUnitAbbreviation = 'mi';
+  static const distance = 'Distance';
+  static String pacePer(String pace, String unit) => '$pace /$unit';
   static const equipment = 'Equipment';
   static const analytics = 'Analytics';
   static const aiTrainer = 'AI Trainer';
@@ -260,7 +225,6 @@ class AppStrings {
   static const diagnostics = 'Diagnostics';
   static const onboardingDaySingle = 'Day';
   static const skipForNow = 'Skip for now';
-  static const filterModality = 'Modality';
   static const importImage = 'Import Image';
   static const appSettings = 'App settings';
   static const stopStepAudio = 'Stop audio';
@@ -281,17 +245,14 @@ class AppStrings {
   static const trainingDays = 'Training days';
   static const muscleGroups = 'Muscle groups';
   static const clearFilters = 'Clear filters';
-  static const filterDifficulty = 'Difficulty';
   static const onboardingReviewMinutes = 'min';
   static const notifications = 'Notifications';
   static const onboardingHintSessionMin = '45';
   static const onboardingLimitationHip = 'Hip';
   static const substitutions = 'Substitutions';
-  static const favoriteExercises = 'Favorite exercises';
+  static const favoriteExercises = 'Favourite exercises';
   static const onboardingPersonalDetailsTitle = 'Personal details';
   static const onboardingMaxLiftsTitle = 'Max Lifts (Optional)';
-  static const onboardingReviewExercisesSelected = 'selected';
-  static String onboardingExerciseOverflow(int count) => '$count selected';
   static const pageNotFound = 'Page Not Found';
   static const progressMedia = 'Progress Media';
   static const featureStatus = 'Feature status';
@@ -309,38 +270,30 @@ class AppStrings {
   static const metricWeightLabel = 'Weight (kg)';
   static const onboardingLimitationKnee = 'Knee';
   static const onboardingLimitationNeck = 'Neck';
-  static const filterMuscleGroup = 'Muscle Group';
   static const onboardingEquipmentBench = 'Bench';
   static const preferredUnits = 'Preferred units';
   static const aiUnsupported = 'AI Not Supported';
   static const exerciseLibrarySyncing = 'Syncing';
   static const importDisabled = 'Import Disabled';
   static const shareDisabled = 'Sharing Disabled';
-  static const startingApp = 'Starting Aedify...';
+  static const startingApp = 'Starting Aedify…';
   static const toggleFavorite = 'Toggle favorite';
-  static const clearSelection = 'Clear selection';
   static const primaryMuscles = 'Primary muscles';
   static const externalImport = 'External Import';
   static const browseByMuscle = 'Browse by muscle';
-  static const onboardingGoalsTitle = 'Your goals';
   static const onboardingLimitationWrist = 'Wrist';
   static const onboardingLimitationElbow = 'Elbow';
   static const onboardingLimitationAnkle = 'Ankle';
   static const byokSetup = 'Bring your own AI key';
   static const imperialHeightLabel = 'Height (in)';
   static const exerciseLibrary = 'Exercise Library';
-  static const libraryHubSubtitle =
-      'Exercises and workouts, ready when you are.';
   static String exerciseLibraryResults(int count) =>
       count == 1 ? '1 exercise' : '$count exercises';
-  static const exerciseLibraryEmptyHint =
-      'Try another exercise name or clear the selected filters.';
   static const experienceLevel = 'Experience level';
   static const strictRedaction = 'Strict redaction';
   static const imperialWeightLabel = 'Weight (lbs)';
   static const startupComplete = 'Startup complete.';
   static const profileEmpty = 'No profile data yet.';
-  static const onboardingTitle = 'Welcome to Aedify';
   static const progressDisabled = 'Progress Disabled';
   static const onboardingEquipmentBarbell = 'Barbell';
   static const crashDiagnostics = 'Crash diagnostics';
@@ -358,40 +311,27 @@ class AppStrings {
   static const privacyAndStorage = 'Privacy and storage';
   static const audioGenerating = 'Preparing audio\u2026';
   static const workoutTimerSound = 'Workout timer sound';
-  static const onboardingReviewDaysPerWeek = 'days/week';
-  static const onboardingReviewTapToEdit = 'Tap to edit';
-  static const onboardingReviewConfigured = 'Configured';
   static const onboardingLimitationShoulder = 'Shoulder';
   static const exerciseLibrarySyncStatus = 'Sync status';
-  static const toggleSubstitution = 'Toggle substitution';
   static const onboardingEquipmentDumbbells = 'Dumbbells';
   static const onboardingGoalBuildMuscle = 'Build muscle';
   static const excludeSubstituted = 'Exclude substituted';
   static const exerciseLibraryVersion = 'Library version';
   static const exerciseLibraryNeverSynced = 'Never synced';
-  static const onboardingWelcomeHeroLineTwo = 'Privately.';
   static const onboardingBodyMetricsTitle = 'Body metrics';
-  static const onboardingReviewTitle = 'Review your setup';
   static const onboardingEquipmentSquatRack = 'Squat rack';
   static const onboardingEquipmentPullUpBar = 'Pull-up bar';
   static const onboardingLimitationLowerBack = 'Lower back';
   static const onboardingEquipmentKettlebell = 'Kettlebell';
-  static const bodymapLoadFailed = 'Could not load bodymap.';
-  static const onboardingReviewPlanTitle = 'Plan parameters';
   static const onboardingEquipmentNone = 'None / bodyweight';
   static const selectFavorites = 'Select favorite exercises';
   static const exerciseLibrarySyncFailedLabel = 'Sync failed';
-  static const onboardingReviewAiTitle = 'Intelligence layer';
   static const onboardingNotesHint = 'Other notes (optional)';
   static const exerciseLibrarySchemaVersion = 'Schema version';
-  static const onboardingUnitsTitle = 'Units and body metrics';
   static const exerciseLibraryExerciseCount = 'Exercise count';
   static const onboardingGoalGeneralFitness = 'General fitness';
   static const audioUnavailable = 'Audio playback unavailable.';
-  static const onboardingReviewNotConfigured = 'Not configured';
-  static const onboardingByokBenefitOptional = 'AI is optional';
   static const onboardingEquipmentTitle = 'Available equipment';
-  static const onboardingWelcomeHeroLineOne = 'Build yourself.';
   static const exerciseLibraryStatus = 'Exercise library status';
   static const onboardingReviewProfileTitle = 'Training profile';
   static const onboardingEquipmentCableMachine = 'Cable machine';
@@ -399,81 +339,40 @@ class AppStrings {
   static const onboardingExperienceAdvanced = 'Advanced (2+ yr)';
   static const exerciseVideoLoadFailed = 'Could not load video.';
   static const onboardingExperienceBeginner = 'Beginner (0–6 mo)';
-  static const onboardingCompleteSuccess = 'Onboarding complete!';
   static const injuriesAndLimitations = 'Injuries and limitations';
   static const selectSubstitutions = 'Select substitute exercises';
-  static const onboardingByokBenefitPrivate = 'Private by default';
   static const onboardingEquipmentCardioMachine = 'Cardio machine';
-  static const onboardingByokOptionalTitle = 'AI setup (optional)';
-  static const onboardingWelcomeAiCardTitle = 'Intelligence layer';
   static const onboardingGoalIncreaseStrength = 'Increase strength';
   static const onboardingGoalImproveEndurance = 'Improve endurance';
-  static const onboardingUnitsHint = 'Preferred measurement system';
   static const exerciseDetailLoadFailed = 'Could not load exercise.';
   static const startupFailed = 'Something went wrong during startup.';
-  static const onboardingWelcomePrivacyTitle = 'Local-first protocol';
-  static const onboardingExperienceTitle = 'Your training experience';
   static const onboardingEquipmentResistanceBands = 'Resistance bands';
-  static const onboardingEquipmentGroupFoundation = 'Foundation setup';
-  static const onboardingReviewRecoveryTitle = 'Constraints and notes';
-  static const onboardingGoalsHint = 'What are your main fitness goals?';
   static const onboardingLimitationsTitle = 'Limitations and preferences';
-  static const onboardingLimitationsHint = 'Any injuries or limitations?';
-  static const onboardingInjuryFlagsTitle = 'Injury Flags & Sensitivity';
-  static const onboardingInjuryFlagsDescription =
-      'Tap on areas that require special attention or modifications during your workouts.';
-  static const onboardingFavoriteExercisesPlaceholder = 'Add an exercise...';
-  static const onboardingAvoidListTitle = 'Substitutions / Avoid List';
-  static const onboardingAvoidExercisesPlaceholder =
-      'Avoid certain movements...';
-  static const onboardingOtherNotesTitle = 'Other Notes';
-  static const onboardingOtherNotesPlaceholder =
-      'Any specific health concerns, cardiovascular considerations, or general fitness goals you’d like to share?';
-  static const onboardingNextStep = 'Next Step';
   static const pageNotFoundMessage = 'The requested page does not exist.';
   static const diagnosticsSummaryTitle = 'Redacted foundation diagnostics';
   static const shareDisabledMessage = 'Sharing is disabled for this build.';
   static const onboardingLoadFailed = 'Could not load the onboarding flow.';
   static const onboardingExperienceIntermediate = 'Intermediate (6 mo–2 yr)';
-  static const onboardingExperienceHint = 'How long have you been training?';
   static const aiDisabledMessage = 'AI features are disabled for this build.';
   static const exerciseLibraryLoadFailed = 'Could not load exercise library.';
-  static const onboardingEquipmentGroupMachines = 'Machines and conditioning';
-  static const onboardingSessionLengthHint = 'Target session length (minutes)';
-  static const onboardingWelcomeAiCardButton = 'Configure AI later in Settings';
   static const exerciseLibrarySyncInProgress = 'Loading exercise library\u2026';
-  static const onboardingEquipmentGroupAccessories =
-      'Accessories and small tools';
-  static const onboardingByokBenefitBringYourOwnKey =
-      'BYOK (Bring Your Own Key)';
   static const exerciseLibrarySyncRequired =
       'Exercise library download required';
+  static const displayNameRequired = 'Your name is required.';
   static const onboardingValidationRequired =
       'Please complete the required fields.';
-  static const onboardingEquipmentHint =
-      'What equipment do you have access to?';
   static const exerciseLibraryTapToDownload =
       'Tap to download the exercise library.';
   static const exerciseLibrarySyncFailed =
       'Could not update the exercise library.';
-  static const onboardingReviewPreparing =
-      'Review your selections before finishing.';
-  static const onboardingWelcomePrivacyBulletThree =
-      'Every choice stays editable after setup.';
   static const noExercisesForBodymap =
       'No exercises found for this muscle group.';
-  static const onboardingWelcomePrivacyBulletOne =
-      'Training profile and edits stay on-device.';
   static const progressDisabledMessage =
       'Progress media is disabled for this build.';
   static const secureStorageNotice =
       'API keys are stored only in secure storage.';
   static const profileUpdateMayAffectPrograms =
       'These changes may affect active programmes.';
-  static const onboardingWelcomePrivacyBulletTwo =
-      'AI remains optional and bring-your-own-key.';
-  static const onboardingScheduleHint =
-      'How many days per week do you plan to train?';
   static const importDisabledMessage =
       'Import features are disabled for this build.';
   static const localOnlyNotice =
@@ -482,12 +381,6 @@ class AppStrings {
       'Developer diagnostics are disabled for this build.';
   static const aiUnsupportedMessage =
       'This AI capability is not available on your device.';
-  static const onboardingEquipmentGroupMachinesDescription =
-      'Select larger equipment you can access consistently.';
-  static const onboardingExperienceBeginnerDescription =
-      'Learning movement patterns and building consistency.';
-  static const onboardingByokDescription =
-      'You can add an AI provider API key later in Settings.';
   static const aiSettingsPlaceholderMessage =
       'AI provider setup will be available in a later update.';
   static const onboardingEquipmentDescription =
@@ -500,174 +393,18 @@ class AppStrings {
       'AI features require an API key. Please add one in Settings.';
   static const draftBlockedMessage =
       'Please save or discard your current draft before continuing.';
-  static const onboardingWelcomeDescription =
-      'Set up your profile to get personalized workout recommendations.';
-  static const onboardingEquipmentGroupFoundationDescription =
-      'The essentials that shape most strength and hypertrophy templates.';
-  static const onboardingSessionLengthDescription =
-      'Use a quick pick or enter a custom duration if your sessions vary.';
-  static const onboardingExperienceIntermediateDescription =
-      'Comfortable with structured progression and weekly training rhythm.';
-  static const onboardingByokBenefitPrivateDescription =
-      'Your training data stays on this device unless you explicitly choose to send context to your provider.';
   static const exerciseLibrarySyncUnavailableOffline =
       'Exercise library is unavailable offline until the first sync completes.';
-  static const onboardingExperienceAdvancedDescription =
-      'Experienced with higher workloads, technique work, and periodized plans.';
-  static const onboardingGoalsDescription =
-      'Select every pillar you want Aedify to emphasize when generating sessions.';
-  static const onboardingByokBenefitBringYourOwnKeyDescription =
-      'You control provider costs and model usage through your own API key.';
   static const onboardingScheduleDescription =
       'Set a weekly rhythm that feels realistic so the plan fits your actual life.';
-  static const onboardingByokBenefitOptionalDescription =
-      'Core Aedify features remain fully functional without AI connectivity.';
-  static const onboardingEquipmentGroupAccessoriesDescription =
-      'Flexible add-ons that broaden exercise variety without requiring a full gym.';
   static const onboardingBodyMetricsDescription =
       'Optional, but helpful if you want better exercise load and progression suggestions.';
   static const onboardingLimitationsDescription =
       'Flag anything we should protect, avoid, or work around when building your sessions.';
-  static const onboardingUnitsDescription =
-      'Pick your default system and add body metrics if you want more precise load suggestions.';
-  static const onboardingReviewDescription =
-      'Your high-performance protocol is ready for deployment. Please review the architectural synthesis below before initializing your workspace.';
   static const onboardingExperienceDescription =
       'Use your training age and priorities to tune progression, exercise complexity, and recovery.';
   static const onboardingWelcomeHeroDescription =
       'Your training profile stays local while Aedify shapes plans around your schedule, constraints, and goals.';
-  static const onboardingWelcomeAiCardDescription =
-      'Optionally connect your own provider later for AI-assisted planning while keeping privacy, zero telemetry, and full local control.';
-  static const onboardingByokDetail =
-      'Aedify works fully without AI. If you connect a provider later, your key stays in secure local storage and the coach remains completely optional.';
-  static const onboardingWelcomeStepName = 'Welcome';
-  static const onboardingCoreIdentityTitle = 'Core Identity';
-  static const onboardingCoreIdentityDescription =
-      'Help us personalize your experience with a few optional details.';
-  static const onboardingCoreIdentityCardDescription =
-      'Help us personalize your experience by providing these essential details.';
-  static const onboardingCoreIdentitySexLabel = 'Biological Sex (optional)';
-  static const onboardingMeasurementSystem = 'Measurement system';
-  static const onboardingMetricChoice = 'Metric (kg/cm)';
-  static const onboardingImperialChoice = 'Imperial (lb/in)';
-  static const onboardingDateOfBirthHelper =
-      'Your age is used for calculating metabolic benchmarks.';
-  static const onboardingDisplayNamePrompt = 'What should we call you?';
-  static const onboardingDisplayNameHint = 'e.g. Alex';
-  static const onboardingInitializeSpace = 'Initialize space';
-  static const onboardingWelcomePrivacyFooter =
-      'No cloud harvesting. No tracking. Just you and your progress.';
-  static const onboardingPrivateControlTitle = 'Private by design';
-  static const onboardingPrivateControlDescription =
-      'No tracking or hosted profile. Your progress stays under your control.';
-  static const onboardingExperiencePathTitle = 'Define your path';
-  static const onboardingExperiencePathDisplayTitle = 'Define your path';
-  static const onboardingExperiencePathDescription =
-      'Help us calibrate your training environment. Your journey is unique; your programme should be too.';
-  static const onboardingExperienceNovice = 'Novice';
-  static const onboardingExperienceNoviceDescription =
-      'Building fundamentals. 0–1 years of consistent, structured training experience.';
-  static const onboardingExperienceAdept = 'Adept';
-  static const onboardingExperienceAdeptDescription =
-      'Mastered the basics. 1–3 years of technical proficiency and volume management.';
-  static const onboardingExperienceElite = 'Elite';
-  static const onboardingExperienceEliteDescription =
-      'High-performance focus. 3+ years of advanced specialization and intensity.';
-  static const onboardingGrowthPillarsTitle = 'Primary growth pillars';
-  static const onboardingGrowthPillarsHelper =
-      'Select every goal that fits your current training vision.';
-  static const onboardingGrowthPillarsVisionHelper =
-      'Select all that align with your current 6-month vision.';
-  static const onboardingMultiSelectEnabled = 'Multi-select enabled';
-  static const onboardingRhythmTitle = 'Your rhythm';
-  static const onboardingRhythmDescription =
-      'Choose the weekdays you can train and a realistic session duration.';
-  static const onboardingRhythmDisplayTitle = 'Your Rhythm';
-  static const onboardingRhythmDisplayDescription =
-      'Precision is the foundation of progress. Define your availability and session intensity to build a sustainable athletic habit.';
-  static const onboardingWeeklyFrequencyDescription =
-      'Which days can you commit to each week?';
-  static const onboardingSessionDurationDescription =
-      'Average time per workout.';
-  static const onboardingTotalWeeklyLoad = 'Total weekly load';
-  static const onboardingWeeklyFrequency = 'Weekly frequency';
-  static const onboardingSessionDuration = 'Session duration';
-  static const onboardingScheduleEndurance = 'Endurance';
-  static const onboardingScheduleOptimal = 'Optimal';
-  static const onboardingScheduleIntensity = 'Intensity';
-  static const onboardingScheduleTip =
-      'A schedule you can repeat consistently is more valuable than an aggressive plan you cannot sustain.';
-  static const onboardingEstimatedTrainingVolume = 'Est. training volume';
-  static const onboardingFatigueRisk = 'Fatigue risk';
-  static const onboardingFatigueLow = 'Low';
-  static const onboardingFatigueModerate = 'Moderate';
-  static const onboardingFatigueHigh = 'High';
-  static String onboardingHoursPerWeek(double hours) =>
-      '${hours.toStringAsFixed(1)} hrs / week';
-  static String onboardingScheduleHours(double hours) =>
-      '${hours.toStringAsFixed(1)} hours';
-  static String onboardingSelectedDayCount(int count) =>
-      '$count ${count == 1 ? onboardingDaySingle : onboardingDayPlural} selected';
-  static String onboardingScheduleReviewSummary(
-    int count,
-    int minutes,
-    String weekdays,
-  ) =>
-      '$count ${count == 1 ? onboardingDaySingle : onboardingDayPlural} / week • '
-      '$minutes min sessions\n$weekdays';
-  static const onboardingGymEnvironmentTitle = 'Gym Environment';
-  static const onboardingGymEnvironmentDescription =
-      'Select the equipment you have access to. We’ll tailor your workout plans to match your available gear.';
-  static const onboardingEquipmentGroupNone = 'No equipment';
-  static const onboardingEquipmentBodyweightTitle = 'Bodyweight only';
-  static const onboardingEquipmentBodyweightDescription =
-      'Train at home or while travelling without external equipment.';
-  static const onboardingEquipmentEssential = 'Essential';
-  static const onboardingEquipmentHeavyLifts = 'Heavy lifts';
-  static const onboardingEquipmentSupport = 'Support';
-  static const onboardingEquipmentDumbbellsDescription =
-      'Versatile weights for isolation and compound movements.';
-  static const onboardingEquipmentBarbellDescription =
-      'The standard for building strength and power.';
-  static const onboardingEquipmentBenchDescription =
-      'An adjustable surface for pressing and supported movements.';
-  static const onboardingEquipmentKettlebellsDescription =
-      'Useful for dynamic, functional strength.';
-  static const onboardingEquipmentBandsDescription =
-      'Portable resistance for mobility and activation.';
-  static const onboardingEquipmentCableDescription =
-      'Adjustable pulleys that maintain tension through each repetition.';
-  static const onboardingEquipmentSmithDescription =
-      'A guided barbell for added stability and control.';
-  static const onboardingEquipmentSquatRackDescription =
-      'A stable setup for squats, presses, and barbell work.';
-  static const onboardingEquipmentPullUpBarDescription =
-      'A dependable station for vertical pulling and core work.';
-  static const onboardingEquipmentCardioDescription =
-      'Treadmill, bike, rower, or similar conditioning equipment.';
-  static const onboardingPrecisionConstraintsTitle = 'Precision constraints';
-  static const onboardingPrecisionConstraintsDescription =
-      'Tailor your experience by flagging physical limitations and defining your movement preferences for a safer, more effective routine.';
-  static const onboardingSafetyFirst = 'Safety first';
-  static const onboardingSafetyFirstDescription =
-      'Aedify uses these constraints to suggest safer exercise alternatives and substitutions.';
-  static const onboardingSensitiveDataLocal =
-      'Limitations and health notes stay in local app storage on this device.';
-  static const onboardingEliteBaselineTitle = 'Elite Baseline';
-  static const onboardingEliteBaselineDescription =
-      'Calibrate your physical profile. These metrics define your starting intensity and performance ratios.';
-  static const onboardingEliteBaselineEyebrow = 'Onboarding: Step 7';
-  static const onboardingMaxLiftsHelper =
-      'Enter your current 1-Rep Max for power estimation.';
-  static const onboardingImprovesAccuracy = 'Improves plan accuracy';
-  static const onboardingBenchPressLabel = 'Bench Press';
-  static const onboardingBackSquatLabel = 'Back Squat';
-  static const onboardingDeadliftLabel = 'Deadlift';
-  static const onboardingMetricZeroHint = '0';
-  static String onboardingMetricRulerLabel(String metric) => '$metric ruler';
-  static const onboardingIntelligenceLayerTitle = 'Intelligence Layer';
-  static const onboardingIntelligenceLayerDescription =
-      'Connect your preferred AI provider to enable optional AI-assisted workout and programme planning.';
   static const onboardingSelectProvider = 'Select Provider';
   static const onboardingConnectProvider = 'Connect to provider';
   static const onboardingOpenAiApiKeyLabel = 'OpenAI API Key';
@@ -679,53 +416,10 @@ class AppStrings {
       'Your key is encrypted and stored locally on your device.';
   static const showApiKey = 'Show API key';
   static const hideApiKey = 'Hide API key';
-  static const onboardingFinalReviewTitle = 'Review';
-  static const onboardingInitializeWorkspace = 'INITIALIZE WORKSPACE';
-  static const onboardingArchitecturePhase = 'ARCHITECTURE PHASE: DEPLOYMENT';
-  static const onboardingReviewExperienceTitle = 'Experience & Level';
-  static const onboardingReviewTierLabel = 'TIER';
-  static const onboardingReviewFocusLabel = 'FOCUS';
-  static const onboardingReviewDurationLabel = 'DURATION';
-  static const onboardingReviewAiIntelligenceTitle =
-      'AI Intelligence (Optional)';
-  static const onboardingReviewAiOptionalDescription =
-      'No AI provider connected. Core training features remain fully functional. Connect a provider later in Settings to enable optional AI assistance.';
-  static const onboardingReviewAiConfiguredDescription =
-      'Your provider is configured for optional AI assistance. Core training features continue to work locally without it.';
-  static const onboardingReviewAiNotConfiguredStatus = 'STATUS: NOT CONFIGURED';
-  static const onboardingReviewAiConfiguredStatus = 'STATUS: CONFIGURED';
-  static const onboardingReviewScheduleTitle = 'Schedule';
-  static const onboardingReviewScheduleLabel = 'TRAINING RHYTHM';
-  static const onboardingReviewEquipmentTitle = 'Equipment';
-  static const onboardingReviewEquipmentLabel = 'AVAILABLE SETUP';
-  static const onboardingReviewMetricTitle = 'Metric Integration';
-  static const onboardingReviewMetricDescription =
-      'Your preferred units and optional baseline metrics are stored locally and remain editable after setup.';
   static const modify = 'Modify';
   static const update = 'Update';
 
-  static String onboardingReviewExperienceTier(String experience) {
-    final durationStart = experience.indexOf(' (');
-    return durationStart == -1
-        ? experience
-        : experience.substring(0, durationStart);
-  }
-
-  static String onboardingReviewExperienceDuration(String experience) {
-    final durationStart = experience.indexOf('(');
-    final durationEnd = experience.lastIndexOf(')');
-    if (durationStart == -1 || durationEnd <= durationStart) {
-      return experience;
-    }
-    return experience.substring(durationStart + 1, durationEnd);
-  }
-
-  static String onboardingReviewScheduleValue(int days, int minutes) =>
-      '$days ${days == 1 ? onboardingDaySingle : onboardingDayPlural} / week • '
-      '$minutes min sessions';
-
   // BYOK
-  static const byokSettings = 'AI provider setup';
   static const provider = 'Provider';
   static const model = 'Model';
   static const apiKey = 'API key';
@@ -733,7 +427,8 @@ class AppStrings {
   static const saveKey = 'Save key';
   static const deleteKey = 'Delete key';
   static const deleteKeyConfirmation =
-      'This will remove the provider configuration and stored key.';
+      'This will remove the provider configuration and stored key. AI '
+      'features stay off until you add another.';
   static const makeActive = 'Make active';
   static const active = 'Active';
   static const savedProviders = 'Saved providers';
@@ -762,7 +457,7 @@ class AppStrings {
   static const String providerKeyRequired = 'Add an API key to continue.';
   static const editProvider = 'Edit provider';
   static const refreshCapabilities = 'Refresh capabilities';
-  static const String providerCapabilityTitle = 'Provider Capability';
+  static const String providerCapabilityTitle = 'Model capabilities';
   static const String capabilityTextInput = 'Text Input';
   static const String capabilityImageInput = 'Image Input';
   static const String capabilityJsonSchemaMode = 'JSON Schema Mode';
@@ -1101,9 +796,9 @@ class AppStrings {
       'Create a workout or reuse one you already have.';
   static const saveProgramme = 'Save programme';
   static const discardProgrammeChanges = 'Discard changes';
-  static const unsavedProgrammeChanges = 'Unsaved changes';
+  static const unsavedProgrammeChanges = 'Leave the program builder?';
   static const unsavedProgrammeChangesMessage =
-      'Discard your changes and leave this programme?';
+      'Your changes are not saved yet. Leaving now discards them.';
   static const noWeeksAdded = 'No weeks added yet.';
   static const noWeeksAddedHint =
       'Add at least one week to build your programme.';
@@ -1156,7 +851,8 @@ class AppStrings {
   static const noWorkoutTemplatesAvailable = 'No workout templates available.';
   static const dayTypeLabel = 'Day type';
   static const optionalDescription = 'Optional description';
-  static const addWeekContent = 'Add a new week to your programme.';
+  static const addWeekContent =
+      'Add a new week to your program. You can edit it afterwards.';
   static const createTemplate = 'Create template';
   static const saveTemplate = 'Save template';
   static const programmeTemplateBuilderHint =
@@ -1177,7 +873,8 @@ class AppStrings {
   static const completeWorkout = 'Complete workout';
   static const cancelWorkout = 'Cancel workout';
   static const cancelWorkoutMessage =
-      'Cancel this workout? No completed workout will be created.';
+      'No completed workout will be created. The sets you logged in this '
+      'session will be lost.';
   static const recoverWorkout = 'Recover workout';
   static const recoverWorkoutMessage =
       'A workout was still in progress. Resume where you left off?';
@@ -1252,11 +949,9 @@ class AppStrings {
   static const sessionSource = 'Source';
   static const workoutHistoryDetails = 'Workout details';
   static const archiveSavedWorkoutConfirm = 'Archive this workout?';
-  static const deleteSavedWorkoutConfirm =
-      'Delete this workout? Completed workout history must be preserved.';
-  static const archiveProgrammeConfirm = 'Archive this programme?';
-  static const deleteProgrammeConfirm =
-      'Delete this programme? Completed workout history must be preserved.';
+  static const deleteSavedWorkoutConfirm = 'Delete this workout?';
+  static const archiveProgrammeConfirm = 'Archive this program?';
+  static const deleteProgrammeConfirm = 'Delete this program?';
   static const historyExerciseList = 'Exercises';
   static const historySetList = 'Sets';
   static const planned = 'Planned';
@@ -1264,40 +959,19 @@ class AppStrings {
   static const missingSession = 'Workout session not found.';
 
   // V1-M4-006 — custom exercise editor
-  static const customExercise = 'Custom exercise';
-  static const customExercises = 'Custom exercises';
   static const createCustomExercise = 'Create custom exercise';
   static const editCustomExercise = 'Edit custom exercise';
-  static const customExerciseEditorHint =
-      'Make it yours. Define the movement, then choose how to track it.';
-  static const customExerciseEditHint =
-      'Refine the details you use each time you train.';
-  static const customExerciseSetup = 'Training setup';
-  static const customExerciseMuscleGroupsHint =
-      'Choose one or more areas this exercise trains.';
-  static const customExerciseNameAndMusclesRequired =
-      'An exercise name and muscle group are required.';
-  static const customExerciseName = 'Exercise name';
-  static const customExerciseNameHint = 'Single-arm landmine press';
   static const customExerciseSaved = 'Custom exercise saved.';
-  static const customExerciseDeleted = 'Custom exercise deleted.';
   static const customExerciseSaveFailed = 'Could not save the custom exercise.';
   static const customExerciseLoadFailed = 'Could not load the custom exercise.';
   static const customExerciseDeleteFailed =
       'Could not delete the custom exercise.';
   static const customExerciseDeleteConfirm =
-      'Delete this custom exercise? Existing history must remain understandable.';
+      'Past workouts that used it keep its name, so your history still makes '
+      'sense.';
   static const customExerciseMissingFields =
       'Please complete the required custom exercise fields.';
-  static const customExerciseMuscleGroups = 'Muscle groups';
-  static const customExerciseModality = 'Modality';
-  static const customExerciseEquipment = 'Equipment';
-  static const customExerciseDifficulty = 'Difficulty';
-  static const customExerciseSteps = 'Instructions';
-  static const customExerciseAddStep = 'Add instruction';
   static const customExerciseNoSteps = 'No instructions added.';
-  static const customExerciseUseInWorkout = 'Use in workout';
-  static const customExerciseUseInProgramme = 'Use in programme';
   static const noCustomExercisesYet = 'No custom exercises yet.';
   static const noCustomExercisesYetHint =
       'Create a custom exercise when the built-in library does not match your setup.';
@@ -1306,30 +980,8 @@ class AppStrings {
       'Discard your changes and leave this custom exercise?';
   static const customExerciseDelete = 'Delete exercise';
   static const customExerciseDiscard = 'Discard';
-  static const customExerciseRemoveStep = 'Remove step';
-  static const customExerciseLoggingType = 'Tracking';
-  static const customExerciseLoggingTypeDesc =
-      'How would you like to track this exercise?';
-  static const customExerciseLoggingTypeRepsOnly = 'Reps only';
-  static const customExerciseLoggingTypeRepsOnlyDesc = 'Simple volume tracking';
-  static const customExerciseLoggingTypeWeightReps = 'Weight & reps';
-  static const customExerciseLoggingTypeWeightRepsDesc =
-      'Standard strength tracking';
-  static const customExerciseLoggingTypeDuration = 'Duration';
-  static const customExerciseLoggingTypeDurationDesc = 'Time-based tracking';
   static const createExercise = 'Create exercise';
-  static const customExercisePrimaryMuscleGroup = 'Primary Muscle Group';
-  static const customExerciseInstructionsHint =
-      'Describe the movement, cues, and safety tips...';
   static const customExerciseInstructionsOptional = 'Optional';
-  static const customExerciseAddCueList = 'Add cue list';
-  static const customExerciseUseText = 'Use free text';
-  static const customExerciseNameLabel = 'Exercise name';
-  static const customExerciseNameHintPlaceholder = 'e.g., Cable Face Pulls';
-  static const customExerciseEquipmentSelect = 'Select equipment';
-  static const customExerciseInstructionsLabel = 'Instructions & form notes';
-  static const customExerciseStepHint =
-      'e.g., Stand with feet shoulder-width apart';
 
   // Programme calendar
   static const programmeCalendar = 'Programme Calendar';
@@ -1405,7 +1057,6 @@ class AppStrings {
   static const insightPlaceholder =
       'Personalized training insights are coming in M5. Your workout can still be logged fully offline today.';
   static const exerciseGuide = 'Exercise Guide';
-  static const muscleFocus = 'Muscle Focus';
   static const executionSteps = 'Execution Steps';
   static const substitute = 'Substitute';
   static const previous = 'Previous';
@@ -1417,25 +1068,16 @@ class AppStrings {
   static const exerciseNextVideo = 'Next video';
   static String exerciseVideoPosition(int current, int total) =>
       '$current of $total';
-  static const exerciseInstructionsAudioHint =
-      'Listen to any step as you train.';
   static const avoidExercise = 'Avoid this exercise';
   static const allowExercise = 'Allow this exercise';
   static const exerciseAvoidedHint = 'This exercise is on your avoid list.';
   static const close = 'Close';
-  static const guidance = 'Guidance';
   static const performance = 'Performance';
-  static const musclesWorked = 'Muscles Worked';
+  static const musclesWorked = 'Muscles worked';
   static const primary = 'Primary';
   static const secondary = 'Secondary';
   static String exerciseStepLabel(int stepNumber) => 'Step $stepNumber';
   static const typeYourNotesHere = 'Type your notes here';
-  static const exerciseNotesComingSoon =
-      'Personal exercise notes are coming soon.';
-  static const noHistoryYet = 'No History Yet';
-  static const noHistoryHint =
-      'Complete this exercise in a workout to start tracking your performance metrics.';
-  static const askAiCoach = 'Ask AI Coach';
 
   // Missing equipment labels
   static const onboardingEquipmentMachine = 'Machine';
@@ -1458,6 +1100,7 @@ class AppStrings {
   static const byokModelClaudeHaiku45 = 'Claude Haiku 4.5';
   static const byokModelClaudeOpus47 = 'Claude Opus 4.7';
   static const byokProviderNameGoogle = 'Google';
+  static const byokProviderNameOther = 'Other supported';
   static const byokModelGemini25Pro = 'Gemini 2.5 Pro';
   static const byokModelGemini25Flash = 'Gemini 2.5 Flash';
 
@@ -1485,33 +1128,14 @@ class AppStrings {
   static const filterShoulders = 'Shoulders';
   static const filterArms = 'Arms';
   static const filterCore = 'Core';
-  static const filterTriceps = 'Triceps';
-  static const filterBiceps = 'Biceps';
-  static const filterQuads = 'Quads';
-  static const filterHamstrings = 'Hamstrings';
-  static const filterGlutes = 'Glutes';
-  static const filterMultiSelectEnabled = 'Multi-select enabled';
-  static const filterRefineLibrary = 'Refine Library';
-  static const filterClearAll = 'Clear All';
-  static const filterApply = 'Apply Filters';
-  static const filterCancel = 'Cancel';
-  static String filterConfirmSelection(int count) =>
-      'Confirm Selection ($count)';
   static const filterDumbbell = 'Dumbbell';
   static const filterBarbell = 'Barbell';
   static const filterMachine = 'Machine';
   static const filterBodyweight = 'Bodyweight';
-  static const filterStrength = 'Strength';
-  static const filterFlexibility = 'Flexibility';
   static const filterCardio = 'Cardio';
   static const filterNovice = 'Novice';
   static const filterBeginner = 'Beginner';
   static const filterIntermediate = 'Intermediate';
-  static const filterExpert = 'Expert';
-  static const filterNoviceDesc = 'Just getting started';
-  static const filterBeginnerDesc = 'Focus on form and safety';
-  static const filterIntermediateDesc = 'Increased intensity and complexity';
-  static const filterExpertDesc = 'High-skill movements';
 
   // Workout builder — set table
   static const rpeHint = 'RPE 8-9';
@@ -1545,6 +1169,121 @@ class AppStrings {
   static const sessionComplete = 'Session Complete';
   static const workoutSummary = 'Workout Summary';
   static const aedifyInsight = 'Aedify Insight';
+  // AI key v2 (design: Byok, ShModelPicker, DlgDeleteKey, Capabilities).
+  static const byokIntro =
+      'Aedify works fully without AI. A key unlocks the AI trainer later. '
+      'You pay your provider directly.';
+  static const chooseModel = 'Choose a model';
+  static const byokKeyHint = 'Paste your key';
+  static const byokKeyHelper =
+      "Stored only in this device's secure storage. Never synced.";
+  static const byokCapabilitiesLinkTitle = 'What can this model do?';
+  static const byokCapabilitiesLinkBody =
+      ' Check capabilities and estimated cost per workout.';
+  static const useThisModel = 'Use this model';
+  static String modelCostPerWorkout(String cost) => '$cost per workout';
+  static String modelCostTierLabel(int tier) => 'Cost $tier of 3';
+  static const deleteKeyTitle = 'Delete key?';
+  static const selectedModel = 'Selected model';
+  static const keyValid = 'Key valid';
+  static const keyNotValid = 'Key not valid';
+  static const noKeySaved = 'No key';
+  static const capWorkoutGeneration = 'Workout generation';
+  static const capProgrammeGeneration = 'Programme generation';
+  static const capTrainerChat = 'Trainer chat';
+  static const capScreenshotImport = 'Screenshot import';
+  static const capPhysiqueAnalysis = 'Physique analysis';
+  static const capStructuredOutput = 'Structured output supported';
+  static const capNeedsStructuredOutput = 'Needs structured output';
+  static const capStreamingReplies = 'Streaming replies';
+  static const capTextReplies = 'Text replies';
+  static const capNeedsText = 'Needs text input';
+  static const capImageInput = 'Image input supported';
+  static const capNeedsImage = 'Needs image input';
+  static const capOptionalOff = 'Optional \u00b7 off by default';
+  static const estimatedCostLabel = 'Estimated cost per workout';
+  static const capabilitiesNote =
+      'More capable models give better plans but cost more. Estimates come '
+      "from your provider's published pricing.";
+
+  // Settings v2 (design: Settings).
+  static const appearance = 'Appearance';
+  static const settingOn = 'On';
+  static const settingOff = 'Off';
+  static const settingsFooter =
+      'Aedify 1.0 \u00b7 local-first \u00b7 no telemetry';
+
+  // Profile v2 (design: Profile, ShEditGoals).
+  static const profileTraining = 'Training';
+  static const profileBodyAndLimits = 'Body and limits';
+  static const profileBodyMetrics = 'Body metrics';
+  static const profileAvoidedExercises = 'Avoided exercises';
+  static const profileNamePlaceholder = 'Your name';
+  static const profileBench1Rm = 'Bench 1RM';
+  static const profileGoalsSubtitle =
+      'Your plan and tips adapt to these. Pick any.';
+  static const profileNotesAdded = 'Notes added';
+  static const profileDotSeparator = ' \u00b7 ';
+  static const profileListSeparator = ', ';
+  static String profileDaysAWeek(int days) =>
+      days == 1 ? '1 day a week' : '$days days a week';
+  static String profileScheduleSummary(int days, int? minutes) {
+    final dayText = days == 1 ? '1 day' : '$days days';
+    return minutes == null ? dayText : '$dayText \u00b7 $minutes min';
+  }
+
+  static String profileSave(String section) => 'Save ${section.toLowerCase()}';
+  static const profileSaving = 'Saving\u2026';
+
+  // AI tab (design: AiChat).
+  static const aiTabTitle = 'AI trainer';
+  static const aiComingSoon = 'Coming soon';
+  static const aiComingSoonHeading = 'A coach that reads your log';
+  static const aiComingSoonBody =
+      'Ask why a lift stalled, swap an exercise or build next week\'s '
+      'session. It runs on your own key, and only what you choose is sent.';
+  static const aiComingSoonPromptsLabel = "You'll be able to ask";
+  static const aiComingSoonPrompts = [
+    'Why has my overhead press stalled?',
+    'Swap squats for something knee-friendly',
+    'Build a 40-minute upper session',
+  ];
+  static const aiAddKey = 'Add your API key';
+  static const aiManageKey = 'Manage your API key';
+  static const aiWorksWithout = 'Everything else in Aedify works without it.';
+
+  // Feature not on yet (design: FeatureOff).
+  static const featureOffAiTitle = 'AI trainer';
+  static const featureOffAiHeading = "AI isn't on yet";
+  static const featureOffAiBody =
+      'The AI trainer is coming in a later update. Everything else in '
+      'Aedify works without it.';
+  static const featureOffAiChips = [
+    'Trainer chat',
+    'Workout ideas',
+    'Program plans',
+  ];
+  static const featureOffImportHeading = "Import isn't on yet";
+  static const featureOffImportBody =
+      'Bringing in workouts from files and screenshots is coming in a later '
+      'update. Your data is safe on this device until then.';
+  static const featureOffImportChips = [
+    'Text and files',
+    'Screenshots',
+    'Shared plans',
+  ];
+  static const featureOffSharingHeading = "Sharing isn't on yet";
+  static const featureOffSharingBody =
+      'Sharing workouts and programs is coming in a later update. Your data '
+      'stays on this device until then.';
+  static const featureOffSharingChips = ['Workouts', 'Programs', 'Plan files'];
+  static const featureOffProgressTitle = 'Progress';
+  static const featureOffProgressHeading = "Progress check-ins aren't on yet";
+  static const featureOffProgressBody =
+      'Photo and video check-ins are coming in a later update. Your workouts '
+      'and measurements are safe on this device until then.';
+  static const featureOffProgressChips = ['Photos', 'Videos', 'Comparisons'];
+
   static const backToHome = 'Back to Home';
   static const shareSummary = 'Share Summary';
   static const setsLabel = 'Sets';

@@ -23,7 +23,7 @@ class ProgramDao extends DatabaseAccessor<AppDatabase> with _$ProgramDaoMixin {
       (select(programs)..where((t) => t.active.equals(true))).getSingleOrNull();
 
   Future<void> upsertProgram(ProgramsCompanion entry) =>
-      into(programs).insert(entry, mode: InsertMode.insertOrReplace);
+      into(programs).insertOnConflictUpdate(entry);
 
   Future<void> clearActiveProgram({required DateTime updatedAt}) async {
     await (update(programs)..where((t) => t.active.equals(true))).write(
@@ -85,5 +85,14 @@ class ProgramDao extends DatabaseAccessor<AppDatabase> with _$ProgramDaoMixin {
               ..where((t) => t.programId.equals(programId)))
             .get();
     return rows.length;
+  }
+
+  Future<Set<String>> getReferencedProgramWorkoutIds(List<String> ids) async {
+    if (ids.isEmpty) return {};
+    final sessions =
+        await (db.workoutSessions.select()
+              ..where((t) => t.programWorkoutId.isIn(ids)))
+            .get();
+    return sessions.map((session) => session.programWorkoutId!).toSet();
   }
 }

@@ -1,4 +1,7 @@
+import 'package:aedify/features/workout_builder/domain/set_prescription_draft.dart';
+import 'package:aedify/features/workout_builder/domain/superset_settings.dart';
 import 'package:aedify/features/workout_builder/domain/workout_builder_exercise_draft.dart';
+import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/core/logging/app_logger.dart';
 
 class WorkoutBuilderSupersetService {
@@ -23,6 +26,55 @@ class WorkoutBuilderSupersetService {
       return e.copyWith(
         supersetGroupId: e.supersetGroupId ?? groupId,
         supersetOrder: order >= 0 ? order : 0,
+      );
+    }).toList();
+  }
+
+  /// Writes [settings] through to every member of [groupId]: each member
+  /// gets [SupersetSettings.rounds] working sets (copying its last working
+  /// set, or dropping from the end), every set but the last member's rests
+  /// [SupersetSettings.restBetweenSeconds], and the last member's sets rest
+  /// [SupersetSettings.restAfterRoundSeconds]. Warm-up sets are kept.
+  List<WorkoutBuilderExerciseDraft> applySettings({
+    required List<WorkoutBuilderExerciseDraft> exercises,
+    required String groupId,
+    required SupersetSettings settings,
+    required String Function() newId,
+  }) {
+    final members =
+        exercises.where((e) => e.supersetGroupId == groupId).toList()..sort(
+          (a, b) => (a.supersetOrder ?? 0).compareTo(b.supersetOrder ?? 0),
+        );
+    if (members.isEmpty) return exercises;
+    final lastId = members.last.id;
+    return exercises.map((e) {
+      if (e.supersetGroupId != groupId) return e;
+      final rest = e.id == lastId
+          ? settings.restAfterRoundSeconds
+          : settings.restBetweenSeconds;
+      final warmups = e.sets.where((s) => s.setType == SetType.warmup).toList();
+      final working = e.sets.where((s) => s.setType != SetType.warmup).toList();
+      final rounds = settings.rounds < 1 ? 1 : settings.rounds;
+      while (working.length > rounds) {
+        working.removeLast();
+      }
+      while (working.length < rounds) {
+        final template = working.isEmpty ? null : working.last;
+        working.add(
+          template?.copyWith(id: newId()) ??
+              SetPrescriptionDraft(
+                id: newId(),
+                setIndex: 0,
+                setType: SetType.working,
+              ),
+        );
+      }
+      final sets = [...warmups, ...working];
+      return e.copyWith(
+        sets: [
+          for (var i = 0; i < sets.length; i++)
+            sets[i].copyWith(setIndex: i, restSeconds: rest),
+        ],
       );
     }).toList();
   }

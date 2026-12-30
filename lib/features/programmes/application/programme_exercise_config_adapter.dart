@@ -24,12 +24,21 @@ abstract final class ProgrammeExerciseConfigAdapter {
       modality: details?.modality.dbValue ?? '',
       loggingType:
           (details?.loggingType ??
-                  (exercise.sets.any((set) => set.durationSeconds != null) &&
+                  (exercise.sets.any((set) => set.distanceMeters != null) &&
                           exercise.sets.every(
                             (set) =>
                                 set.prescribedRepsExact == null &&
                                 set.prescribedRepsMin == null,
                           )
+                      ? ExerciseLoggingType.distance
+                      : exercise.sets.any(
+                              (set) => set.durationSeconds != null,
+                            ) &&
+                            exercise.sets.every(
+                              (set) =>
+                                  set.prescribedRepsExact == null &&
+                                  set.prescribedRepsMin == null,
+                            )
                       ? ExerciseLoggingType.duration
                       : ExerciseLoggingType.repsWeight))
               .dbValue,
@@ -38,27 +47,28 @@ abstract final class ProgrammeExerciseConfigAdapter {
     supersetGroupId: exercise.supersetGroupId,
     supersetOrder: exercise.supersetOrder,
     notes: exercise.notes,
-    sets: [
-      for (final set in exercise.sets)
-        workout.SetPrescriptionDraft(
-          id: set.id,
-          setIndex: set.setIndex,
-          setType: set.setType,
-          setIntent: set.setIntent,
-          prescribedRepsMin: set.prescribedRepsMin,
-          prescribedRepsMax: set.prescribedRepsMax,
-          prescribedRepsExact: set.prescribedRepsExact,
-          durationSeconds: set.durationSeconds,
-          distanceMeters: set.distanceMeters,
-          weightPrescriptionType: set.weightPrescriptionType,
-          prescribedWeightKg: set.prescribedWeightKg,
-          prescribedRpeMin: set.prescribedRpeMin,
-          prescribedRpeMax: set.prescribedRpeMax,
-          prescribedRir: set.prescribedRir,
-          restSeconds: set.restSeconds,
-        ),
-    ],
+    sets: [for (final set in exercise.sets) editorSet(set)],
   );
+
+  /// One programme set as the workout editor's set model.
+  static workout.SetPrescriptionDraft editorSet(SetPrescriptionDraft set) =>
+      workout.SetPrescriptionDraft(
+        id: set.id,
+        setIndex: set.setIndex,
+        setType: set.setType,
+        setIntent: set.setIntent,
+        prescribedRepsMin: set.prescribedRepsMin,
+        prescribedRepsMax: set.prescribedRepsMax,
+        prescribedRepsExact: set.prescribedRepsExact,
+        durationSeconds: set.durationSeconds,
+        distanceMeters: set.distanceMeters,
+        weightPrescriptionType: set.weightPrescriptionType,
+        prescribedWeightKg: set.prescribedWeightKg,
+        prescribedRpeMin: set.prescribedRpeMin,
+        prescribedRpeMax: set.prescribedRpeMax,
+        prescribedRir: set.prescribedRir,
+        restSeconds: set.restSeconds,
+      );
 
   static SetPrescriptionDraft applyEdit(
     SetPrescriptionDraft original,
@@ -69,6 +79,7 @@ abstract final class ProgrammeExerciseConfigAdapter {
     prescribedRepsMax: edited.prescribedRepsMax,
     prescribedRepsExact: edited.prescribedRepsExact,
     durationSeconds: edited.durationSeconds,
+    distanceMeters: edited.distanceMeters,
     prescribedWeightKg: edited.prescribedWeightKg,
     prescribedRpeMin: edited.prescribedRpeMin,
     prescribedRpeMax: edited.prescribedRpeMax,

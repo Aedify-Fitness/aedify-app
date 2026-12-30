@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:aedify/core/device/screen_awake.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_policy.dart';
 import 'package:aedify/app/providers/providers.dart';
@@ -12,12 +15,22 @@ import 'package:aedify/features/workout_execution/domain/workout_runner_mode.dar
 import 'package:aedify/features/workout_execution/domain/workout_runner_session_view_data.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_set_item.dart';
 import 'package:aedify/features/workout_execution/domain/workout_launch_strings.dart';
-import 'package:aedify/features/workout_execution/presentation/widgets/exit_workout_sheet.dart';
-import 'package:aedify/features/workout_execution/presentation/widgets/finish_early_dialog.dart';
+import 'package:aedify/features/workout_execution/domain/workout_runner_completion_draft.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/cancel_workout_dialog.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/finish_workout_sheet.dart';
+import 'package:aedify/shared/components/app_sheet_panel.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_active_view.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_error_banner.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_resume_banner.dart';
-import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_set_note_sheet.dart';
+import 'package:aedify/features/workout_execution/application/runner_exercise_notes_provider.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/exercise_options_sheet.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/reorder_exercises_sheet.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/rest_timer_sheet.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/swap_exercise_sheet.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/workout_note_sheet.dart';
+import 'package:aedify/features/workout_execution/presentation/workout_sheet_strings.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/workout_runner_style.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -36,17 +49,21 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 class WorkoutRunnerScreen extends ConsumerStatefulWidget {
-  const WorkoutRunnerScreen.resume({super.key, this.launchedSessionId})
-    : mode = WorkoutRunnerMode.resume,
-      savedWorkoutId = null,
-      programId = null,
-      programWorkoutId = null;
+  const WorkoutRunnerScreen.resume({
+    super.key,
+    this.launchedSessionId,
+    this.finishDurationSeconds,
+  }) : mode = WorkoutRunnerMode.resume,
+       savedWorkoutId = null,
+       programId = null,
+       programWorkoutId = null;
 
   const WorkoutRunnerScreen.savedWorkout({
     super.key,
     required this.savedWorkoutId,
   }) : mode = WorkoutRunnerMode.savedWorkout,
        launchedSessionId = null,
+       finishDurationSeconds = null,
        programId = null,
        programWorkoutId = null;
 
@@ -56,6 +73,7 @@ class WorkoutRunnerScreen extends ConsumerStatefulWidget {
     required this.programWorkoutId,
   }) : mode = WorkoutRunnerMode.programWorkout,
        launchedSessionId = null,
+       finishDurationSeconds = null,
        savedWorkoutId = null;
 
   final WorkoutRunnerMode mode;
@@ -64,18 +82,38 @@ class WorkoutRunnerScreen extends ConsumerStatefulWidget {
   final String? programWorkoutId;
   final String? launchedSessionId;
 
+  /// When set, the launched session is resumed and immediately finished with
+  /// this duration (the recovery prompt's "Finish and save it").
+  final int? finishDurationSeconds;
+
   @override
   ConsumerState<WorkoutRunnerScreen> createState() =>
       _WorkoutRunnerScreenState();
 }
 
 class _WorkoutRunnerScreenState extends ConsumerState<WorkoutRunnerScreen> {
+  /// The screen stays on for as long as the workout screen is open, paused
+  /// or not. Leaving it (finish, cancel, back) lets the phone sleep again.
+  late final ScreenAwake _screenAwake;
   bool _showRestTimer = false;
   int _restSeconds = 90;
   int _restTimerSerial = 0;
   bool _hasNavigatedToCompletion = false;
   bool _exitSheetOpen = false;
   bool _hasResumedLaunch = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _screenAwake = ref.read(AppProviders.screenAwakeProvider);
+    unawaited(_screenAwake.enable());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_screenAwake.disable());
+    super.dispose();
+  }
 
   ({
     WorkoutRunnerMode mode,
@@ -131,14 +169,24 @@ class _WorkoutRunnerScreenState extends ConsumerState<WorkoutRunnerScreen> {
         currentState?.hasRecoveredSession == true &&
         currentState?.session?.sessionId == widget.launchedSessionId) {
       _hasResumedLaunch = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          ref
-              .read(
-                AppProviders.workoutRunnerControllerProvider(argument).notifier,
-              )
-              .resumeRecoveredSession();
-        }
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        final controller = ref.read(
+          AppProviders.workoutRunnerControllerProvider(argument).notifier,
+        );
+        await controller.resumeRecoveredSession();
+        final duration = widget.finishDurationSeconds;
+        if (duration == null || !mounted) return;
+        await controller.completeWorkout(
+          WorkoutRunnerCompletionDraft(
+            sessionId: widget.launchedSessionId!,
+            completedAt: DateTime.now(),
+            durationSeconds: duration,
+            notes: currentState?.session?.notes,
+            energyLevel: currentState?.session?.energyLevel,
+            perceivedDifficulty: currentState?.session?.perceivedDifficulty,
+          ),
+        );
       });
     }
 
@@ -210,6 +258,12 @@ class _WorkoutRunnerScreenState extends ConsumerState<WorkoutRunnerScreen> {
             onDismissRestTimer: () => setState(() => _showRestTimer = false),
             onExitRequested: (session, controller) =>
                 _showExitWorkoutSheet(context, session, controller),
+            onFinishRequested: (session, controller) => _showExitWorkoutSheet(
+              context,
+              session,
+              controller,
+              withPause: false,
+            ),
           ),
         ),
       ),
@@ -249,11 +303,14 @@ class _WorkoutRunnerScreenState extends ConsumerState<WorkoutRunnerScreen> {
     return body;
   }
 
+  /// The Finish early sheet. From back / swipe ([withPause]) it also offers
+  /// "Pause and leave".
   Future<void> _showExitWorkoutSheet(
     BuildContext context,
     WorkoutRunnerSessionViewData session,
-    WorkoutRunnerController controller,
-  ) async {
+    WorkoutRunnerController controller, {
+    bool withPause = true,
+  }) async {
     if (_exitSheetOpen || _isFinalizing) return;
     _exitSheetOpen = true;
     final elapsed = WorkoutDurationResolver.elapsedSeconds(
@@ -261,56 +318,82 @@ class _WorkoutRunnerScreenState extends ConsumerState<WorkoutRunnerScreen> {
       accumulatedSeconds: session.durationSeconds,
     );
     final sessionWithDuration = session.copyWith(durationSeconds: elapsed);
+    final unit =
+        ref
+            .read(AppProviders.profileControllerProvider)
+            .asData
+            ?.value
+            .profile
+            ?.preferredUnits ??
+        PreferredUnit.metric;
+
+    WorkoutRunnerPhase? phase() => ref
+        .read(AppProviders.workoutRunnerControllerProvider(_argument))
+        .asData
+        ?.value
+        .phase;
 
     try {
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => ExitWorkoutSheet(
+      await AppSheetPanel.show<void>(
+        context,
+        FinishWorkoutSheet(
           session: sessionWithDuration,
-          onFinishAndSave: () async {
+          unit: unit,
+          onFinish: (reason) async {
             context.pop();
             _resetTransientUi();
-            await controller.completeWorkout();
+            final completedAt = DateTime.now();
+            await controller.completeWorkout(
+              WorkoutRunnerCompletionDraft(
+                sessionId: session.sessionId,
+                completedAt: completedAt,
+                durationSeconds: WorkoutDurationResolver.elapsedSeconds(
+                  startedAt: session.startedAt,
+                  accumulatedSeconds: session.durationSeconds,
+                  now: completedAt,
+                ),
+                notes: reason,
+                energyLevel: session.energyLevel,
+                perceivedDifficulty: session.perceivedDifficulty,
+              ),
+            );
           },
-          onPause: () async {
+          onKeepTraining: () => context.pop(),
+          onPause: withPause
+              ? () async {
+                  context.pop();
+                  await controller.pauseWorkout();
+                  if (context.mounted && phase() == WorkoutRunnerPhase.paused) {
+                    _RunnerNavigation.exit(context);
+                  }
+                }
+              : null,
+          onDiscard: () {
             context.pop();
-            await controller.pauseWorkout();
-            if (context.mounted &&
-                ref
-                        .read(
-                          AppProviders.workoutRunnerControllerProvider(
-                            _argument,
-                          ),
-                        )
-                        .asData
-                        ?.value
-                        .phase ==
-                    WorkoutRunnerPhase.paused) {
-              _RunnerNavigation.exit(context);
-            }
+            showDialog<void>(
+              context: context,
+              builder: (_) => CancelWorkoutDialog(
+                onConfirm: () async {
+                  _resetTransientUi();
+                  await controller.cancelWorkout();
+                  if (context.mounted &&
+                      ref
+                              .read(
+                                AppProviders.workoutRunnerControllerProvider(
+                                  _argument,
+                                ),
+                              )
+                              .asData
+                              ?.value
+                              .session
+                              ?.status ==
+                          WorkoutSessionStatus.abandoned) {
+                    _RunnerNavigation.exit(context);
+                  }
+                },
+              ),
+            );
           },
-          onAbandon: () async {
-            context.pop();
-            _resetTransientUi();
-            await controller.cancelWorkout();
-            if (context.mounted &&
-                ref
-                        .read(
-                          AppProviders.workoutRunnerControllerProvider(
-                            _argument,
-                          ),
-                        )
-                        .asData
-                        ?.value
-                        .session
-                        ?.status ==
-                    WorkoutSessionStatus.abandoned) {
-              _RunnerNavigation.exit(context);
-            }
-          },
-          onClose: () => context.pop(),
         ),
       );
     } finally {
@@ -333,6 +416,7 @@ class _WorkoutRunnerBody extends ConsumerWidget {
     required this.onSetLogged,
     required this.onDismissRestTimer,
     required this.onExitRequested,
+    required this.onFinishRequested,
   });
 
   final WorkoutRunnerState state;
@@ -351,6 +435,11 @@ class _WorkoutRunnerBody extends ConsumerWidget {
     WorkoutRunnerController controller,
   )
   onExitRequested;
+  final void Function(
+    WorkoutRunnerSessionViewData session,
+    WorkoutRunnerController controller,
+  )
+  onFinishRequested;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -504,7 +593,7 @@ class _WorkoutRunnerBody extends ConsumerWidget {
     final canLogSet =
         activeSet != null &&
         WorkoutRunnerSetPolicy.canComplete(
-          activeSet,
+          WorkoutRunnerSetPolicy.withTargets(activeSet),
           loggingType: activeExercise.loggingType,
         );
 
@@ -582,7 +671,11 @@ class _WorkoutRunnerBody extends ConsumerWidget {
       onLogSet: logActiveSet,
       onUseSuggestedWeight: controller.useWeightSuggestion,
       onSubstitute: () =>
-          _showSubstitutePicker(context, ref, controller, activeExercise),
+          _swapExercise(context, ref, controller, activeExercise, session),
+      onReorder: () => _reorderExercises(context, controller, session),
+      onExerciseNote: (exercise) => _editExerciseNote(context, ref, exercise),
+      onRest: (exercise) => _chooseRest(context, controller, block, exercise),
+      onRemove: (exercise) => _removeExercise(context, controller, exercise),
       onAddSet: () => block.isSuperset
           ? controller.addSetToExercises(
               exerciseIds: block.members.map((member) => member.id).toList(),
@@ -601,7 +694,7 @@ class _WorkoutRunnerBody extends ConsumerWidget {
         AppRoutes.exerciseDetail().name,
         pathParameters: {'id': exerciseId.toString()},
       ),
-      onFinish: () => _showFinishEarlyDialog(context, session, controller),
+      onFinish: () => onFinishRequested(session, controller),
     );
   }
 
@@ -618,13 +711,7 @@ class _WorkoutRunnerBody extends ConsumerWidget {
         excludedExerciseIds: session.exercises.map((e) => e.exerciseId),
         onSelectExercises: controller.addExercises,
       ),
-    ).then((_) {
-      if (context.mounted) {
-        ref
-            .read(AppProviders.exerciseSearchControllerProvider.notifier)
-            .clearFilters();
-      }
-    });
+    );
   }
 
   void _showSubstitutePicker(
@@ -651,12 +738,7 @@ class _WorkoutRunnerBody extends ConsumerWidget {
           );
         },
       ),
-    ).then((_) {
-      if (!context.mounted) return;
-      ref
-          .read(AppProviders.exerciseSearchControllerProvider.notifier)
-          .clearFilters();
-    });
+    );
   }
 
   void _showSetNoteSheet(
@@ -665,10 +747,12 @@ class _WorkoutRunnerBody extends ConsumerWidget {
     WorkoutRunnerExerciseItem exercise,
     WorkoutRunnerSetItem set,
   ) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => WorkoutRunnerSetNoteSheet(
+    WorkoutNoteSheet.show(
+      context,
+      WorkoutNoteSheet(
+        title: WorkoutSheetStrings.setNote,
+        subtitle: ExerciseOptionsSheet.subtitle(exercise, set),
+        label: AppStrings.setNotes,
         initialNote: set.notes,
         onSave: (note) async {
           await controller.updateSet(
@@ -676,29 +760,138 @@ class _WorkoutRunnerBody extends ConsumerWidget {
             setId: set.id,
             updatedSet: _WorkoutRunnerSetMutations.copyWithNote(set, note),
           );
-          if (sheetContext.mounted) sheetContext.pop();
+          return true;
         },
       ),
     );
   }
 
-  void _showFinishEarlyDialog(
+  /// Similar exercises first; "Search all exercises" opens the picker.
+  Future<void> _swapExercise(
     BuildContext context,
-    WorkoutRunnerSessionViewData session,
+    WidgetRef ref,
     WorkoutRunnerController controller,
-  ) {
-    showDialog<void>(
-      useSafeArea: false,
-      context: context,
-      builder: (_) => FinishEarlyDialog(
-        session: session,
-        onComplete: (draft) async {
-          context.pop();
-          onResetTransientUi();
-          await controller.completeWorkout(draft);
+    WorkoutRunnerExerciseItem exercise,
+    WorkoutRunnerSessionViewData session,
+  ) async {
+    final choice = await SwapExerciseSheet.show(
+      context,
+      exerciseId: exercise.exerciseId,
+      excludedExerciseIds: {
+        for (final member in session.exercises) member.exerciseId,
+      },
+    );
+    if (!context.mounted) return;
+    switch (choice) {
+      case SwapToExercise(exercise: final replacement):
+        await controller.substituteExercise(
+          sessionExerciseId: exercise.id,
+          replacementExerciseId: replacement.id,
+          replacementExerciseName: replacement.name,
+          replacementLoggingType: replacement.loggingType,
+        );
+      case SwapSearchAll():
+        _showSubstitutePicker(context, ref, controller, exercise);
+      case null:
+        break;
+    }
+  }
+
+  Future<void> _reorderExercises(
+    BuildContext context,
+    WorkoutRunnerController controller,
+    WorkoutRunnerSessionViewData session,
+  ) async {
+    final order = await ReorderExercisesSheet.show(context, session.exercises);
+    if (order != null) await controller.reorderExercises(order);
+  }
+
+  /// The exercise's own note: saved on the exercise and shown in the
+  /// workout screen and on Exercise detail.
+  Future<void> _editExerciseNote(
+    BuildContext context,
+    WidgetRef ref,
+    WorkoutRunnerExerciseItem exercise,
+  ) async {
+    final provider = RunnerExerciseNotes.provider(exercise.exerciseId);
+    String? initial;
+    try {
+      initial = await ref.read(provider.future);
+    } on Object {
+      initial = null;
+    }
+    if (!context.mounted) return;
+    await WorkoutNoteSheet.show(
+      context,
+      WorkoutNoteSheet(
+        title: WorkoutSheetStrings.noteTitle,
+        subtitle: exercise.exerciseName,
+        initialNote: initial,
+        onSave: (note) async {
+          try {
+            await ref
+                .read(AppProviders.exerciseNotesRepositoryProvider)
+                .saveNotes(exerciseId: exercise.exerciseId, notes: note ?? '');
+          } on Object {
+            return false;
+          }
+          ref.invalidate(provider);
+          ref.invalidate(
+            AppProviders.exerciseDetailControllerProvider(exercise.exerciseId),
+          );
+          return true;
         },
       ),
     );
+  }
+
+  Future<void> _chooseRest(
+    BuildContext context,
+    WorkoutRunnerController controller,
+    WorkoutRunnerBlock block,
+    WorkoutRunnerExerciseItem exercise,
+  ) async {
+    final next = exercise.sets
+        .where((set) => !set.completed && !set.skipped)
+        .firstOrNull;
+    final choice = await RestTimerSheet.show(
+      context,
+      currentSeconds: RestResolver.effectiveRest(
+        setRest: next?.restSeconds,
+        exerciseRest: exercise.restBetweenExercisesSeconds,
+      ),
+      inSuperset: block.isSuperset,
+    );
+    if (choice == null) return;
+    await controller.setRest(
+      exerciseId: exercise.id,
+      seconds: choice.seconds,
+      allRemaining: choice.allRemaining,
+    );
+  }
+
+  /// Asks first only when sets were logged; they stay in the workout.
+  Future<void> _removeExercise(
+    BuildContext context,
+    WorkoutRunnerController controller,
+    WorkoutRunnerExerciseItem exercise,
+  ) async {
+    final logged = exercise.sets.where((set) => set.completed).length;
+    if (logged > 0) {
+      final confirmed = await AppDialog.confirm(
+        context,
+        icon: OutlinedSvgAssets.trash,
+        tone: AppDialogTone.ember,
+        destructive: true,
+        title: WorkoutSheetStrings.removeTitle(exercise.exerciseName),
+        message: WorkoutSheetStrings.removeBody(logged),
+        confirmLabel: WorkoutSheetStrings.removeConfirm,
+        cancelLabel: WorkoutSheetStrings.keepExercise,
+        confirmKey: const Key('workout_runner_remove_confirm'),
+      );
+      if (!confirmed) return;
+    }
+    await controller.removeExercise(exercise.id);
   }
 }
 

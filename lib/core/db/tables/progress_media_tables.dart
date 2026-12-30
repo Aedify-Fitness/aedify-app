@@ -75,6 +75,10 @@ class ProgressMediaReminderSettings extends Table {
   DateTimeColumn get lastSessionAt => dateTime().nullable()();
   DateTimeColumn get nextReminderAt => dateTime().nullable()();
   DateTimeColumn get lastPromptedAt => dateTime().nullable()();
+
+  /// Local time of day reminders fire, in minutes after midnight; null
+  /// means the default (08:00).
+  IntColumn get remindAtMinutes => integer().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

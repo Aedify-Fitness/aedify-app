@@ -1,5 +1,6 @@
 import 'package:aedify/app/bootstrap/app_bootstrap.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:aedify/shared/constants/svg_assets_solid.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
@@ -32,31 +33,41 @@ class _BootstrapScreenState extends ConsumerState<BootstrapScreen> {
     final state = ref.watch(AppBootstrap.controllerProvider);
 
     return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (state.phase == StartupPhase.initializing)
-                _LoadingContent(isOffline: state.isOffline),
-              if (state.phase == StartupPhase.failure)
-                _FailureContent(
-                  failure: state.failure!,
-                  onRetry: () => ref
-                      .read(AppBootstrap.controllerProvider.notifier)
-                      .retry(),
-                ),
-              if (state.phase == StartupPhase.success)
-                const Text(AppStrings.startupComplete),
-            ],
-          ),
+      backgroundColor: context.colorScheme.surface,
+      body: state.phase == StartupPhase.initializing
+          ? _LoadingContent(isOffline: state.isOffline)
+          : _centred(state),
+    );
+  }
+
+  Widget _centred(BootstrapState state) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xxl,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (state.phase == StartupPhase.failure)
+              _FailureContent(
+                failure: state.failure!,
+                onRetry: () =>
+                    ref.read(AppBootstrap.controllerProvider.notifier).retry(),
+              ),
+            if (state.phase == StartupPhase.success)
+              const Text(AppStrings.startupComplete),
+          ],
         ),
       ),
     );
   }
 }
 
+/// The logo sits in the exact centre of the screen, where the native launch
+/// screens (and Android 12+'s system splash) draw it, so the hand-over
+/// doesn't move it. The name, progress bar and status text sit below.
 class _LoadingContent extends StatelessWidget {
   final bool isOffline;
 
@@ -64,29 +75,76 @@ class _LoadingContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const CircularProgressIndicator(),
-        AppWhiteSpace.hXl,
-        Text(
-          AppStrings.startingApp,
-          style: AppTextStyles.bodyMd.copyWith(
-            color: context.colorScheme.onSurface,
+    final scheme = context.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Column(
+        children: [
+          const Spacer(),
+          SvgPicture.asset(
+            SolidSvgAssets.aedifyMark,
+            width: AppOnboardingTokens.splashLogo,
+            height: AppOnboardingTokens.splashLogoHeight,
+            theme: SvgTheme(currentColor: scheme.onSurface),
+            excludeFromSemantics: true,
           ),
-          textAlign: TextAlign.center,
-        ),
-        if (isOffline) ...[
-          AppWhiteSpace.hMd,
-          Text(
-            AppStrings.offlineModeInfo,
-            style: AppTextStyles.labelSm.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: AppOnboardingTokens.splashGap),
+                    Text(
+                      AppStrings.appTitle,
+                      style: AppTextStyles.pageTitle.copyWith(
+                        fontFamily: AppTextStyles.interTight,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: AppOnboardingTokens.brandTracking,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: AppOnboardingTokens.splashGap),
+                    SizedBox(
+                      width: AppOnboardingTokens.splashBarWidth,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                          AppOnboardingTokens.segmentRadius,
+                        ),
+                        child: LinearProgressIndicator(
+                          minHeight: AppOnboardingTokens.splashBarHeight,
+                          backgroundColor: context.semanticColors.surface2,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppOnboardingTokens.splashGap),
+                    Text(
+                      AppStrings.startingApp,
+                      style: AppTextStyles.bodySm.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (isOffline) ...[
+                      AppWhiteSpace.hMd,
+                      Text(
+                        AppStrings.offlineModeInfo,
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-            textAlign: TextAlign.center,
           ),
         ],
-      ],
+      ),
     );
   }
 }

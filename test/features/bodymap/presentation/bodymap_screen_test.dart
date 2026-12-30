@@ -1,122 +1,219 @@
 import 'package:aedify/app/providers/providers.dart';
-import 'package:aedify/features/bodymap/application/bodymap_selection_controller.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
-import 'package:aedify/features/bodymap/domain/bodymap_view_side.dart';
 import 'package:aedify/features/bodymap/presentation/bodymap_screen.dart';
+import 'package:aedify/features/bodymap/presentation/widgets/bodymap_figure.dart';
+import 'package:aedify/features/exercise_library/application/exercise_browse_providers.dart';
+import 'package:aedify/features/exercise_library/data/exercise_browse_repository.dart';
+import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_filter_state.dart';
-import 'package:aedify/features/exercise_library/application/exercise_search_controller.dart';
-import 'package:aedify/shared/constants/app_strings.dart';
+import 'package:aedify/features/exercise_library/domain/exercise_list_item.dart';
+import 'package:aedify/shared/domain/exercise_modality.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
-Widget createBodymapApp({
-  BodymapSelectionState? initialState,
-  ExerciseFilterState? filterState,
-}) {
-  return ProviderScope(
-    overrides: [
-      AppProviders.bodymapSelectionControllerProvider.overrideWith(
-        () => BodymapSelectionController(),
-      ),
-      if (initialState != null)
-        AppProviders.bodymapSelectionControllerProvider.overrideWith(() {
-          final c = BodymapSelectionController();
-          c.selectBucket(initialState.selectedBucket ?? BodymapBucket.chest);
-          if (initialState.side == BodymapViewSide.back) c.toggleSide();
-          return c;
-        }),
-      AppProviders.exerciseSearchControllerProvider.overrideWith(() {
-        final c = ExerciseSearchController();
-        if (filterState != null) c.updateFilters(filterState);
-        return c;
-      }),
-    ],
-    child: const MaterialApp(home: BodymapScreen()),
-  );
+/// Every exercise works one muscle; searches return those working any of
+/// the chosen ones.
+class _Repo extends Fake implements ExerciseRepository {
+  final searches = <ExerciseFilterState>[];
+
+  @override
+  Future<List<ExerciseListItem>> searchExercises(
+    ExerciseFilterState filters,
+  ) async {
+    searches.add(filters);
+    return [
+      for (final (i, bucket) in BodymapBucket.values.indexed)
+        if (filters.muscles.isEmpty || filters.muscles.contains(bucket))
+          for (var n = 0; n <= i; n++)
+            ExerciseListItem(
+              id: i * 100 + n,
+              name: '${bucket.label} $n',
+              difficulty: null,
+              muscleGroups: {bucket},
+              modality: ExerciseModality.strength,
+              equipment: null,
+              isFavorite: false,
+              isSubstitutedOut: false,
+            ),
+    ];
+  }
+}
+
+class _Browse extends Fake implements ExerciseBrowseRepository {
+  @override
+  Future<MuscleOverlap> muscleOverlap(Set<BodymapBucket> muscles) async =>
+      muscles.contains(BodymapBucket.chest)
+      ? const MuscleOverlap(
+          total: 20,
+          counts: {BodymapBucket.triceps: 12, BodymapBucket.core: 1},
+        )
+      : MuscleOverlap.empty;
 }
 
 void main() {
-  group('BodymapScreen', () {
-    testWidgets('renders front side by default', (tester) async {
-      await tester.pumpWidget(createBodymapApp());
-      await tester.pumpAndSettle();
+  late _Repo repo;
+  late ProviderContainer container;
 
-      expect(find.text(AppStrings.bodymap), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey<String>('bodymap_svg_front')),
-        findsOneWidget,
-      );
-
-      final frontControl = tester.widget<Semantics>(
-        find.byKey(const ValueKey<String>('bodymap_side_front')),
-      );
-      expect(frontControl.properties.selected, isTrue);
-    });
-
-    testWidgets('selects the back side via segmented control', (tester) async {
-      await tester.pumpWidget(createBodymapApp());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const ValueKey<String>('bodymap_side_back')));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const ValueKey<String>('bodymap_svg_back')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('bodymap_svg_front')),
-        findsNothing,
-      );
-
-      final backControl = tester.widget<Semantics>(
-        find.byKey(const ValueKey<String>('bodymap_side_back')),
-      );
-      expect(backControl.properties.selected, isTrue);
-    });
-
-    testWidgets('selected bucket shows context and browse action', (
-      tester,
-    ) async {
-      await tester.pumpWidget(createBodymapApp());
-      await tester.pumpAndSettle();
-
-      final chestChip = find.byKey(
-        const ValueKey<String>('bodymap_bucket_chest'),
-      );
-      await tester.ensureVisible(chestChip);
-      await tester.pumpAndSettle();
-      await tester.tap(chestChip);
-      await tester.pumpAndSettle();
-
-      final contextPanel = find.byKey(
-        const ValueKey<String>('bodymap_selection_context'),
-      );
-      await tester.ensureVisible(contextPanel);
-      await tester.pumpAndSettle();
-
-      expect(contextPanel, findsOneWidget);
-      expect(
-        find.descendant(
-          of: contextPanel,
-          matching: find.text(BodymapBucket.chest.label),
+  Future<void> pump(WidgetTester tester, {ExerciseFilterState? filters}) async {
+    repo = _Repo();
+    container = ProviderContainer(
+      overrides: [
+        AppProviders.exerciseRepositoryProvider.overrideWithValue(repo),
+        ExerciseBrowseProviders.repositoryProvider.overrideWithValue(_Browse()),
+      ],
+    );
+    addTearDown(container.dispose);
+    if (filters != null) {
+      container
+          .read(AppProviders.exerciseSearchControllerProvider.notifier)
+          .updateFilters(filters);
+    }
+    final router = GoRouter(
+      initialLocation: '/library',
+      routes: [
+        GoRoute(
+          path: '/library',
+          name: 'library',
+          builder: (_, _) => const Scaffold(body: Text('library')),
+          routes: [
+            GoRoute(path: 'map', builder: (_, _) => const BodymapScreen()),
+          ],
         ),
-        findsOneWidget,
-      );
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    router.push('/library/map');
+    await tester.pumpAndSettle();
+  }
 
-      final browseButton = find.text(AppStrings.browseByMuscle);
-      await tester.ensureVisible(browseButton);
-      await tester.pumpAndSettle();
+  BodymapFigure figure(WidgetTester tester) =>
+      tester.widget<BodymapFigure>(find.byType(BodymapFigure));
 
-      expect(browseButton, findsOneWidget);
-    });
+  Future<void> tapKey(WidgetTester tester, String key) async {
+    final finder = find.byKey(ValueKey(key));
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
 
-    testWidgets('hides browse button when no bucket selected', (tester) async {
-      await tester.pumpWidget(createBodymapApp());
-      await tester.pumpAndSettle();
+  testWidgets('opens on the front with nothing chosen', (tester) async {
+    await pump(tester);
 
-      expect(find.text(AppStrings.browseByMuscle), findsNothing);
-    });
+    expect(find.text('Browse by muscle'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bodymap_figure_front')), findsOneWidget);
+    expect(find.text('Tap a muscle or pick one below'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bodymap_clear')), findsNothing);
+    expect(find.byKey(const ValueKey('bodymap_chip_chest')), findsOneWidget);
+    expect(find.byKey(const ValueKey('bodymap_chip_glutes')), findsNothing);
+  });
+
+  testWidgets('chips pick several muscles and show also-worked ones', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    await tapKey(tester, 'bodymap_chip_chest');
+    await tapKey(tester, 'bodymap_chip_biceps');
+
+    expect(find.text('Selected: Chest, Biceps'), findsOneWidget);
+    expect(figure(tester).primary, {BodymapBucket.chest, BodymapBucket.biceps});
+    // Triceps is in 12 of 20 matches; core in 1 of 20, under 1 in 10.
+    expect(figure(tester).secondary, {BodymapBucket.triceps});
+    // Chest has 1 exercise, biceps 4.
+    expect(find.text('Show 5 exercises'), findsOneWidget);
+
+    await tapKey(tester, 'bodymap_chip_chest');
+    expect(find.text('Selected: Biceps'), findsOneWidget);
+    expect(figure(tester).secondary, isEmpty);
+  });
+
+  testWidgets('flip and tabs switch sides and keep the choice', (tester) async {
+    await pump(tester);
+    await tapKey(tester, 'bodymap_chip_chest');
+
+    await tapKey(tester, 'bodymap_flip');
+    expect(find.byKey(const ValueKey('bodymap_figure_back')), findsOneWidget);
+    expect(find.byKey(const ValueKey('bodymap_chip_glutes')), findsOneWidget);
+    await tapKey(tester, 'bodymap_chip_glutes');
+    expect(find.text('Selected: Chest, Glutes'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'bodymap_side_0');
+    expect(find.byKey(const ValueKey('bodymap_figure_front')), findsOneWidget);
+  });
+
+  testWidgets('tapping a muscle on the figure toggles it', (tester) async {
+    await pump(tester);
+    final box = find.byType(BodymapFigure);
+    await tester.ensureVisible(box);
+    await tester.pumpAndSettle();
+    final rect = tester.getRect(box);
+    // Chest sits around (118, 110) in the 300 × 600 front drawing, which
+    // fills the figure's height.
+    final scale = rect.height / 600;
+    final chest =
+        rect.center + Offset((118 - 150) * scale, (110 - 300) * scale);
+
+    await tester.tapAt(chest);
+    await tester.pumpAndSettle();
+    expect(figure(tester).primary, {BodymapBucket.chest});
+
+    await tester.tapAt(chest);
+    await tester.pumpAndSettle();
+    expect(figure(tester).primary, isEmpty);
+  });
+
+  testWidgets('Clear empties the choice', (tester) async {
+    await pump(tester);
+    await tapKey(tester, 'bodymap_chip_chest');
+    await tapKey(tester, 'bodymap_clear');
+
+    expect(figure(tester).primary, isEmpty);
+    expect(find.text('Tap a muscle or pick one below'), findsOneWidget);
+  });
+
+  testWidgets('Show applies the muscles to the Library in place of a chip', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      filters: const ExerciseFilterState(
+        muscleGroup: BodymapBucket.quads,
+        modality: ExerciseModality.cardio,
+      ),
+    );
+    await tapKey(tester, 'bodymap_chip_chest');
+    await tapKey(tester, 'bodymap_show');
+
+    expect(find.text('library'), findsOneWidget);
+    final filters = container
+        .read(AppProviders.exerciseSearchControllerProvider)
+        .filters;
+    expect(filters.muscles, {BodymapBucket.chest});
+    expect(filters.muscleGroup, isNull);
+    expect(filters.modality, isNull);
+  });
+
+  testWidgets('reopens with the Library body-map muscles chosen', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      filters: const ExerciseFilterState(muscles: {BodymapBucket.glutes}),
+    );
+
+    // Glutes are only on the back, so the back shows first.
+    expect(find.byKey(const ValueKey('bodymap_figure_back')), findsOneWidget);
+    expect(find.text('Selected: Glutes'), findsOneWidget);
   });
 }

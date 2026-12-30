@@ -1,5 +1,9 @@
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/programmes/application/list_saved_workouts_use_case.dart';
+import 'package:aedify/features/programmes/domain/saved_workout_list_item.dart';
+import 'package:aedify/features/programmes/presentation/plan_strings.dart';
 import 'package:aedify/features/programmes/presentation/saved_workout_library_screen.dart';
+import 'package:aedify/shared/domain/saved_workout_status.dart';
 import 'package:aedify/features/workout_builder/data/saved_workout_repository.dart';
 import 'package:aedify/features/workout_builder/domain/saved_workout_aggregate.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -26,7 +30,40 @@ class _FakeSavedWorkoutRepository implements SavedWorkoutRepository {
 
   @override
   Future<void> deleteSavedWorkout(String id) async {}
+
+  @override
+  Future<void> setSavedWorkoutFavorite(
+    String id, {
+    required bool isFavorite,
+  }) async {}
+
+  @override
+  Future<void> restoreSavedWorkout(String id) async {}
 }
+
+class _FakeListUseCase implements ListSavedWorkoutsUseCase {
+  _FakeListUseCase(this.items);
+
+  final List<SavedWorkoutListItem> items;
+
+  @override
+  Future<List<SavedWorkoutListItem>> execute() async => items;
+}
+
+SavedWorkoutListItem _item(
+  String id, {
+  bool favourite = false,
+  SavedWorkoutStatus status = SavedWorkoutStatus.active,
+}) => SavedWorkoutListItem(
+  id: id,
+  name: 'Workout $id',
+  status: status,
+  exerciseCount: 4,
+  updatedAt: DateTime(2026, 12, 1),
+  modalities: const [],
+  focus: '',
+  isFavorite: favourite,
+);
 
 Widget _wrap(Widget widget) {
   return ProviderScope(
@@ -46,5 +83,72 @@ void main() {
 
     expect(find.text(AppStrings.noSavedWorkoutsYet), findsOneWidget);
     expect(find.text(AppStrings.noSavedWorkoutsYetHint), findsOneWidget);
+  });
+
+  testWidgets('filter chips switch between all, favourites and archived', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          AppProviders.savedWorkoutRepositoryProvider.overrideWith(
+            (ref) => _FakeSavedWorkoutRepository(),
+          ),
+          AppProviders.listSavedWorkoutsUseCaseProvider.overrideWith(
+            (ref) => _FakeListUseCase([
+              _item('a', favourite: true),
+              _item('b'),
+              _item('c', status: SavedWorkoutStatus.archived),
+            ]),
+          ),
+        ],
+        child: const MaterialApp(home: SavedWorkoutLibraryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Workout a'), findsOneWidget);
+    expect(find.text('Workout b'), findsOneWidget);
+    expect(find.text('Workout c'), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey('saved_workout_filter_favourites')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Workout a'), findsOneWidget);
+    expect(find.text('Workout b'), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey('saved_workout_filter_archived')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Workout c'), findsOneWidget);
+    expect(find.text('Workout a'), findsNothing);
+    expect(find.text(PlanStrings.archived), findsWidgets);
+  });
+
+  testWidgets('empty favourites filter explains how to add one', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          AppProviders.savedWorkoutRepositoryProvider.overrideWith(
+            (ref) => _FakeSavedWorkoutRepository(),
+          ),
+          AppProviders.listSavedWorkoutsUseCaseProvider.overrideWith(
+            (ref) => _FakeListUseCase([_item('b')]),
+          ),
+        ],
+        child: const MaterialApp(home: SavedWorkoutLibraryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('saved_workout_filter_favourites')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(PlanStrings.noFavouritesYet), findsOneWidget);
+    expect(find.text(PlanStrings.noFavouritesHint), findsOneWidget);
   });
 }

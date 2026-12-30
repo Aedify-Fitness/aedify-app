@@ -6,6 +6,7 @@ import 'package:aedify/app/feature_flags/feature_flags.dart';
 import 'package:aedify/app/router/bottom_nav_shell.dart';
 import 'package:aedify/features/home/presentation/home_screen.dart';
 import 'package:aedify/features/library/presentation/library_hub_screen.dart';
+import 'package:aedify/features/workout_execution/domain/workout_recovery_launch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,17 +24,20 @@ import 'package:aedify/features/exercise_library/presentation/exercise_detail_sc
 import 'package:aedify/features/bodymap/presentation/bodymap_screen.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_session_view_data.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_runner_screen.dart';
+import 'package:aedify/features/workout_execution/presentation/log_workout_screen.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_launch_screen.dart';
 import 'package:aedify/features/workout_execution/presentation/finish_early_session_complete_screen.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_complete_screen.dart';
 import 'package:aedify/features/workout_builder/presentation/workout_builder_screen.dart';
+import 'package:aedify/features/workout_builder/presentation/make_superset_screen.dart';
+import 'package:aedify/features/workout_builder/application/workout_builder_state.dart';
 import 'package:aedify/features/programmes/presentation/programmes_screen.dart';
 import 'package:aedify/features/programmes/presentation/programme_builder_screen.dart';
 import 'package:aedify/features/programmes/presentation/programme_calendar_screen.dart';
 import 'package:aedify/features/programmes/presentation/workout_detail_screen.dart';
-import 'package:aedify/features/lift_log/presentation/lift_log_screen.dart';
 import 'package:aedify/features/lift_log/presentation/workout_history_detail_screen.dart';
 import 'package:aedify/features/programmes/presentation/saved_workout_library_screen.dart';
+import 'package:aedify/features/analytics/domain/stats_tab.dart';
 import 'package:aedify/features/analytics/presentation/analytics_screen.dart';
 import 'package:aedify/features/analytics/presentation/analytics_exercise_history_screen.dart';
 import 'package:aedify/features/ai_trainer_chat/presentation/ai_chat_screen.dart';
@@ -47,6 +51,7 @@ import 'package:aedify/features/sharing/presentation/sharing_screen.dart';
 import 'package:aedify/features/external_import/presentation/external_import_screen.dart';
 import 'package:aedify/features/image_import/presentation/image_import_screen.dart';
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/app/router/feature_off_screen.dart';
 
 class AppRouter {
   AppRouter._();
@@ -85,7 +90,6 @@ class AppRouter {
     final onboardingStatusAsync = ref.watch(
       AppProviders.onboardingStatusProvider,
     );
-    final aiAvailability = ref.watch(AppProviders.aiAvailabilityProvider);
     final draftGuard = ref.watch(AppProviders.draftGuardProvider);
     final featureFlags = ref.watch(AppProviders.featureFlagsProvider);
     final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -139,14 +143,8 @@ class AppRouter {
           }
         }
 
-        if (aiAvailability == AiAvailability.missingKey &&
-            location == AppRoutes.chat().path) {
-          return AppRoutes.aiUnavailable().path;
-        }
-        if (aiAvailability == AiAvailability.unsupported &&
-            location == AppRoutes.chat().path) {
-          return AppRoutes.aiUnsupported().path;
-        }
+        // The AI tab shows its own "coming soon" page whether or not a key
+        // is saved, so missing or unsupported keys no longer redirect it.
 
         if (draftGuard == DraftGuard.blockedByUnsavedDraft &&
             (AppRouter._draftGuardedRoutes.contains(location) ||
@@ -188,6 +186,9 @@ class AppRouter {
           name: AppRoutes.programmeBuilderEdit().name,
           builder: (context, state) => ProgrammeBuilderScreen.edit(
             programmeId: state.pathParameters['id']!,
+            focus: state.extra is ProgrammeBuilderFocus
+                ? state.extra! as ProgrammeBuilderFocus
+                : null,
           ),
         ),
         GoRoute(
@@ -271,7 +272,13 @@ class AppRouter {
                 GoRoute(
                   path: AppRoutes.analytics().path,
                   name: AppRoutes.analytics().name,
-                  builder: (context, state) => const AnalyticsScreen(),
+                  builder: (context, state) => AnalyticsScreen(
+                    initialTab:
+                        state.uri.queryParameters[AppRoutes.statsTabQuery] ==
+                            AppRoutes.statsHistoryTab
+                        ? StatsTab.history
+                        : StatsTab.overview,
+                  ),
                 ),
               ],
             ),
@@ -284,6 +291,11 @@ class AppRouter {
           builder: (context, state) => AnalyticsExerciseHistoryScreen(
             exerciseId: int.tryParse(state.pathParameters['id'] ?? ''),
           ),
+        ),
+        GoRoute(
+          path: AppRoutes.logWorkout().path,
+          name: AppRoutes.logWorkout().name,
+          builder: (context, state) => const LogWorkoutScreen(),
         ),
         GoRoute(
           path: AppRoutes.workoutRunnerStandalone().path,
@@ -305,11 +317,16 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.workoutRunnerActive().path,
           name: AppRoutes.workoutRunnerActive().name,
-          builder: (context, state) => WorkoutRunnerScreen.resume(
-            launchedSessionId: state.extra is String
-                ? state.extra as String
-                : null,
-          ),
+          builder: (context, state) => switch (state.extra) {
+            final WorkoutRecoveryLaunch launch => WorkoutRunnerScreen.resume(
+              launchedSessionId: launch.sessionId,
+              finishDurationSeconds: launch.durationSeconds,
+            ),
+            final String sessionId => WorkoutRunnerScreen.resume(
+              launchedSessionId: sessionId,
+            ),
+            _ => const WorkoutRunnerScreen.resume(),
+          },
         ),
         GoRoute(
           path: AppRoutes.workoutRunnerSavedWorkout().path,
@@ -366,6 +383,19 @@ class AppRouter {
           },
         ),
         GoRoute(
+          path: AppRoutes.makeSuperset().path,
+          name: AppRoutes.makeSuperset().name,
+          redirect: (context, state) =>
+              state.extra is ({WorkoutBuilderMode mode, String? savedWorkoutId})
+              ? null
+              : AppRoutes.home().path,
+          builder: (context, state) => MakeSupersetScreen(
+            builderKey:
+                state.extra!
+                    as ({WorkoutBuilderMode mode, String? savedWorkoutId}),
+          ),
+        ),
+        GoRoute(
           path: AppRoutes.workoutBuilderEdit().path,
           name: AppRoutes.workoutBuilderEdit().name,
           builder: (context, state) {
@@ -389,8 +419,11 @@ class AppRouter {
             GoRoute(
               path: 'custom/new',
               name: AppRoutes.customExerciseCreate().name,
-              builder: (context, state) =>
-                  const CustomExerciseEditorScreen.create(),
+              builder: (context, state) => CustomExerciseEditorScreen.create(
+                initialName: state
+                    .uri
+                    .queryParameters[AppRoutes.customExerciseNameParameter],
+              ),
             ),
             GoRoute(
               path: 'custom/:id/edit',
@@ -405,7 +438,16 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.liftLog().path,
           name: AppRoutes.liftLog().name,
-          builder: (context, state) => const LiftLogScreen(),
+          // History lives in Stats; this path only hosts the detail page.
+          redirect: (context, state) =>
+              state.uri.path == AppRoutes.liftLog().path
+              ? Uri(
+                  path: AppRoutes.analytics().path,
+                  queryParameters: {
+                    AppRoutes.statsTabQuery: AppRoutes.statsHistoryTab,
+                  },
+                ).toString()
+              : null,
           routes: [
             GoRoute(
               path: ':sessionId',
@@ -430,10 +472,8 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.aiDisabled().path,
           name: AppRoutes.aiDisabled().name,
-          builder: (context, state) => Scaffold(
-            appBar: AppBar(title: const Text(AppStrings.aiDisabled)),
-            body: const Center(child: Text(AppStrings.aiDisabledMessage)),
-          ),
+          builder: (context, state) =>
+              const FeatureOffScreen(feature: FeatureOff.ai),
         ),
         GoRoute(
           path: AppRoutes.aiUnavailable().path,
@@ -462,26 +502,20 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.importDisabled().path,
           name: AppRoutes.importDisabled().name,
-          builder: (context, state) => Scaffold(
-            appBar: AppBar(title: const Text(AppStrings.importDisabled)),
-            body: const Center(child: Text(AppStrings.importDisabledMessage)),
-          ),
+          builder: (context, state) =>
+              const FeatureOffScreen(feature: FeatureOff.import),
         ),
         GoRoute(
           path: AppRoutes.shareDisabled().path,
           name: AppRoutes.shareDisabled().name,
-          builder: (context, state) => Scaffold(
-            appBar: AppBar(title: const Text(AppStrings.shareDisabled)),
-            body: const Center(child: Text(AppStrings.shareDisabledMessage)),
-          ),
+          builder: (context, state) =>
+              const FeatureOffScreen(feature: FeatureOff.sharing),
         ),
         GoRoute(
           path: AppRoutes.progressDisabled().path,
           name: AppRoutes.progressDisabled().name,
-          builder: (context, state) => Scaffold(
-            appBar: AppBar(title: const Text(AppStrings.progressDisabled)),
-            body: const Center(child: Text(AppStrings.progressDisabledMessage)),
-          ),
+          builder: (context, state) =>
+              const FeatureOffScreen(feature: FeatureOff.progress),
         ),
         GoRoute(
           path: AppRoutes.progress().path,
@@ -506,7 +540,11 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.progressCompare().path,
           name: AppRoutes.progressCompare().name,
-          builder: (_, _) => const ProgressComparisonScreen(),
+          builder: (_, state) => ProgressComparisonScreen(
+            focusSessionId: state.extra is String
+                ? state.extra! as String
+                : null,
+          ),
         ),
         GoRoute(
           path: AppRoutes.progressSession().path,

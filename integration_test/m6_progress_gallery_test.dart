@@ -13,6 +13,7 @@ import 'package:aedify/features/progress_media/application/progress_video_provid
 import 'package:aedify/features/progress_media/data/progress_video_metadata_service.dart';
 import 'package:aedify/features/progress_media/domain/progress_media.dart';
 import 'package:aedify/features/progress_media/domain/progress_video_draft.dart';
+import 'package:aedify/features/progress_media/presentation/progress_before_after.dart';
 import 'package:aedify/features/progress_media/presentation/progress_gallery_screen.dart';
 import 'package:aedify/features/progress_media/presentation/progress_comparison_screen.dart';
 import 'package:aedify/features/progress_media/presentation/progress_gallery_components.dart';
@@ -214,17 +215,24 @@ void main() {
         await _GallerySmoke.capture(tester, 'timeline_dark');
         await tester.tap(find.byKey(const ValueKey('progress_compare')));
         await tester.pumpAndSettle();
-        expect(find.byType(ProgressSavedImage), findsNWidgets(6));
+        expect(find.byType(ProgressSavedImage), findsNWidgets(2));
+        expect(
+          find.byKey(const ValueKey('compare_pose_front')),
+          findsOneWidget,
+        );
         await _GallerySmoke.capture(tester, 'compare_dark');
         dark = false;
         await mount();
         await tester.pumpAndSettle();
         await _GallerySmoke.capture(tester, 'compare_light');
-        await tester.tap(find.byKey(const ValueKey('compare_previousLatest')));
+        await tester.tap(find.byKey(const ValueKey('compare_mode_1')));
         await tester.pumpAndSettle();
-        expect(find.text(AppStrings.bodymapFront), findsNothing);
-        expect(find.text(AppStrings.bodymapBack), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('compare_anyTwo')));
+        final previous = tester.widget<ProgressBeforeAfter>(
+          find.byType(ProgressBeforeAfter),
+        );
+        expect(previous.before.file.pose, ProgressMediaPose.back);
+        expect(previous.after.file.pose, ProgressMediaPose.back);
+        await tester.tap(find.byKey(const ValueKey('compare_mode_2')));
         await tester.pumpAndSettle();
         final selectors = find.byType(DropdownButtonFormField<String>);
         await tester.ensureVisible(selectors.first);
@@ -240,13 +248,14 @@ void main() {
               .last,
         );
         await tester.pumpAndSettle();
-        expect(find.byType(ProgressSavedImage), findsNWidgets(6));
+        expect(find.byType(ProgressSavedImage), findsNWidgets(2));
         router.goNamed(
           AppRoutes.progressSession().name,
           pathParameters: {'id': ids.last},
         );
         await tester.pumpAndSettle();
-        expect(find.text('Bodyweight: 220.5 lbs'), findsOneWidget);
+        expect(find.text(AppStrings.bodyweight), findsOneWidget);
+        expect(find.text('220.5 lbs'), findsOneWidget);
         await tester.tap(find.text(AppStrings.progressEditNotes));
         await tester.pumpAndSettle();
         await tester.enterText(
@@ -259,6 +268,8 @@ void main() {
           (await repository.getSessionDetails(ids.last))!.session.notes,
           'Synthetic edited note',
         );
+        await tester.tap(find.byKey(const ValueKey('session_view_video')));
+        await tester.pumpAndSettle();
         final play = find.text(AppStrings.progressPlayVideo);
         await _GallerySmoke.reveal(tester, play);
         await tester.tap(play);

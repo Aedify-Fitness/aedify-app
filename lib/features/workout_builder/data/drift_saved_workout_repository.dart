@@ -93,6 +93,14 @@ class DriftSavedWorkoutRepository implements SavedWorkoutRepository {
   }
 
   @override
+  Future<void> setSavedWorkoutFavorite(String id, {required bool isFavorite}) =>
+      _savedWorkoutDao.setFavorite(id: id, isFavorite: isFavorite);
+
+  @override
+  Future<void> restoreSavedWorkout(String id) =>
+      _savedWorkoutDao.restoreSavedWorkout(id: id, updatedAt: DateTime.now());
+
+  @override
   Future<void> deleteSavedWorkout(String id) async {
     final now = DateTime.now();
     await _savedWorkoutDao.softDeleteById(
@@ -175,6 +183,7 @@ class DriftSavedWorkoutRepository implements SavedWorkoutRepository {
         savedWorkoutId: savedWorkoutId,
         now: now,
         createdAt: createdAt,
+        isFavorite: existing?.isFavorite ?? false,
       ),
     );
   }
@@ -230,6 +239,7 @@ class DriftSavedWorkoutRepository implements SavedWorkoutRepository {
     required String savedWorkoutId,
     required DateTime now,
     required DateTime createdAt,
+    required bool isFavorite,
   }) {
     return SavedWorkoutsCompanion(
       id: Value(savedWorkoutId),
@@ -246,6 +256,7 @@ class DriftSavedWorkoutRepository implements SavedWorkoutRepository {
       ),
       createdAt: Value(createdAt),
       updatedAt: Value(now),
+      isFavorite: Value(isFavorite),
     );
   }
 

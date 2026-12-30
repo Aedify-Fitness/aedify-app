@@ -82,7 +82,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? AppDatabase._openConnection());
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 25;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,7 +90,7 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
       await _createProgressMediaIndexes();
       await _seedSchemaMeta(m);
-      await _logMigration(m, fromVersion: 0, toVersion: 22);
+      await _logMigration(m, fromVersion: 0, toVersion: schemaVersion);
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -254,6 +254,42 @@ class AppDatabase extends _$AppDatabase {
             "AND anchor_type = 'known_1rm' AND source = 'user_entered' "
             'AND source_set_log_id IS NULL',
             [lift.exerciseId, lift.anchorId, lift.legacyExerciseId],
+          );
+        }
+      }
+      if (from < 23) {
+        final columns = (await customSelect(
+          'PRAGMA table_info(saved_workouts)',
+        ).get()).map((row) => row.read<String>('name')).toSet();
+        if (!columns.contains('is_favorite')) {
+          await m.addColumn(savedWorkouts, savedWorkouts.isFavorite);
+        }
+      }
+      if (from < 24) {
+        final columns = (await customSelect(
+          'PRAGMA table_info(exercises)',
+        ).get()).map((row) => row.read<String>('name')).toSet();
+        if (!columns.contains('secondary_muscles_json')) {
+          await m.addColumn(exercises, exercises.secondaryMusclesJson);
+        }
+        if (!columns.contains('is_unilateral')) {
+          await m.addColumn(exercises, exercises.isUnilateral);
+        }
+        if (!columns.contains('demo_media_path')) {
+          await m.addColumn(exercises, exercises.demoMediaPath);
+        }
+        if (!columns.contains('demo_media_type')) {
+          await m.addColumn(exercises, exercises.demoMediaType);
+        }
+      }
+      if (from < 25) {
+        final columns = (await customSelect(
+          'PRAGMA table_info(progress_media_reminder_settings)',
+        ).get()).map((row) => row.read<String>('name')).toSet();
+        if (!columns.contains('remind_at_minutes')) {
+          await m.addColumn(
+            progressMediaReminderSettings,
+            progressMediaReminderSettings.remindAtMinutes,
           );
         }
       }

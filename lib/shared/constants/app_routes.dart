@@ -6,6 +6,10 @@ class AppRoutes {
 
   static const String initialRoute = '/startup';
 
+  /// Query parameter that opens Stats on a tab (`/analytics?tab=history`).
+  static const String statsTabQuery = 'tab';
+  static const String statsHistoryTab = 'history';
+
   factory AppRoutes.home() => AppRoutes._(path: '/', name: 'home');
   factory AppRoutes.chat() => AppRoutes._(path: '/chat', name: 'chat');
   factory AppRoutes.share() => AppRoutes._(path: '/share', name: 'share');
@@ -83,6 +87,10 @@ class AppRoutes {
   factory AppRoutes.workoutBuilderEdit() =>
       AppRoutes._(path: '/workouts/:id/edit', name: 'workoutBuilderEdit');
 
+  /// Make superset page; `extra` is the builder's controller key.
+  factory AppRoutes.makeSuperset() =>
+      AppRoutes._(path: '/workout-builder/superset', name: 'makeSuperset');
+
   // Programme builder
   factory AppRoutes.programmeWorkoutBuilderCreate() => AppRoutes._(
     path: '/programmes/workout-template/new',
@@ -98,6 +106,8 @@ class AppRoutes {
   );
 
   // Workout runner
+  factory AppRoutes.logWorkout() =>
+      AppRoutes._(path: '/workout/log', name: 'logWorkout');
   factory AppRoutes.workoutRunnerStandalone() =>
       AppRoutes._(path: '/workout/new', name: 'workoutRunnerStandalone');
   factory AppRoutes.workoutRunnerRepeat() => AppRoutes._(
@@ -132,6 +142,9 @@ class AppRoutes {
   // Custom exercise editor
   factory AppRoutes.customExerciseCreate() =>
       AppRoutes._(path: '/exercises/custom/new', name: 'customExerciseCreate');
+
+  /// Query parameter that pre-fills a new custom exercise's name.
+  static const customExerciseNameParameter = 'name';
 
   factory AppRoutes.customExerciseEdit() => AppRoutes._(
     path: '/exercises/custom/:id/edit',

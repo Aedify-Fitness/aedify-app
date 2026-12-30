@@ -1,3 +1,5 @@
+import 'package:aedify/features/progress_media/presentation/progress_checkin_strings.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/progress_media/application/progress_deletion_providers.dart';
 import 'package:aedify/features/progress_media/domain/progress_deletion.dart';
@@ -11,6 +13,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
+  test('storage sizes read in KB, MB and GB', () {
+    expect(ProgressStorageFormat.size(0), '0 KB');
+    expect(ProgressStorageFormat.size(940 * 1024), '940 KB');
+    expect(ProgressStorageFormat.size((4.2 * 1024 * 1024).round()), '4.2 MB');
+    expect(ProgressStorageFormat.size(412 * 1024 * 1024), '412 MB');
+    expect(
+      ProgressStorageFormat.size((1.3 * 1024 * 1024 * 1024).round()),
+      '1.3 GB',
+    );
+  });
   for (final scope in ProgressDeleteScope.values) {
     testWidgets(
       '${scope.name} deletion requires explicit confirmation and cancel is a no-op',
@@ -28,12 +40,25 @@ void main() {
         await tester.tap(find.byType(TextButton).first);
         await tester.pumpAndSettle();
         expect(controller.deletes, 0);
-        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(AppDialog), findsOneWidget);
         await tester.tap(find.text(AppStrings.cancel));
         await tester.pumpAndSettle();
         expect(controller.deletes, 0);
         await tester.tap(find.byType(TextButton).first);
         await tester.pumpAndSettle();
+        if (scope == ProgressDeleteScope.all) {
+          // Deleting everything stays disabled until the box is ticked.
+          await tester.tap(
+            find.byKey(const ValueKey('progress_confirm_delete')),
+          );
+          await tester.pumpAndSettle();
+          expect(controller.deletes, 0);
+          expect(find.byType(AppDialog), findsOneWidget);
+          await tester.tap(
+            find.byKey(const ValueKey('progress_delete_acknowledge')),
+          );
+          await tester.pumpAndSettle();
+        }
         await tester.tap(find.byKey(const ValueKey('progress_confirm_delete')));
         await tester.pumpAndSettle();
         expect(controller.deletes, 1);
@@ -139,7 +164,7 @@ void main() {
         await tester.ensureVisible(delete);
         await tester.tap(delete);
         await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(AppDialog), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.tap(find.text(AppStrings.cancel));
         await tester.pumpAndSettle();

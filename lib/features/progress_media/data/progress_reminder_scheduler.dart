@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:aedify/core/notifications/local_notifications_host.dart';
 import 'package:aedify/features/progress_media/domain/progress_reminder.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:flutter/foundation.dart';
@@ -15,19 +16,18 @@ abstract interface class ProgressReminderScheduler {
 
 /// Local notifications contain fixed copy and scheduling tokens, never media data.
 class LocalProgressReminderScheduler implements ProgressReminderScheduler {
-  LocalProgressReminderScheduler({FlutterLocalNotificationsPlugin? plugin})
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  LocalProgressReminderScheduler({LocalNotificationsHost? host})
+    : _host = host ?? LocalNotificationsHost.instance;
   static const firstId = 61000;
   static const channelId = 'aedify_check_ins';
   static const categoryId = 'aedify_check_ins';
-  final FlutterLocalNotificationsPlugin _plugin;
+  final LocalNotificationsHost _host;
+  FlutterLocalNotificationsPlugin get _plugin => _host.plugin;
   final _events = StreamController<ProgressReminderEvent>.broadcast();
+  StreamSubscription<NotificationResponse>? _responses;
   Future<void>? _initializing;
   bool _launchRead = false;
-  bool get _supported =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+  bool get _supported => LocalNotificationsHost.supported;
   @override
   Stream<ProgressReminderEvent> get events => _events.stream;
   static ProgressReminderEvent? decode(NotificationResponse? response) {
@@ -84,41 +84,33 @@ class LocalProgressReminderScheduler implements ProgressReminderScheduler {
   }
 
   Future<void> _initialize() async {
-    final result = await _plugin.initialize(
-      settings: InitializationSettings(
-        android: const AndroidInitializationSettings('ic_notification_aedify'),
-        iOS: DarwinInitializationSettings(
-          requestAlertPermission: false,
-          requestBadgePermission: false,
-          requestSoundPermission: false,
-          notificationCategories: [
-            DarwinNotificationCategory(
-              categoryId,
-              actions: [
-                DarwinNotificationAction.plain(
-                  'take',
-                  AppStrings.progressReminderTake,
-                  options: {DarwinNotificationActionOption.foreground},
-                ),
-                DarwinNotificationAction.plain(
-                  'snooze',
-                  AppStrings.progressReminderSnooze,
-                  options: {DarwinNotificationActionOption.foreground},
-                ),
-                DarwinNotificationAction.plain(
-                  'skip',
-                  AppStrings.progressReminderSkip,
-                  options: {DarwinNotificationActionOption.foreground},
-                ),
-              ],
+    _responses ??= _host.responses.listen((response) {
+      final event = decode(response);
+      if (event != null && !_events.isClosed) _events.add(event);
+    });
+    final result = await _host.initialize(
+      categories: [
+        DarwinNotificationCategory(
+          categoryId,
+          actions: [
+            DarwinNotificationAction.plain(
+              'take',
+              AppStrings.progressReminderTake,
+              options: {DarwinNotificationActionOption.foreground},
+            ),
+            DarwinNotificationAction.plain(
+              'snooze',
+              AppStrings.progressReminderSnooze,
+              options: {DarwinNotificationActionOption.foreground},
+            ),
+            DarwinNotificationAction.plain(
+              'skip',
+              AppStrings.progressReminderSkip,
+              options: {DarwinNotificationActionOption.foreground},
             ),
           ],
         ),
-      ),
-      onDidReceiveNotificationResponse: (response) {
-        final event = decode(response);
-        if (event != null && !_events.isClosed) _events.add(event);
-      },
+      ],
     );
     // iOS returns false when initialization intentionally requests no permissions.
     // Authorization is checked separately immediately before scheduling.
@@ -202,7 +194,7 @@ class LocalProgressReminderScheduler implements ProgressReminderScheduler {
             android: AndroidNotificationDetails(
               channelId,
               AppStrings.progressReminderTitle,
-              icon: 'ic_notification_aedify',
+              icon: LocalNotificationsHost.androidIcon,
               importance: Importance.defaultImportance,
               priority: Priority.defaultPriority,
               visibility: NotificationVisibility.private,
@@ -237,5 +229,8 @@ class LocalProgressReminderScheduler implements ProgressReminderScheduler {
     }
   }
 
-  Future<void> dispose() => _events.close();
+  Future<void> dispose() async {
+    await _responses?.cancel();
+    await _events.close();
+  }
 }

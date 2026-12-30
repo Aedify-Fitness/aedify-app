@@ -1,3 +1,4 @@
+import 'package:aedify/shared/components/app_radio_card.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -212,6 +213,50 @@ void main() {
       expect(f.scheduler.dates, isEmpty);
     },
   );
+  test('the chosen time is saved and keeps the day rhythm', () async {
+    await f.save();
+    await f.service.refresh(
+      choice: ProgressReminderCadence.monthly,
+      minutes: 18 * 60 + 30,
+      request: true,
+    );
+    final state = (await f.repository.load()).reminder;
+    expect(state.remindAtMinutes, 18 * 60 + 30);
+    expect(state.nextReminderAt!.toLocal().hour, 18);
+    expect(state.nextReminderAt!.toLocal().minute, 30);
+    // Another check-in keeps the saved time.
+    f.clock = DateTime.utc(2026, 11, 20, 12);
+    await f.save();
+    final after = (await f.repository.load()).reminder;
+    expect(after.remindAtMinutes, 18 * 60 + 30);
+    expect(after.nextReminderAt!.toLocal().day, 20);
+    expect(after.nextReminderAt!.toLocal().hour, 18);
+  });
+  test('policy anchors the rhythm on the check-in day at the time', () {
+    final anchor = ProgressReminderPolicy.anchor(
+      DateTime(2026, 1, 31, 21, 15),
+      7 * 60 + 5,
+    );
+    expect(anchor, DateTime(2026, 1, 31, 7, 5));
+    expect(
+      ProgressReminderPolicy.preview(
+        DateTime(2026, 1, 31, 21, 15),
+        ProgressReminderCadence.monthly,
+        7 * 60 + 5,
+        DateTime(2026, 2, 1),
+      ),
+      DateTime(2026, 2, 28, 7, 5),
+    );
+    expect(
+      ProgressReminderPolicy.preview(
+        DateTime(2026, 1, 31),
+        ProgressReminderCadence.off,
+        480,
+        DateTime(2026, 2, 1),
+      ),
+      isNull,
+    );
+  });
   test(
     'a new check-in resets due date atomically, older imported check-ins do not',
     () async {
@@ -223,7 +268,7 @@ void main() {
       f.clock = DateTime.utc(2026, 11, 20, 12);
       await f.save();
       final state = (await f.repository.load()).reminder;
-      expect(state.nextReminderAt, DateTime.utc(2026, 12, 20, 12));
+      expect(state.nextReminderAt, DateTime.utc(2026, 12, 20, 8));
       await f.save(capturedAt: DateTime.utc(2026, 10, 1));
       expect(
         (await f.repository.load()).reminder.nextReminderAt,
@@ -303,7 +348,7 @@ void main() {
       final view = await refreshing;
       expect(
         view.context.reminder.nextReminderAt,
-        DateTime.utc(2026, 12, 20, 12),
+        DateTime.utc(2026, 12, 20, 8),
       );
       expect(f.scheduler.dates.first, view.context.reminder.nextReminderAt);
     },
@@ -575,7 +620,7 @@ void main() {
       await _ReminderUiController.mount(tester, controller);
       expect(find.text(AppStrings.progressReminderNoSession), findsOneWidget);
       expect(find.byKey(const ValueKey('reminder_apply')), findsNothing);
-      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.byType(AppRadioCard), findsNothing);
     },
   );
   testWidgets(
@@ -587,13 +632,17 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('reminder_monthly')));
       await tester.pumpAndSettle();
       expect(controller.choices, isEmpty);
-      await tester.tap(find.byKey(const ValueKey('reminder_apply')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('reminder_time')), findsOneWidget);
+      await _ReminderUiController.apply(tester);
       expect(controller.choices, [ProgressReminderCadence.monthly]);
+      expect(controller.times, [ProgressMediaReminderState.defaultMinutes]);
+      await tester.ensureVisible(find.byKey(const ValueKey('reminder_off')));
       await tester.tap(find.byKey(const ValueKey('reminder_off')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('reminder_apply')));
+      expect(find.byKey(const ValueKey('reminder_time')), findsNothing);
+      await _ReminderUiController.apply(tester);
       expect(controller.choices.last, ProgressReminderCadence.off);
+      expect(controller.times.last, isNull);
     },
   );
   testWidgets(
@@ -606,13 +655,19 @@ void main() {
       );
       await _ReminderUiController.mount(tester, controller);
       expect(find.text(AppStrings.progressReminderPermission), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('reminder_threeMonths')),
+      );
       await tester.tap(find.byKey(const ValueKey('reminder_threeMonths')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(AppStrings.retry));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(AppStrings.retry));
       await tester.pumpAndSettle();
       expect(controller.refreshes, 1);
       expect(
         tester
-            .widget<ChoiceChip>(
+            .widget<AppRadioCard>(
               find.byKey(const ValueKey('reminder_threeMonths')),
             )
             .selected,
@@ -812,12 +867,14 @@ class _ReminderUiController extends ProgressReminderController {
   _ReminderUiController(this.initial);
   final ProgressReminderView initial;
   final choices = <ProgressReminderCadence>[];
+  final times = <int?>[];
   int refreshes = 0;
   @override
   Future<ProgressReminderView> build() async => initial;
   @override
-  Future<void> choose(ProgressReminderCadence cadence) async {
+  Future<void> choose(ProgressReminderCadence cadence, {int? minutes}) async {
     choices.add(cadence);
+    times.add(minutes);
   }
 
   @override
@@ -838,6 +895,14 @@ class _ReminderUiController extends ProgressReminderController {
     ),
     status: hasSession ? status : ProgressReminderStatus.noSession,
   );
+  static Future<void> apply(WidgetTester tester) async {
+    final button = find.byKey(const ValueKey('reminder_apply'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
+
   static Future<void> mount(
     WidgetTester tester,
     _ReminderUiController controller, {

@@ -6,10 +6,12 @@ import 'package:aedify/core/db/daos/exercise_dao.dart';
 import 'package:aedify/core/db/daos/exercise_video_dao.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
+import 'package:aedify/features/exercise_library/domain/custom_exercise_demo_media.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_seed.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_filter_state.dart';
 import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/shared/domain/exercise_difficulty.dart';
+import 'package:aedify/shared/domain/exercise_mechanic.dart';
 import 'package:aedify/shared/domain/exercise_modality.dart';
 import 'package:aedify/shared/domain/exercise_video_angle.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,9 +126,32 @@ void main() {
       );
     });
 
+    test('body-map muscles match any of them', () async {
+      final results = await repository.searchExercises(
+        const ExerciseFilterState(
+          muscles: {BodymapBucket.biceps, BodymapBucket.glutes},
+        ),
+      );
+      expect(
+        results.map((e) => e.name),
+        unorderedEquals(['Squat', 'Bicep Curl']),
+      );
+
+      final both = await repository.searchExercises(
+        const ExerciseFilterState(
+          muscleGroup: BodymapBucket.triceps,
+          muscles: {BodymapBucket.chest, BodymapBucket.biceps},
+        ),
+      );
+      expect(
+        both.map((e) => e.name),
+        unorderedEquals(['Bench Press', 'Push Up']),
+      );
+    });
+
     test('filters by equipment', () async {
       final results = await repository.searchExercises(
-        const ExerciseFilterState(equipment: EquipmentTag.barbell),
+        const ExerciseFilterState(equipment: {EquipmentTag.barbell}),
       );
       expect(results.length, 2);
       expect(results.map((e) => e.name), containsAll(['Bench Press', 'Squat']));
@@ -134,9 +159,52 @@ void main() {
 
     test('filters by difficulty', () async {
       final results = await repository.searchExercises(
-        const ExerciseFilterState(difficulty: ExerciseDifficulty.beginner),
+        const ExerciseFilterState(difficulties: {ExerciseDifficulty.beginner}),
       );
       expect(results.length, 3);
+    });
+
+    test('equipment and level choices match any chosen value', () async {
+      final results = await repository.searchExercises(
+        const ExerciseFilterState(
+          equipment: {EquipmentTag.dumbbell, EquipmentTag.bodyweight},
+        ),
+      );
+      expect(
+        results.map((e) => e.name),
+        unorderedEquals(['Bicep Curl', 'Push Up']),
+      );
+      final levels = await repository.searchExercises(
+        const ExerciseFilterState(
+          difficulties: {
+            ExerciseDifficulty.intermediate,
+            ExerciseDifficulty.beginner,
+          },
+        ),
+      );
+      expect(levels.length, 4);
+    });
+
+    test('filters by mechanic', () async {
+      final results = await repository.searchExercises(
+        const ExerciseFilterState(mechanics: {ExerciseMechanic.isolation}),
+      );
+      expect(results.map((e) => e.name), ['Bicep Curl']);
+    });
+
+    test('custom only shows exercises people made', () async {
+      await repository.createCustomExercise(
+        const CustomExerciseSeed(
+          name: 'Zercher squat',
+          muscleGroups: {BodymapBucket.quads},
+          modality: ExerciseModality.strength,
+          steps: [],
+        ),
+      );
+      final results = await repository.searchExercises(
+        const ExerciseFilterState(customOnly: true),
+      );
+      expect(results.map((e) => e.name), ['Zercher squat']);
     });
 
     test('filters by modality', () async {
@@ -159,7 +227,7 @@ void main() {
       final results = await repository.searchExercises(
         const ExerciseFilterState(
           searchQuery: 'bench',
-          equipment: EquipmentTag.barbell,
+          equipment: {EquipmentTag.barbell},
         ),
       );
       expect(results.length, 1);
@@ -187,6 +255,7 @@ void main() {
       expect(detail.videos.length, 1);
       expect(detail.videos.first.angle, ExerciseVideoAngle.front);
       expect(detail.steps.length, 2);
+      expect(detail.isCustom, isFalse);
     });
 
     test('returns null for missing exercise', () async {
@@ -267,6 +336,8 @@ void main() {
       final detail = await repository.getCustomExerciseDetail(id);
       expect(detail, isNotNull);
       expect(detail!.name, 'My Custom Exercise');
+      // The detail page shows its edit button only for custom exercises.
+      expect((await repository.getExerciseDetail(id))!.isCustom, isTrue);
     });
 
     test('createCustomExercise stores uuid and source=custom', () async {
@@ -393,6 +464,65 @@ void main() {
       final benchPress = await repository.getExerciseDetail(1);
       expect(benchPress, isNotNull);
       expect(benchPress!.name, 'Bench Press');
+    });
+
+    test('custom exercises store secondary muscles, mechanic, one side '
+        'and demo media', () async {
+      final id = await repository.createCustomExercise(
+        const CustomExerciseSeed(
+          name: 'Landmine press',
+          muscleGroups: {BodymapBucket.shoulders},
+          secondaryMuscleGroups: {BodymapBucket.triceps, BodymapBucket.chest},
+          modality: ExerciseModality.strength,
+          equipment: EquipmentTag.barbell,
+          mechanic: ExerciseMechanic.compound,
+          isUnilateral: true,
+          demoMedia: CustomExerciseDemoMedia.saved(
+            type: DemoMediaType.video,
+            savedPath: 'media/custom_exercise_demos/a.mp4',
+          ),
+        ),
+      );
+      final detail = (await repository.getCustomExerciseDetail(id))!;
+      expect(detail.isCustom, isTrue);
+      expect(detail.muscleGroups, {BodymapBucket.shoulders});
+      // Stored in body-map order.
+      expect(detail.secondaryMuscles, ['Chest', 'Triceps']);
+      expect(detail.mechanic, ExerciseMechanic.compound);
+      expect(detail.isUnilateral, isTrue);
+      expect(
+        detail.demoMedia,
+        const CustomExerciseDemoMedia.saved(
+          type: DemoMediaType.video,
+          savedPath: 'media/custom_exercise_demos/a.mp4',
+        ),
+      );
+      expect(await exerciseDao.getDemoMediaPaths(), {
+        'media/custom_exercise_demos/a.mp4',
+      });
+
+      await repository.updateCustomExercise(
+        exerciseId: id,
+        seed: const CustomExerciseSeed(
+          name: 'Landmine press',
+          muscleGroups: {BodymapBucket.shoulders},
+          modality: ExerciseModality.strength,
+          mechanic: ExerciseMechanic.isolation,
+        ),
+      );
+      final updated = (await repository.getCustomExerciseDetail(id))!;
+      expect(updated.secondaryMuscles, isEmpty);
+      expect(updated.mechanic, ExerciseMechanic.isolation);
+      expect(updated.isUnilateral, isFalse);
+      expect(updated.demoMedia, isNull);
+      expect(await exerciseDao.getDemoMediaPaths(), isEmpty);
+    });
+
+    test('library exercises have no secondary muscles or demo media', () async {
+      final detail = (await repository.getExerciseDetail(1))!;
+      expect(detail.secondaryMuscles, isEmpty);
+      expect(detail.isUnilateral, isFalse);
+      expect(detail.demoMedia, isNull);
     });
   });
 }

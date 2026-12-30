@@ -2,7 +2,9 @@ import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/programmes/domain/programme_workout_detail_view_data.dart';
 import 'package:aedify/features/programmes/presentation/widgets/workout_detail_exercise_flow.dart';
 import 'package:aedify/features/programmes/presentation/widgets/workout_detail_style.dart';
-import 'package:aedify/shared/components/app_badge.dart';
+import 'package:aedify/features/programmes/presentation/workout_detail_strings.dart';
+import 'package:aedify/shared/components/app_page_parts.dart';
+import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
@@ -91,6 +93,16 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
     }
   }
 
+  Future<void> _openEditor() async {
+    await context.pushNamed(
+      AppRoutes.workoutBuilderEdit().name,
+      pathParameters: {'id': widget.workoutId},
+    );
+    if (mounted) await _reload();
+  }
+
+  void _openShare() => context.pushNamed(AppRoutes.share().name);
+
   @override
   Widget build(BuildContext context) {
     final detailAsync = ref.watch(
@@ -100,18 +112,22 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
       )),
     );
     final detail = detailAsync.asData?.value;
+    final canShare = ref
+        .watch(AppProviders.featureFlagsProvider)
+        .sharingEnabled;
+    final showStart =
+        detail != null && detail.buttonState != WorkoutDetailButtonState.hidden;
 
     return Scaffold(
       key: const Key('workout_detail_screen'),
       backgroundColor: context.colorScheme.surface,
-      bottomNavigationBar:
-          detail == null ||
-              detail.buttonState == WorkoutDetailButtonState.hidden
+      bottomNavigationBar: detail == null || (!showStart && !canShare)
           ? null
-          : _WorkoutAction(
+          : _WorkoutFooter(
               state: detail.buttonState,
               isBusy: _openingRoute || detailAsync.isLoading,
-              onPressed: () => _openRunner(detail.buttonState),
+              onStart: showStart ? () => _openRunner(detail.buttonState) : null,
+              onShare: canShare ? _openShare : null,
             ),
       body: SafeArea(
         bottom: false,
@@ -121,8 +137,24 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
               maxWidth: AppWorkoutDetailTokens.maxContentWidth,
             ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _WorkoutHeader(onBack: _goBack),
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: AppAccountTokens.pagePadding,
+                    right: AppAccountTokens.pagePadding,
+                    top: AppAccountTokens.pageTop,
+                  ),
+                  child: AppPageHeader(
+                    key: const Key('workout_detail_header'),
+                    title: detail?.workoutName ?? AppStrings.workoutDetail,
+                    onBack: _goBack,
+                    titleMaxLines: AppWorkoutDetailTokens.titleMaxLines,
+                    trailing: detail != null && widget.programId == null
+                        ? _EditPill(onPressed: _openEditor)
+                        : null,
+                  ),
+                ),
                 Expanded(
                   child: detailAsync.when(
                     loading: () => const Center(
@@ -142,62 +174,32 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
                           )
                         : RefreshIndicator(
                             onRefresh: _reload,
-                            child: CustomScrollView(
+                            child: ListView(
                               key: const Key('workout_detail_scroll_view'),
                               physics: const AlwaysScrollableScrollPhysics(),
-                              slivers: [
-                                SliverPadding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.md,
-                                    vertical: AppSpacing.md,
-                                  ),
-                                  sliver: SliverToBoxAdapter(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        _WorkoutOverview(detail: detail),
-                                        AppWhiteSpace.hXl,
-                                        Semantics(
-                                          header: true,
-                                          child: Text(
-                                            AppStrings.workoutFlow,
-                                            key: const Key(
-                                              'workout_detail_flow_heading',
-                                            ),
-                                            style: WorkoutDetailStyle.heading(
-                                              context,
-                                            ),
-                                          ),
-                                        ),
-                                        AppWhiteSpace.hSm,
-                                        Text(
-                                          AppStrings.workoutFlowHint,
-                                          style: WorkoutDetailStyle.small(
-                                            context,
-                                          ),
-                                        ),
-                                        AppWhiteSpace.hLg,
-                                        if (detail.exercises.isEmpty)
-                                          const _WorkoutMessage(
-                                            icon: OutlinedSvgAssets.listBullet,
-                                            message:
-                                                AppStrings.noExercisesInWorkout,
-                                          )
-                                        else
-                                          WorkoutDetailExerciseFlow(
-                                            key: ValueKey((
-                                              widget.programId,
-                                              widget.workoutId,
-                                            )),
-                                            exercises: detail.exercises,
-                                            onExerciseTap: _openExercise,
-                                          ),
-                                        AppWhiteSpace.hLg,
-                                      ],
-                                    ),
-                                  ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppAccountTokens.pagePadding,
+                                vertical: AppAccountTokens.sectionGap,
+                              ),
+                              children: [
+                                _WorkoutOverview(detail: detail),
+                                const SizedBox(
+                                  height: AppAccountTokens.sectionGap,
                                 ),
+                                if (detail.exercises.isEmpty)
+                                  const _WorkoutMessage(
+                                    icon: OutlinedSvgAssets.listBullet,
+                                    message: AppStrings.noExercisesInWorkout,
+                                  )
+                                else
+                                  WorkoutDetailExerciseFlow(
+                                    key: ValueKey((
+                                      widget.programId,
+                                      widget.workoutId,
+                                    )),
+                                    exercises: detail.exercises,
+                                    onExerciseTap: _openExercise,
+                                  ),
                               ],
                             ),
                           ),
@@ -212,60 +214,36 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
   }
 }
 
-class _WorkoutHeader extends StatelessWidget {
-  const _WorkoutHeader({required this.onBack});
+class _EditPill extends StatelessWidget {
+  const _EditPill({required this.onPressed});
 
-  final VoidCallback onBack;
+  final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
+  Widget build(BuildContext context) => TextButton(
+    key: const Key('workout_detail_edit'),
+    onPressed: onPressed,
+    style: TextButton.styleFrom(
+      backgroundColor: context.semanticColors.surface2,
+      foregroundColor: context.colorScheme.onSurface,
+      minimumSize: const Size(
+        AppWorkoutDetailTokens.headerButton,
+        AppWorkoutDetailTokens.headerButton,
+      ),
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
+        horizontal: AppWorkoutDetailTokens.editHorizontal,
       ),
-      child: Row(
-        children: [
-          IconButton(
-            key: const Key('workout_detail_back'),
-            tooltip: AppStrings.backLabel,
-            onPressed: onBack,
-            style: IconButton.styleFrom(
-              minimumSize: const Size.square(
-                AppWorkoutDetailTokens.controlSize,
-              ),
-              backgroundColor: context.colorScheme.surfaceContainerLow,
-            ),
-            icon: SvgPicture.asset(
-              OutlinedSvgAssets.arrowLeft,
-              width: AppSizing.iconSm,
-              height: AppSizing.iconSm,
-              matchTextDirection: true,
-              colorFilter: ColorFilter.mode(
-                context.colorScheme.onSurface,
-                BlendMode.srcIn,
-              ),
-            ),
-          ),
-          AppWhiteSpace.wSm,
-          Expanded(
-            child: Text(
-              AppStrings.workoutDetail,
-              textAlign: TextAlign.center,
-              style: WorkoutDetailStyle.label(
-                context,
-              ).copyWith(color: context.colorScheme.onSurfaceVariant),
-            ),
-          ),
-          const SizedBox(
-            width: AppWorkoutDetailTokens.controlSize + AppSpacing.sm,
-          ),
-        ],
+      textStyle: AppTextStyles.bodyMd.copyWith(
+        fontWeight: FontWeight.w600,
+        inherit: false,
       ),
-    );
-  }
+      shape: const StadiumBorder(),
+    ),
+    child: const Text(AppStrings.edit),
+  );
 }
 
+/// Programme context (when opened from a programme) and summary chips.
 class _WorkoutOverview extends StatelessWidget {
   const _WorkoutOverview({required this.detail});
 
@@ -273,158 +251,97 @@ class _WorkoutOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final setCount = detail.exercises.fold<int>(
+    final workingSets = detail.exercises.fold<int>(
       0,
-      (sum, exercise) => sum + exercise.sets.length,
+      (sum, exercise) =>
+          sum +
+          exercise.sets
+              .where((set) => set.setType != SetType.warmup.dbValue)
+              .length,
     );
-    return Container(
+    final place = WorkoutDetailStrings.joined([
+      detail.programmeName?.trim() ?? '',
+      detail.dayLabel.trim(),
+    ]);
+    return Column(
       key: const Key('workout_detail_hero'),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.lg,
-      ),
-      decoration: BoxDecoration(
-        color: context.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if ((detail.programmeName?.trim().isNotEmpty ?? false) ||
-              detail.dayLabel.trim().isNotEmpty) ...[
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (detail.programmeName?.trim().isNotEmpty ?? false)
-                  AppBadge(
-                    label: detail.programmeName!,
-                    textStyle: WorkoutDetailStyle.caption(context),
-                    backgroundColor: context.colorScheme.surfaceContainerHigh,
-                    foregroundColor: WorkoutDetailStyle.accent(context),
-                    borderRadius: AppRadius.full,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.controlGap,
-                      vertical: AppSpacing.xs,
-                    ),
-                  ),
-                if (detail.dayLabel.trim().isNotEmpty)
-                  Text(
-                    detail.dayLabel,
-                    style: WorkoutDetailStyle.small(context),
-                  ),
-              ],
-            ),
-            AppWhiteSpace.hMd,
-          ],
-          Semantics(
-            header: true,
-            child: Text(
-              detail.workoutName,
-              style: AppTextStyles.headlineLg.copyWith(
-                color: context.colorScheme.onSurface,
-                fontWeight: FontWeight.w700,
-              ),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (place.isNotEmpty) ...[
+          Text(
+            place,
+            key: const Key('workout_detail_context'),
+            style: AppTextStyles.bodySm.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
-          AppWhiteSpace.hLg,
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final largeText =
-                  MediaQuery.textScalerOf(context).scale(AppFontSizes.sm) >
-                  AppFontSizes.lg;
-              final useRow =
-                  !largeText &&
-                  constraints.maxWidth >=
-                      AppSizing.metricTileMinWidth * 3 + AppSpacing.sm * 2;
-              final tileWidth = useRow
-                  ? (constraints.maxWidth - AppSpacing.sm * 2) / 3
-                  : constraints.maxWidth;
-              return Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.md,
-                children: [
-                  _WorkoutMetric(
-                    width: tileWidth,
-                    value: detail.exercises.length.toString(),
-                    label: AppStrings.movements,
-                  ),
-                  _WorkoutMetric(
-                    width: tileWidth,
-                    value: setCount.toString(),
-                    label: AppStrings.workoutTotalSets,
-                  ),
-                  _WorkoutMetric(
-                    width: tileWidth,
-                    value: detail.durationMinutes > 0
-                        ? '${detail.durationMinutes} ${AppStrings.durationUnit}'
-                        : AppStrings.unavailableValue,
-                    label: AppStrings.workoutEstimatedDuration,
-                  ),
-                ],
-              );
-            },
-          ),
-          if (detail.focusAreas.trim().isNotEmpty) ...[
-            AppWhiteSpace.hLg,
-            Text(
-              '${AppStrings.focusLabel}: ${detail.focusAreas}',
-              style: WorkoutDetailStyle.small(context),
-            ),
-          ],
+          AppWhiteSpace.hSm,
         ],
-      ),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            _SummaryChip(
+              label: WorkoutDetailStrings.exercises(detail.exercises.length),
+            ),
+            if (detail.durationMinutes > 0)
+              _SummaryChip(
+                label: WorkoutDetailStrings.minutes(detail.durationMinutes),
+              ),
+            _SummaryChip(label: WorkoutDetailStrings.workingSets(workingSets)),
+            if (detail.focusAreas.trim().isNotEmpty)
+              _SummaryChip(label: detail.focusAreas.trim()),
+          ],
+        ),
+      ],
     );
   }
 }
 
-class _WorkoutMetric extends StatelessWidget {
-  const _WorkoutMetric({
-    required this.width,
-    required this.value,
-    required this.label,
-  });
+class _SummaryChip extends StatelessWidget {
+  const _SummaryChip({required this.label});
 
-  final double width;
-  final String value;
   final String label;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(value, style: WorkoutDetailStyle.heading(context)),
-          AppWhiteSpace.hXs,
-          Text(label, style: WorkoutDetailStyle.caption(context)),
-        ],
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppWorkoutDetailTokens.chipHorizontal,
+      vertical: AppWorkoutDetailTokens.chipVertical,
+    ),
+    decoration: BoxDecoration(
+      color: context.semanticColors.surface2,
+      borderRadius: BorderRadius.circular(AppWorkoutDetailTokens.chipRadius),
+    ),
+    child: Text(
+      label,
+      style: AppTextStyles.labelSm.copyWith(
+        color: context.colorScheme.onSurface,
       ),
-    );
-  }
+    ),
+  );
 }
 
-class _WorkoutAction extends StatelessWidget {
-  const _WorkoutAction({
+class _WorkoutFooter extends StatelessWidget {
+  const _WorkoutFooter({
     required this.state,
     required this.isBusy,
-    required this.onPressed,
+    required this.onStart,
+    required this.onShare,
   });
 
   final WorkoutDetailButtonState state;
   final bool isBusy;
-  final VoidCallback onPressed;
+  final VoidCallback? onStart;
+  final VoidCallback? onShare;
 
   @override
   Widget build(BuildContext context) {
-    final foreground = WorkoutDetailStyle.actionForeground(context);
+    final cs = context.colorScheme;
     return ColoredBox(
-      color: context.colorScheme.surface,
+      color: cs.surface,
       child: SafeArea(
         top: false,
-        bottom: false,
         child: Center(
           heightFactor: 1,
           child: ConstrainedBox(
@@ -433,64 +350,73 @@ class _WorkoutAction extends StatelessWidget {
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
+                horizontal: AppAccountTokens.pagePadding,
                 vertical: AppSpacing.md,
               ),
-              child: FilledButton(
-                key: const Key('workout_detail_primary_action'),
-                onPressed: isBusy ? null : onPressed,
-                style: FilledButton.styleFrom(
-                  backgroundColor: WorkoutDetailStyle.actionFill(context),
-                  foregroundColor: foreground,
-                  disabledBackgroundColor:
-                      context.colorScheme.surfaceContainerHigh,
-                  disabledForegroundColor: context.colorScheme.onSurfaceVariant,
-                  minimumSize: const Size.fromHeight(
-                    AppWorkoutDetailTokens.controlSize + AppSpacing.sm,
-                  ),
-                  textStyle: WorkoutDetailStyle.label(
-                    context,
-                  ).copyWith(inherit: false),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.md,
-                  ),
-                  shape: const StadiumBorder(),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (isBusy)
-                      SizedBox(
-                        width: AppSizing.iconSm,
-                        height: AppSizing.iconSm,
-                        child: CircularProgressIndicator(
-                          strokeWidth: AppSizing.strokeWidth,
-                          color: context.colorScheme.onSurfaceVariant,
-                          semanticsLabel: AppStrings.loading,
+              child: Row(
+                children: [
+                  if (onShare != null)
+                    IconButton(
+                      key: const Key('workout_detail_share'),
+                      tooltip: WorkoutDetailStrings.shareWorkout,
+                      onPressed: onShare,
+                      style: IconButton.styleFrom(
+                        backgroundColor: context.semanticColors.surface2,
+                        fixedSize: const Size.square(
+                          AppWorkoutDetailTokens.footerButton,
                         ),
-                      )
-                    else
-                      SvgPicture.asset(
-                        OutlinedSvgAssets.play,
+                      ),
+                      icon: SvgPicture.asset(
+                        OutlinedSvgAssets.arrowUpTray,
                         width: AppSizing.iconSm,
                         height: AppSizing.iconSm,
                         colorFilter: ColorFilter.mode(
-                          foreground,
+                          cs.onSurface,
                           BlendMode.srcIn,
                         ),
                       ),
-                    AppWhiteSpace.wSm,
-                    Flexible(
-                      child: Text(
-                        state == WorkoutDetailButtonState.resume
-                            ? AppStrings.resumeWorkout
-                            : AppStrings.startWorkout,
-                        textAlign: TextAlign.center,
+                    ),
+                  if (onShare != null && onStart != null)
+                    const SizedBox(width: AppSpacing.compact),
+                  if (onStart != null)
+                    Expanded(
+                      child: FilledButton(
+                        key: const Key('workout_detail_primary_action'),
+                        onPressed: isBusy ? null : onStart,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: cs.primary,
+                          foregroundColor: cs.onPrimary,
+                          disabledBackgroundColor:
+                              context.semanticColors.surface2,
+                          disabledForegroundColor: cs.onSurfaceVariant,
+                          minimumSize: const Size.fromHeight(
+                            AppWorkoutDetailTokens.footerButton,
+                          ),
+                          textStyle: AppTextStyles.bodyMd.copyWith(
+                            fontSize: AppFontSizes.md,
+                            fontWeight: FontWeight.w600,
+                            inherit: false,
+                          ),
+                          shape: const StadiumBorder(),
+                        ),
+                        child: isBusy
+                            ? SizedBox.square(
+                                dimension: AppSizing.iconSm,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: AppSizing.strokeWidth,
+                                  color: cs.onSurfaceVariant,
+                                  semanticsLabel: AppStrings.loading,
+                                ),
+                              )
+                            : Text(
+                                state == WorkoutDetailButtonState.resume
+                                    ? AppStrings.resumeWorkout
+                                    : AppStrings.startWorkout,
+                                textAlign: TextAlign.center,
+                              ),
                       ),
                     ),
-                  ],
-                ),
+                ],
               ),
             ),
           ),

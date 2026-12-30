@@ -1,3 +1,5 @@
+import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/workout_execution/data/weight_suggestion_repository.dart';
 import 'package:aedify/features/workout_execution/domain/weight_suggestion.dart';
@@ -72,6 +74,12 @@ abstract final class WeightSuggestionProviders {
                     set: request.set,
                     target: target,
                     now: ref.watch(clockProvider)(),
+                    unit:
+                        ref
+                            .watch(AnalyticsViewProviders.unitsProvider)
+                            .asData
+                            ?.value ??
+                        PreferredUnit.metric,
                   ),
           ),
         );

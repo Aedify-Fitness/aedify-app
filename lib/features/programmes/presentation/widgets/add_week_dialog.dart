@@ -1,29 +1,29 @@
-import 'package:flutter/material.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
-import 'package:aedify/shared/theme/context_extensions.dart';
+import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+/// "Add week" (design: DlgAddWeek). Pops `true` to add.
 class AddWeekDialog extends StatelessWidget {
   const AddWeekDialog({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text(AppStrings.addWeek),
-      content: const Text(AppStrings.addWeekContent),
+    return AppDialog(
+      icon: OutlinedSvgAssets.calendar,
+      tone: AppDialogTone.iris,
+      title: AppStrings.addWeek,
+      message: AppStrings.addWeekContent,
       actions: [
-        TextButton(
-          onPressed: () => context.pop(false),
-          child: Text(
-            AppStrings.cancel,
-            style: context.textTheme.labelLarge?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        TextButton(
+        AppDialogAction(
+          label: AppStrings.addWeek,
+          style: AppDialogActionStyle.primary,
           onPressed: () => context.pop(true),
-          child: const Text(AppStrings.addWeek),
+        ),
+        AppDialogAction(
+          label: AppStrings.cancel,
+          onPressed: () => context.pop(false),
         ),
       ],
     );

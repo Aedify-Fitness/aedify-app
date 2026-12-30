@@ -37,6 +37,28 @@ class SavedWorkoutDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  Future<void> setFavorite({
+    required String id,
+    required bool isFavorite,
+  }) async {
+    await (update(savedWorkouts)..where((t) => t.id.equals(id))).write(
+      SavedWorkoutsCompanion(isFavorite: Value(isFavorite)),
+    );
+  }
+
+  Future<void> restoreSavedWorkout({
+    required String id,
+    required DateTime updatedAt,
+  }) async {
+    await (update(savedWorkouts)..where((t) => t.id.equals(id))).write(
+      SavedWorkoutsCompanion(
+        status: const Value('active'),
+        archivedAt: const Value(null),
+        updatedAt: Value(updatedAt),
+      ),
+    );
+  }
+
   Future<void> softDeleteById({
     required String id,
     required DateTime deletedAt,

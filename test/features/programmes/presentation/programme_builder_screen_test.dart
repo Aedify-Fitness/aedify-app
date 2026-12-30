@@ -1,6 +1,7 @@
+import 'package:aedify/shared/constants/dialog_strings.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import '../../../app/m3/fake_m3_dependencies.dart';
 import 'package:aedify/features/profile/domain/profile_edit_draft.dart';
-import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/features/programmes/domain/programme_training_block_draft.dart';
 import 'package:aedify/features/workout_builder/application/load_workout_draft_use_case.dart';
 import 'package:aedify/features/workout_builder/application/workout_builder_state.dart';
@@ -36,6 +37,12 @@ import 'package:aedify/shared/domain/goal_tag.dart';
 import 'package:aedify/shared/domain/program_status.dart';
 import 'package:aedify/shared/domain/training_day.dart';
 import 'package:aedify/shared/domain/workout_source.dart';
+import 'package:aedify/features/programmes/presentation/programme_builder_strings.dart';
+import 'package:aedify/features/programmes/presentation/widgets/programme_builder_details_page.dart';
+import 'package:aedify/features/workout_builder/presentation/widgets/builder_set_grid.dart';
+import 'package:aedify/shared/domain/equipment_tag.dart';
+import 'package:aedify/shared/theme/app_spacing.dart';
+import 'package:aedify/features/programmes/data/programme_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,6 +150,13 @@ class _Fixtures {
   }
 }
 
+Future<void> _openActiveEdit(WidgetTester tester, _Harness harness) async {
+  addTearDown(harness.router.dispose);
+  await tester.pumpWidget(harness.app());
+  await tester.pumpAndSettle();
+  expect(find.text(DialogStrings.activeProgramTitle), findsOneWidget);
+}
+
 class _Load implements LoadProgrammeBuilderDraftUseCase {
   _Load(this.draft);
   final ProgrammeBuilderDraft draft;
@@ -173,8 +187,47 @@ class _Workouts implements ListSavedWorkoutsUseCase {
 }
 
 class _Programmes implements ListProgrammesUseCase {
+  final items = <ProgrammeListItem>[];
+
   @override
-  Future<List<ProgrammeListItem>> execute() async => [];
+  Future<List<ProgrammeListItem>> execute() async => [...items];
+}
+
+/// Records activations and reflects them in [_Programmes].
+class _ProgrammeRepository extends Fake implements ProgrammeRepository {
+  _ProgrammeRepository(this.programmes);
+
+  final _Programmes programmes;
+  final activated = <String>[];
+
+  @override
+  Future<void> activateProgramme(String id) async {
+    activated.add(id);
+    final updated = [
+      for (final item in programmes.items)
+        ProgrammeListItem(
+          id: item.id,
+          name: item.name,
+          status: item.status,
+          active: false,
+          weeksTotal: item.weeksTotal,
+          daysPerWeek: item.daysPerWeek,
+          updatedAt: item.updatedAt,
+        ),
+      ProgrammeListItem(
+        id: id,
+        name: 'Training Programme',
+        status: ProgramStatus.active,
+        active: true,
+        weeksTotal: 1,
+        daysPerWeek: 1,
+        updatedAt: DateTime(2026, 12, 1),
+      ),
+    ];
+    programmes.items
+      ..clear()
+      ..addAll(updated);
+  }
 }
 
 class _ProgrammeWorkoutRepository implements SavedWorkoutRepository {
@@ -193,19 +246,41 @@ class _ProgrammeWorkoutRepository implements SavedWorkoutRepository {
 
   @override
   Future<void> archiveSavedWorkout(String id) async {}
+
+  @override
+  Future<void> setSavedWorkoutFavorite(
+    String id, {
+    required bool isFavorite,
+  }) async {}
+
+  @override
+  Future<void> restoreSavedWorkout(String id) async {}
   @override
   Future<void> deleteSavedWorkout(String id) async {}
 }
 
 class _Harness {
-  _Harness({ProgrammeBuilderDraft? draft, this.dark = false, this.scale = 1})
-    : load = _Load(draft ?? _Fixtures.draft());
+  _Harness({
+    ProgrammeBuilderDraft? draft,
+    this.dark = false,
+    this.scale = 1,
+    this.edit = false,
+    this.focus,
+  }) : load = _Load(draft ?? _Fixtures.draft());
+  final programmes = _Programmes();
+  late final programmeRepository = _ProgrammeRepository(programmes);
   final _Load load;
   final save = _Save();
   final workouts = _ProgrammeWorkoutRepository();
   final profile = FakeProfileRepository();
   final bool dark;
   final double scale;
+
+  /// Opens the builder in edit mode for programme 'programme'.
+  final bool edit;
+
+  /// Where edit mode opens, as the calendar's Select day passes it.
+  final ProgrammeBuilderFocus? focus;
   late final router = GoRouter(
     initialLocation: '/builder',
     routes: [
@@ -220,7 +295,12 @@ class _Harness {
         routes: [
           GoRoute(
             path: 'builder',
-            builder: (_, _) => ProgrammeBuilderScreen.create(),
+            builder: (_, _) => edit
+                ? ProgrammeBuilderScreen.edit(
+                    programmeId: 'programme',
+                    focus: focus,
+                  )
+                : ProgrammeBuilderScreen.create(),
           ),
         ],
       ),
@@ -239,8 +319,9 @@ class _Harness {
       AppProviders.listSavedWorkoutsUseCaseProvider.overrideWithValue(
         _Workouts(),
       ),
-      AppProviders.listProgrammesUseCaseProvider.overrideWithValue(
-        _Programmes(),
+      AppProviders.listProgrammesUseCaseProvider.overrideWithValue(programmes),
+      AppProviders.programmeRepositoryProvider.overrideWithValue(
+        programmeRepository,
       ),
       AppProviders.loadProgrammeBuilderDraftUseCaseProvider.overrideWithValue(
         load,
@@ -277,13 +358,6 @@ class _Harness {
 class _Driver {
   _Driver._();
 
-  static Finder workoutDays(String weekId) => find.byWidgetPredicate((widget) {
-    final key = widget.key;
-    return widget is KeyedSubtree &&
-        key is ValueKey<String> &&
-        key.value.startsWith('programme_workout_day_${weekId}_');
-  });
-
   static void viewport(WidgetTester tester, Size size) {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -298,14 +372,8 @@ class _Driver {
   }
 
   static Future<void> createTemplateFromMonday(WidgetTester tester) async {
-    final assignment = find.widgetWithText(OutlinedButton, 'Push Day');
-    if (assignment.evaluate().isEmpty) {
-      await tester.tap(find.text('Monday'));
-      await tester.pumpAndSettle();
-    }
-    await tester.ensureVisible(assignment);
-    await tester.tap(assignment);
-    await tester.pumpAndSettle();
+    await openDay(tester, 0, 'monday');
+    await tapKey(tester, 'programme_day_slot_0');
     await tester.tap(
       find.descendant(
         of: find.byType(TemplateReassignmentBottomSheet),
@@ -315,6 +383,61 @@ class _Driver {
     await tester.pumpAndSettle();
     expect(find.byType(WorkoutBuilderScreen), findsOneWidget);
   }
+
+  static final Finder back = find.byKey(const ValueKey('app_page_back'));
+
+  static FilledButton nextButton(WidgetTester tester) =>
+      tester.widget<FilledButton>(
+        find.byKey(const ValueKey('programme_builder_next')),
+      );
+
+  static Finder dialogText(String text) =>
+      find.descendant(of: find.byType(AppDialog), matching: find.text(text));
+
+  static Future<void> tapFinder(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  static Future<void> tapKey(WidgetTester tester, String key) =>
+      tapFinder(tester, find.byKey(ValueKey(key)));
+
+  static Future<void> step(WidgetTester tester, int index) =>
+      tapKey(tester, 'programme_step_$index');
+
+  /// Opens the schedule day sheet for [day] of the week at [weekIndex].
+  static Future<void> openDay(WidgetTester tester, int weekIndex, String day) =>
+      tapKey(tester, 'programme_schedule_${weekIndex}_$day');
+
+  /// Makes [day] a training day (no workout yet) or a rest day.
+  static Future<void> setTrainingDay(
+    WidgetTester tester,
+    int weekIndex,
+    String day, {
+    required bool training,
+  }) async {
+    await openDay(tester, weekIndex, day);
+    await tapKey(
+      tester,
+      training ? 'programme_day_training' : 'programme_day_rest',
+    );
+  }
+
+  static bool repeated(WidgetTester tester) => tester
+      .widget<AppTogglePill>(
+        find.byKey(const ValueKey('programme_repeat_selected_workout')),
+      )
+      .value;
+
+  static Future<void> closeSheet(WidgetTester tester) async {
+    await tester.tap(find.byTooltip(AppStrings.close).last);
+    await tester.pumpAndSettle();
+  }
+
+  static Set<TrainingDay> blockDays(_Harness harness, WidgetTester tester) =>
+      harness.current(tester).trainingBlocks.single.trainingDays.toSet();
 
   static Future<void> authorProgrammeWorkout(
     WidgetTester tester,
@@ -383,6 +506,170 @@ class _Driver {
 }
 
 void main() {
+  group('publishing a draft programme', () {
+    _Harness draftHarness() => _Harness(
+      draft: _Fixtures.draft(
+        assigned: true,
+      ).copyWith(status: ProgramStatus.draft),
+    );
+
+    Future<void> openPublish(WidgetTester tester, _Harness harness) async {
+      _Driver.viewport(tester, const Size(390, 1000));
+      await _Driver.load(tester, harness);
+      await _Driver.step(tester, 4);
+      await _Driver.tapKey(tester, 'programme_builder_publish');
+    }
+
+    testWidgets('asks before saving, and dismissing saves nothing', (
+      tester,
+    ) async {
+      final harness = draftHarness();
+      await openPublish(tester, harness);
+      expect(find.text(DialogStrings.readyToPublishTitle), findsOneWidget);
+      expect(
+        find.text(
+          DialogStrings.readyToPublishMessage(
+            programName: 'Training Programme',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(harness.save.calls, 0);
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(harness.save.calls, 0);
+      expect(find.byType(ProgrammeBuilderScreen), findsOneWidget);
+    });
+
+    testWidgets('Publish only saves without activating', (tester) async {
+      final harness = draftHarness();
+      await openPublish(tester, harness);
+      await _Driver.tapKey(tester, 'programme_publish_only');
+      expect(harness.save.calls, 1);
+      expect(harness.save.lastDraft!.status, ProgramStatus.inactive);
+      expect(harness.programmeRepository.activated, isEmpty);
+      expect(find.text(AppStrings.programmeSaved), findsOneWidget);
+    });
+
+    testWidgets('Publish and make active activates the saved programme', (
+      tester,
+    ) async {
+      final harness = draftHarness();
+      await openPublish(tester, harness);
+      await _Driver.tapKey(tester, 'programme_publish_activate');
+      expect(harness.save.calls, 1);
+      expect(harness.programmeRepository.activated, ['programme']);
+      expect(find.text(AppStrings.programmeActivated), findsOneWidget);
+    });
+
+    testWidgets('names the programme that stops being active', (tester) async {
+      final harness = draftHarness();
+      harness.programmes.items.add(
+        ProgrammeListItem(
+          id: 'current',
+          name: 'Current plan',
+          status: ProgramStatus.active,
+          active: true,
+          weeksTotal: 4,
+          daysPerWeek: 3,
+          updatedAt: DateTime(2026, 11, 1),
+        ),
+      );
+      await openPublish(tester, harness);
+      expect(
+        find.text(
+          DialogStrings.readyToPublishMessage(
+            programName: 'Training Programme',
+            currentActiveName: 'Current plan',
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an invalid draft shows its errors instead of asking', (
+      tester,
+    ) async {
+      final harness = _Harness(
+        draft: _Fixtures.draft(
+          assigned: true,
+        ).copyWith(status: ProgramStatus.draft, name: ''),
+      );
+      _Driver.viewport(tester, const Size(390, 1000));
+      await _Driver.load(tester, harness);
+      final container = harness.container(tester);
+      final controller = container.read(
+        AppProviders.programmeBuilderControllerProvider(
+          _Harness.argument,
+        ).notifier,
+      );
+      expect(controller.checkPublishable(), isFalse);
+      await tester.pumpAndSettle();
+      expect(find.text(DialogStrings.readyToPublishTitle), findsNothing);
+      expect(
+        container
+            .read(
+              AppProviders.programmeBuilderControllerProvider(
+                _Harness.argument,
+              ),
+            )
+            .requireValue
+            .hasValidationErrors,
+        isTrue,
+      );
+    });
+  });
+
+  group('editing the active programme', () {
+    testWidgets('a focus opens Define workouts at that day', (tester) async {
+      final harness = _Harness(
+        edit: true,
+        focus: (weekNumber: 1, dayIndex: 0),
+        draft: _Fixtures.draft(assigned: true),
+      );
+      addTearDown(harness.router.dispose);
+      await tester.pumpWidget(harness.app());
+      await tester.pumpAndSettle();
+      expect(find.text(ProgrammeBuilderStrings.workoutsTitle), findsOneWidget);
+      expect(find.textContaining('Push Day'), findsWidgets);
+    });
+
+    testWidgets('a focus past the last week stays on Details', (tester) async {
+      final harness = _Harness(
+        edit: true,
+        focus: (weekNumber: 9, dayIndex: 0),
+        draft: _Fixtures.draft(assigned: true),
+      );
+      addTearDown(harness.router.dispose);
+      await tester.pumpWidget(harness.app());
+      await tester.pumpAndSettle();
+      expect(find.text(ProgrammeBuilderStrings.workoutsTitle), findsNothing);
+    });
+
+    testWidgets('Continue editing keeps the builder open', (tester) async {
+      final harness = _Harness(
+        edit: true,
+        draft: _Fixtures.draft(assigned: true).copyWith(active: true),
+      );
+      await _openActiveEdit(tester, harness);
+      await tester.tap(find.text(DialogStrings.continueEditing));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProgrammeBuilderScreen), findsOneWidget);
+    });
+
+    testWidgets('Cancel leaves the builder', (tester) async {
+      final harness = _Harness(
+        edit: true,
+        draft: _Fixtures.draft(assigned: true).copyWith(active: true),
+      );
+      await _openActiveEdit(tester, harness);
+      await tester.tap(_Driver.dialogText(AppStrings.cancel));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProgrammeBuilderScreen), findsNothing);
+      expect(find.text('Library'), findsOneWidget);
+    });
+  });
+
   testWidgets(
     'day-card repetition confirms once and hides when the weekday matches across the block',
     (tester) async {
@@ -407,33 +694,25 @@ void main() {
       );
       await _Driver.load(tester, harness);
       await _Driver.openSchedule(tester);
-      final monday = find.byKey(const ValueKey('programme_schedule_0_monday'));
-      await tester.ensureVisible(monday);
-      await tester.tap(
-        find.descendant(of: monday, matching: find.text('Monday')),
-      );
-      await tester.pumpAndSettle();
-      final repeat = find.descendant(
-        of: monday,
-        matching: find.text(AppStrings.programmeRepeatInBlock),
-      );
-      await tester.ensureVisible(repeat);
-      await tester.tap(repeat);
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget);
+      await _Driver.openDay(tester, 0, 'monday');
+      final repeat = find.byKey(const ValueKey('programme_day_repeat_0'));
+      await _Driver.tapFinder(tester, repeat);
+      expect(find.byType(AppDialog), findsOneWidget);
       final before = harness.current(tester);
       await tester.tap(find.text(AppStrings.programmeCustomDay));
       await tester.pumpAndSettle();
       expect(harness.current(tester), same(before));
+      await _Driver.openDay(tester, 0, 'monday');
       expect(repeat, findsOneWidget);
-      await tester.tap(repeat);
-      await tester.pumpAndSettle();
+      await _Driver.tapFinder(tester, repeat);
       await tester.tap(
         find.widgetWithText(FilledButton, AppStrings.programmeRepeatInBlock),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(AppDialog), findsNothing);
+      await _Driver.openDay(tester, 0, 'monday');
       expect(repeat, findsNothing);
+      await _Driver.closeSheet(tester);
       final provider = AppProviders.programmeBuilderControllerProvider(
         _Harness.argument,
       );
@@ -452,6 +731,7 @@ void main() {
             source.exercises.first.copyWith(notes: 'Custom now'),
           );
       await tester.pumpAndSettle();
+      await _Driver.openDay(tester, 0, 'monday');
       expect(repeat, findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -493,20 +773,9 @@ void main() {
         );
         await _Driver.load(tester, harness);
         await _Driver.openSchedule(tester);
-        final monday = find.byKey(
-          const ValueKey('programme_schedule_0_monday'),
-        );
-        final day = find.descendant(of: monday, matching: find.text('Monday'));
-        await tester.ensureVisible(day);
-        await tester.tap(day);
-        await tester.pumpAndSettle();
-        final pick = find.descendant(
-          of: monday,
-          matching: find.text('Push Day'),
-        );
-        await tester.ensureVisible(pick);
-        await tester.tap(pick);
-        await tester.pumpAndSettle();
+        await _Driver.openDay(tester, 0, 'monday');
+        expect(tester.takeException(), isNull);
+        await _Driver.tapKey(tester, 'programme_day_slot_0');
         final scope = find.widgetWithText(
           ChoiceChip,
           AppStrings.programmeRepeatInBlock,
@@ -525,8 +794,8 @@ void main() {
         await tester.tap(repeat);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(repeat, findsNothing);
+        expect(find.byType(AppDialog), findsNothing);
+        expect(_Driver.repeated(tester), isTrue);
         expect(tester.takeException(), isNull);
       },
     );
@@ -552,16 +821,8 @@ void main() {
       final harness = _Harness(draft: draft);
       await _Driver.load(tester, harness);
       await _Driver.openSchedule(tester);
-      final monday = find.byKey(const ValueKey('programme_schedule_0_monday'));
-      await tester.ensureVisible(monday);
-      await tester.tap(
-        find.descendant(of: monday, matching: find.text('Monday')),
-      );
-      await tester.pumpAndSettle();
-      final pick = find.descendant(of: monday, matching: find.text('Push Day'));
-      await tester.ensureVisible(pick);
-      await tester.tap(pick);
-      await tester.pumpAndSettle();
+      await _Driver.openDay(tester, 0, 'monday');
+      await _Driver.tapKey(tester, 'programme_day_slot_0');
       expect(
         tester
             .widget<ChoiceChip>(
@@ -581,15 +842,14 @@ void main() {
       final before = harness.current(tester);
       await tester.tap(choose);
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(AppDialog), findsNothing);
+      await _Driver.openDay(tester, 0, 'monday');
       expect(
-        find.descendant(
-          of: monday,
-          matching: find.text(AppStrings.programmeRepeatInBlock),
-        ),
+        find.byKey(const ValueKey('programme_day_repeat_0')),
         findsNothing,
       );
-      var after = harness.current(tester);
+      await _Driver.closeSheet(tester);
+      final after = harness.current(tester);
       expect(
         after.weeks![1].slots!.single.template!.id,
         isNot(before.weeks![1].slots!.single.template!.id),
@@ -599,7 +859,7 @@ void main() {
       final repeat = find.byKey(
         const ValueKey('programme_repeat_selected_workout'),
       );
-      expect(repeat, findsNothing);
+      expect(_Driver.repeated(tester), isTrue);
       final source = harness
           .current(tester)
           .weeks!
@@ -619,13 +879,13 @@ void main() {
             source.exercises.first.copyWith(notes: 'Custom afterwards'),
           );
       await tester.pumpAndSettle();
-      expect(repeat, findsOneWidget);
+      expect(_Driver.repeated(tester), isFalse);
       await tester.ensureVisible(repeat);
       final beforeDirectRepeat = harness.current(tester);
       await tester.tap(repeat);
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(repeat, findsNothing);
+      expect(find.byType(AppDialog), findsNothing);
+      expect(_Driver.repeated(tester), isTrue);
       final directRepeat = harness.current(tester);
       expect(
         directRepeat.weeks![1].slots!.single.template!.id,
@@ -655,22 +915,12 @@ void main() {
       await tester.tap(add);
       await tester.pumpAndSettle();
       final blockId = harness.current(tester).trainingBlocks.single.id;
-      for (final day in TrainingDay.values) {
-        final chip = find.byKey(
-          ValueKey('training_block_day_${blockId}_${day.name}'),
-        );
-        expect(
-          tester.widget<FilterChip>(chip).selected,
-          [TrainingDay.tuesday, TrainingDay.thursday].contains(day),
-        );
-      }
-      final tuesday = find.byKey(
-        ValueKey('training_block_day_${blockId}_tuesday'),
-      );
-      await tester.ensureVisible(tuesday);
-      await tester.tap(tuesday);
-      await tester.pumpAndSettle();
-      expect(tester.widget<FilterChip>(tuesday).selected, isFalse);
+      expect(_Driver.blockDays(harness, tester), {
+        TrainingDay.tuesday,
+        TrainingDay.thursday,
+      });
+      await _Driver.tapKey(tester, 'training_block_day_${blockId}_tuesday');
+      expect(_Driver.blockDays(harness, tester), {TrainingDay.thursday});
       expect(
         harness
             .current(tester)
@@ -714,10 +964,8 @@ void main() {
       final friday = find.byKey(
         ValueKey('training_block_day_${blockId}_friday'),
       );
-      await tester.ensureVisible(friday);
-      await tester.tap(friday);
-      await tester.pumpAndSettle();
-      expect(tester.widget<FilterChip>(friday).selected, isTrue);
+      await _Driver.tapFinder(tester, friday);
+      expect(_Driver.blockDays(harness, tester), {TrainingDay.friday});
       expect(
         harness
             .current(tester)
@@ -728,14 +976,7 @@ void main() {
         isTrue,
       );
       await _Driver.next(tester);
-      final weekFriday = find.byKey(
-        const ValueKey('programme_schedule_0_friday'),
-      );
-      await tester.ensureVisible(weekFriday);
-      await tester.tap(
-        find.descendant(of: weekFriday, matching: find.byType(AppTogglePill)),
-      );
-      await tester.pumpAndSettle();
+      await _Driver.setTrainingDay(tester, 0, 'friday', training: false);
       expect(
         harness
             .current(tester)
@@ -754,21 +995,10 @@ void main() {
             .map((slot) => slot.scheduledDayIndex),
         [0, 4],
       );
-      final blocks = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics &&
-            widget.properties.label == AppStrings.trainingBlocks,
-      );
-      await tester.tap(blocks);
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(friday);
-      expect(tester.widget<FilterChip>(friday).selected, isTrue);
-      final wednesday = find.byKey(
-        ValueKey('training_block_day_${blockId}_wednesday'),
-      );
-      await tester.ensureVisible(wednesday);
-      await tester.tap(wednesday);
-      await tester.pumpAndSettle();
+      await _Driver.step(tester, 1);
+      expect(friday, findsOneWidget);
+      expect(_Driver.blockDays(harness, tester), {TrainingDay.friday});
+      await _Driver.tapKey(tester, 'training_block_day_${blockId}_wednesday');
       expect(
         harness
             .current(tester)
@@ -820,10 +1050,10 @@ void main() {
       harness.current(tester).weeks!.single.slots!.single.template,
       isNotNull,
     );
-    expect(tester.widget<FilterChip>(monday).selected, isTrue);
+    expect(_Driver.blockDays(harness, tester), {TrainingDay.monday});
     await tester.tap(monday);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.continueLabel));
+    await tester.tap(find.text(DialogStrings.removeDay));
     await tester.pumpAndSettle();
     expect(harness.current(tester).weeks!.single.slots, isEmpty);
     expect(harness.current(tester).trainingBlocks.single.trainingDays, isEmpty);
@@ -873,27 +1103,25 @@ void main() {
       final harness = _Harness(draft: _Fixtures.draft(assigned: true));
       await _Driver.load(tester, harness);
       await _Driver.next(tester);
-      expect(find.text(AppStrings.trainingBlocks), findsOneWidget);
-      expect(find.text(AppStrings.nextWeeklySchedule), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.blocksTitle), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.nextSchedule), findsOneWidget);
       final blockId = harness.current(tester).trainingBlocks.single.id;
       final name = find.byKey(ValueKey('training_block_name_$blockId'));
       await tester.enterText(name, 'Strength phase');
-      final focus = find.byType(DropdownButtonFormField<TrainingBlockFocus>);
-      await tester.ensureVisible(focus);
-      await tester.tap(focus);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.blockFocusStrength).last);
-      await tester.pumpAndSettle();
+      await _Driver.tapKey(
+        tester,
+        'training_block_focus_${blockId}_${TrainingBlockFocus.strengthBiased.name}',
+      );
       final notes = find.byKey(ValueKey('training_block_notes_$blockId'));
       await tester.ensureVisible(notes);
       await tester.enterText(notes, 'Add load when all reps are complete');
       await tester.pumpAndSettle();
       await _Driver.next(tester);
-      expect(find.text(AppStrings.weeklySchedule), findsOneWidget);
-      expect(find.text(AppStrings.nextDefineWorkouts), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.scheduleTitle), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.nextWorkouts), findsOneWidget);
       await _Driver.next(tester);
-      expect(find.text(AppStrings.defineWorkouts), findsOneWidget);
-      expect(find.text(AppStrings.nextReviewAndPublish), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.workoutsTitle), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.nextReview), findsOneWidget);
       await _Driver.next(tester);
       expect(
         find.byKey(const ValueKey('programme_builder_publish')),
@@ -936,7 +1164,7 @@ void main() {
       expect(first.name, isEmpty);
       expect(tester.widget<FilledButton>(next).onPressed, isNull);
       expect(
-        find.text(AppStrings.trainingBlockWeekRange(1, 4)),
+        find.textContaining(AppStrings.trainingBlockWeekRange(1, 4)),
         findsOneWidget,
       );
       final name = find.byKey(ValueKey('training_block_name_${first.id}'));
@@ -944,13 +1172,7 @@ void main() {
       await tester.enterText(name, ' ');
       await tester.pumpAndSettle();
       expect(tester.widget<FilledButton>(next).onPressed, isNull);
-      final schedule = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics &&
-            widget.properties.label == AppStrings.weeklySchedule,
-      );
-      await tester.tap(schedule);
-      await tester.pumpAndSettle();
+      await _Driver.step(tester, 2);
       expect(find.text(AppStrings.trainingBlockNameRequired), findsOneWidget);
       await tester.enterText(name, 'Volume');
       await tester.pumpAndSettle();
@@ -960,27 +1182,21 @@ void main() {
       await tester.pumpAndSettle();
       final second = harness.current(tester).trainingBlocks.last;
       expect(
-        find.text(AppStrings.trainingBlockWeekRange(5, 8)),
+        find.textContaining(AppStrings.trainingBlockWeekRange(5, 8)),
         findsOneWidget,
       );
-      final increase = find.byKey(
-        ValueKey('training_block_increase_${first.id}'),
-      );
-      await tester.ensureVisible(increase);
-      await tester.tap(increase);
-      await tester.pumpAndSettle();
+      await _Driver.tapKey(tester, 'training_block_row_${first.id}');
+      await _Driver.tapKey(tester, 'training_block_increase_${first.id}');
       expect(
-        find.text(AppStrings.trainingBlockWeekRange(6, 9)),
+        find.textContaining(AppStrings.trainingBlockWeekRange(6, 9)),
         findsOneWidget,
       );
-      final remove = find.byKey(ValueKey('training_block_remove_${second.id}'));
-      await tester.ensureVisible(remove);
-      await tester.tap(remove);
-      await tester.pumpAndSettle();
+      await _Driver.tapKey(tester, 'training_block_row_${second.id}');
+      await _Driver.tapKey(tester, 'training_block_remove_${second.id}');
       expect(harness.current(tester).trainingBlocks, hasLength(1));
       expect(harness.current(tester).weeks, hasLength(5));
       await _Driver.next(tester);
-      expect(find.text(AppStrings.weeklySchedule), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.scheduleTitle), findsOneWidget);
       expect(tester.widget<FilledButton>(next).onPressed, isNull);
       expect(tester.takeException(), isNull);
     },
@@ -1011,44 +1227,25 @@ void main() {
         find.text(AppStrings.programmeWeekNeedsWorkoutDay(2)),
         findsOneWidget,
       );
-      final training = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics &&
-            widget.properties.label == AppStrings.defineWorkouts,
-      );
-      await tester.tap(training);
-      await tester.pumpAndSettle();
+      await _Driver.step(tester, 3);
       expect(
-        find.byKey(const ValueKey('programme_schedule_week_1')),
+        find.byKey(const ValueKey('programme_schedule_1_monday')),
         findsOneWidget,
       );
       expect(
         find.byKey(const ValueKey('programme_builder_publish')),
         findsNothing,
       );
-      final tuesday = find.byKey(
-        const ValueKey('programme_schedule_1_tuesday'),
-      );
-      await tester.ensureVisible(tuesday);
-      await tester.tap(
-        find.descendant(of: tuesday, matching: find.byType(AppTogglePill)),
-      );
-      await tester.pumpAndSettle();
+      await _Driver.setTrainingDay(tester, 1, 'tuesday', training: true);
       expect(tester.widget<FilledButton>(next).onPressed, isNotNull);
       await _Driver.next(tester);
-      expect(find.text(AppStrings.defineWorkouts), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.workoutsTitle), findsOneWidget);
       expect(tester.widget<FilledButton>(next).onPressed, isNull);
       expect(
         find.text(AppStrings.programmeDayNeedsWorkout(2, 'Tuesday')),
         findsOneWidget,
       );
-      final review = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics &&
-            widget.properties.label == AppStrings.reviewAndPublish,
-      );
-      await tester.tap(review);
-      await tester.pumpAndSettle();
+      await _Driver.step(tester, 4);
       expect(
         find.byKey(const ValueKey('programme_builder_publish')),
         findsNothing,
@@ -1090,13 +1287,7 @@ void main() {
       final next = find.byKey(const ValueKey('programme_builder_next'));
       expect(tester.widget<FilledButton>(next).onPressed, isNull);
       expect(find.text(AppStrings.addAtLeastOneWeek), findsOneWidget);
-      final review = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics &&
-            widget.properties.label == AppStrings.reviewAndPublish,
-      );
-      await tester.tap(review);
-      await tester.pumpAndSettle();
+      await _Driver.step(tester, 4);
       expect(find.text(AppStrings.trainingBlocksRequired), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey('programme_add_training_block')),
@@ -1118,69 +1309,50 @@ void main() {
         find.byKey(const ValueKey('programme_builder_publish')),
         findsNothing,
       );
-      final monday = find.byKey(const ValueKey('programme_schedule_0_monday'));
-      await tester.ensureVisible(monday);
-      await tester.tap(
-        find.descendant(of: monday, matching: find.byType(AppTogglePill)),
-      );
-      await tester.pumpAndSettle();
+      await _Driver.setTrainingDay(tester, 0, 'monday', training: true);
       await _Driver.next(tester);
       expect(tester.widget<FilledButton>(next).onPressed, isNull);
-      final remove = find.byTooltip(AppStrings.removeWorkoutDay('Monday'));
-      await tester.ensureVisible(remove);
-      await tester.tap(remove);
-      await tester.pumpAndSettle();
+      await _Driver.step(tester, 2);
+      await _Driver.setTrainingDay(tester, 0, 'monday', training: false);
       expect(
         find.text(AppStrings.programmeWeekNeedsWorkoutDay(1)),
         findsOneWidget,
       );
-      final schedule = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics &&
-            widget.properties.label == AppStrings.weeklySchedule,
-      );
-      await tester.tap(schedule);
-      await tester.pumpAndSettle();
-      expect(find.text(AppStrings.weeklySchedule), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.scheduleTitle), findsOneWidget);
       expect(tester.widget<FilledButton>(next).onPressed, isNull);
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'Training Blocks removes the selected workout and saves remaining days',
+    'a schedule rest day removes its workout and the programme saves the rest',
     (tester) async {
       _Driver.viewport(tester, const Size(390, 1000));
       final harness = _Harness(draft: _Fixtures.workouts());
       await _Driver.load(tester, harness);
       await _Driver.openWorkouts(tester);
-      final pull = find.byKey(const ValueKey('programme_template_pull'));
-      await tester.ensureVisible(pull);
-      await tester.tap(pull);
-      await tester.pumpAndSettle();
+      await _Driver.tapKey(tester, 'programme_template_pull');
       expect(
-        find.byKey(const ValueKey('programme_config_row')),
+        find.byKey(const ValueKey('programme_workout_card_pull')),
         findsOneWidget,
       );
-      final remove = find.byTooltip(AppStrings.removeWorkoutDay('Wednesday'));
-      await tester.ensureVisible(remove);
-      expect(tester.getSize(remove).shortestSide, greaterThanOrEqualTo(48));
-      await tester.tap(remove);
-      await tester.pumpAndSettle();
+      await _Driver.step(tester, 2);
+      await _Driver.setTrainingDay(tester, 0, 'wednesday', training: false);
       final slots = harness.current(tester).weeks!.single.slots!;
       expect(slots, hasLength(1));
       expect(slots.single.scheduledDay, TrainingDay.monday);
-      expect(_Driver.workoutDays('week'), findsOneWidget);
+      await _Driver.next(tester);
       expect(
-        find.byKey(const ValueKey('programme_config_exercise')),
+        find.byKey(const ValueKey('programme_template_push')),
         findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('programme_template_pull')),
+        findsNothing,
       );
       expect(find.byType(TemplateReassignmentBottomSheet), findsNothing);
       await _Driver.next(tester);
-      final save = find.byKey(const ValueKey('programme_builder_publish'));
-      await tester.ensureVisible(save);
-      await tester.tap(save);
-      await tester.pumpAndSettle();
+      await _Driver.tapKey(tester, 'programme_builder_publish');
       expect(harness.save.calls, 1);
       expect(harness.save.lastDraft!.weeks!.single.slots, hasLength(1));
       expect(harness.workouts.saveCalls, 0);
@@ -1188,74 +1360,57 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Training Blocks removes empty and final days only in the selected week',
-    (tester) async {
-      _Driver.viewport(tester, const Size(390, 1000));
-      final draft = _Fixtures.draft(assigned: true);
-      final first = draft.weeks!.single;
-      final harness = _Harness(
-        draft: draft.copyWith(
-          weeks: [
-            first,
-            first.copyWith(
-              id: 'week-2',
-              weekNumber: 2,
-              slots: [
-                first.slots!.single,
-                const ProgrammeBuilderWorkoutSlotDraft(
-                  slotIndex: 1,
-                  scheduledDayIndex: 1,
-                  scheduledDay: TrainingDay.tuesday,
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      await _Driver.load(tester, harness);
-      await _Driver.openWorkouts(tester);
-      await tester.tap(find.byKey(const ValueKey('programme_workouts_week_0')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.programmeWeekLabel(2)).last);
-      await tester.pumpAndSettle();
-      final remove = find.byTooltip(AppStrings.removeWorkoutDay('Tuesday'));
-      await tester.ensureVisible(remove);
-      await tester.tap(remove);
-      await tester.pumpAndSettle();
-      expect(harness.current(tester).weeks!.last.slots, hasLength(1));
-      expect(find.byType(TemplateReassignmentBottomSheet), findsNothing);
-      final monday = find.byTooltip(AppStrings.removeWorkoutDay('Monday'));
-      await tester.ensureVisible(monday);
-      await tester.tap(monday);
-      await tester.pumpAndSettle();
-      final weeks = harness.current(tester).weeks!;
-      expect(weeks.first.slots, hasLength(1));
-      expect(weeks.last.slots, isEmpty);
-      expect(_Driver.workoutDays('week-2'), findsNothing);
-      expect(find.byType(WorkoutBuilderScreen), findsNothing);
-      final plus = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics &&
-            widget.properties.label == AppStrings.addWorkoutSlot,
-      );
-      await tester.ensureVisible(plus);
-      await tester.tap(plus);
-      await tester.pumpAndSettle();
-      expect(
-        harness.current(tester).weeks!.last.slots!.single.scheduledDay,
-        TrainingDay.monday,
-      );
-      expect(
-        harness.current(tester).weeks!.last.slots!.single.template,
-        isNull,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('schedule day sheet removes days only in the selected week', (
+    tester,
+  ) async {
+    _Driver.viewport(tester, const Size(390, 1000));
+    final draft = _Fixtures.draft(assigned: true);
+    final first = draft.weeks!.single;
+    final harness = _Harness(
+      draft: draft.copyWith(
+        weeks: [
+          first,
+          first.copyWith(
+            id: 'week-2',
+            weekNumber: 2,
+            slots: [
+              first.slots!.single,
+              const ProgrammeBuilderWorkoutSlotDraft(
+                slotIndex: 1,
+                scheduledDayIndex: 1,
+                scheduledDay: TrainingDay.tuesday,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    await _Driver.load(tester, harness);
+    await _Driver.openSchedule(tester);
+    await _Driver.tapKey(tester, 'programme_week_cell_2');
+    expect(
+      find.byKey(const ValueKey('programme_schedule_1_tuesday')),
+      findsOneWidget,
+    );
+    await _Driver.setTrainingDay(tester, 1, 'tuesday', training: false);
+    expect(harness.current(tester).weeks!.last.slots, hasLength(1));
+    expect(find.byType(TemplateReassignmentBottomSheet), findsNothing);
+    await _Driver.setTrainingDay(tester, 1, 'monday', training: false);
+    final weeks = harness.current(tester).weeks!;
+    expect(weeks.first.slots, hasLength(1));
+    expect(weeks.last.slots, isEmpty);
+    expect(find.byType(WorkoutBuilderScreen), findsNothing);
+    await _Driver.setTrainingDay(tester, 1, 'monday', training: true);
+    expect(
+      harness.current(tester).weeks!.last.slots!.single.scheduledDay,
+      TrainingDay.monday,
+    );
+    expect(harness.current(tester).weeks!.last.slots!.single.template, isNull);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
-    'Training Blocks + adds another blank day to the selected week when one is already unassigned',
+    'a training day without a workout appears unassigned in the same week of Define Workouts',
     (tester) async {
       _Driver.viewport(tester, const Size(390, 1000));
       final draft = _Fixtures.draft(assigned: true);
@@ -1280,39 +1435,23 @@ void main() {
         ),
       );
       await _Driver.load(tester, harness);
-      await _Driver.openWorkouts(tester);
-      final picker = find.byKey(const ValueKey('programme_workouts_week_0'));
-      await tester.tap(picker);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.programmeWeekLabel(2)).last);
-      await tester.pumpAndSettle();
-      final plus = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics &&
-            widget.properties.label == AppStrings.addWorkoutSlot,
-      );
-      await tester.ensureVisible(plus);
-      await tester.tap(plus);
-      await tester.pumpAndSettle();
+      await _Driver.openSchedule(tester);
+      await _Driver.tapKey(tester, 'programme_week_cell_2');
+      await _Driver.setTrainingDay(tester, 1, 'wednesday', training: true);
       final weeks = harness.current(tester).weeks!;
       expect(weeks.first.slots, hasLength(1));
       expect(weeks.last.slots, hasLength(3));
       expect(weeks.last.slots![1].template, isNull);
       expect(weeks.last.slots!.last.template, isNull);
       expect(weeks.last.slots!.last.scheduledDay, TrainingDay.wednesday);
+      await _Driver.next(tester);
       final tab = find.byKey(const ValueKey('programme_unassigned_week-2_2'));
       expect(tab, findsOneWidget);
       expect(tester.getRect(tab).right, lessThanOrEqualTo(390));
       expect(
-        find.text(
-          AppStrings.programmeDayTemplate(
-            'Wednesday',
-            AppStrings.selectWorkoutTemplate,
-          ),
-        ),
+        find.byKey(const ValueKey('programme_unassigned_week-2_1')),
         findsOneWidget,
       );
-      expect(_Driver.workoutDays('week-2'), findsNWidgets(3));
       expect(find.byType(WorkoutBuilderScreen), findsNothing);
       expect(find.byType(TemplateReassignmentBottomSheet), findsNothing);
       expect(harness.workouts.saveCalls, 0);
@@ -1353,27 +1492,31 @@ void main() {
       );
       await _Driver.load(tester, harness);
       await _Driver.openWorkouts(tester);
-      for (final day in ['Monday', 'Wednesday', 'Friday']) {
-        expect(
-          find.text(AppStrings.programmeDayTemplate(day, 'Push Day')),
-          findsOneWidget,
-        );
-      }
-      expect(_Driver.workoutDays('week'), findsNWidgets(3));
       var weeks = harness.current(tester).weeks!;
       expect(
         weeks.first.slots!.map((slot) => slot.template!.id).toSet(),
         hasLength(3),
       );
+      for (final slot in weeks.first.slots!) {
+        expect(
+          find.byKey(ValueKey('programme_template_${slot.template!.id}')),
+          findsOneWidget,
+        );
+      }
       final wednesday = weeks.first.slots![1].template!;
-      final tab = find.byKey(ValueKey('programme_template_${wednesday.id}'));
-      await tester.ensureVisible(tab);
-      await tester.tap(tab);
-      await tester.pumpAndSettle();
+      await _Driver.tapKey(tester, 'programme_template_${wednesday.id}');
+      expect(
+        find.byKey(ValueKey('programme_workout_card_${wednesday.id}')),
+        findsOneWidget,
+      );
+      await _Driver.tapKey(
+        tester,
+        'programme_exercise_${wednesday.exercises.single.id}',
+      );
       final weight = find.descendant(
         of: find.byKey(
           ValueKey(
-            'exercise_config_weight_${wednesday.exercises.single.sets.single.id}',
+            'builder_weight_${wednesday.exercises.single.sets.single.id}',
           ),
         ),
         matching: find.byType(TextField),
@@ -1381,10 +1524,8 @@ void main() {
       await tester.ensureVisible(weight);
       await tester.enterText(weight, '42.5');
       await tester.pumpAndSettle();
-      final addSet = find.byKey(const ValueKey('exercise_config_add_set'));
-      await tester.ensureVisible(addSet);
-      await tester.tap(addSet);
-      await tester.pumpAndSettle();
+      await _Driver.tapKey(tester, 'builder_add_set');
+      await _Driver.tapKey(tester, 'programme_exercise_done');
       weeks = harness.current(tester).weeks!;
       expect(
         weeks.first.slots![1].template!.exercises.single.sets,
@@ -1420,21 +1561,14 @@ void main() {
           30,
         );
       }
-      final weekPicker = find.byKey(
-        const ValueKey('programme_workouts_week_0'),
-      );
-      await tester.ensureVisible(weekPicker);
-      await tester.tap(weekPicker);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.programmeWeekLabel(2)).last);
-      await tester.pumpAndSettle();
+      await _Driver.tapKey(tester, 'programme_workouts_week_pill_1');
       expect(
         find.byKey(ValueKey('programme_template_${wednesday.id}')),
         findsNothing,
       );
-      for (final day in ['Monday', 'Wednesday', 'Friday']) {
+      for (final slot in harness.current(tester).weeks!.last.slots!) {
         expect(
-          find.text(AppStrings.programmeDayTemplate(day, 'Push Day')),
+          find.byKey(ValueKey('programme_template_${slot.template!.id}')),
           findsOneWidget,
         );
       }
@@ -1519,7 +1653,7 @@ void main() {
       );
       expect(unassigned, findsOneWidget);
       expect(
-        find.text(AppStrings.programmeDayTemplate('Monday', 'Push Day')),
+        find.byKey(const ValueKey('programme_template_push')),
         findsOneWidget,
       );
       await tester.ensureVisible(unassigned);
@@ -1535,13 +1669,13 @@ void main() {
       final slots = harness.current(tester).weeks!.single.slots!;
       expect(slots[1].template!.id, isNot(slots[0].template!.id));
       expect(
-        find.text(AppStrings.programmeDayTemplate('Wednesday', 'Push Day')),
+        find.byKey(ValueKey('programme_workout_card_${slots[1].template!.id}')),
         findsOneWidget,
       );
       expect(
         find.byKey(
           ValueKey(
-            'programme_config_${slots[1].template!.exercises.single.id}',
+            'programme_exercise_${slots[1].template!.exercises.single.id}',
           ),
         ),
         findsOneWidget,
@@ -1587,11 +1721,15 @@ void main() {
       expect(template.exercises.single.sets.single.restSeconds, 90);
       expect(harness.workouts.saveCalls, 0);
       expect(harness.save.calls, 0);
-      await tester.ensureVisible(
-        find.widgetWithText(OutlinedButton, 'Programme Pull'),
+      await _Driver.openDay(tester, 0, 'monday');
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('programme_day_slot_0')),
+          matching: find.text('Programme Pull'),
+        ),
+        findsOneWidget,
       );
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Programme Pull'));
-      await tester.pumpAndSettle();
+      await _Driver.tapKey(tester, 'programme_day_slot_0');
       final sheet = find.byType(TemplateReassignmentBottomSheet);
       expect(
         find.descendant(of: sheet, matching: find.text('Programme Pull')),
@@ -1645,7 +1783,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.unsavedChangesMessage), findsOneWidget);
-      await tester.tap(find.text(AppStrings.cancel));
+      await tester.tap(find.text(DialogStrings.keepEditing));
       await tester.pumpAndSettle();
       expect(find.byType(WorkoutBuilderScreen), findsOneWidget);
       await tester.binding.handlePopRoute();
@@ -1668,49 +1806,39 @@ void main() {
             .text,
         isEmpty,
       );
-      expect(find.text(AppStrings.saveTemplate), findsNothing);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('workout_builder_save')),
+            )
+            .onPressed,
+        isNull,
+      );
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'Training Blocks + adds an unassigned day before workout selection or creation',
+    'a new schedule training day stays unassigned until a workout is created for it',
     (tester) async {
       _Driver.viewport(tester, const Size(390, 1000));
       final harness = _Harness(draft: _Fixtures.workouts());
       await _Driver.load(tester, harness);
-      await _Driver.openWorkouts(tester);
-      final create = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics &&
-            widget.properties.label == AppStrings.addWorkoutSlot,
-      );
-      await tester.ensureVisible(create);
-      await tester.tap(create);
-      await tester.pumpAndSettle();
+      await _Driver.openSchedule(tester);
+      await _Driver.setTrainingDay(tester, 0, 'tuesday', training: true);
       expect(find.byType(WorkoutBuilderScreen), findsNothing);
       expect(find.byType(TemplateReassignmentBottomSheet), findsNothing);
       final added = harness.current(tester).weeks!.single.slots!;
       expect(added, hasLength(3));
       expect(added.last.scheduledDay, TrainingDay.tuesday);
       expect(added.last.template, isNull);
-      expect(
-        find.text(
-          AppStrings.programmeDayTemplate(
-            'Tuesday',
-            AppStrings.selectWorkoutTemplate,
-          ),
-        ),
-        findsOneWidget,
-      );
+      await _Driver.next(tester);
       final unassigned = find.byKey(
         ValueKey(
           'programme_unassigned_${harness.current(tester).weeks!.single.id}_2',
         ),
       );
-      await tester.ensureVisible(unassigned);
-      await tester.tap(unassigned);
-      await tester.pumpAndSettle();
+      await _Driver.tapFinder(tester, unassigned);
       expect(find.byType(TemplateReassignmentBottomSheet), findsOneWidget);
       await tester.tap(
         find.descendant(
@@ -1742,15 +1870,12 @@ void main() {
       _Driver.viewport(tester, const Size(390, 884));
       final harness = _Harness();
       await _Driver.load(tester, harness);
-      expect(find.text(AppStrings.programmeCreateTitle), findsOneWidget);
-      expect(find.text(AppStrings.saveDraft), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.newProgram), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.saveDraft), findsOneWidget);
       expect(find.bySemanticsLabel(AppStrings.close), findsNothing);
-      expect(
-        find.text(AppStrings.programmeDetailsSectionTitle),
-        findsOneWidget,
-      );
-      expect(find.text(AppStrings.primaryGoal), findsOneWidget);
-      expect(find.text(AppStrings.nextTrainingBlocks), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.detailsTitle), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.primaryGoal), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.nextBlocks), findsOneWidget);
       expect(
         find.byKey(const ValueKey('programme_builder_navigation')),
         findsNothing,
@@ -1815,38 +1940,22 @@ void main() {
       final harness = _Harness(draft: _Fixtures.draft(assigned: true));
       await _Driver.load(tester, harness);
       await _Driver.openSchedule(tester);
-      expect(find.text(AppStrings.weeklySchedule), findsOneWidget);
-      await tester.tap(find.text('Monday'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.clearSelection));
-      await tester.pumpAndSettle();
+      expect(find.text(ProgrammeBuilderStrings.scheduleTitle), findsOneWidget);
+      await _Driver.openDay(tester, 0, 'monday');
+      await _Driver.tapKey(tester, 'programme_day_clear_0');
       expect(
         harness.current(tester).weeks!.single.slots!.single.template,
         isNull,
       );
-      final tuesday = find.byKey(
-        const ValueKey('programme_schedule_0_tuesday'),
-      );
-      await tester.ensureVisible(tuesday);
-      await tester.tap(
-        find.descendant(of: tuesday, matching: find.byType(AppTogglePill)),
-      );
-      await tester.pumpAndSettle();
+      await _Driver.setTrainingDay(tester, 0, 'tuesday', training: true);
       expect(harness.current(tester).weeks!.single.slots, hasLength(2));
       expect(
         harness.current(tester).weeks!.single.slots!.last.scheduledDay,
         TrainingDay.tuesday,
       );
       await _Driver.next(tester);
-      expect(find.text(AppStrings.defineWorkouts), findsOneWidget);
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.byKey(const ValueKey('programme_builder_next')),
-            )
-            .onPressed,
-        isNull,
-      );
+      expect(find.text(ProgrammeBuilderStrings.workoutsTitle), findsOneWidget);
+      expect(_Driver.nextButton(tester).onPressed, isNull);
       expect(find.byKey(const Key('programme_builder_publish')), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -1858,8 +1967,7 @@ void main() {
       _Driver.viewport(tester, const Size(390, 884));
       final harness = _Harness();
       await _Driver.load(tester, harness);
-      await tester.tap(find.text(AppStrings.saveDraft));
-      await tester.pumpAndSettle();
+      await _Driver.tapKey(tester, 'programme_save_draft');
       expect(find.text(AppStrings.programmeInvalid), findsOneWidget);
       expect(find.text(AppStrings.programmeNameRequired), findsOneWidget);
       expect(harness.current(tester).status, ProgramStatus.inactive);
@@ -1895,7 +2003,7 @@ void main() {
       expect(harness.current(tester).weeks, hasLength(4));
       await tester.tap(decrease);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(AppStrings.continueLabel));
+      await tester.tap(find.text(DialogStrings.shortenProgram));
       await tester.pumpAndSettle();
       expect(harness.current(tester).weeks, hasLength(3));
       expect(harness.current(tester).trainingBlocks.single.weekCount, 3);
@@ -1914,21 +2022,8 @@ void main() {
     final harness = _Harness(draft: _Fixtures.draft(assigned: true));
     await _Driver.load(tester, harness);
     await _Driver.openSchedule(tester);
-    final wednesday = find.byKey(
-      const ValueKey('programme_schedule_0_wednesday'),
-    );
-    await tester.ensureVisible(wednesday);
-    await tester.tap(
-      find.descendant(of: wednesday, matching: find.text('Wednesday')),
-    );
-    await tester.pumpAndSettle();
-    final select = find.descendant(
-      of: wednesday,
-      matching: find.text(AppStrings.selectWorkoutTemplate),
-    );
-    await tester.ensureVisible(select);
-    await tester.tap(select);
-    await tester.pumpAndSettle();
+    await _Driver.openDay(tester, 0, 'wednesday');
+    await _Driver.tapKey(tester, 'programme_day_choose');
     expect(find.byType(TemplateReassignmentBottomSheet), findsOneWidget);
     await tester.tap(
       find.descendant(
@@ -2023,7 +2118,7 @@ void main() {
       _Driver.viewport(tester, const Size(390, 884));
       final harness = _Harness(draft: _Fixtures.draft(assigned: true));
       await _Driver.load(tester, harness);
-      final back = find.byKey(const ValueKey('programme_builder_back'));
+      final back = _Driver.back;
       final header = find.byKey(const ValueKey('programme_builder_header'));
       expect(find.descendant(of: header, matching: back), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'Summer Strength');
@@ -2049,24 +2144,20 @@ void main() {
         );
         expect(back, findsOneWidget);
       }
-      expect(find.text(AppStrings.primaryGoal), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.primaryGoal), findsOneWidget);
       expect(harness.save.calls, 0);
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'Define Workouts switches templates and keeps editable targets and notes',
+    'Define Workouts switches templates and edits targets and notes in the exercise sheet',
     (tester) async {
       _Driver.viewport(tester, const Size(390, 1000));
       final harness = _Harness(draft: _Fixtures.workouts());
       await _Driver.load(tester, harness);
       await _Driver.openWorkouts(tester);
-      expect(find.text(AppStrings.defineWorkouts), findsOneWidget);
-      expect(
-        find.text(AppStrings.programmeExerciseCount(2).toUpperCase()),
-        findsOneWidget,
-      );
+      expect(find.text(ProgrammeBuilderStrings.workoutsTitle), findsOneWidget);
       expect(
         find.byKey(const ValueKey('programme_template_push')),
         findsOneWidget,
@@ -2076,9 +2167,18 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('programme_config_exercise')),
+        find.byKey(const ValueKey('programme_workout_card_push')),
         findsOneWidget,
       );
+      ProgrammeExerciseDraft exercise() => harness
+          .current(tester)
+          .weeks!
+          .first
+          .slots!
+          .first
+          .template!
+          .exercises
+          .first;
 
       Future<void> edit(String key, String text) async {
         final field = find.descendant(
@@ -2090,144 +2190,97 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await edit('exercise_config_reps_set', '8-12');
-      await edit('exercise_config_target_set', '7.5-8.5');
-      await edit('exercise_config_weight_set', '42.5');
-      await edit('exercise_config_rest_set', '90');
-      await edit('exercise_config_notes', 'Controlled lowering');
-      var exercise = harness
-          .current(tester)
-          .weeks!
-          .first
-          .slots!
-          .first
-          .template!
-          .exercises
-          .first;
-      expect(exercise.sets.single.prescribedRepsExact, isNull);
-      expect(exercise.sets.single.prescribedRepsMin, 8);
-      expect(exercise.sets.single.prescribedRepsMax, 12);
-      expect(exercise.sets.single.prescribedRpeMin, 7.5);
-      expect(exercise.sets.single.prescribedRpeMax, 8.5);
-      expect(exercise.sets.single.prescribedWeightKg, 42.5);
-      expect(exercise.sets.single.restSeconds, 90);
-      expect(exercise.notes, 'Controlled lowering');
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('exercise_config_add_set')),
+      await _Driver.tapKey(tester, 'programme_exercise_exercise');
+      await edit('builder_reps_set', '8-12');
+      await edit('builder_rpe_set', '7.5-8.5');
+      await edit('builder_weight_set', '42.5');
+      await tester.enterText(
+        find.byKey(const ValueKey('programme_exercise_notes_exercise')),
+        'Controlled lowering',
       );
-      await tester.tap(find.byKey(const ValueKey('exercise_config_add_set')));
       await tester.pumpAndSettle();
-      exercise = harness
-          .current(tester)
-          .weeks!
-          .first
-          .slots!
-          .first
-          .template!
-          .exercises
-          .first;
-      expect(exercise.sets, hasLength(2));
-      expect(exercise.sets.last.prescribedWeightKg, 42.5);
-      expect(exercise.sets.last.setIndex, 1);
-      final type = find.byKey(const ValueKey('exercise_config_type_set'));
-      await tester.ensureVisible(type);
-      await tester.tap(type);
-      await tester.pumpAndSettle();
-      expect(
-        harness
-            .current(tester)
-            .weeks!
-            .first
-            .slots!
-            .first
-            .template!
-            .exercises
-            .first
-            .sets
-            .first
-            .setType,
-        SetType.warmup,
+      await _Driver.tapKey(tester, 'builder_rest');
+      await _Driver.tapKey(tester, 'builder_rest_option_90');
+      var current = exercise();
+      expect(current.sets.single.prescribedRepsExact, isNull);
+      expect(current.sets.single.prescribedRepsMin, 8);
+      expect(current.sets.single.prescribedRepsMax, 12);
+      expect(current.sets.single.prescribedRpeMin, 7.5);
+      expect(current.sets.single.prescribedRpeMax, 8.5);
+      expect(current.sets.single.prescribedWeightKg, 42.5);
+      expect(current.sets.single.restSeconds, 90);
+      expect(current.notes, 'Controlled lowering');
+      await _Driver.tapKey(tester, 'builder_add_set');
+      current = exercise();
+      expect(current.sets, hasLength(2));
+      expect(current.sets.last.prescribedWeightKg, 42.5);
+      expect(current.sets.last.setIndex, 1);
+      await _Driver.tapKey(tester, 'builder_type_set');
+      expect(exercise().sets.first.setType, SetType.warmup);
+      final lastSet = exercise().sets.last.id;
+      // Swipe from the set label so the drag does not start on a field.
+      await tester.dragFrom(
+        tester
+                .getRect(find.byKey(ValueKey('builder_dismiss_$lastSet')))
+                .centerLeft +
+            const Offset(AppSpacing.md, 0),
+        const Offset(-500, 0),
       );
-      final removeSet = find.byTooltip(AppStrings.removeSet).last;
-      await tester.ensureVisible(removeSet);
-      await tester.tap(removeSet);
       await tester.pumpAndSettle();
-      expect(
-        harness
-            .current(tester)
-            .weeks!
-            .first
-            .slots!
-            .first
-            .template!
-            .exercises
-            .first
-            .sets,
-        hasLength(1),
-      );
+      expect(exercise().sets, hasLength(1));
+      await _Driver.tapKey(tester, 'programme_exercise_done');
       for (final template in ['pull', 'push']) {
-        final tab = find.byKey(ValueKey('programme_template_$template'));
-        await tester.ensureVisible(tab);
-        await tester.tap(tab);
-        await tester.pumpAndSettle();
+        await _Driver.tapKey(tester, 'programme_template_$template');
         expect(
-          find.byKey(
-            ValueKey(
-              'programme_config_${template == 'pull' ? 'row' : 'exercise'}',
-            ),
-          ),
+          find.byKey(ValueKey('programme_workout_card_$template')),
           findsOneWidget,
         );
       }
       await _Driver.next(tester);
-      await tester.tap(find.byKey(const ValueKey('programme_builder_back')));
+      await tester.tap(_Driver.back);
       await tester.pumpAndSettle();
-      exercise = harness
-          .current(tester)
-          .weeks!
-          .first
-          .slots!
-          .first
-          .template!
-          .exercises
-          .first;
-      expect(exercise.notes, 'Controlled lowering');
-      expect(exercise.sets.first.prescribedRepsMax, 12);
+      expect(exercise().notes, 'Controlled lowering');
+      expect(exercise().sets.first.prescribedRepsMax, 12);
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'all steps float actions and Review publishes without activation controls',
+    'every step keeps a sticky footer and Review publishes without activation controls',
     (tester) async {
       _Driver.viewport(tester, const Size(390, 1000));
       final harness = _Harness(draft: _Fixtures.draft(assigned: true));
       await _Driver.load(tester, harness);
       for (var step = 0; step < 5; step++) {
-        final surface = find.byKey(
-          const ValueKey('programme_builder_action_surface'),
-        );
-        expect(surface, findsOneWidget);
-        final bounds = tester.getRect(surface);
-        expect(bounds.left, AppSpacing.md);
-        expect(bounds.right, 390 - AppSpacing.md);
-        expect(bounds.bottom, 1000 - AppSpacing.md);
-        // Content occupies the screen behind the inset action surface.
+        final footer = find.byKey(const ValueKey('programme_builder_next_bar'));
+        expect(footer, findsOneWidget);
+        final bounds = tester.getRect(footer);
+        expect(bounds.left, 0);
+        expect(bounds.right, 390);
+        expect(bounds.bottom, 1000);
+        // Content ends where the footer starts.
         expect(
           tester
               .getRect(find.byKey(ValueKey('programme_builder_scroll_$step')))
               .bottom,
-          1000,
+          bounds.top,
+        );
+        expect(
+          find.text(
+            step == 0
+                ? ProgrammeBuilderStrings.cancel
+                : ProgrammeBuilderStrings.back,
+          ),
+          findsOneWidget,
         );
         if (step < 4) {
-          expect(find.text(AppStrings.proceed), findsOneWidget);
           expect(harness.save.calls, 0);
           await _Driver.next(tester);
         }
       }
       expect(find.byType(AppTogglePill), findsNothing);
-      expect(find.text(AppStrings.programmeBuilderStep(5)), findsOneWidget);
-      expect(find.text(AppStrings.programmeReadyToPublish), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.publish), findsOneWidget);
+      expect(find.text(ProgrammeBuilderStrings.reviewTitle), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('programme_builder_publish')));
       await tester.pumpAndSettle();
       expect(harness.save.calls, 1);
@@ -2239,18 +2292,16 @@ void main() {
   );
 
   testWidgets(
-    'floating action keeps the final content reachable above the phone safe area',
+    'the footer sits above the phone safe area and content scrolls above it',
     (tester) async {
       _Driver.viewport(tester, const Size(390, 1000));
       tester.view.padding = const FakeViewPadding(bottom: 34);
       addTearDown(tester.view.resetPadding);
       final harness = _Harness(draft: _Fixtures.draft(assigned: true));
       await _Driver.load(tester, harness);
-      final surface = find.byKey(
-        const ValueKey('programme_builder_action_surface'),
-      );
-      final initialBounds = tester.getRect(surface);
-      expect(initialBounds.bottom, 1000 - 34 - AppSpacing.md);
+      final next = find.byKey(const ValueKey('programme_builder_next'));
+      final initialBounds = tester.getRect(next);
+      expect(initialBounds.bottom, lessThanOrEqualTo(1000 - 34));
       final scroll = tester.state<ScrollableState>(
         find
             .descendant(
@@ -2261,84 +2312,89 @@ void main() {
       );
       scroll.position.jumpTo(scroll.position.maxScrollExtent);
       await tester.pumpAndSettle();
-      expect(tester.getRect(surface), initialBounds);
+      expect(tester.getRect(next), initialBounds);
       expect(
-        tester.getBottomLeft(find.text(AppStrings.primaryGoal)).dy,
-        lessThan(initialBounds.top),
+        tester
+            .getBottomLeft(
+              find.byKey(const ValueKey('programme_equipment_edit')),
+            )
+            .dy,
+        lessThan(
+          tester
+              .getTopLeft(
+                find.byKey(const ValueKey('programme_builder_next_bar')),
+              )
+              .dy,
+        ),
       );
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'styled week management retains duplication, week types, removal, and collapse',
+    'week options duplicate, mark deload and remove weeks from the schedule grid',
     (tester) async {
       _Driver.viewport(tester, const Size(390, 1000));
       final harness = _Harness(draft: _Fixtures.draft(assigned: true));
       await _Driver.load(tester, harness);
-      await _Driver.openWorkouts(tester);
-      final heading = find.text(AppStrings.manageTrainingWeeks);
-      await tester.ensureVisible(heading);
-      await tester.tap(heading);
-      await tester.pumpAndSettle();
+      await _Driver.openSchedule(tester);
+      // Tapping the selected week opens its options.
+      await _Driver.tapKey(tester, 'programme_week_cell_1');
+      expect(find.text(ProgrammeBuilderStrings.weekOptions), findsOneWidget);
       expect(
-        find.byKey(const ValueKey('programme_week_management_surface')),
+        find.byKey(const ValueKey('programme_week_option_remove')),
+        findsNothing,
+      );
+      await _Driver.tapKey(tester, 'programme_week_option_duplicate');
+      expect(harness.current(tester).weeks, hasLength(2));
+      expect(
+        find.byKey(const ValueKey('programme_week_cell_2')),
         findsOneWidget,
       );
-      expect(find.text(AppStrings.programmeWeeksSectionTitle), findsOneWidget);
-      final duplicate = find.byTooltip(AppStrings.duplicateWeek);
-      await tester.ensureVisible(duplicate);
-      await tester.tap(duplicate);
+      await tester.longPress(
+        find.byKey(const ValueKey('programme_week_cell_1')),
+      );
       await tester.pumpAndSettle();
-      expect(harness.current(tester).weeks, hasLength(2));
-      final weekType = find.byType(DropdownButton<WeekType>).first;
-      await tester.ensureVisible(weekType);
-      await tester.tap(weekType);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('deload').last);
-      await tester.pumpAndSettle();
+      await _Driver.tapKey(tester, 'programme_week_option_deload');
       expect(harness.current(tester).weeks!.first.weekType, WeekType.deload);
-      final remove = find.byTooltip(AppStrings.removeWeek).last;
-      await tester.ensureVisible(remove);
-      await tester.tap(remove);
-      await tester.pumpAndSettle();
+      expect(find.text(ProgrammeBuilderStrings.deloadLegend), findsOneWidget);
+      await _Driver.tapKey(tester, 'programme_week_cell_2');
+      await _Driver.tapKey(tester, 'programme_week_cell_2');
+      await _Driver.tapKey(tester, 'programme_week_option_remove');
       expect(harness.current(tester).weeks, hasLength(1));
-      await tester.ensureVisible(heading);
-      await tester.tap(heading);
-      await tester.pumpAndSettle();
-      expect(find.text(AppStrings.programmeWeeksSectionTitle), findsNothing);
       expect(
         harness.current(tester).weeks!.first.slots!.first.template!.name,
         'Push Day',
       );
+      // The Weeks stepper adds and removes weeks at the end.
+      await _Driver.tapKey(tester, 'programme_weeks_plus');
+      expect(harness.current(tester).weeks, hasLength(2));
+      await _Driver.tapKey(tester, 'programme_weeks_minus');
+      // The new week copies week 1's days, so dropping it asks first.
+      expect(find.text(AppStrings.shortenProgrammeMessage), findsOneWidget);
+      await tester.tap(find.text(DialogStrings.shortenProgram));
+      await tester.pumpAndSettle();
+      expect(harness.current(tester).weeks, hasLength(1));
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('week exercise Edit focuses its shared configuration panel', (
+  testWidgets('tapping an exercise row opens its sheet with the set grid', (
     tester,
   ) async {
     _Driver.viewport(tester, const Size(390, 1000));
     final harness = _Harness(draft: _Fixtures.workouts());
     await _Driver.load(tester, harness);
     await _Driver.openWorkouts(tester);
-    final weeks = find.text(AppStrings.manageTrainingWeeks);
-    await tester.ensureVisible(weeks);
-    await tester.tap(weeks);
-    await tester.pumpAndSettle();
-    final row = find.byKey(const ValueKey('programme_week_exercise_fly'));
-    final edit = find.descendant(
-      of: row,
-      matching: find.bySemanticsLabel(AppStrings.editExercise),
+    await _Driver.tapKey(tester, 'programme_exercise_fly');
+    expect(find.byType(BuilderSetGrid), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('programme_exercise_notes_fly')),
+      findsOneWidget,
     );
-    await tester.ensureVisible(edit);
-    await tester.tap(edit);
-    await tester.pumpAndSettle();
-    final panel = find.byKey(const ValueKey('programme_config_fly'));
-    expect(panel, findsOneWidget);
-    expect(tester.getRect(panel).top, greaterThanOrEqualTo(0));
-    expect(tester.getRect(panel).top, lessThan(1000));
     expect(find.byType(TemplateReassignmentBottomSheet), findsNothing);
+    await _Driver.tapKey(tester, 'programme_exercise_done');
+    expect(find.byType(BuilderSetGrid), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -2349,9 +2405,8 @@ void main() {
     final harness = _Harness(draft: _Fixtures.workouts());
     await _Driver.load(tester, harness);
     await _Driver.openWorkouts(tester);
-    await tester.tap(find.text(AppStrings.reorderButton));
-    await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel(AppStrings.moveExerciseUp).last);
+    await _Driver.tapKey(tester, 'programme_workout_reorder');
+    await tester.tap(find.byTooltip(AppStrings.moveExerciseUp).last);
     await tester.pumpAndSettle();
     expect(
       harness
@@ -2366,13 +2421,9 @@ void main() {
           .id,
       'fly',
     );
-    await tester.tap(find.text(AppStrings.done));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('programme_exercise_fly')));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byTooltip(AppStrings.removeExercise));
-    await tester.tap(find.byTooltip(AppStrings.removeExercise));
-    await tester.pumpAndSettle();
+    await _Driver.tapKey(tester, 'programme_workout_reorder');
+    await _Driver.tapKey(tester, 'programme_exercise_fly');
+    await _Driver.tapKey(tester, 'programme_exercise_remove_fly');
     expect(
       harness
           .current(tester)
@@ -2387,9 +2438,10 @@ void main() {
       'exercise',
     );
     expect(
-      find.byKey(const ValueKey('programme_config_exercise')),
+      find.byKey(const ValueKey('programme_exercise_exercise')),
       findsOneWidget,
     );
+    expect(find.byKey(const ValueKey('programme_exercise_fly')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -2405,13 +2457,14 @@ void main() {
         );
         await _Driver.load(tester, harness);
         await _Driver.openWorkouts(tester);
-        expect(find.text(AppStrings.defineWorkouts), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        await tester.ensureVisible(
-          find.byKey(const ValueKey('exercise_config_add_set')),
+        expect(
+          find.text(ProgrammeBuilderStrings.workoutsTitle),
+          findsOneWidget,
         );
-        await tester.tap(find.byKey(const ValueKey('exercise_config_add_set')));
-        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await _Driver.tapKey(tester, 'programme_exercise_exercise');
+        expect(tester.takeException(), isNull);
+        await _Driver.tapKey(tester, 'builder_add_set');
         expect(
           harness
               .current(tester)
@@ -2431,19 +2484,23 @@ void main() {
   }
 
   testWidgets(
-    'mobile Define Workouts places exercise cards above configuration',
+    'mobile Define Workouts stacks the week, slot grid and workout card',
     (tester) async {
       _Driver.viewport(tester, const Size(390, 1000));
       final harness = _Harness(draft: _Fixtures.workouts());
       await _Driver.load(tester, harness);
       await _Driver.openWorkouts(tester);
+      final slot = tester.getRect(
+        find.byKey(const ValueKey('programme_template_push')),
+      );
       final card = tester.getRect(
+        find.byKey(const ValueKey('programme_workout_card_push')),
+      );
+      final row = tester.getRect(
         find.byKey(const ValueKey('programme_exercise_exercise')),
       );
-      final config = tester.getRect(
-        find.byKey(const ValueKey('programme_config_exercise')),
-      );
-      expect(card.bottom, lessThan(config.top));
+      expect(slot.bottom, lessThan(card.top));
+      expect(card.contains(row.center), isTrue);
       expect(tester.takeException(), isNull);
     },
   );
@@ -2471,18 +2528,12 @@ void main() {
         harness.current(tester).weeks!.single.slots!.single.template!.id,
         'push',
       );
-      expect(
-        find.text(AppStrings.unsavedProgrammeChangesMessage),
-        findsNothing,
-      );
+      expect(find.text(AppStrings.unsavedProgrammeChanges), findsNothing);
     }
     await tester.dragFrom(const Offset(4, 350), const Offset(180, 0));
     await tester.pumpAndSettle();
-    expect(
-      find.text(AppStrings.unsavedProgrammeChangesMessage),
-      findsOneWidget,
-    );
-    await tester.tap(find.text(AppStrings.cancel));
+    expect(find.text(AppStrings.unsavedProgrammeChanges), findsOneWidget);
+    await tester.tap(_Driver.dialogText(DialogStrings.keepBuilding));
     await tester.pumpAndSettle();
     expect(harness.current(tester).name, 'Summer Strength');
     expect(harness.save.calls, 0);
@@ -2496,14 +2547,11 @@ void main() {
       await _Driver.load(tester, harness);
       await tester.enterText(find.byType(TextField).first, 'Summer Strength');
       await tester.pumpAndSettle();
-      final back = find.byKey(const ValueKey('programme_builder_back'));
+      final back = _Driver.back;
       await tester.tap(back);
       await tester.pumpAndSettle();
-      expect(
-        find.text(AppStrings.unsavedProgrammeChangesMessage),
-        findsOneWidget,
-      );
-      await tester.tap(find.text(AppStrings.cancel));
+      expect(find.text(AppStrings.unsavedProgrammeChanges), findsOneWidget);
+      await tester.tap(_Driver.dialogText(DialogStrings.keepBuilding));
       await tester.pumpAndSettle();
       expect(harness.current(tester).name, 'Summer Strength');
       await tester.tap(back);
@@ -2526,17 +2574,12 @@ void main() {
         if (swipe) {
           await tester.dragFrom(const Offset(4, 350), const Offset(180, 0));
         } else {
-          await tester.tap(
-            find.byKey(const ValueKey('programme_builder_back')),
-          );
+          await tester.tap(_Driver.back);
         }
         await tester.pumpAndSettle();
         expect(find.byType(ProgrammeBuilderScreen), findsNothing);
         expect(find.text('Library'), findsOneWidget);
-        expect(
-          find.text(AppStrings.unsavedProgrammeChangesMessage),
-          findsNothing,
-        );
+        expect(find.text(AppStrings.unsavedProgrammeChanges), findsNothing);
       },
     );
   }
@@ -2554,7 +2597,7 @@ void main() {
       find.byKey(const ValueKey('programme_builder_scroll_2')),
       findsOneWidget,
     );
-    expect(find.text(AppStrings.unsavedProgrammeChangesMessage), findsNothing);
+    expect(find.text(AppStrings.unsavedProgrammeChanges), findsNothing);
     expect(find.byType(ProgrammeBuilderScreen), findsOneWidget);
   });
 
@@ -2577,10 +2620,7 @@ void main() {
         find.byKey(const ValueKey('programme_builder_scroll_1')),
         findsOneWidget,
       );
-      expect(
-        find.text(AppStrings.unsavedProgrammeChangesMessage),
-        findsNothing,
-      );
+      expect(find.text(AppStrings.unsavedProgrammeChanges), findsNothing);
     }
   });
 
@@ -2619,7 +2659,7 @@ void main() {
         lessThan(
           tester
               .getTopLeft(
-                find.byKey(const ValueKey('programme_builder_action_surface')),
+                find.byKey(const ValueKey('programme_builder_next_bar')),
               )
               .dy,
         ),
@@ -2642,11 +2682,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(
-      find.text(AppStrings.unsavedProgrammeChangesMessage),
-      findsOneWidget,
-    );
-    await tester.tap(find.text(AppStrings.cancel));
+    expect(find.text(AppStrings.unsavedProgrammeChanges), findsOneWidget);
+    await tester.tap(_Driver.dialogText(DialogStrings.keepBuilding));
     await tester.pumpAndSettle();
     expect(find.byType(ProgrammeBuilderScreen), findsOneWidget);
   });
@@ -2677,8 +2714,11 @@ void main() {
     _Driver.viewport(tester, const Size(390, 1000));
     final harness = _Harness();
     await _Driver.load(tester, harness);
-    expect(find.text(AppStrings.primaryGoal), findsOneWidget);
-    expect(find.byKey(const ValueKey('programme_duration')), findsNothing);
+    expect(find.text(ProgrammeBuilderStrings.primaryGoal), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('programme_duration_value')),
+      findsOneWidget,
+    );
     expect(find.text(AppStrings.addWeek), findsNothing);
     expect(find.text('Monday'), findsNothing);
     expect(
@@ -2693,6 +2733,59 @@ void main() {
           .onPressed,
       isNull,
     );
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('Duration stepper sets the total weeks and fits the blocks', (
+    tester,
+  ) async {
+    _Driver.viewport(tester, const Size(390, 1000));
+    final harness = _Harness();
+    await _Driver.load(tester, harness);
+    expect(harness.current(tester).weeks ?? const [], isEmpty);
+    await _Driver.tapKey(tester, 'programme_duration_plus');
+    expect(harness.current(tester).weeks, hasLength(1));
+    expect(harness.current(tester).trainingBlocks.single.weekCount, 1);
+    await _Driver.tapKey(tester, 'programme_duration_plus');
+    await _Driver.tapKey(tester, 'programme_duration_plus');
+    expect(harness.current(tester).weeks, hasLength(3));
+    expect(harness.current(tester).trainingBlocks.single.weekCount, 3);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('programme_duration_value')))
+          .data,
+      ProgrammeBuilderStrings.weeks(3),
+    );
+    await _Driver.tapKey(tester, 'programme_duration_minus');
+    expect(harness.current(tester).weeks, hasLength(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Equipment starts from the profile and Edit changes it', (
+    tester,
+  ) async {
+    _Driver.viewport(tester, const Size(390, 1000));
+    final harness = _Harness();
+    await harness.profile.saveProfile(
+      const ProfileEditDraft(equipmentAccess: {EquipmentTag.dumbbell}),
+    );
+    await _Driver.load(tester, harness);
+    expect(harness.current(tester).equipment, {EquipmentTag.dumbbell});
+    expect(
+      find.text(ProgrammeLabels.equipment(EquipmentTag.dumbbell)),
+      findsOneWidget,
+    );
+    await _Driver.tapKey(tester, 'programme_equipment_edit');
+    await _Driver.tapKey(tester, 'programme_equipment_barbell');
+    await _Driver.tapKey(tester, 'programme_equipment_dumbbell');
+    await _Driver.tapKey(tester, 'programme_equipment_done');
+    expect(harness.current(tester).equipment, {EquipmentTag.barbell});
+    expect(
+      find.text(ProgrammeLabels.equipment(EquipmentTag.barbell)),
+      findsOneWidget,
+    );
+    expect((await harness.profile.getProfile())!.equipmentAccess, {
+      EquipmentTag.dumbbell,
+    });
     expect(tester.takeException(), isNull);
   });
 }

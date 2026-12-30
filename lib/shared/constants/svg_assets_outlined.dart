@@ -173,6 +173,7 @@ class OutlinedSvgAssets {
   static const bellSnooze = '$_pathPrefix/bell_snooze.svg';
   static const bold = '$_pathPrefix/bold.svg';
   static const bolt = '$_pathPrefix/bolt.svg';
+  static const bodyFigure = '$_pathPrefix/body_figure.svg';
   static const boltSlash = '$_pathPrefix/bolt_slash.svg';
   static const bookOpen = '$_pathPrefix/book_open.svg';
   static const bookmark = '$_pathPrefix/bookmark.svg';
@@ -271,6 +272,9 @@ class OutlinedSvgAssets {
   static const documentPlus = '$_pathPrefix/document_plus.svg';
   static const documentText = '$_pathPrefix/document_text.svg';
   static const ellipsisHorizontal = '$_pathPrefix/ellipsis_horizontal.svg';
+  static const equipmentBarbell = '$_pathPrefix/equipment_barbell.svg';
+  static const equipmentCable = '$_pathPrefix/equipment_cable.svg';
+  static const equipmentDumbbell = '$_pathPrefix/equipment_dumbbell.svg';
   static const ellipsisHorizontalCircle =
       '$_pathPrefix/ellipsis_horizontal_circle.svg';
   static const ellipsisVertical = '$_pathPrefix/ellipsis_vertical.svg';
@@ -325,6 +329,9 @@ class OutlinedSvgAssets {
   static const link = '$_pathPrefix/link.svg';
   static const linkSlash = '$_pathPrefix/link_slash.svg';
   static const listBullet = '$_pathPrefix/list_bullet.svg';
+  static const listAdd = '$_pathPrefix/list_add.svg';
+  static const trendLine = '$_pathPrefix/trend_line.svg';
+  static const ruler = '$_pathPrefix/ruler.svg';
   static const lockClosed = '$_pathPrefix/lock_closed.svg';
   static const lockOpen = '$_pathPrefix/lock_open.svg';
   static const magnifyingGlass = '$_pathPrefix/magnifying_glass.svg';
@@ -430,4 +437,37 @@ class OutlinedSvgAssets {
   static const wrenchScrewdriver = '$_pathPrefix/wrench_screwdriver.svg';
   static const xCircle = '$_pathPrefix/x_circle.svg';
   static const xMark = '$_pathPrefix/x_mark.svg';
+
+  // Onboarding v2 icons (design: Onboarding page group).
+  static const goalBuildMuscle = '$_pathPrefix/goal_build_muscle.svg';
+  static const goalStrength = '$_pathPrefix/goal_strength.svg';
+  static const goalLoseWeight = '$_pathPrefix/goal_lose_weight.svg';
+  static const goalEndurance = '$_pathPrefix/goal_endurance.svg';
+  static const goalGeneralFitness = '$_pathPrefix/goal_general_fitness.svg';
+  static const goalFlexibility = '$_pathPrefix/goal_flexibility.svg';
+  static const setupFullGym = '$_pathPrefix/setup_full_gym.svg';
+  static const setupHomeGym = '$_pathPrefix/setup_home_gym.svg';
+  static const setupMinimal = '$_pathPrefix/setup_minimal.svg';
+  static const gearBarbell = '$_pathPrefix/gear_barbell.svg';
+  static const gearDumbbells = '$_pathPrefix/gear_dumbbells.svg';
+  static const gearBench = '$_pathPrefix/gear_bench.svg';
+  static const gearSquatRack = '$_pathPrefix/gear_squat_rack.svg';
+  static const gearPullUpBar = '$_pathPrefix/gear_pull_up_bar.svg';
+  static const gearCable = '$_pathPrefix/gear_cable.svg';
+  static const gearMachines = '$_pathPrefix/gear_machines.svg';
+  static const gearSmith = '$_pathPrefix/gear_smith.svg';
+  static const gearEzBar = '$_pathPrefix/gear_ez_bar.svg';
+  static const gearKettlebell = '$_pathPrefix/gear_kettlebell.svg';
+  static const gearBands = '$_pathPrefix/gear_bands.svg';
+  static const gearMedBall = '$_pathPrefix/gear_med_ball.svg';
+  static const gearCardio = '$_pathPrefix/gear_cardio.svg';
+  static const gearTrx = '$_pathPrefix/gear_trx.svg';
+  static const gearBosu = '$_pathPrefix/gear_bosu.svg';
+  static const aiOptional = '$_pathPrefix/ai_optional.svg';
+  static const aiKey = '$_pathPrefix/ai_key.svg';
+  static const aiPrivate = '$_pathPrefix/ai_private.svg';
+  static const infoNote = '$_pathPrefix/info_note.svg';
+  static const checkBold = '$_pathPrefix/check_bold.svg';
+  static const closeBold = '$_pathPrefix/close_bold.svg';
+  static const chevronBack = '$_pathPrefix/chevron_back.svg';
 }

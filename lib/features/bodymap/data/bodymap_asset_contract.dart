@@ -29,7 +29,8 @@ class BodymapAssetContract {
   };
 
   static const Map<String, BodymapBucket> backPathToBucket = {
-    'traps': BodymapBucket.shoulders,
+    // The dataset files trap exercises under Back.
+    'traps': BodymapBucket.back,
     'shoulders_r': BodymapBucket.shoulders,
     'shoulders_l': BodymapBucket.shoulders,
     'lats_r': BodymapBucket.back,

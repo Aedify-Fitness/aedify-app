@@ -1,4 +1,3 @@
-import 'package:aedify/shared/constants/app_strings.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -10,7 +9,9 @@ import 'package:aedify/features/exercise_library/domain/custom_exercise_seed.dar
 import 'package:aedify/features/workout_builder/domain/exercise_reference.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_mode.dart';
 import 'package:aedify/features/workout_execution/presentation/workout_runner_screen.dart';
+import 'package:aedify/features/workout_execution/presentation/workout_sheet_strings.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
+import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
 import 'package:aedify/shared/domain/exercise_modality.dart';
 import 'package:drift/drift.dart' show Value;
@@ -247,8 +248,11 @@ void main() {
       await tester.pumpAndSettle();
       await _WeightPreview.capture(tester, 'aedify_weight_dark.png');
       await tap(find.byKey(const Key('runner_weight_suggestion_reason')));
-      expect(find.textContaining('latest logged working set'), findsOneWidget);
-      expect(find.textContaining('105 kg × 5 @ RPE 10'), findsOneWidget);
+      expect(find.text(WorkoutSheetStrings.thisWorkout), findsOneWidget);
+      expect(
+        find.text(WorkoutSheetStrings.setLine('105 kg', 5, '10', null)),
+        findsOneWidget,
+      );
       await _WeightPreview.capture(tester, 'aedify_weight_reason_dark.png');
       router.pop();
       await tester.pumpAndSettle();

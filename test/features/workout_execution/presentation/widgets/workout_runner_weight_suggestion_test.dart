@@ -1,3 +1,8 @@
+import 'package:aedify/features/workout_execution/presentation/workout_sheet_strings.dart';
+import 'package:aedify/shared/domain/unit_conversion.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
+import 'package:aedify/shared/constants/app_strings.dart';
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/workout_execution/application/weight_suggestion_providers.dart';
@@ -31,6 +36,7 @@ void main() {
     bool dark = false,
     double scale = 1,
     SetType type = SetType.working,
+    PreferredUnit? unit,
   }) {
     final set = WeightSuggestionFixtures.set(
       targets: targets,
@@ -70,6 +76,10 @@ void main() {
         WeightSuggestionProviders.clockProvider.overrideWithValue(
           () => WeightSuggestionFixtures.now,
         ),
+        if (unit != null)
+          AnalyticsViewProviders.unitsProvider.overrideWithValue(
+            AsyncData(unit),
+          ),
       ],
       child: MaterialApp.router(
         theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
@@ -98,7 +108,26 @@ void main() {
       expect(applied!.target.rpe, 8);
     },
   );
-  testWidgets('entered weights and paused logging cannot be overwritten', (
+  testWidgets('imperial suggestions round down to 5 lb and read in pounds', (
+    tester,
+  ) async {
+    WeightSuggestion? applied;
+    await tester.pumpWidget(
+      app(onUse: (value) => applied = value, unit: PreferredUnit.imperial),
+    );
+    await tester.pumpAndSettle();
+    // 95 kg in metric; the same estimate is 210 lb once rounded down to 5 lb.
+    expect(
+      find.text('Suggested 210 ${AppStrings.imperialWeightUnit}'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('runner_use_suggested_weight')));
+    expect(
+      UnitConversion.kilogramsToPounds(applied!.weightKg),
+      closeTo(210, 1e-9),
+    );
+  });
+  testWidgets('Use replaces an entered weight; paused logging cannot use', (
     tester,
   ) async {
     for (final config in [(42.0, true), (null, false)]) {
@@ -107,16 +136,50 @@ void main() {
         app(onUse: (_) => calls++, entered: config.$1, enabled: config.$2),
       );
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<TextButton>(
-              find.byKey(const Key('runner_use_suggested_weight')),
-            )
-            .onPressed,
-        isNull,
+      final button = tester.widget<FilledButton>(
+        find.byKey(const Key('runner_use_suggested_weight')),
       );
-      expect(calls, 0);
+      expect(button.onPressed == null, !config.$2);
+      button.onPressed?.call();
+      expect(calls, config.$2 ? 1 : 0);
     }
+  });
+  testWidgets('the why sheet shows the real basis and Use applies it', (
+    tester,
+  ) async {
+    WeightSuggestion? applied;
+    await tester.pumpWidget(
+      app(onUse: (value) => applied = value, entered: 42),
+    );
+    await tester.pumpAndSettle();
+    final why = find.byKey(const Key('runner_weight_suggestion_reason'));
+    await tester.ensureVisible(why);
+    await tester.tap(why);
+    await tester.pumpAndSettle();
+
+    expect(find.text(WorkoutSheetStrings.estimate), findsOneWidget);
+    expect(find.text(WorkoutSheetStrings.recentSets(1)), findsOneWidget);
+    expect(find.textContaining('100 kg × 5 at RPE 9'), findsOneWidget);
+    expect(find.text(WorkoutSheetStrings.plates('2.5 kg')), findsOneWidget);
+    expect(find.text(WorkoutSheetStrings.keep('42 kg')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('weight_suggestion_use')));
+    await tester.pumpAndSettle();
+    expect(applied, isNotNull);
+    expect(find.byKey(const Key('weight_suggestion_basis')), findsNothing);
+  });
+  testWidgets('with no weight entered the sheet says Not now and closes', (
+    tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(app(onUse: (_) => calls++));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('runner_weight_suggestion_reason')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(WorkoutSheetStrings.notNow));
+    await tester.pumpAndSettle();
+    expect(calls, 0);
+    expect(find.byKey(const Key('weight_suggestion_basis')), findsNothing);
   });
   testWidgets(
     'standalone target picker validates inputs then offers a weight without applying it',
@@ -175,7 +238,7 @@ void main() {
         await tester.ensureVisible(why);
         await tester.tap(why);
         await tester.pumpAndSettle();
-        expect(find.textContaining('100 kg × 5 @ RPE 9'), findsOneWidget);
+        expect(find.textContaining('100 kg × 5 at RPE 9'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

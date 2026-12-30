@@ -160,6 +160,7 @@ class DriftCandidateExerciseQueryService
       isCustom: exercise.isCustom,
       loggingType: _resolveLoggingType(
         exercise.loggingType,
+        exerciseId: exercise.id,
         modality: modality,
         equipment: equipment,
         force: force,
@@ -177,6 +178,7 @@ class DriftCandidateExerciseQueryService
 
   ExerciseLoggingType _resolveLoggingType(
     String? dbValue, {
+    required int exerciseId,
     required ExerciseModality modality,
     required EquipmentTag? equipment,
     required ExerciseForce? force,
@@ -188,6 +190,7 @@ class DriftCandidateExerciseQueryService
       modality: modality,
       equipment: equipment,
       force: force,
+      exerciseId: exerciseId,
     );
   }
 }

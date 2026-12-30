@@ -86,6 +86,8 @@ class WorkoutHistorySetItem {
       ExerciseLoggingType.repsWeight => hasReps && hasWeight,
       ExerciseLoggingType.repsOnly => hasReps,
       ExerciseLoggingType.duration => hasDuration,
+      ExerciseLoggingType.distance => hasDistance,
+      ExerciseLoggingType.durationWeight => hasDuration && hasWeight,
       // Older sessions did not persist a logging-type snapshot.
       null => hasReps || hasDuration || hasDistance,
     };

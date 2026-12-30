@@ -238,6 +238,7 @@ class ProgressPhotoFileService {
     ProgressVideoLimits videoLimits = const ProgressVideoLimits(),
     required String? notes,
     double? bodyweightKg,
+    ProgressMeasurementSnapshot? measurements,
   }) async {
     final pending = _uncommitted.putIfAbsent(sessionId, () => {});
     try {
@@ -276,6 +277,7 @@ class ProgressPhotoFileService {
           items: items,
           notes: notes,
           bodyweightKg: bodyweightKg,
+          measurements: measurements,
         ),
       );
     } catch (_) {
@@ -286,6 +288,73 @@ class ProgressPhotoFileService {
     _uncommitted.remove(sessionId);
     try {
       await discard(sessionId);
+    } catch (_) {
+      /* Startup removes temporary drafts. */
+    }
+  }
+
+  /// Copies a staged video (and thumbnail) into saved check-in [sessionId]
+  /// and adds it there, recorded as [source]. Staging files are removed
+  /// once the check-in owns the copies.
+  Future<void> attachVideo({
+    required String sessionId,
+    required PreparedProgressVideo video,
+    required ProgressMediaSource source,
+    ProgressVideoLimits videoLimits = const ProgressVideoLimits(),
+  }) async {
+    ProgressMediaFileDraft moved(
+      ProgressMediaFileDraft item,
+      String folder, {
+      ProgressMediaSource? as,
+    }) => ProgressMediaFileDraft(
+      id: item.id,
+      type: item.type,
+      pose: item.pose,
+      source: as ?? item.source,
+      relativePath: _durablePath(
+        sessionId,
+        folder,
+        p.posix.basename(item.relativePath),
+      ),
+      sourceMediaItemId: item.sourceMediaItemId,
+      durationSeconds: item.durationSeconds,
+      width: item.width,
+      height: item.height,
+      capturedAt: item.capturedAt,
+    );
+    final original = moved(
+      video.original,
+      DirectoryConstants.originals,
+      as: source,
+    );
+    final thumbnail = video.thumbnail;
+    final thumbnailStaging = video.thumbnailStagingPath;
+    final thumb = thumbnail == null || thumbnailStaging == null
+        ? null
+        : moved(thumbnail, DirectoryConstants.thumbnails);
+    final copied = <String>[];
+    try {
+      copied.add(original.relativePath);
+      await _files.copyManagedFile(
+        video.originalStagingPath,
+        original.relativePath,
+        maxBytes: videoLimits.maxBytes,
+      );
+      if (thumb != null) {
+        copied.add(thumb.relativePath);
+        await _files.copyManagedFile(
+          thumbnailStaging!,
+          thumb.relativePath,
+          maxBytes: ProgressPhotoLimits.maxBytes,
+        );
+      }
+      await _repository.attachVideo(sessionId, [original, ?thumb]);
+    } catch (_) {
+      await _cleanupBestEffort(copied);
+      throw ProgressPhotoFailure.storage;
+    }
+    try {
+      await remove(video);
     } catch (_) {
       /* Startup removes temporary drafts. */
     }

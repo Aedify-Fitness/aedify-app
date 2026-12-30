@@ -17,7 +17,12 @@ class WorkoutDurationTimer extends StatefulWidget {
     required this.isPaused,
     this.pausedDurationSeconds,
     this.now,
+    this.style,
   });
+
+  /// When set, renders the clock as plain text in this style (v2 header)
+  /// instead of the legacy timer chip.
+  final TextStyle? style;
 
   final DateTime startedAt;
   final bool isPaused;
@@ -104,6 +109,20 @@ class _WorkoutDurationTimerState extends State<WorkoutDurationTimer>
       valueListenable: _elapsedSeconds,
       builder: (context, elapsedSeconds, _) {
         final timerLabel = _WorkoutDurationFormatter.format(elapsedSeconds);
+        final plainStyle = widget.style;
+        if (plainStyle != null) {
+          return Semantics(
+            label: AppStrings.timeElapsedLabel(timerLabel),
+            child: ExcludeSemantics(
+              child: Text(
+                timerLabel,
+                key: const ValueKey<String>('workout_runner_duration_timer'),
+                maxLines: 1,
+                style: plainStyle,
+              ),
+            ),
+          );
+        }
         return Semantics(
           label: AppStrings.timeElapsedLabel(timerLabel),
           child: ExcludeSemantics(
@@ -131,11 +150,13 @@ class _WorkoutDurationTimerState extends State<WorkoutDurationTimer>
                     ),
                   ),
                   AppWhiteSpace.wSm,
-                  Text(
-                    timerLabel,
-                    style: WorkoutRunnerStyle.label(context).copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                  Flexible(
+                    child: Text(
+                      timerLabel,
+                      style: WorkoutRunnerStyle.label(context).copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ],

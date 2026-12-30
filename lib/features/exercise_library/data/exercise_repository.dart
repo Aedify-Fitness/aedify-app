@@ -7,6 +7,7 @@ import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/core/db/daos/exercise_dao.dart';
 import 'package:aedify/core/db/daos/exercise_video_dao.dart';
 import 'package:aedify/features/exercise_library/data/custom_exercise_identity_service.dart';
+import 'package:aedify/features/exercise_library/domain/custom_exercise_demo_media.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_seed.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_view_data.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_video_view_data.dart';
@@ -72,11 +73,14 @@ class DriftExerciseRepository implements ExerciseRepository {
     final exercises = await _exerciseDao.searchExercises(
       query: filters.searchQuery.isNotEmpty ? filters.searchQuery : null,
       muscleGroup: filters.muscleGroup?.label,
-      equipment: filters.equipment?.dbValue,
-      difficulty: filters.difficulty?.dbValue,
+      muscleGroups: [for (final bucket in filters.muscles) bucket.label],
+      equipment: [for (final tag in filters.equipment) tag.dbValue],
+      difficulties: [for (final level in filters.difficulties) level.dbValue],
+      mechanics: [for (final mechanic in filters.mechanics) mechanic.dbValue],
       modality: filters.modality?.dbValue,
       favoritesOnly: filters.favoritesOnly,
       excludeSubstituted: filters.excludeSubstituted,
+      customOnly: filters.customOnly,
     );
 
     return exercises
@@ -93,6 +97,7 @@ class DriftExerciseRepository implements ExerciseRepository {
             isCustom: e.isCustom,
             loggingType: _resolveLoggingType(
               e.loggingType,
+              exerciseId: e.id,
               modalityValue: e.modality,
               equipmentValue: e.equipment,
               forceValue: e.force,
@@ -134,12 +139,15 @@ class DriftExerciseRepository implements ExerciseRepository {
           .toList(),
       isFavorite: exercise.isFavorite,
       isSubstitutedOut: exercise.isSubstitutedOut,
+      isCustom: exercise.isCustom,
       loggingType: _resolveLoggingType(
         exercise.loggingType,
+        exerciseId: exercise.id,
         modalityValue: exercise.modality,
         equipmentValue: exercise.equipment,
         forceValue: exercise.force,
       ),
+      userNotes: exercise.userNotes,
     );
   }
 
@@ -182,6 +190,7 @@ class DriftExerciseRepository implements ExerciseRepository {
             isCustom: e.isCustom,
             loggingType: _resolveLoggingType(
               e.loggingType,
+              exerciseId: e.id,
               modalityValue: e.modality,
               equipmentValue: e.equipment,
               forceValue: e.force,
@@ -216,11 +225,28 @@ class DriftExerciseRepository implements ExerciseRepository {
       isSubstitutedOut: exercise.isSubstitutedOut,
       loggingType: _resolveLoggingType(
         exercise.loggingType,
+        exerciseId: exercise.id,
         modalityValue: exercise.modality,
         equipmentValue: exercise.equipment,
         forceValue: exercise.force,
       ),
+      userNotes: exercise.userNotes,
+      secondaryMuscles: _decodeBodymapBuckets(
+        exercise.secondaryMusclesJson ?? '[]',
+      ).map((bucket) => bucket.label).toList(),
+      isCustom: true,
+      isUnilateral: exercise.isUnilateral,
+      demoMedia: _decodeDemoMedia(
+        exercise.demoMediaPath,
+        exercise.demoMediaType,
+      ),
     );
+  }
+
+  CustomExerciseDemoMedia? _decodeDemoMedia(String? path, String? type) {
+    final mediaType = DemoMediaType.fromDb(type);
+    if (path == null || path.isEmpty || mediaType == null) return null;
+    return CustomExerciseDemoMedia.saved(type: mediaType, savedPath: path);
   }
 
   @override
@@ -260,6 +286,13 @@ class DriftExerciseRepository implements ExerciseRepository {
               : const Value(null),
           gripsJson: const Value('[]'),
           stepsJson: Value(json.encode(seed.steps)),
+          secondaryMusclesJson: Value(
+            _encodeBuckets(seed.secondaryMuscleGroups),
+          ),
+          mechanic: Value(seed.mechanic?.dbValue),
+          isUnilateral: Value(seed.isUnilateral),
+          demoMediaPath: Value(seed.demoMedia?.savedPath),
+          demoMediaType: Value(seed.demoMedia?.type.dbValue),
           createdAt: Value(now),
           updatedAt: Value(now),
         ),
@@ -299,6 +332,11 @@ class DriftExerciseRepository implements ExerciseRepository {
             ? Value(seed.difficulty!.dbValue)
             : const Value(null),
         stepsJson: Value(json.encode(seed.steps)),
+        secondaryMusclesJson: Value(_encodeBuckets(seed.secondaryMuscleGroups)),
+        mechanic: Value(seed.mechanic?.dbValue),
+        isUnilateral: Value(seed.isUnilateral),
+        demoMediaPath: Value(seed.demoMedia?.savedPath),
+        demoMediaType: Value(seed.demoMedia?.type.dbValue),
         updatedAt: Value(now),
       ),
     );
@@ -308,6 +346,11 @@ class DriftExerciseRepository implements ExerciseRepository {
   Future<void> deleteCustomExercise(int exerciseId) async {
     await _exerciseDao.deleteCustomExerciseById(exerciseId);
   }
+
+  String _encodeBuckets(Set<BodymapBucket> buckets) => json.encode([
+    for (final bucket in BodymapBucket.values)
+      if (buckets.contains(bucket)) bucket.label,
+  ]);
 
   List<String> _decodeJsonList(String json) {
     try {
@@ -347,6 +390,7 @@ class DriftExerciseRepository implements ExerciseRepository {
 
   ExerciseLoggingType _resolveLoggingType(
     String? dbValue, {
+    required int exerciseId,
     required String modalityValue,
     required String? equipmentValue,
     required String? forceValue,
@@ -358,6 +402,7 @@ class DriftExerciseRepository implements ExerciseRepository {
       modality: ExerciseModality.fromDb(modalityValue),
       equipment: _decodeEquipment(equipmentValue),
       force: _decodeForce(forceValue),
+      exerciseId: exerciseId,
     );
   }
 

@@ -6,6 +6,7 @@ import 'package:aedify/core/db/daos/set_log_dao.dart';
 import 'package:aedify/core/db/daos/workout_session_dao.dart';
 import 'package:aedify/core/db/daos/workout_session_exercise_dao.dart';
 import 'package:aedify/features/lift_log/data/drift_workout_history_repository.dart';
+import 'package:aedify/features/lift_log/domain/workout_history_set_correction.dart';
 import 'package:uuid/uuid.dart';
 
 void main() {
@@ -245,6 +246,66 @@ void main() {
       expect(detail.exercises[1].supersetGroupId, equals('g1'));
       expect(detail.exercises[0].exerciseName, equals('Bench Press'));
       expect(detail.exercises[1].exerciseName, equals('Fly'));
+    });
+  });
+
+  group('setSessionFeel', () {
+    Future<void> session(String id, String status) async {
+      final now = DateTime(2026, 12, 17, 9);
+      await sessionDao.upsertSession(
+        WorkoutSessionsCompanion.insert(
+          id: id,
+          source: 'standalone',
+          name: 'Session $id',
+          startedAt: now,
+          status: status,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+    }
+
+    test('saves and clears a completed session feel', () async {
+      await session('done', 'completed');
+      await repository.setSessionFeel(
+        sessionId: 'done',
+        perceivedDifficulty: 3,
+      );
+      expect(
+        (await repository.getSessionDetail('done'))!.perceivedDifficulty,
+        3,
+      );
+      await repository.setSessionFeel(
+        sessionId: 'done',
+        perceivedDifficulty: null,
+      );
+      expect(
+        (await repository.getSessionDetail('done'))!.perceivedDifficulty,
+        isNull,
+      );
+    });
+
+    test('rejects out-of-range values and unfinished sessions', () async {
+      await session('done', 'completed');
+      await session('live', 'in_progress');
+      expect(
+        () => repository.setSessionFeel(
+          sessionId: 'done',
+          perceivedDifficulty: 5,
+        ),
+        throwsA(WorkoutHistoryCorrectionFailure.invalid),
+      );
+      expect(
+        () => repository.setSessionFeel(
+          sessionId: 'live',
+          perceivedDifficulty: 2,
+        ),
+        throwsA(WorkoutHistoryCorrectionFailure.missing),
+      );
+      expect(
+        (await repository.getSessionDetail('done'))!.perceivedDifficulty,
+        isNull,
+      );
     });
   });
 }

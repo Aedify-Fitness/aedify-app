@@ -3,6 +3,7 @@ import 'package:aedify/features/progress_media/application/progress_media_provid
 import 'package:aedify/features/progress_media/application/progress_photo_controller.dart';
 import 'package:aedify/features/progress_media/data/progress_photo_file_service.dart';
 import 'package:aedify/features/progress_media/data/progress_photo_picker.dart';
+import 'package:aedify/features/progress_media/domain/progress_media.dart';
 import 'package:aedify/features/progress_media/domain/progress_photo_draft.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,6 +47,22 @@ abstract final class ProgressPhotoProviders {
         ProgressPhotoController,
         ProgressPhotoState
       >(ProgressPhotoController.new, retry: (_, _) => null);
+
+  /// The latest saved check-in when it has no video yet: where a
+  /// recovered video can be added. Null otherwise.
+  static final recoveryTargetProvider =
+      FutureProvider.autoDispose<ProgressMediaSession?>((ref) async {
+        final repository = ref.watch(ProgressMediaProviders.repositoryProvider);
+        final latest = await repository.getLatestSession();
+        if (latest == null) return null;
+        final details = await repository.getSessionDetails(latest.id);
+        final hasVideo =
+            details?.items.any(
+              (i) => i.file.type == ProgressMediaItemType.video,
+            ) ??
+            true;
+        return hasVideo ? null : latest;
+      });
 }
 
 /// Started once by the app; recovered media always awaits local review.

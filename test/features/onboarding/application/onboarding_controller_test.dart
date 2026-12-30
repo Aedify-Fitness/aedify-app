@@ -1,6 +1,7 @@
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/onboarding/application/onboarding_controller.dart';
 import 'package:aedify/features/onboarding/application/onboarding_state.dart';
+import 'package:aedify/features/onboarding/onboarding_strings.dart';
 import 'package:aedify/features/onboarding/data/onboarding_repository.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/equipment_tag.dart';
@@ -74,6 +75,50 @@ void main() {
           .value;
     }
 
+    /// Advances one step, filling in the required name on step 1 first.
+    Future<void> advance() async {
+      final state = readState();
+      if (state.currentStep == OnboardingStep.details &&
+          (state.draft.displayName?.trim().isEmpty ?? true)) {
+        controller.updateDraft(state.draft.copyWith(displayName: 'Sam'));
+      }
+      await controller.nextStep();
+    }
+
+    test('nextStep blocks on details until a name is entered', () async {
+      await container.read(AppProviders.onboardingControllerProvider.future);
+      await controller.nextStep();
+      expect(readState().currentStep, OnboardingStep.details);
+
+      await controller.nextStep();
+      expect(readState().currentStep, OnboardingStep.details);
+      expect(
+        readState().validationMessage,
+        OnboardingStrings.displayNameRequired,
+      );
+
+      controller.updateDraft(const OnboardingDraft(displayName: '   '));
+      await controller.nextStep();
+      expect(readState().currentStep, OnboardingStep.details);
+
+      controller.updateDraft(const OnboardingDraft(displayName: 'Sam'));
+      expect(readState().hasValidationMessage, isFalse);
+      await controller.nextStep();
+      expect(readState().currentStep, OnboardingStep.goals);
+    });
+
+    test('build resumes at details when the saved draft has no name', () async {
+      await repository.saveOnboardingDraft(
+        const OnboardingDraft(
+          experienceLevel: ExperienceLevel.intermediate,
+          trainingDays: [TrainingDay.monday],
+        ),
+      );
+      container.invalidate(AppProviders.onboardingControllerProvider);
+      await container.read(AppProviders.onboardingControllerProvider.future);
+      expect(readState().currentStep, OnboardingStep.details);
+    });
+
     test('initial state starts at welcome when no draft exists', () async {
       await container.read(AppProviders.onboardingControllerProvider.future);
       final state = readState();
@@ -83,23 +128,27 @@ void main() {
       expect(state.hasValidationMessage, isFalse);
     });
 
-    test('steps use the approved nine-step order', () {
+    test('steps use the approved welcome + nine-step order', () {
       expect(OnboardingStep.values, const [
         OnboardingStep.welcome,
-        OnboardingStep.coreIdentity,
-        OnboardingStep.experienceGoals,
+        OnboardingStep.details,
+        OnboardingStep.goals,
+        OnboardingStep.experience,
         OnboardingStep.schedule,
         OnboardingStep.equipment,
         OnboardingStep.limitations,
-        OnboardingStep.unitsMetrics,
-        OnboardingStep.byokOptional,
+        OnboardingStep.maxLifts,
+        OnboardingStep.ai,
         OnboardingStep.review,
       ]);
+      expect(OnboardingStep.details.number, 1);
+      expect(OnboardingStep.review.number, OnboardingStep.numberedCount);
     });
 
     test('build resumes at correct step from saved draft', () async {
       await repository.saveOnboardingDraft(
         const OnboardingDraft(
+          displayName: 'Sam',
           experienceLevel: ExperienceLevel.intermediate,
           goals: {GoalTag.buildMuscle},
           trainingDaysPerWeek: 4,
@@ -113,6 +162,7 @@ void main() {
           preferredUnits: PreferredUnit.metric,
           heightCm: 175,
           limitations: ['None'],
+          bench1RmKg: 100,
           byokSkipped: false,
         ),
       );
@@ -121,23 +171,23 @@ void main() {
       expect(readState().currentStep, OnboardingStep.review);
     });
 
-    test(
-      'build resumes at coreIdentity when draft lacks experienceLevel',
-      () async {
-        await repository.saveOnboardingDraft(
-          const OnboardingDraft(goals: {GoalTag.buildMuscle}),
-        );
-        container.invalidate(AppProviders.onboardingControllerProvider);
-        await container.read(AppProviders.onboardingControllerProvider.future);
-        expect(readState().currentStep, OnboardingStep.coreIdentity);
-      },
-    );
+    test('build resumes at details when draft lacks experienceLevel', () async {
+      await repository.saveOnboardingDraft(
+        const OnboardingDraft(displayName: 'Sam', goals: {GoalTag.buildMuscle}),
+      );
+      container.invalidate(AppProviders.onboardingControllerProvider);
+      await container.read(AppProviders.onboardingControllerProvider.future);
+      expect(readState().currentStep, OnboardingStep.details);
+    });
 
     test(
       'build resumes at schedule when draft has experienceLevel but no days',
       () async {
         await repository.saveOnboardingDraft(
-          const OnboardingDraft(experienceLevel: ExperienceLevel.intermediate),
+          const OnboardingDraft(
+            displayName: 'Sam',
+            experienceLevel: ExperienceLevel.intermediate,
+          ),
         );
         container.invalidate(AppProviders.onboardingControllerProvider);
         await container.read(AppProviders.onboardingControllerProvider.future);
@@ -145,25 +195,24 @@ void main() {
       },
     );
 
-    test(
-      'build resumes at equipment after core identity and schedule',
-      () async {
-        await repository.saveOnboardingDraft(
-          const OnboardingDraft(
-            experienceLevel: ExperienceLevel.intermediate,
-            trainingDays: [TrainingDay.monday],
-            preferredUnits: PreferredUnit.metric,
-          ),
-        );
-        container.invalidate(AppProviders.onboardingControllerProvider);
-        await container.read(AppProviders.onboardingControllerProvider.future);
-        expect(readState().currentStep, OnboardingStep.equipment);
-      },
-    );
+    test('build resumes at equipment after experience and schedule', () async {
+      await repository.saveOnboardingDraft(
+        const OnboardingDraft(
+          displayName: 'Sam',
+          experienceLevel: ExperienceLevel.intermediate,
+          trainingDays: [TrainingDay.monday],
+          preferredUnits: PreferredUnit.metric,
+        ),
+      );
+      container.invalidate(AppProviders.onboardingControllerProvider);
+      await container.read(AppProviders.onboardingControllerProvider.future);
+      expect(readState().currentStep, OnboardingStep.equipment);
+    });
 
     test('build resumes at limitations after equipment', () async {
       await repository.saveOnboardingDraft(
         const OnboardingDraft(
+          displayName: 'Sam',
           experienceLevel: ExperienceLevel.intermediate,
           trainingDays: [TrainingDay.monday],
           equipmentAccess: {EquipmentTag.dumbbell},
@@ -175,9 +224,10 @@ void main() {
       expect(readState().currentStep, OnboardingStep.limitations);
     });
 
-    test('build resumes at metrics after limitations', () async {
+    test('build resumes at max lifts after limitations', () async {
       await repository.saveOnboardingDraft(
         const OnboardingDraft(
+          displayName: 'Sam',
           experienceLevel: ExperienceLevel.intermediate,
           trainingDays: [TrainingDay.monday],
           equipmentAccess: {EquipmentTag.dumbbell},
@@ -187,25 +237,26 @@ void main() {
       );
       container.invalidate(AppProviders.onboardingControllerProvider);
       await container.read(AppProviders.onboardingControllerProvider.future);
-      expect(readState().currentStep, OnboardingStep.unitsMetrics);
+      expect(readState().currentStep, OnboardingStep.maxLifts);
     });
 
-    test('nextStep advances from welcome to coreIdentity', () async {
+    test('nextStep advances from welcome to details', () async {
       await container.read(AppProviders.onboardingControllerProvider.future);
-      await controller.nextStep();
-      expect(readState().currentStep, OnboardingStep.coreIdentity);
+      await advance();
+      expect(readState().currentStep, OnboardingStep.details);
     });
 
     test(
-      'nextStep blocks when experienceLevel is missing on experienceGoals',
+      'nextStep blocks when experienceLevel is missing on experience',
       () async {
         await container.read(AppProviders.onboardingControllerProvider.future);
-        await controller.nextStep();
-        await controller.nextStep();
-        await controller.nextStep();
+        await advance();
+        await advance();
+        await advance();
+        await advance();
 
         final state = readState();
-        expect(state.currentStep, OnboardingStep.experienceGoals);
+        expect(state.currentStep, OnboardingStep.experience);
         expect(state.hasValidationMessage, isTrue);
         expect(
           state.validationMessage,
@@ -215,15 +266,16 @@ void main() {
     );
 
     test(
-      'nextStep advances past experienceGoals when experienceLevel is set',
+      'nextStep advances past experience when experienceLevel is set',
       () async {
         await container.read(AppProviders.onboardingControllerProvider.future);
-        await controller.nextStep();
-        await controller.nextStep();
+        await advance();
+        await advance();
+        await advance();
         controller.updateDraft(
           const OnboardingDraft(experienceLevel: ExperienceLevel.intermediate),
         );
-        await controller.nextStep();
+        await advance();
 
         final state = readState();
         expect(state.currentStep, OnboardingStep.schedule);
@@ -233,12 +285,13 @@ void main() {
 
     test('nextStep blocks at schedule when trainingDays is empty', () async {
       await container.read(AppProviders.onboardingControllerProvider.future);
-      await controller.nextStep();
-      await controller.nextStep();
+      await advance();
+      await advance();
+      await advance();
       controller.updateDraft(
         const OnboardingDraft(experienceLevel: ExperienceLevel.intermediate),
       );
-      await controller.nextStep();
+      await advance();
       controller.updateDraft(
         const OnboardingDraft(
           experienceLevel: ExperienceLevel.intermediate,
@@ -246,7 +299,7 @@ void main() {
           trainingDays: [],
         ),
       );
-      await controller.nextStep();
+      await advance();
 
       final state = readState();
       expect(state.currentStep, OnboardingStep.schedule);
@@ -257,17 +310,19 @@ void main() {
       await container.read(AppProviders.onboardingControllerProvider.future);
 
       expect(readState().currentStep, OnboardingStep.welcome);
-      await controller.nextStep();
-      expect(readState().currentStep, OnboardingStep.coreIdentity);
-      await controller.nextStep();
-      expect(readState().currentStep, OnboardingStep.experienceGoals);
+      await advance();
+      expect(readState().currentStep, OnboardingStep.details);
+      await advance();
+      expect(readState().currentStep, OnboardingStep.goals);
+      await advance();
+      expect(readState().currentStep, OnboardingStep.experience);
       controller.updateDraft(
         const OnboardingDraft(
           experienceLevel: ExperienceLevel.intermediate,
           goals: {GoalTag.buildMuscle},
         ),
       );
-      await controller.nextStep();
+      await advance();
       expect(readState().currentStep, OnboardingStep.schedule);
       controller.updateDraft(
         const OnboardingDraft(
@@ -282,15 +337,15 @@ void main() {
           ],
         ),
       );
-      await controller.nextStep();
+      await advance();
       expect(readState().currentStep, OnboardingStep.equipment);
-      await controller.nextStep();
+      await advance();
       expect(readState().currentStep, OnboardingStep.limitations);
-      await controller.nextStep();
-      expect(readState().currentStep, OnboardingStep.unitsMetrics);
-      await controller.nextStep();
-      expect(readState().currentStep, OnboardingStep.byokOptional);
-      await controller.nextStep();
+      await advance();
+      expect(readState().currentStep, OnboardingStep.maxLifts);
+      await advance();
+      expect(readState().currentStep, OnboardingStep.ai);
+      await advance();
 
       expect(readState().currentStep, OnboardingStep.review);
     });
@@ -298,12 +353,13 @@ void main() {
     test('nextStep stops at review', () async {
       await container.read(AppProviders.onboardingControllerProvider.future);
 
-      await controller.nextStep();
-      await controller.nextStep();
+      await advance();
+      await advance();
+      await advance();
       controller.updateDraft(
         const OnboardingDraft(experienceLevel: ExperienceLevel.intermediate),
       );
-      await controller.nextStep();
+      await advance();
       controller.updateDraft(
         const OnboardingDraft(
           experienceLevel: ExperienceLevel.intermediate,
@@ -316,24 +372,24 @@ void main() {
           ],
         ),
       );
-      await controller.nextStep();
-      await controller.nextStep();
-      await controller.nextStep();
-      await controller.nextStep();
-      await controller.nextStep();
-      await controller.nextStep();
+      await advance();
+      await advance();
+      await advance();
+      await advance();
+      await advance();
+      await advance();
 
       expect(readState().currentStep, OnboardingStep.review);
 
-      await controller.nextStep();
+      await advance();
       expect(readState().currentStep, OnboardingStep.review);
     });
 
     test('previousStep moves backward', () async {
       await container.read(AppProviders.onboardingControllerProvider.future);
 
-      await controller.nextStep();
-      expect(readState().currentStep, OnboardingStep.coreIdentity);
+      await advance();
+      expect(readState().currentStep, OnboardingStep.details);
 
       controller.previousStep();
       expect(readState().currentStep, OnboardingStep.welcome);
@@ -344,13 +400,14 @@ void main() {
       controller.jumpToStep(OnboardingStep.review);
 
       const expectedSteps = [
-        OnboardingStep.byokOptional,
-        OnboardingStep.unitsMetrics,
+        OnboardingStep.ai,
+        OnboardingStep.maxLifts,
         OnboardingStep.limitations,
         OnboardingStep.equipment,
         OnboardingStep.schedule,
-        OnboardingStep.experienceGoals,
-        OnboardingStep.coreIdentity,
+        OnboardingStep.experience,
+        OnboardingStep.goals,
+        OnboardingStep.details,
         OnboardingStep.welcome,
       ];
 
@@ -413,12 +470,12 @@ void main() {
     test('nextStep flushes pending save on advance', () async {
       await container.read(AppProviders.onboardingControllerProvider.future);
 
-      await controller.nextStep();
+      await advance();
       controller.updateDraft(
         const OnboardingDraft(experienceLevel: ExperienceLevel.intermediate),
       );
       expect(repository.saveCallCount, 0);
-      await controller.nextStep();
+      await advance();
       expect(repository.saveCallCount, 1);
     });
 
@@ -427,15 +484,15 @@ void main() {
       () async {
         await container.read(AppProviders.onboardingControllerProvider.future);
 
-        await controller.nextStep();
-        await controller.nextStep();
+        await advance();
+        await advance();
         controller.updateDraft(
           const OnboardingDraft(
             experienceLevel: ExperienceLevel.advanced,
             goals: {GoalTag.buildMuscle},
           ),
         );
-        await controller.nextStep();
+        await advance();
         controller.updateDraft(
           const OnboardingDraft(
             experienceLevel: ExperienceLevel.advanced,
@@ -450,11 +507,13 @@ void main() {
             ],
           ),
         );
-        await controller.nextStep();
-        await controller.nextStep();
-        await controller.nextStep();
-        await controller.nextStep();
-        await controller.nextStep();
+        await advance();
+        await advance();
+        await advance();
+        await advance();
+        await advance();
+        await advance();
+        expect(readState().currentStep, OnboardingStep.review);
 
         await controller.completeOnboarding();
 
@@ -464,12 +523,14 @@ void main() {
     );
 
     test(
-      'completeOnboarding validates before saving from experienceGoals',
+      'completeOnboarding validates before saving from experience',
       () async {
         await container.read(AppProviders.onboardingControllerProvider.future);
 
-        await controller.nextStep();
-        await controller.nextStep();
+        await advance();
+        await advance();
+        await advance();
+        expect(readState().currentStep, OnboardingStep.experience);
         await controller.completeOnboarding();
 
         expect(await repository.isOnboardingCompleted(), isFalse);
@@ -493,7 +554,10 @@ void main() {
       await container.read(AppProviders.onboardingControllerProvider.future);
 
       await repository.saveOnboardingDraft(
-        const OnboardingDraft(experienceLevel: ExperienceLevel.beginner),
+        const OnboardingDraft(
+          displayName: 'Sam',
+          experienceLevel: ExperienceLevel.beginner,
+        ),
       );
       await controller.loadExistingDraft();
 
@@ -516,10 +580,10 @@ void main() {
           ),
         );
 
-        await controller.nextStep();
+        await advance();
 
         final state = readState();
-        expect(state.currentStep, OnboardingStep.coreIdentity);
+        expect(state.currentStep, OnboardingStep.details);
         expect(
           state.draft.notes,
           equals(PrivacySentinelValues.fakeProfileNote),
@@ -540,9 +604,10 @@ void main() {
           ),
         );
 
-        await controller.nextStep();
-        await controller.nextStep();
-        await controller.nextStep();
+        await advance();
+        await advance();
+        await advance();
+        await advance();
 
         final state = readState();
         expect(state.hasValidationMessage, isTrue);

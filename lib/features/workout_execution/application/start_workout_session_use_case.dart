@@ -75,9 +75,7 @@ class StartWorkoutSessionUseCase {
         exerciseId: e.exerciseId,
         exerciseNameSnapshot: exerciseName,
         sortOrder: e.sortOrder,
-        loggingType: e.loggingType == null
-            ? details[e.exerciseId]?.loggingType
-            : ExerciseLoggingType.fromDbWithDefault(e.loggingType),
+        loggingType: _savedLoggingType(details[e.exerciseId], e.loggingType),
         setLogs: exerciseSets
             .map(
               (s) => SetLogDraft(
@@ -317,11 +315,7 @@ class StartWorkoutSessionUseCase {
                 : details[exerciseId]?.name ?? exerciseId.toString(),
             sortOrder: exercises.length,
             loggingType: exerciseId == exercise.exerciseId
-                ? (exercise.loggingType == null
-                      ? null
-                      : ExerciseLoggingType.fromDbWithDefault(
-                          exercise.loggingType,
-                        ))
+                ? _savedLoggingType(details[exerciseId], exercise.loggingType)
                 : details[exerciseId]?.loggingType,
             supersetGroupId: exercise.supersetGroupId == null
                 ? null
@@ -390,6 +384,18 @@ class StartWorkoutSessionUseCase {
     return _mapper.toViewData(
       (await _workoutSessionRepository.getSession(draft.id))!,
     );
+  }
+
+  /// A saved occurrence keeps its own type for custom exercises, which the
+  /// user may retype later. Library exercises follow the app's current rule,
+  /// so a rule change (holds now timed) reaches workouts saved before it.
+  static ExerciseLoggingType? _savedLoggingType(
+    ExerciseDetailViewData? detail,
+    String? saved,
+  ) {
+    if (detail != null && !detail.isCustom) return detail.loggingType;
+    if (saved != null) return ExerciseLoggingType.fromDbWithDefault(saved);
+    return detail?.loggingType;
   }
 
   Future<Map<int, ExerciseDetailViewData?>> _buildExerciseDetails(

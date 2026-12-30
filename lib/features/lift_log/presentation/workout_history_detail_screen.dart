@@ -1,19 +1,25 @@
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/analytics/application/personal_record_providers.dart';
+import 'package:aedify/features/lift_log/domain/session_feel.dart';
+import 'package:aedify/features/lift_log/domain/workout_history_detail_summary.dart';
 import 'package:aedify/features/lift_log/domain/workout_history_detail_view_data.dart';
 import 'package:aedify/features/lift_log/domain/workout_history_exercise_item.dart';
 import 'package:aedify/features/lift_log/domain/workout_history_set_item.dart';
-import 'package:aedify/features/lift_log/presentation/widgets/workout_history_correction_sheet.dart';
-import 'package:aedify/features/lift_log/workout_history_strings.dart';
-import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/features/lift_log/presentation/widgets/history_error_banner.dart';
+import 'package:aedify/features/lift_log/presentation/widgets/history_visuals.dart';
+import 'package:aedify/features/lift_log/presentation/widgets/workout_history_correction_sheet.dart';
 import 'package:aedify/features/lift_log/presentation/widgets/workout_history_exercise_card.dart';
 import 'package:aedify/features/lift_log/presentation/widgets/workout_history_superset_group_card.dart';
-import 'package:aedify/features/lift_log/presentation/widgets/history_visuals.dart';
-import 'package:intl/intl.dart';
+import 'package:aedify/features/lift_log/workout_history_strings.dart';
+import 'package:aedify/features/workout_execution/presentation/session_complete_strings.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/session_complete_layout.dart';
 import 'package:aedify/shared/components/app_empty_state.dart';
+import 'package:aedify/shared/components/app_page_parts.dart';
+import 'package:aedify/shared/components/app_sheet_panel.dart';
+import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
-import 'package:aedify/shared/domain/session_source.dart';
+import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:aedify/shared/domain/superset_group_summary.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
@@ -21,7 +27,11 @@ import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+/// A completed workout (HistoryDetail.dc.html): date and time range,
+/// Duration / Volume / Feel (or Sets) tiles, exercise cards with their sets,
+/// and Share (coming soon) / Repeat workout.
 class WorkoutHistoryDetailScreen extends ConsumerWidget {
   const WorkoutHistoryDetailScreen({super.key, required this.sessionId});
 
@@ -32,33 +42,42 @@ class WorkoutHistoryDetailScreen extends ConsumerWidget {
     final asyncState = ref.watch(
       AppProviders.workoutHistoryDetailControllerProvider(sessionId),
     );
+    Widget framed(Widget child) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppSpacing.heroPadding,
+            vertical: AppSpacing.sm,
+          ),
+          child: AppPageHeader(title: AppStrings.workoutHistoryDetails),
+        ),
+        Expanded(child: child),
+      ],
+    );
 
     return Scaffold(
       backgroundColor: context.colorScheme.surface,
       body: SafeArea(
-        child: Column(
-          children: [
-            const _QuietHeader(),
-            Expanded(
-              child: asyncState.when(
-                loading: () => const _LoadingState(),
-                error: (error, stack) =>
-                    _ErrorState(onRetry: () => _reload(ref)),
-                data: (state) {
-                  if (state.isLoading) return const _LoadingState();
-                  if (state.errorCode != null) {
-                    return _ErrorState(
-                      message: state.errorMessage,
-                      onRetry: () => _reload(ref),
-                    );
-                  }
-                  final detail = state.item;
-                  if (detail == null) return const _MissingState();
-                  return _DetailContent(detail: detail);
-                },
-              ),
-            ),
-          ],
+        bottom: false,
+        child: asyncState.when(
+          loading: () => framed(const _LoadingState()),
+          error: (error, stack) =>
+              framed(_ErrorState(onRetry: () => _reload(ref))),
+          data: (state) {
+            if (state.isLoading) return framed(const _LoadingState());
+            if (state.errorCode != null) {
+              return framed(
+                _ErrorState(
+                  message: state.errorMessage,
+                  onRetry: () => _reload(ref),
+                ),
+              );
+            }
+            final detail = state.item;
+            if (detail == null) return framed(const _MissingState());
+            return _DetailContent(detail: detail);
+          },
         ),
       ),
     );
@@ -72,45 +91,6 @@ class WorkoutHistoryDetailScreen extends ConsumerWidget {
           ).notifier,
         )
         .reload();
-  }
-}
-
-class _QuietHeader extends StatelessWidget {
-  const _QuietHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            key: const Key('history_detail_back'),
-            onPressed: context.canPop() ? () => context.pop() : null,
-            tooltip: AppStrings.backLabel,
-            style: IconButton.styleFrom(
-              minimumSize: const Size.square(
-                AppWorkoutHistoryTokens.controlSize,
-              ),
-              backgroundColor: context.colorScheme.surfaceContainerLow,
-            ),
-            icon: const HistoryIcon(asset: OutlinedSvgAssets.arrowLeft),
-          ),
-          AppWhiteSpace.wSm,
-          Expanded(
-            child: Text(
-              AppStrings.workoutHistoryDetails,
-              style: AppTextStyles.labelMd.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -179,6 +159,26 @@ class _DetailContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final unit =
+        ref
+            .watch(AppProviders.profileControllerProvider)
+            .asData
+            ?.value
+            .profile
+            ?.preferredUnits ??
+        PreferredUnit.metric;
+    final records =
+        ref
+            .watch(PersonalRecordProviders.recordsProvider(null))
+            .asData
+            ?.value
+            .history ??
+        const [];
+    final recordExerciseIds = {
+      for (final record in records)
+        if (record.sessionId == detail.sessionId && !record.isBaseline)
+          record.exerciseId,
+    };
     final groups = ref
         .watch(AppProviders.workoutHistoryGroupingMapperProvider)
         .buildGroups(detail.exercises);
@@ -186,93 +186,76 @@ class _DetailContent extends ConsumerWidget {
       context,
       detail.exercises,
       groups,
+      recordExerciseIds,
+      unit,
     );
+    final canCorrect = detail.exercises.any((item) => item.canCorrectLogs);
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: AppWorkoutHistoryTokens.maxWidth,
-        ),
-        child: CustomScrollView(
-          key: const Key('workout_history_detail_scroll'),
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.md,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppWorkoutHistoryTokens.maxWidth,
               ),
-              sliver: SliverToBoxAdapter(child: _SessionHero(detail: detail)),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: OutlinedButton.icon(
-                  key: const Key('history_repeat_workout'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(
-                      AppWorkoutHistoryTokens.controlSize,
+              child: CustomScrollView(
+                key: const Key('workout_history_detail_scroll'),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.only(
+                      left: AppSpacing.heroPadding,
+                      right: AppSpacing.heroPadding,
+                      top: AppSpacing.sm,
+                      bottom: AppSpacing.md,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: _SessionHeader(detail: detail, unit: unit),
                     ),
                   ),
-                  onPressed: () => context.pushNamed(
-                    AppRoutes.workoutRunnerRepeat().name,
-                    pathParameters: {'sessionId': detail.sessionId},
-                  ),
-                  icon: const HistoryIcon(asset: OutlinedSvgAssets.arrowPath),
-                  label: const Text(
-                    WorkoutHistoryStrings.repeatWorkout,
-                    style: AppTextStyles.labelMd,
-                  ),
-                ),
+                  if (canCorrect)
+                    const SliverPadding(
+                      padding: EdgeInsets.only(
+                        left: AppSpacing.heroPadding,
+                        right: AppSpacing.heroPadding,
+                        bottom: AppSpacing.sm,
+                      ),
+                      sliver: SliverToBoxAdapter(child: _CorrectHint()),
+                    ),
+                  if (exerciseWidgets.isEmpty)
+                    const SliverPadding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: AppSpacing.heroPadding,
+                        vertical: AppSpacing.xl,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: AppEmptyState(
+                          iconAsset: OutlinedSvgAssets.listBullet,
+                          title: AppStrings.noExercisesInWorkout,
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.only(
+                        left: AppSpacing.heroPadding,
+                        right: AppSpacing.heroPadding,
+                        bottom: AppSpacing.md,
+                      ),
+                      sliver: SliverList.builder(
+                        itemCount: exerciseWidgets.length,
+                        itemBuilder: (_, index) => exerciseWidgets[index],
+                      ),
+                    ),
+                ],
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.md,
-                right: AppSpacing.md,
-                top: AppSpacing.lg,
-                bottom: AppSpacing.md,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Text(
-                  AppStrings.historyExerciseList,
-                  style: AppTextStyles.headlineMd.copyWith(
-                    color: context.colorScheme.onSurface,
-                  ),
-                ),
-              ),
-            ),
-            if (exerciseWidgets.isEmpty)
-              const SliverPadding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.xl,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: AppEmptyState(
-                    iconAsset: OutlinedSvgAssets.listBullet,
-                    title: AppStrings.noExercisesInWorkout,
-                  ),
-                ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.only(
-                  left: AppSpacing.md,
-                  right: AppSpacing.md,
-                  bottom: AppSpacing.xl,
-                ),
-                sliver: SliverList.builder(
-                  itemCount: exerciseWidgets.length,
-                  itemBuilder: (_, index) => exerciseWidgets[index],
-                ),
-              ),
-          ],
+          ),
         ),
-      ),
+        _DetailActions(sessionId: detail.sessionId),
+      ],
     );
   }
 
@@ -280,6 +263,8 @@ class _DetailContent extends ConsumerWidget {
     BuildContext context,
     List<WorkoutHistoryExerciseItem> exercises,
     List<SupersetGroupSummary> groups,
+    Set<int> recordExerciseIds,
+    PreferredUnit unit,
   ) {
     final groupedIds = <String>{};
     for (final group in groups) {
@@ -293,6 +278,8 @@ class _DetailContent extends ConsumerWidget {
         widgets.add(
           WorkoutHistoryExerciseCard(
             item: exercise,
+            hasRecord: recordExerciseIds.contains(exercise.exerciseId),
+            unit: unit,
             onEditSet: exercise.canCorrectLogs
                 ? (set) => _editSet(context, set)
                 : null,
@@ -311,6 +298,8 @@ class _DetailContent extends ConsumerWidget {
         WorkoutHistorySupersetGroupCard(
           group: group,
           exercises: groupExercises,
+          recordExerciseIds: recordExerciseIds,
+          unit: unit,
           onEditSet: (set) => _editSet(context, set),
         ),
       );
@@ -342,137 +331,224 @@ class _DetailContent extends ConsumerWidget {
   }
 }
 
-class _SessionHero extends StatelessWidget {
-  const _SessionHero({required this.detail});
+class _SessionHeader extends StatelessWidget {
+  const _SessionHeader({required this.detail, required this.unit});
   final WorkoutHistoryDetailViewData detail;
+  final PreferredUnit unit;
+
+  String _when(BuildContext context) {
+    final localizations = MaterialLocalizations.of(context);
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
+    String time(DateTime value) => localizations.formatTimeOfDay(
+      TimeOfDay.fromDateTime(value.toLocal()),
+      alwaysUse24HourFormat: use24h,
+    );
+    final start = detail.startedAt.toLocal();
+    final date = DateFormat('EEE d MMM').format(start);
+    final end = detail.completedAt;
+    return end == null
+        ? WorkoutHistoryStrings.dateTime(date, time(start))
+        : WorkoutHistoryStrings.dateTimeRange(date, time(start), time(end));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final total = detail.exercises.fold<int>(
-      0,
-      (sum, item) => sum + item.sets.length,
-    );
-    final logged = detail.exercises.fold<int>(
-      0,
-      (sum, item) => sum + item.sets.where((set) => set.hasCompletedLog).length,
-    );
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.lg,
-      ),
-      decoration: BoxDecoration(
-        color: context.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              HistoryPill(
-                label: _HistoryFormat.source(detail.source),
-                emphasized: true,
-              ),
-            ],
+    final cs = context.colorScheme;
+    final summary = WorkoutHistoryDetailSummary.of(detail);
+    final feel = SessionFeel.fromValue(detail.perceivedDifficulty);
+    final seconds = detail.durationSeconds;
+    final volume = summary.volumeKg;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppPageHeader(title: detail.name),
+        Padding(
+          padding: EdgeInsets.only(
+            left: HistoryLayout.largeText(context)
+                ? AppSpacing.zero
+                : AppWorkoutHistoryTokens.subtitleIndent,
+            top: AppSpacing.xxs,
           ),
+          child: Text(
+            _when(context),
+            key: const ValueKey('history_detail_when'),
+            style: AppTextStyles.bodyMd.copyWith(
+              fontSize: AppFontSizes.sm,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+        ),
+        AppWhiteSpace.hMd,
+        SessionCompleteStatTiles(
+          key: const ValueKey('history_detail_stats'),
+          stats: [
+            SessionCompleteStat(
+              SessionCompleteStrings.duration,
+              seconds == null || seconds <= 0
+                  ? AppStrings.onboardingReviewEmptyValue
+                  : SessionCompleteFormat.duration(seconds),
+            ),
+            SessionCompleteStat(
+              SessionCompleteStrings.volume,
+              volume == null
+                  ? AppStrings.onboardingReviewEmptyValue
+                  : SessionCompleteFormat.volume(volume, unit),
+            ),
+            feel == null
+                ? SessionCompleteStat(
+                    SessionCompleteStrings.sets,
+                    '${summary.loggedSets}',
+                  )
+                : SessionCompleteStat(
+                    WorkoutHistoryStrings.feel,
+                    WorkoutHistoryStrings.feelLabel(feel),
+                  ),
+          ],
+        ),
+        if (detail.notes?.trim().isNotEmpty ?? false) ...[
           AppWhiteSpace.hMd,
-          Text(
-            detail.name,
-            style: AppTextStyles.headlineLgMobile.copyWith(
-              color: context.colorScheme.onSurface,
+          Container(
+            key: const ValueKey('history_detail_notes'),
+            padding: const EdgeInsets.all(AppWorkoutHistoryTokens.cardPadding),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerLowest,
+              border: Border.all(color: context.semanticColors.line),
+              borderRadius: BorderRadius.circular(
+                AppWorkoutHistoryTokens.cardRadius,
+              ),
             ),
-          ),
-          AppWhiteSpace.hSm,
-          Text(
-            '${AppStrings.completedOn}: ${DateFormat.yMMMd().format(detail.completedAt ?? detail.startedAt)}',
-            style: AppTextStyles.bodySm.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          AppWhiteSpace.hLg,
-          Wrap(
-            spacing: AppSpacing.lg,
-            runSpacing: AppSpacing.lg,
-            children: [
-              HistoryMetric(
-                value: _HistoryFormat.duration(detail.durationSeconds),
-                label: AppStrings.sessionDuration,
-              ),
-              HistoryMetric(
-                value: '${detail.exercises.length}',
-                label: AppStrings.exercisesCompleted,
-              ),
-              HistoryMetric(
-                value: '$logged/$total',
-                label: WorkoutHistoryStrings.loggedSets,
-              ),
-            ],
-          ),
-          if (detail.energyLevel != null ||
-              detail.perceivedDifficulty != null) ...[
-            AppWhiteSpace.hLg,
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (detail.energyLevel != null)
-                  HistoryPill(
-                    label: '${AppStrings.performance}: ${detail.energyLevel}',
+                Text(
+                  AppStrings.sessionNotes,
+                  style: AppTextStyles.labelSm.copyWith(
+                    color: cs.onSurfaceVariant,
                   ),
-                if (detail.perceivedDifficulty != null)
-                  HistoryPill(
-                    label:
-                        '${AppStrings.filterDifficulty}: ${detail.perceivedDifficulty}',
-                  ),
+                ),
+                AppWhiteSpace.hXs,
+                Text(
+                  detail.notes!,
+                  style: AppTextStyles.bodyMd.copyWith(color: cs.onSurface),
+                ),
               ],
             ),
-          ],
-          if (detail.notes?.trim().isNotEmpty ?? false) ...[
-            AppWhiteSpace.hLg,
-            Divider(
-              height: AppSizing.divider,
-              color: context.colorScheme.outlineVariant.withValues(
-                alpha: AppWorkoutHistoryTokens.borderOpacity,
-              ),
-            ),
-            AppWhiteSpace.hMd,
-            Text(
-              AppStrings.sessionNotes,
-              style: AppTextStyles.labelSm.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            AppWhiteSpace.hXs,
-            Text(
-              detail.notes!,
-              style: AppTextStyles.bodyMd.copyWith(
-                color: context.colorScheme.onSurface,
-              ),
-            ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }
 
-abstract final class _HistoryFormat {
-  static String source(SessionSource value) => switch (value) {
-    SessionSource.program => AppStrings.sourceProgramme,
-    SessionSource.savedWorkout => AppStrings.sourceSavedWorkout,
-    SessionSource.standalone => AppStrings.sourceStandalone,
-  };
-  static String duration(int? seconds) {
-    if (seconds == null || seconds <= 0) {
-      return AppStrings.onboardingReviewEmptyValue;
-    }
-    final minutes = seconds ~/ 60;
-    final hours = minutes ~/ 60;
-    return hours > 0
-        ? '$hours${AppStrings.durationHoursAbbreviation} ${minutes % 60}${AppStrings.durationMinutesAbbreviation}'
-        : '$minutes${AppStrings.durationMinutesAbbreviation}';
+class _CorrectHint extends StatelessWidget {
+  const _CorrectHint();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    WorkoutHistoryStrings.correctHint,
+    style: AppTextStyles.bodySm.copyWith(
+      color: context.colorScheme.onSurfaceVariant,
+    ),
+  );
+}
+
+/// Share (coming soon, not tappable) and Repeat workout, pinned at the
+/// bottom; stacked under large text.
+class _DetailActions extends StatelessWidget {
+  const _DetailActions({required this.sessionId});
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colorScheme;
+    final share = Tooltip(
+      message: WorkoutHistoryStrings.shareComingSoon,
+      child: Semantics(
+        label: AppStrings.share,
+        hint: WorkoutHistoryStrings.shareComingSoon,
+        enabled: false,
+        button: true,
+        excludeSemantics: true,
+        child: Container(
+          key: const ValueKey('history_share'),
+          constraints: const BoxConstraints(
+            minHeight: AppWorkoutHistoryTokens.actionHeight,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          decoration: ShapeDecoration(
+            color: context.semanticColors.surface2,
+            shape: const StadiumBorder(),
+          ),
+          child: Center(
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.sm,
+              children: [
+                Text(
+                  AppStrings.share,
+                  style: AppTextStyles.labelMd.copyWith(
+                    fontSize: AppFontSizes.body,
+                    color: cs.onSurfaceVariant.withValues(
+                      alpha: AppWorkoutHistoryTokens.disabledOpacity,
+                    ),
+                  ),
+                ),
+                Text(
+                  WorkoutHistoryStrings.soon,
+                  style: AppTextStyles.labelXs.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final repeat = FilledButton(
+      key: const Key('history_repeat_workout'),
+      style: AppPillButtons.primary(context).copyWith(
+        minimumSize: const WidgetStatePropertyAll(
+          Size.fromHeight(AppWorkoutHistoryTokens.actionHeight),
+        ),
+        textStyle: WidgetStatePropertyAll(
+          AppTextStyles.labelMd.copyWith(fontSize: AppFontSizes.body),
+        ),
+      ),
+      onPressed: () => context.pushNamed(
+        AppRoutes.workoutRunnerRepeat().name,
+        pathParameters: {'sessionId': sessionId},
+      ),
+      child: const Text(
+        WorkoutHistoryStrings.repeatWorkout,
+        textAlign: TextAlign.center,
+      ),
+    );
+    final stacked = HistoryLayout.largeText(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.only(
+          left: AppSpacing.heroPadding,
+          right: AppSpacing.heroPadding,
+          top: AppSpacing.sm,
+          bottom: AppSpacing.md,
+        ),
+        child: stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [repeat, AppWhiteSpace.hSm, share],
+              )
+            : Row(
+                children: [
+                  Expanded(child: share),
+                  const SizedBox(width: AppWorkoutHistoryTokens.tileGap),
+                  Expanded(child: repeat),
+                ],
+              ),
+      ),
+    );
   }
 }

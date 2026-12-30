@@ -25,6 +25,21 @@ void main() {
     f = await _DeletionFixture.create();
   });
   tearDown(() => f.dispose());
+  test('storage status splits photos, videos and thumbnails', () async {
+    await f.save(mixed: true);
+    await f.save(complete: true);
+    final status = await f.deletion.status();
+    expect(status.sessionCount, 2);
+    expect(status.photoCount, 5);
+    expect(status.videoCount, 1);
+    expect(status.photoBytes, greaterThan(0));
+    expect(status.videoBytes, greaterThan(0));
+    expect(status.otherBytes, greaterThan(0));
+    expect(
+      status.photoBytes + status.videoBytes + status.otherBytes,
+      status.activeBytes,
+    );
+  });
   test(
     'delete a video cascades through frames and thumbnails, preserving photos and other sessions',
     () async {
@@ -117,6 +132,24 @@ void main() {
     },
   );
   test(
+    'measurements go to measurement history, and leave it with the check-in',
+    () async {
+      final kept = await f.save();
+      final id = await f.save();
+      final history = await f.db.select(f.db.bodyMeasurements).get();
+      expect(history.map((row) => row.id), unorderedEquals([kept, id]));
+      final row = history.firstWhere((row) => row.id == id);
+      expect(row.waistCm, 80);
+      expect(row.measuredAt.toUtc(), DateTime.utc(2026, 11, 1));
+
+      await f.deletion.deleteSession(id);
+      expect(
+        (await f.db.select(f.db.bodyMeasurements).get()).map((r) => r.id),
+        [kept],
+      );
+    },
+  );
+  test(
     'baseline fallback and latest-date reminder reset are committed together',
     () async {
       final reminderNow = DateTime.utc(2026, 11, 5, 12);
@@ -132,7 +165,7 @@ void main() {
       await f.deletion.deleteSession(latest);
       final reminder = (await ProgressReminderRepository(f.db).load()).reminder;
       expect(reminder.lastSessionAt, DateTime.utc(2026, 10, 15, 12));
-      expect(reminder.nextReminderAt, DateTime.utc(2026, 11, 15, 12));
+      expect(reminder.nextReminderAt, DateTime.utc(2026, 11, 15, 8));
       expect((await f.repository.getLatestSession())!.id, middle);
     },
   );

@@ -7,11 +7,19 @@ class TodayWorkoutResolution {
     this.todayWorkoutId,
     this.todayFlatIndex,
     required this.completedWorkoutIds,
+    this.completedAtByWorkoutId = const {},
+    this.skippedAtByWorkoutId = const {},
   });
 
   final String? todayWorkoutId;
   final int? todayFlatIndex;
   final Set<String> completedWorkoutIds;
+
+  /// Latest completion time of each completed programme workout.
+  final Map<String, DateTime> completedAtByWorkoutId;
+
+  /// When each skipped programme workout was skipped.
+  final Map<String, DateTime> skippedAtByWorkoutId;
 }
 
 class TodayWorkoutResolver {
@@ -24,9 +32,23 @@ class TodayWorkoutResolver {
     required ProgrammeAggregate aggregate,
     required DateTime now,
   }) async {
-    final weeks = List<ProgramWeek>.from(aggregate.weeks)
-      ..sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
-    final workouts = aggregate.workouts;
+    final weeks =
+        aggregate.weeks
+            .where(
+              (week) =>
+                  week.weekNumber <=
+                  (aggregate.program.weeksTotal ?? aggregate.weeks.length),
+            )
+            .toList()
+          ..sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
+    final weekIds = weeks.map((week) => week.id).toSet();
+    final workouts = aggregate.workouts
+        .where(
+          (workout) =>
+              workout.status != 'removed' &&
+              weekIds.contains(workout.programWeekId),
+        )
+        .toList();
 
     final workoutIdToFlatIndex = <String, int>{};
     final skippedUpdatedAts = <String, DateTime>{};
@@ -135,6 +157,8 @@ class TodayWorkoutResolver {
       todayWorkoutId: todayWorkoutId,
       todayFlatIndex: todayFlatIndex,
       completedWorkoutIds: completedWorkoutIds,
+      completedAtByWorkoutId: completedAtMap,
+      skippedAtByWorkoutId: skippedUpdatedAts,
     );
   }
 }

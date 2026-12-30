@@ -26,6 +26,7 @@ class ProfileViewData {
     required this.bench1RmKg,
     required this.squat1RmKg,
     required this.deadlift1RmKg,
+    this.createdAt,
   });
 
   final String? displayName;
@@ -47,4 +48,7 @@ class ProfileViewData {
   final double? bench1RmKg;
   final double? squat1RmKg;
   final double? deadlift1RmKg;
+
+  /// When the profile was first saved (onboarding): when the user started.
+  final DateTime? createdAt;
 }

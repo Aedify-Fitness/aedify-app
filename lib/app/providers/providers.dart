@@ -2,6 +2,7 @@ import 'package:aedify/features/settings/data/provider_key_validator.dart';
 import 'package:aedify/features/settings/data/provider_capability_refresh_service.dart';
 import 'package:aedify/app/feature_flags/feature_flags.dart';
 import 'package:aedify/app/guard/guard_state.dart';
+import 'package:aedify/core/device/screen_awake.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/core/db/daos/ai_model_capability_dao.dart';
 import 'package:aedify/core/db/daos/ai_provider_config_dao.dart';
@@ -60,6 +61,9 @@ import 'package:aedify/features/exercise_library/application/exercise_video_stat
 import 'package:aedify/features/exercise_library/domain/custom_exercise_editor_mode.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_view_data.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_step_audio_state.dart';
+import 'package:aedify/features/exercise_library/data/custom_exercise_media_picker.dart';
+import 'package:aedify/features/exercise_library/data/custom_exercise_media_store.dart';
+import 'package:aedify/features/exercise_library/data/exercise_notes_repository.dart';
 import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_download_service.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_source.dart';
@@ -187,6 +191,11 @@ class AppProviders {
     return PreferencesService();
   });
 
+  /// Keeps the screen on, e.g. for the whole workout screen.
+  static final screenAwakeProvider = Provider<ScreenAwake>(
+    (ref) => const WakelockScreenAwake(),
+  );
+
   static final localFileStoreProvider = Provider<LocalFileStore>((ref) {
     return LocalFileStore();
   });
@@ -311,6 +320,11 @@ class AppProviders {
     );
   });
 
+  static final exerciseNotesRepositoryProvider =
+      Provider<ExerciseNotesRepository>((ref) {
+        return DriftExerciseNotesRepository(ref.read(appDatabaseProvider));
+      });
+
   static final customExerciseIdentityServiceProvider =
       Provider<CustomExerciseIdentityService>((ref) {
         return const CustomExerciseIdentityService();
@@ -320,6 +334,14 @@ class AppProviders {
       NotifierProvider<ExerciseSearchController, ExerciseSearchState>(
         ExerciseSearchController.new,
       );
+
+  /// The add-exercise picker's own search, separate from the Library page
+  /// and fresh each time the picker opens.
+  static final exercisePickerSearchControllerProvider =
+      NotifierProvider.autoDispose<
+        ExerciseSearchController,
+        ExerciseSearchState
+      >(ExerciseSearchController.new);
 
   static final exerciseDetailControllerProvider =
       FutureProvider.family<ExerciseDetailViewData?, int>((ref, id) {
@@ -341,9 +363,10 @@ class AppProviders {
       >(ExerciseVideoStateController.new);
 
   static final bodymapSelectionControllerProvider =
-      NotifierProvider<BodymapSelectionController, BodymapSelectionState>(
-        BodymapSelectionController.new,
-      );
+      NotifierProvider.autoDispose<
+        BodymapSelectionController,
+        BodymapSelectionState
+      >(BodymapSelectionController.new);
 
   static final candidateExerciseQueryServiceProvider =
       Provider<CandidateExerciseQueryService>((ref) {
@@ -779,8 +802,11 @@ class AppProviders {
         );
       });
 
-  static final programmeBuilderControllerProvider =
-      AsyncNotifierProvider.family<
+  // Released when the builder closes, so a discarded edit or a finished
+  // new programme never comes back the next time the builder opens.
+  static final programmeBuilderControllerProvider = AsyncNotifierProvider
+      .autoDispose
+      .family<
         ProgrammeBuilderController,
         ProgrammeBuilderState,
         ({ProgrammeBuilderMode mode, String? programmeId})
@@ -818,6 +844,7 @@ class AppProviders {
         return ListSavedWorkoutsUseCase(
           savedWorkoutRepository: ref.read(savedWorkoutRepositoryProvider),
           exerciseDao: ref.read(exerciseDaoProvider),
+          workoutSessionDao: ref.read(workoutSessionDaoProvider),
         );
       });
 
@@ -883,6 +910,7 @@ class AppProviders {
       Provider<SaveCustomExerciseUseCase>((ref) {
         return SaveCustomExerciseUseCase(
           exerciseRepository: ref.read(exerciseRepositoryProvider),
+          mediaStore: ref.read(customExerciseMediaStoreProvider),
         );
       });
 
@@ -890,8 +918,26 @@ class AppProviders {
       Provider<DeleteCustomExerciseUseCase>((ref) {
         return DeleteCustomExerciseUseCase(
           exerciseRepository: ref.read(exerciseRepositoryProvider),
+          mediaStore: ref.read(customExerciseMediaStoreProvider),
         );
       });
+
+  /// On-device storage for custom exercise demo photos and videos.
+  static final customExerciseMediaStoreProvider =
+      Provider<CustomExerciseMediaStore>((ref) {
+        return LocalCustomExerciseMediaStore(
+          ref.read(localFileStoreProvider),
+          // Looked up only when needed, so building a use case never opens
+          // the database.
+          referencedPaths: () =>
+              ref.read(exerciseDaoProvider).getDemoMediaPaths(),
+        );
+      });
+
+  static final customExerciseMediaPickerProvider =
+      Provider<CustomExerciseMediaPicker>(
+        (ref) => ImagePickerCustomExerciseMediaPicker(),
+      );
 
   static final customExerciseEditorControllerProvider =
       AsyncNotifierProvider.family<

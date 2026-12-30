@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import 'package:aedify/features/workout_builder/domain/exercise_reference.dart';
 import 'package:aedify/shared/domain/set_type.dart';
 import 'package:aedify/features/workout_builder/domain/set_prescription_draft.dart';
+import 'package:aedify/features/workout_builder/domain/superset_settings.dart';
 import 'package:aedify/features/workout_builder/domain/workout_builder_draft.dart';
 import 'package:aedify/features/workout_builder/domain/workout_builder_exercise_draft.dart';
 import 'package:aedify/features/workout_builder/domain/workout_builder_save_request.dart';
@@ -449,6 +450,57 @@ class WorkoutBuilderController extends AsyncNotifier<WorkoutBuilderState> {
     );
   }
 
+  /// Links [selectedExerciseIds] as a new superset and applies [settings].
+  Future<void> createSupersetWithSettings(
+    List<String> selectedExerciseIds,
+    SupersetSettings settings,
+  ) async {
+    final current = state.asData?.value;
+    if (current == null || selectedExerciseIds.length < 2) return;
+    final service = ref.read(
+      AppProviders.workoutBuilderSupersetServiceProvider,
+    );
+    final groupId = _newId();
+    final linked = service.createSuperset(
+      exercises: current.draft.exercises,
+      selectedExerciseIds: selectedExerciseIds,
+      groupId: groupId,
+    );
+    final exercises = service.applySettings(
+      exercises: linked,
+      groupId: groupId,
+      settings: settings,
+      newId: _newId,
+    );
+    state = AsyncData(
+      current.copyWith(
+        draft: current.draft.copyWith(exercises: exercises),
+        validationErrors: [],
+      ),
+    );
+  }
+
+  /// Sets the rest on every set of one exercise.
+  Future<void> setRestForAllSets(String exerciseDraftId, int? seconds) async {
+    final current = state.asData?.value;
+    if (current == null) return;
+    final exercises = current.draft.exercises.map((e) {
+      if (e.id != exerciseDraftId) return e;
+      return e.copyWith(
+        sets: [
+          for (final s in e.sets)
+            seconds == null ? s.clearRest() : s.copyWith(restSeconds: seconds),
+        ],
+      );
+    }).toList();
+    state = AsyncData(
+      current.copyWith(
+        draft: current.draft.copyWith(exercises: exercises),
+        validationErrors: [],
+      ),
+    );
+  }
+
   Future<void> removeExerciseFromSuperset(String exerciseDraftId) async {
     final current = state.asData?.value;
     if (current == null) return;
@@ -517,6 +569,59 @@ class WorkoutBuilderController extends AsyncNotifier<WorkoutBuilderState> {
         draft: current.draft.copyWith(exercises: exercises),
         validationErrors: [],
       ),
+    );
+  }
+
+  /// Starts a new workout named [name], empty or as an unsaved copy of
+  /// the saved workout [copyOfId]. The copy gets new ids throughout, so
+  /// saving it never touches the original. Leaving an empty, named start
+  /// asks nothing; leaving a copy asks to discard it.
+  Future<void> startNew({required String name, String? copyOfId}) async {
+    if (mode != WorkoutBuilderMode.create) return;
+    final loadUseCase = ref.read(AppProviders.loadWorkoutDraftUseCaseProvider);
+    final empty = (await loadUseCase.createEmptyDraft()).copyWith(name: name);
+    var draft = empty;
+    if (copyOfId != null) {
+      final source = await loadUseCase.loadForEdit(copyOfId);
+      draft = copyOf(source, id: empty.id, name: name);
+    }
+    final current = state.asData?.value ?? await future;
+    state = AsyncData(
+      current.copyWith(
+        draft: draft,
+        originalDraft: empty,
+        validationErrors: [],
+      ),
+    );
+  }
+
+  /// [source] with new ids for the workout, its exercises, sets and
+  /// superset groups; everything else is kept.
+  static WorkoutBuilderDraft copyOf(
+    WorkoutBuilderDraft source, {
+    required String id,
+    required String name,
+  }) {
+    const uuid = Uuid();
+    final groups = <String, String>{};
+    return source.copyWith(
+      id: id,
+      name: name,
+      source: WorkoutSource.manual,
+      creationMethod: CreationMethod.manual,
+      status: SavedWorkoutStatus.active,
+      exercises: [
+        for (final exercise in source.exercises)
+          exercise.copyWith(
+            id: uuid.v4(),
+            supersetGroupId: exercise.supersetGroupId == null
+                ? null
+                : groups.putIfAbsent(exercise.supersetGroupId!, uuid.v4),
+            sets: [
+              for (final set in exercise.sets) set.copyWith(id: uuid.v4()),
+            ],
+          ),
+      ],
     );
   }
 

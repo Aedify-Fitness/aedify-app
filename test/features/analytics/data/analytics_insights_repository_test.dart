@@ -149,6 +149,8 @@ void main() {
       expect(view.completed, 1);
       expect(view.unscheduled, 1);
       expect(view.percent, closeTo(100 / 3, 0.00001));
+      // One outcome per due workout, in schedule order.
+      expect(view.outcomes, [true, false, false]);
       await db.customStatement(
         "UPDATE workout_sessions SET status = 'deleted'",
       );

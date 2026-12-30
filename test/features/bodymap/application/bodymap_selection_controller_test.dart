@@ -1,85 +1,84 @@
 import 'package:aedify/app/providers/providers.dart';
-import 'package:aedify/features/bodymap/application/bodymap_selection_controller.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_view_side.dart';
+import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
+import 'package:aedify/features/exercise_library/domain/exercise_filter_state.dart';
+import 'package:aedify/features/exercise_library/domain/exercise_list_item.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _Repo extends Fake implements ExerciseRepository {
+  @override
+  Future<List<ExerciseListItem>> searchExercises(
+    ExerciseFilterState filters,
+  ) async => const [];
+}
+
 void main() {
-  group('BodymapSelectionController', () {
-    late ProviderContainer container;
-    late BodymapSelectionController controller;
+  ProviderContainer containerWith(Set<BodymapBucket> muscles) {
+    final container = ProviderContainer(
+      overrides: [
+        AppProviders.exerciseRepositoryProvider.overrideWithValue(_Repo()),
+      ],
+    );
+    addTearDown(container.dispose);
+    container
+        .read(AppProviders.exerciseSearchControllerProvider.notifier)
+        .updateFilters(ExerciseFilterState(muscles: muscles));
+    return container;
+  }
 
-    setUp(() {
-      container = ProviderContainer(
-        overrides: [
-          AppProviders.bodymapSelectionControllerProvider.overrideWith(
-            () => BodymapSelectionController(),
-          ),
-        ],
-      );
-      controller = container.read(
-        AppProviders.bodymapSelectionControllerProvider.notifier,
-      );
+  final provider = AppProviders.bodymapSelectionControllerProvider;
+
+  test('starts on the front with nothing chosen', () {
+    final container = containerWith(const {});
+    final state = container.read(provider);
+    expect(state.side, BodymapViewSide.front);
+    expect(state.selected, isEmpty);
+  });
+
+  test('starts from the Library muscles, on the back if only back ones', () {
+    var container = containerWith({BodymapBucket.glutes});
+    expect(container.read(provider).side, BodymapViewSide.back);
+    expect(container.read(provider).selected, {BodymapBucket.glutes});
+
+    container = containerWith({BodymapBucket.glutes, BodymapBucket.chest});
+    expect(container.read(provider).side, BodymapViewSide.front);
+  });
+
+  test('toggle adds and removes muscles; clear empties them', () {
+    final container = containerWith(const {});
+    final sub = container.listen(provider, (_, _) {});
+    addTearDown(sub.close);
+    final controller = container.read(provider.notifier);
+
+    controller.toggle(BodymapBucket.chest);
+    controller.toggle(BodymapBucket.back);
+    expect(container.read(provider).selected, {
+      BodymapBucket.chest,
+      BodymapBucket.back,
     });
 
-    tearDown(() {
-      container.dispose();
-    });
+    controller.toggle(BodymapBucket.chest);
+    expect(container.read(provider).selected, {BodymapBucket.back});
 
-    test('defaults to front side with no selection', () {
-      final state = container.read(
-        AppProviders.bodymapSelectionControllerProvider,
-      );
-      expect(state.side, BodymapViewSide.front);
-      expect(state.selectedBucket, isNull);
-    });
+    controller.clear();
+    expect(container.read(provider).selected, isEmpty);
+  });
 
-    test('selectBucket updates selected bucket', () {
-      controller.selectBucket(BodymapBucket.chest);
-      final state = container.read(
-        AppProviders.bodymapSelectionControllerProvider,
-      );
-      expect(state.selectedBucket, BodymapBucket.chest);
-    });
+  test('flip and setSide change the side and keep the choice', () {
+    final container = containerWith(const {});
+    final sub = container.listen(provider, (_, _) {});
+    addTearDown(sub.close);
+    final controller = container.read(provider.notifier);
+    controller.toggle(BodymapBucket.chest);
 
-    test('clearSelection clears bucket', () {
-      controller.selectBucket(BodymapBucket.chest);
-      controller.clearSelection();
-      final state = container.read(
-        AppProviders.bodymapSelectionControllerProvider,
-      );
-      expect(state.selectedBucket, isNull);
-    });
-
-    test('toggleSide switches front and back', () {
-      controller.toggleSide();
-      expect(
-        container.read(AppProviders.bodymapSelectionControllerProvider).side,
-        BodymapViewSide.back,
-      );
-      controller.toggleSide();
-      expect(
-        container.read(AppProviders.bodymapSelectionControllerProvider).side,
-        BodymapViewSide.front,
-      );
-    });
-
-    test('setSide updates side explicitly', () {
-      controller.setSide(BodymapViewSide.back);
-      expect(
-        container.read(AppProviders.bodymapSelectionControllerProvider).side,
-        BodymapViewSide.back,
-      );
-    });
-
-    test('selectBucket replaces previous selection', () {
-      controller.selectBucket(BodymapBucket.chest);
-      controller.selectBucket(BodymapBucket.back);
-      final state = container.read(
-        AppProviders.bodymapSelectionControllerProvider,
-      );
-      expect(state.selectedBucket, BodymapBucket.back);
-    });
+    controller.flip();
+    expect(container.read(provider).side, BodymapViewSide.back);
+    controller.flip();
+    expect(container.read(provider).side, BodymapViewSide.front);
+    controller.setSide(BodymapViewSide.back);
+    expect(container.read(provider).side, BodymapViewSide.back);
+    expect(container.read(provider).selected, {BodymapBucket.chest});
   });
 }

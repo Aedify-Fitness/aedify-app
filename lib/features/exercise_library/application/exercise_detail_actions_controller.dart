@@ -25,6 +25,13 @@ class ExerciseDetailActionsController extends Notifier<AsyncValue<void>> {
         ),
   );
 
+  /// Saves the user's private note; blank text clears it.
+  Future<void> saveNotes(String notes) => _save(
+    () => ref
+        .read(AppProviders.exerciseNotesRepositoryProvider)
+        .saveNotes(exerciseId: _exerciseId, notes: notes),
+  );
+
   Future<void> _save(Future<void> Function() save) async {
     if (state.isLoading) return;
     state = const AsyncValue.loading();

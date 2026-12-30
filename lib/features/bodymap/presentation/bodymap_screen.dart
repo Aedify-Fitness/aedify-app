@@ -1,12 +1,14 @@
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/bodymap/application/bodymap_results_providers.dart';
+import 'package:aedify/features/bodymap/bodymap_strings.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_view_side.dart';
-import 'package:aedify/features/bodymap/presentation/widgets/bodymap_bucket_chip_bar.dart';
-import 'package:aedify/features/bodymap/presentation/widgets/bodymap_side_selector.dart';
-import 'package:aedify/features/bodymap/presentation/widgets/bodymap_svg_view.dart';
-import 'package:aedify/shared/components/app_icon_button.dart';
-import 'package:aedify/shared/components/app_section_header.dart';
-import 'package:aedify/shared/constants/app_strings.dart';
+import 'package:aedify/features/bodymap/presentation/widgets/bodymap_figure.dart';
+import 'package:aedify/features/exercise_library/exercise_filter_strings.dart';
+import 'package:aedify/shared/components/app_page_parts.dart';
+import 'package:aedify/shared/components/app_segmented_tabs.dart';
+import 'package:aedify/shared/components/app_sheet_panel.dart';
+import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
@@ -16,181 +18,201 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+/// "Browse by muscle" (designs `Bodymap` and `BodymapBack`): pick muscles on
+/// either side of the body, by tapping the figure or the chips, then show
+/// the exercises that work any of them in the Library.
 class BodymapScreen extends ConsumerWidget {
   const BodymapScreen({super.key});
 
+  /// Chips per side, in the design's order. Shoulders, forearms and calves
+  /// show on both sides.
+  static const chips = {
+    BodymapViewSide.front: [
+      BodymapBucket.chest,
+      BodymapBucket.shoulders,
+      BodymapBucket.biceps,
+      BodymapBucket.core,
+      BodymapBucket.quads,
+      BodymapBucket.forearms,
+      BodymapBucket.adductors,
+      BodymapBucket.calves,
+      BodymapBucket.neck,
+      BodymapBucket.feet,
+    ],
+    BodymapViewSide.back: [
+      BodymapBucket.shoulders,
+      BodymapBucket.back,
+      BodymapBucket.triceps,
+      BodymapBucket.glutes,
+      BodymapBucket.hamstrings,
+      BodymapBucket.calves,
+      BodymapBucket.forearms,
+      BodymapBucket.neck,
+      BodymapBucket.feet,
+    ],
+  };
+
+  static void _back(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.goNamed(AppRoutes.exercises().name);
+    }
+  }
+
+  /// Selected muscles in enum order, so the summary reads the same however
+  /// they were picked.
+  static List<BodymapBucket> _ordered(Set<BodymapBucket> selected) => [
+    for (final bucket in BodymapBucket.values)
+      if (selected.contains(bucket)) bucket,
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(AppProviders.bodymapSelectionControllerProvider);
-    final selectedBucket = state.selectedBucket;
-    final colorScheme = context.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
-    final actionBackground = isDark
-        ? colorScheme.primaryContainer
-        : colorScheme.secondary;
-    final actionForeground = isDark
-        ? colorScheme.onPrimaryContainer
-        : colorScheme.onSecondary;
-    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    final provider = AppProviders.bodymapSelectionControllerProvider;
+    final state = ref.watch(provider);
+    final controller = ref.read(provider.notifier);
+    final bits = BodymapResultsProviders.mask(state.selected);
+    final count = ref
+        .watch(BodymapResultsProviders.countProvider(bits))
+        .asData
+        ?.value;
+    final alsoWorked = state.selected.isEmpty
+        ? const <BodymapBucket>{}
+        : ref
+                  .watch(BodymapResultsProviders.alsoWorkedProvider(bits))
+                  .asData
+                  ?.value ??
+              const <BodymapBucket>{};
+    final labels = [for (final b in _ordered(state.selected)) b.label];
+
+    void apply() {
+      final search = ref.read(AppProviders.exerciseSearchControllerProvider);
+      ref
+          .read(AppProviders.exerciseSearchControllerProvider.notifier)
+          .updateFilters(
+            search.filters.copyWith(
+              muscles: state.selected,
+              clearMuscleGroup: state.selected.isNotEmpty,
+              clearModality: state.selected.isNotEmpty,
+            ),
+          );
+      _back(context);
+    }
 
     return Scaffold(
+      backgroundColor: context.colorScheme.surface,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _QuietHeader(showBackButton: canPop, onBack: () => context.pop()),
-              AppWhiteSpace.hLg,
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: AppSectionHeader(title: AppStrings.filterMuscleGroup),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppLibraryTokens.maxContentWidth,
+            ),
+            child: ListView(
+              padding: const EdgeInsets.only(
+                left: AppSpacing.marginMobile,
+                right: AppSpacing.marginMobile,
+                top: AppSpacing.sm,
+                bottom: AppSpacing.lg,
               ),
-              AppWhiteSpace.hSm,
-              BodymapBucketChipBar(
-                selectedBucket: selectedBucket,
-                onSelected: (bucket) {
-                  ref
-                      .read(
-                        AppProviders
-                            .bodymapSelectionControllerProvider
-                            .notifier,
-                      )
-                      .selectBucket(bucket);
-                },
-                onClear: () {
-                  ref
-                      .read(
-                        AppProviders
-                            .bodymapSelectionControllerProvider
-                            .notifier,
-                      )
-                      .clearSelection();
-                },
-              ),
-              AppWhiteSpace.hLg,
-              ColoredBox(
-                color: colorScheme.surfaceContainerLow,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.lg,
-                  ),
-                  child: Column(
-                    children: [
-                      BodymapSideSelector(
-                        side: state.side,
-                        onSelected: (side) {
-                          ref
-                              .read(
-                                AppProviders
-                                    .bodymapSelectionControllerProvider
-                                    .notifier,
-                              )
-                              .setSide(side);
-                        },
-                      ),
-                      AppWhiteSpace.hLg,
-                      BodymapSvgView(
-                        side: state.side,
-                        selectedBucket: selectedBucket,
-                        onBucketSelected: (bucket) {
-                          ref
-                              .read(
-                                AppProviders
-                                    .bodymapSelectionControllerProvider
-                                    .notifier,
-                              )
-                              .selectBucket(bucket);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (selectedBucket != null) ...[
-                AppWhiteSpace.hMd,
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: _SelectionContextPanel(
-                    bucket: selectedBucket,
-                    side: state.side,
-                    onClear: () {
-                      ref
-                          .read(
-                            AppProviders
-                                .bodymapSelectionControllerProvider
-                                .notifier,
-                          )
-                          .clearSelection();
-                    },
-                  ),
+              children: [
+                AppPageHeader(
+                  title: BodymapStrings.title,
+                  onBack: () => _back(context),
                 ),
                 AppWhiteSpace.hMd,
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: actionBackground,
-                        foregroundColor: actionForeground,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                          vertical: AppSpacing.buttonVertical,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.full),
-                        ),
-                        textStyle: AppTextStyles.labelMd,
-                      ),
-                      onPressed: () {
-                        ref
-                            .read(
-                              AppProviders
-                                  .exerciseSearchControllerProvider
-                                  .notifier,
-                            )
-                            .updateFilters(
-                              ref
-                                  .read(
-                                    AppProviders
-                                        .exerciseSearchControllerProvider,
-                                  )
-                                  .filters
-                                  .copyWith(
-                                    muscleGroup: selectedBucket,
-                                    clearMuscleGroup: false,
-                                  ),
-                            );
-                        ref
-                            .read(
-                              AppProviders
-                                  .bodymapSelectionControllerProvider
-                                  .notifier,
-                            )
-                            .clearSelection();
-                        context.pop();
-                      },
-                      icon: SvgPicture.asset(
-                        OutlinedSvgAssets.magnifyingGlass,
-                        width: AppSizing.iconS,
-                        height: AppSizing.iconS,
-                        colorFilter: ColorFilter.mode(
-                          actionForeground,
-                          BlendMode.srcIn,
+                AppSegmentedTabs(
+                  keyPrefix: 'bodymap_side',
+                  labels: [
+                    for (final side in BodymapViewSide.values)
+                      BodymapStrings.side(side),
+                  ],
+                  selectedIndex: state.side.index,
+                  onSelected: (index) =>
+                      controller.setSide(BodymapViewSide.values[index]),
+                ),
+                AppWhiteSpace.hMd,
+                _FigureCard(
+                  side: state.side,
+                  selected: state.selected,
+                  alsoWorked: alsoWorked,
+                  semanticLabel: BodymapStrings.figure(state.side, labels),
+                  onTap: controller.toggle,
+                  onFlip: controller.flip,
+                ),
+                AppWhiteSpace.hMd,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          labels.isEmpty
+                              ? BodymapStrings.noneSelected
+                              : BodymapStrings.selected(labels),
+                          key: const ValueKey('bodymap_selected'),
+                          style: AppTextStyles.labelMd.copyWith(
+                            fontSize: AppFontSizes.body,
+                            color: labels.isEmpty
+                                ? context.colorScheme.onSurfaceVariant
+                                : context.colorScheme.onSurface,
+                          ),
                         ),
                       ),
-                      label: Text(AppStrings.browseByMuscle),
                     ),
+                    if (labels.isNotEmpty)
+                      TextButton(
+                        key: const ValueKey('bodymap_clear'),
+                        onPressed: controller.clear,
+                        style: TextButton.styleFrom(
+                          foregroundColor: context.semanticColors.blueText,
+                          textStyle: AppTextStyles.labelMd.copyWith(
+                            fontSize: AppFontSizes.sm,
+                          ),
+                          minimumSize: const Size(
+                            AppSizing.minTouchTarget,
+                            AppSizing.minTouchTarget,
+                          ),
+                        ),
+                        child: const Text(BodymapStrings.clear),
+                      ),
+                  ],
+                ),
+                AppWhiteSpace.hSm,
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final bucket in chips[state.side]!)
+                      _MuscleChip(
+                        key: ValueKey('bodymap_chip_${bucket.name}'),
+                        label: bucket.label,
+                        selected: state.selected.contains(bucket),
+                        onTap: () => controller.toggle(bucket),
+                      ),
+                  ],
+                ),
+                AppWhiteSpace.hLg,
+                FilledButton(
+                  key: const ValueKey('bodymap_show'),
+                  style: AppPillButtons.primary(context).copyWith(
+                    minimumSize: const WidgetStatePropertyAll(
+                      Size.fromHeight(AppBodymapTokens.showHeight),
+                    ),
+                    textStyle: WidgetStatePropertyAll(
+                      AppTextStyles.labelMd.copyWith(fontSize: AppFontSizes.md),
+                    ),
+                  ),
+                  onPressed: count == null ? null : apply,
+                  child: Text(
+                    count == null
+                        ? BodymapStrings.counting
+                        : ExerciseFilterStrings.showCount(count),
+                    textAlign: TextAlign.center,
                   ),
                 ),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -198,35 +220,108 @@ class BodymapScreen extends ConsumerWidget {
   }
 }
 
-class _QuietHeader extends StatelessWidget {
-  const _QuietHeader({required this.showBackButton, required this.onBack});
+/// White card holding the figure, the Flip button and the legend.
+class _FigureCard extends StatelessWidget {
+  const _FigureCard({
+    required this.side,
+    required this.selected,
+    required this.alsoWorked,
+    required this.semanticLabel,
+    required this.onTap,
+    required this.onFlip,
+  });
 
-  final bool showBackButton;
-  final VoidCallback onBack;
+  final BodymapViewSide side;
+  final Set<BodymapBucket> selected;
+  final Set<BodymapBucket> alsoWorked;
+  final String semanticLabel;
+  final ValueChanged<BodymapBucket> onTap;
+  final VoidCallback onFlip;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
+    final cs = context.colorScheme;
+    final palette = BodymapFigurePalette.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppBodymapTokens.cardRadius),
+        border: Border.all(color: context.semanticColors.line),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          if (showBackButton) ...[
-            AppIconButton(
-              asset: OutlinedSvgAssets.arrowLeft,
-              onPressed: onBack,
-              semanticLabel: AppStrings.backLabel,
-              backgroundColor: context.colorScheme.surfaceContainerLow,
+          Padding(
+            padding: const EdgeInsets.only(
+              top: AppBodymapTokens.cardTop,
+              bottom: AppBodymapTokens.cardBottom,
+              left: AppSpacing.controlGap,
+              right: AppSpacing.controlGap,
             ),
-            AppWhiteSpace.wSm,
-          ],
-          Expanded(
-            child: Text(
-              AppStrings.bodymap,
-              style: AppTextStyles.headlineLgMobile.copyWith(
-                color: context.colorScheme.onSurface,
+            child: Column(
+              children: [
+                BodymapFigure(
+                  key: ValueKey('bodymap_figure_${side.name}'),
+                  side: side,
+                  primary: selected,
+                  secondary: alsoWorked.difference(selected),
+                  width: AppBodymapTokens.figureWidth,
+                  height: AppBodymapTokens.figureHeight,
+                  semanticLabel: semanticLabel,
+                  onTap: onTap,
+                ),
+                AppWhiteSpace.hSm,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: AppBodymapTokens.legendGap,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    _Legend(
+                      label: BodymapStrings.selectedLegend,
+                      fill: palette.primaryFill,
+                    ),
+                    _Legend(
+                      label: BodymapStrings.alsoWorked,
+                      fill: palette.secondaryFill,
+                      stroke: palette.secondaryStroke,
+                    ),
+                    _Legend(
+                      label: BodymapStrings.tapToAdd,
+                      fill: palette.idleFill,
+                      stroke: cs.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: AppBodymapTokens.flipInset,
+            right: AppBodymapTokens.flipInset,
+            child: Tooltip(
+              message: BodymapStrings.flipTooltip,
+              child: FilledButton.icon(
+                key: const ValueKey('bodymap_flip'),
+                onPressed: onFlip,
+                style: AppPillButtons.secondary(context).copyWith(
+                  minimumSize: const WidgetStatePropertyAll(
+                    Size(AppSizing.minTouchTarget, AppBodymapTokens.flipHeight),
+                  ),
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: AppSpacing.controlGap),
+                  ),
+                  textStyle: WidgetStatePropertyAll(
+                    AppTextStyles.labelMd.copyWith(
+                      fontSize: AppFontSizes.label,
+                    ),
+                  ),
+                ),
+                icon: SvgPicture.asset(
+                  OutlinedSvgAssets.arrowPath,
+                  width: AppBodymapTokens.flipIcon,
+                  height: AppBodymapTokens.flipIcon,
+                  colorFilter: ColorFilter.mode(cs.onSurface, BlendMode.srcIn),
+                ),
+                label: const Text(BodymapStrings.flip),
               ),
             ),
           ),
@@ -236,65 +331,90 @@ class _QuietHeader extends StatelessWidget {
   }
 }
 
-class _SelectionContextPanel extends StatelessWidget {
-  const _SelectionContextPanel({
-    required this.bucket,
-    required this.side,
-    required this.onClear,
-  });
+class _Legend extends StatelessWidget {
+  const _Legend({required this.label, required this.fill, this.stroke});
+  final String label;
+  final Color fill;
+  final Color? stroke;
 
-  final BodymapBucket bucket;
-  final BodymapViewSide side;
-  final VoidCallback onClear;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: AppBodymapTokens.legendSwatch,
+        height: AppBodymapTokens.legendSwatch,
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(
+            AppBodymapTokens.legendSwatchRadius,
+          ),
+          border: stroke == null ? null : Border.all(color: stroke!),
+        ),
+      ),
+      AppWhiteSpace.wXs,
+      Text(
+        label,
+        style: AppTextStyles.labelXs.copyWith(
+          fontSize: AppFontSizes.xs,
+          fontWeight: FontWeight.w600,
+          color: context.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    ],
+  );
+}
+
+/// Toggle chip: filled when chosen, outlined otherwise.
+class _MuscleChip extends StatelessWidget {
+  const _MuscleChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.theme.brightness == Brightness.dark;
-    final sideLabel = side == BodymapViewSide.front
-        ? AppStrings.bodymapFront
-        : AppStrings.bodymapBack;
-
-    return Container(
-      key: const ValueKey<String>('bodymap_selection_context'),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: context.colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const AppSectionHeader(title: AppStrings.muscleFocus),
-          AppWhiteSpace.hSm,
-          Text(
-            bucket.label,
-            style: AppTextStyles.headlineMd.copyWith(
-              color: context.colorScheme.onSurface,
+    final cs = context.colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      excludeSemantics: true,
+      label: label,
+      child: Material(
+        color: selected ? cs.primary : cs.surfaceContainerLowest,
+        shape: StadiumBorder(
+          side: selected
+              ? BorderSide.none
+              : BorderSide(color: context.semanticColors.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppLibraryTokens.chipHeight,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppLibraryTokens.chipHorizontal,
+                vertical: AppSpacing.xs,
+              ),
+              child: Text(
+                label,
+                style: AppTextStyles.labelMd.copyWith(
+                  fontSize: AppFontSizes.sm,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected ? cs.onPrimary : cs.onSurface,
+                ),
+              ),
             ),
           ),
-          AppWhiteSpace.hXxs,
-          Text(
-            sideLabel,
-            style: AppTextStyles.bodySm.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          AppWhiteSpace.hSm,
-          TextButton(
-            onPressed: onClear,
-            style: TextButton.styleFrom(
-              foregroundColor: isDark
-                  ? context.colorScheme.primary
-                  : context.colorScheme.secondary,
-              minimumSize: const Size(AppSizing.cardBadge, AppSizing.cardBadge),
-              textStyle: AppTextStyles.labelMd,
-            ),
-            child: Text(AppStrings.clearSelection),
-          ),
-        ],
+        ),
       ),
     );
   }

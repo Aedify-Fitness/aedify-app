@@ -15,6 +15,7 @@ SavedWorkout _fakeSavedWorkout() {
     goalTagsJson: '[]',
     equipmentJson: '[]',
     imported: false,
+    isFavorite: false,
     createdAt: DateTime(2025),
     updatedAt: DateTime(2025),
   );

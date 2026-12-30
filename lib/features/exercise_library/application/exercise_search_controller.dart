@@ -58,12 +58,14 @@ class ExerciseSearchController extends Notifier<ExerciseSearchState> {
       final repository = ref.read(AppProviders.exerciseRepositoryProvider);
       final filters = const ExerciseFilterState();
       final items = await repository.searchExercises(filters);
+      if (!ref.mounted) return;
       state = ExerciseSearchState(
         filters: filters,
         items: items,
         isLoading: false,
       );
     } catch (e) {
+      if (!ref.mounted) return;
       state = ExerciseSearchState(
         filters: const ExerciseFilterState(),
         items: [],
@@ -88,17 +90,55 @@ class ExerciseSearchController extends Notifier<ExerciseSearchState> {
     await _reloadWithFilters(const ExerciseFilterState());
   }
 
+  /// Drops the quick chip and every Filters-sheet choice but keeps the
+  /// search text, for "Clear filters" under a search with no results.
+  Future<void> clearFiltersKeepingSearch() async {
+    await _reloadWithFilters(state.filters.withoutFilters());
+  }
+
+  /// How many exercises [filters] would show, without changing the list.
+  Future<int> count(ExerciseFilterState filters) async {
+    final items = await ref
+        .read(AppProviders.exerciseRepositoryProvider)
+        .searchExercises(filters);
+    return items.length;
+  }
+
   Future<void> reload() async {
     _logger.debug('reload');
     await _reloadWithFilters(state.filters);
   }
 
+  /// Saves a favourite change and updates the visible row at once; the row
+  /// reverts if the save fails.
+  Future<void> setFavorite(int exerciseId, bool isFavorite) async {
+    List<ExerciseListItem> withFavorite(bool value) => [
+      for (final item in state.items)
+        item.id == exerciseId ? item.copyWith(isFavorite: value) : item,
+    ];
+    state = state.copyWith(items: withFavorite(isFavorite));
+    try {
+      await ref
+          .read(AppProviders.exerciseRepositoryProvider)
+          .setFavorite(exerciseId: exerciseId, isFavorite: isFavorite);
+      if (state.filters.favoritesOnly && !isFavorite) await reload();
+    } catch (e) {
+      _logger.error('setFavorite failed', error: e);
+      state = state.copyWith(items: withFavorite(!isFavorite));
+    }
+  }
+
+  /// Bumped per search so a slower, older answer never replaces a newer one.
+  int _request = 0;
+
   Future<void> _reloadWithFilters(ExerciseFilterState filters) async {
-    state = state.copyWith(isLoading: true, clearError: true);
+    final request = ++_request;
+    state = state.copyWith(filters: filters, isLoading: true, clearError: true);
 
     try {
       final repository = ref.read(AppProviders.exerciseRepositoryProvider);
       final items = await repository.searchExercises(filters);
+      if (!ref.mounted || request != _request) return;
       state = ExerciseSearchState(
         filters: filters,
         items: items,
@@ -106,6 +146,7 @@ class ExerciseSearchController extends Notifier<ExerciseSearchState> {
       );
     } catch (e) {
       _logger.error('reload failed', error: e);
+      if (!ref.mounted || request != _request) return;
       state = ExerciseSearchState(
         filters: filters,
         items: state.items,

@@ -178,7 +178,7 @@ void main() {
       await tester.tap(find.byKey(const Key('history_save_correction')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('history_save_correction')), findsNothing);
-      expect(find.text('10 reps'), findsOneWidget);
+      expect(find.text('90 kg × 10'), findsOneWidget);
       final corrected = (await repository.getSessionDetail(
         'session',
       ))!.exercises.single.sets.single;

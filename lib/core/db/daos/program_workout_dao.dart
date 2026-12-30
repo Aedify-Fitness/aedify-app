@@ -33,7 +33,17 @@ class ProgramWorkoutDao extends DatabaseAccessor<AppDatabase>
           .getSingleOrNull();
 
   Future<void> upsertWorkout(ProgramWorkoutsCompanion entry) =>
-      into(programWorkouts).insert(entry);
+      into(programWorkouts).insertOnConflictUpdate(entry);
+
+  Future<void> deleteWorkout(String id) async {
+    await (delete(programWorkouts)..where((t) => t.id.equals(id))).go();
+  }
+
+  Future<void> clearProgramWeekId(String id) async {
+    await (update(programWorkouts)..where((t) => t.id.equals(id))).write(
+      const ProgramWorkoutsCompanion(programWeekId: Value(null)),
+    );
+  }
 
   Future<void> deleteByProgramId(String programId) async {
     await (delete(

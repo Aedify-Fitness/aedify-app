@@ -7,12 +7,15 @@ import 'package:aedify/features/exercise_library/application/custom_exercise_val
 import 'package:aedify/features/exercise_library/application/delete_custom_exercise_use_case.dart';
 import 'package:aedify/features/exercise_library/application/load_custom_exercise_draft_use_case.dart';
 import 'package:aedify/features/exercise_library/application/save_custom_exercise_use_case.dart';
+import 'package:aedify/features/exercise_library/data/custom_exercise_media_picker.dart';
+import 'package:aedify/features/exercise_library/domain/custom_exercise_demo_media.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_draft.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_editor_mode.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_validation_error.dart';
 import 'package:aedify/shared/constants/app_error_codes.dart';
 import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/shared/domain/exercise_difficulty.dart';
+import 'package:aedify/shared/domain/exercise_mechanic.dart';
 import 'package:aedify/shared/domain/exercise_modality.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -117,10 +120,27 @@ class _AlwaysInvalidValidator extends CustomExerciseValidator {
   }
 }
 
+class _FakePicker implements CustomExerciseMediaPicker {
+  DemoMediaPickFailure? failure;
+
+  @override
+  Future<CustomExerciseDemoMedia?> pick({
+    required DemoMediaType type,
+    required DemoMediaSource source,
+  }) async {
+    if (failure case final error?) throw error;
+    return CustomExerciseDemoMedia.pending(
+      type: type,
+      pendingSourcePath: '/picked',
+    );
+  }
+}
+
 void main() {
   late _FakeLoadUseCase fakeLoadUseCase;
   late _FakeSaveUseCase fakeSaveUseCase;
   late _FakeDeleteUseCase fakeDeleteUseCase;
+  late _FakePicker fakePicker;
 
   ProviderContainer createContainer({CustomExerciseValidator? validator}) {
     return ProviderContainer(
@@ -137,6 +157,9 @@ void main() {
         AppProviders.deleteCustomExerciseUseCaseProvider.overrideWithValue(
           fakeDeleteUseCase,
         ),
+        AppProviders.customExerciseMediaPickerProvider.overrideWithValue(
+          fakePicker,
+        ),
       ],
     );
   }
@@ -145,9 +168,103 @@ void main() {
     fakeLoadUseCase = _FakeLoadUseCase();
     fakeSaveUseCase = _FakeSaveUseCase();
     fakeDeleteUseCase = _FakeDeleteUseCase();
+    fakePicker = _FakePicker();
   });
 
   group('CustomExerciseEditorController (create mode)', () {
+    const createArgs = (
+      mode: CustomExerciseEditorMode.create,
+      exerciseId: null,
+    );
+
+    test('setMuscles keeps secondary muscles out of primary', () async {
+      final container = createContainer();
+      final provider = AppProviders.customExerciseEditorControllerProvider(
+        createArgs,
+      );
+      final controller = container.read(provider.notifier);
+      await controller.future;
+
+      controller.setMuscles(
+        primary: {BodymapBucket.chest},
+        secondary: {BodymapBucket.chest, BodymapBucket.triceps},
+      );
+      var draft = container.read(provider).requireValue.draft;
+      expect(draft.muscleGroups, {BodymapBucket.chest});
+      expect(draft.secondaryMuscleGroups, {BodymapBucket.triceps});
+      expect(container.read(provider).requireValue.isDirty, isTrue);
+
+      // Promoting a secondary muscle to primary removes it from secondary.
+      await controller.toggleMuscleGroup(BodymapBucket.triceps);
+      draft = container.read(provider).requireValue.draft;
+      expect(draft.muscleGroups, {BodymapBucket.chest, BodymapBucket.triceps});
+      expect(draft.secondaryMuscleGroups, isEmpty);
+    });
+
+    test('setMechanic and setUnilateral update the draft', () async {
+      final container = createContainer();
+      final provider = AppProviders.customExerciseEditorControllerProvider(
+        createArgs,
+      );
+      final controller = container.read(provider.notifier);
+      await controller.future;
+
+      controller.setMechanic(ExerciseMechanic.isolation);
+      controller.setUnilateral(true);
+      final state = container.read(provider).requireValue;
+      expect(state.draft.mechanic, ExerciseMechanic.isolation);
+      expect(state.draft.isUnilateral, isTrue);
+      expect(state.isDirty, isTrue);
+    });
+
+    test(
+      'pickDemoMedia stores pending media; removeDemoMedia clears it',
+      () async {
+        final container = createContainer();
+        final provider = AppProviders.customExerciseEditorControllerProvider(
+          createArgs,
+        );
+        final controller = container.read(provider.notifier);
+        await controller.future;
+
+        final failure = await controller.pickDemoMedia(
+          type: DemoMediaType.photo,
+          source: DemoMediaSource.gallery,
+        );
+        expect(failure, isNull);
+        expect(
+          container.read(provider).requireValue.draft.demoMedia,
+          const CustomExerciseDemoMedia.pending(
+            type: DemoMediaType.photo,
+            pendingSourcePath: '/picked',
+          ),
+        );
+        controller.removeDemoMedia();
+        expect(container.read(provider).requireValue.draft.demoMedia, isNull);
+      },
+    );
+
+    test('pickDemoMedia returns the failure and leaves the draft', () async {
+      fakePicker.failure = DemoMediaPickFailure.denied;
+      final container = createContainer();
+      final provider = AppProviders.customExerciseEditorControllerProvider(
+        createArgs,
+      );
+      final controller = container.read(provider.notifier);
+      await controller.future;
+
+      expect(
+        await controller.pickDemoMedia(
+          type: DemoMediaType.video,
+          source: DemoMediaSource.camera,
+        ),
+        DemoMediaPickFailure.denied,
+      );
+      final state = container.read(provider).requireValue;
+      expect(state.draft.demoMedia, isNull);
+      expect(state.isDirty, isFalse);
+    });
+
     test('initial build returns editing state with empty draft', () async {
       final container = createContainer();
       final controller = container.read(

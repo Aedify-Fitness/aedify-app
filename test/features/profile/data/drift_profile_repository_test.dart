@@ -113,6 +113,7 @@ void main() {
       expect(profile.bodyweightKg, equals(80));
       expect(profile.injuriesLimitations, contains('Knee'));
       expect(profile.otherNotes, equals('Left knee strain'));
+      expect(profile.createdAt, isNotNull);
       expect(profile.displayName, isNull);
       expect(profile.sex, isNull);
       expect(profile.dateOfBirth, isNull);

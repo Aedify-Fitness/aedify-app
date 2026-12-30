@@ -8,14 +8,16 @@ import 'package:aedify/app/router/app_router.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/features/analytics/analytics_strings.dart';
+import 'package:aedify/features/analytics/exercise_history_strings.dart';
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
 import 'package:aedify/features/lift_log/domain/workout_history_set_correction.dart';
 import 'package:aedify/features/analytics/presentation/analytics_screen.dart';
 import 'package:aedify/features/analytics/presentation/analytics_exercise_history_screen.dart';
+import 'package:aedify/features/lift_log/presentation/workout_history_detail_screen.dart';
+import 'package:aedify/features/lift_log/workout_history_strings.dart';
 import 'package:aedify/features/plateau_detection/application/plateau_providers.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
-import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -67,6 +69,13 @@ void main() {
                 exerciseId: int.tryParse(state.pathParameters['id'] ?? ''),
               ),
             ),
+            GoRoute(
+              path: AppRoutes.workoutHistoryDetail().path,
+              name: AppRoutes.workoutHistoryDetail().name,
+              builder: (_, state) => WorkoutHistoryDetailScreen(
+                sessionId: state.pathParameters['sessionId']!,
+              ),
+            ),
           ],
         );
         await tester.pumpWidget(
@@ -95,18 +104,31 @@ void main() {
         );
         await tester.tap(find.byKey(const ValueKey('analytics_exercise_-1')));
         await tester.pumpAndSettle();
-        expect(find.text('Device bench press'), findsWidgets);
+        expect(
+          find.text(ExerciseHistoryStrings.title('Device bench press')),
+          findsOneWidget,
+        );
         await _AnalyticsDevice.capture(tester, 'aedify_m5_exercise_$mode.png');
         await _AnalyticsDevice.reveal(
           tester,
-          find.text(AnalyticsStrings.loggedSets),
+          find.text(AnalyticsStrings.sessions),
         );
+        await _AnalyticsDevice.reveal(
+          tester,
+          find.byKey(const ValueKey('exercise_history_session_session-3')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('exercise_history_session_session-3')),
+        );
+        await tester.pumpAndSettle();
         await _AnalyticsDevice.reveal(
           tester,
           find.byKey(const ValueKey('history_exercise_member-3')),
         );
-        expect(find.text(AppStrings.warmupSet), findsWidgets);
+        expect(find.text(WorkoutHistoryStrings.warmupIndex), findsOneWidget);
         await _AnalyticsDevice.capture(tester, 'aedify_m5_sets_$mode.png');
+        router.pop();
+        await tester.pumpAndSettle();
         router.pop();
         await tester.pumpAndSettle();
         if (dark) {

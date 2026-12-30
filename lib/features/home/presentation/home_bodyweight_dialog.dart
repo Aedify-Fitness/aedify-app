@@ -1,3 +1,6 @@
+import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:aedify/shared/constants/dialog_strings.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/analytics/presentation/widgets/analytics_measurement_dialog.dart';
@@ -34,26 +37,26 @@ class _HomeBodyweightDialogState extends ConsumerState<HomeBodyweightDialog> {
         bodyweightOnly: true,
       );
     }
-    return AlertDialog(
-      title: const Text(AppStrings.bodyweight),
-      content: Text(
-        units.hasError
-            ? AppErrorStrings.analyticsLoadFailed
-            : AppStrings.loading,
-      ),
+    return AppDialog(
+      icon: OutlinedSvgAssets.scale,
+      title: DialogStrings.logBodyweight,
+      message: units.hasError
+          ? AppErrorStrings.analyticsLoadFailed
+          : AppStrings.loading,
       actions: [
-        TextButton(
-          onPressed: () => context.pop(),
-          child: const Text(AppStrings.cancel),
-        ),
         if (units.hasError)
-          TextButton(
+          AppDialogAction(
+            label: AppStrings.retry,
+            style: AppDialogActionStyle.primary,
             onPressed: () {
               ref.invalidate(AppProviders.profileControllerProvider);
               ref.invalidate(AnalyticsViewProviders.unitsProvider);
             },
-            child: const Text(AppStrings.retry),
           ),
+        AppDialogAction(
+          label: AppStrings.cancel,
+          onPressed: () => context.pop(),
+        ),
       ],
     );
   }

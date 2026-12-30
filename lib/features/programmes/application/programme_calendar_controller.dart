@@ -5,6 +5,7 @@ import 'package:aedify/features/programmes/application/programme_calendar_state.
 import 'package:aedify/features/programmes/application/today_workout_resolver.dart';
 import 'package:aedify/features/programmes/domain/programme_aggregate.dart';
 import 'package:aedify/features/programmes/domain/programme_calendar_view_data.dart';
+import 'package:aedify/shared/domain/program_status.dart';
 import 'package:aedify/shared/domain/program_workout_status.dart';
 import 'package:aedify/shared/domain/training_day.dart';
 import 'package:aedify/shared/domain/week_type.dart';
@@ -39,8 +40,16 @@ class ProgrammeCalendarController
     ProgrammeAggregate aggregate,
   ) async {
     final program = aggregate.program;
-    final weeks = aggregate.weeks;
-    final workouts = aggregate.workouts;
+    final weeks = aggregate.weeks
+        .where(
+          (week) =>
+              week.weekNumber <=
+              (aggregate.program.weeksTotal ?? aggregate.weeks.length),
+        )
+        .toList();
+    final workouts = aggregate.workouts
+        .where((workout) => workout.status != 'removed')
+        .toList();
     final exercises = aggregate.exercises;
     final templates = aggregate.templates;
 
@@ -65,6 +74,18 @@ class ProgrammeCalendarController
     final sessionDao = ref.read(AppProviders.workoutSessionDaoProvider);
     final resolver = TodayWorkoutResolver(sessionDao: sessionDao);
     final resolution = await resolver.resolve(aggregate: aggregate, now: today);
+
+    // Week number → block name, from blocks in order.
+    final blockNames = <int, String>{};
+    var blockStart = 1;
+    for (final block in [
+      ...aggregate.trainingBlocks,
+    ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder))) {
+      for (var i = 0; i < block.weekCount; i++) {
+        blockNames[blockStart + i] = block.name;
+      }
+      blockStart += block.weekCount;
+    }
 
     // Build day view data
     var currentFlatIndex = 0;
@@ -160,6 +181,7 @@ class ProgrammeCalendarController
           isWeekCompleted: isWeekCompleted,
           isWeekSkipped: isWeekSkipped,
           name: week.notes,
+          blockName: blockNames[week.weekNumber],
           days: dayViewDataList,
         ),
       );
@@ -180,6 +202,10 @@ class ProgrammeCalendarController
       todayWeekNumber: todayWeekNumber,
       todayDayIndex: progressionTodayDayIndex,
       todayWorkoutId: resolution.todayWorkoutId,
+      status: ProgramStatus.fromDb(program.status),
+      startDate: program.startDateLocal == null
+          ? null
+          : DateTime.tryParse(program.startDateLocal!),
     );
   }
 

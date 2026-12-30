@@ -86,10 +86,8 @@ void main() {
         ),
       );
 
-      expect(find.text('10 reps'), findsOneWidget);
-      expect(find.text('100.0 kg'), findsOneWidget);
-      expect(find.text('12 reps'), findsOneWidget);
-      expect(find.text('30.0 kg'), findsOneWidget);
+      expect(find.text('100 kg × 10'), findsOneWidget);
+      expect(find.text('30 kg × 12'), findsOneWidget);
     });
   });
 }

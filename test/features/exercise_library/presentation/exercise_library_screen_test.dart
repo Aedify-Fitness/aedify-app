@@ -215,13 +215,17 @@ void main() {
       expect(searchField, findsOneWidget);
     });
 
-    testWidgets('view toggle has list and bodymap options', (tester) async {
+    testWidgets('shows the title and browse shortcuts', (tester) async {
       mockRepository.searchResults = _benchPressItem();
       await tester.pumpWidget(createTestApp(mockRepository));
       await tester.pumpAndSettle();
 
       expect(find.text('Exercise Library'), findsOneWidget);
-      expect(find.text('Bodymap'), findsOneWidget);
+      expect(find.text(AppStrings.browseByMuscle), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('library_saved_workouts')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('muscle group filter chips exist', (tester) async {
@@ -234,6 +238,59 @@ void main() {
       expect(find.text('Back'), findsOneWidget);
       expect(find.text('Legs'), findsOneWidget);
       expect(find.text('Shoulders'), findsOneWidget);
+    });
+
+    testWidgets('body-map muscles show as a chip that removes them', (
+      tester,
+    ) async {
+      mockRepository.searchResults = _benchPressItem();
+      await tester.pumpWidget(createTestApp(mockRepository));
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ExerciseLibraryScreen)),
+      );
+      container
+          .read(AppProviders.exerciseSearchControllerProvider.notifier)
+          .updateFilters(
+            const ExerciseFilterState(
+              muscles: {BodymapBucket.back, BodymapBucket.chest},
+            ),
+          );
+      await tester.pumpAndSettle();
+
+      final chip = find.byKey(
+        const ValueKey('exercise_library_filter_bodymap'),
+      );
+      expect(chip, findsOneWidget);
+      // Named in body order, also as the results heading.
+      expect(find.text('Chest, Back'), findsNWidgets(2));
+      expect(mockRepository.searches.last.muscles, hasLength(2));
+
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(chip, findsNothing);
+      expect(mockRepository.searches.last.muscles, isEmpty);
+    });
+
+    testWidgets('a quick chip replaces the body-map muscles', (tester) async {
+      mockRepository.searchResults = _benchPressItem();
+      await tester.pumpWidget(createTestApp(mockRepository));
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(
+            tester.element(find.byType(ExerciseLibraryScreen)),
+          )
+          .read(AppProviders.exerciseSearchControllerProvider.notifier)
+          .updateFilters(
+            const ExerciseFilterState(muscles: {BodymapBucket.glutes}),
+          );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('exercise_library_filter_Back')),
+      );
+      await tester.pumpAndSettle();
+      expect(mockRepository.searches.last.muscles, isEmpty);
+      expect(mockRepository.searches.last.muscleGroup, BodymapBucket.back);
     });
 
     testWidgets('create exercise FAB exists', (tester) async {
@@ -262,17 +319,26 @@ void main() {
         await tester.tap(find.byKey(const Key('create_action_fab')));
         await tester.pumpAndSettle();
         await tester.enterText(
-          find.byKey(const Key('custom_exercise_name_text_field')),
+          find.byKey(const Key('custom_exercise_name_field')),
           'Custom Bench Press',
         );
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
-        final chest = find.byKey(
-          const ValueKey('custom_exercise_muscle_chest'),
+        final muscles = find.byKey(
+          const ValueKey('custom_exercise_muscles_card'),
         );
-        await tester.ensureVisible(chest);
+        await tester.ensureVisible(muscles);
         await tester.pumpAndSettle();
-        await tester.tap(chest);
+        await tester.tap(muscles);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('custom_exercise_primary_chest')),
+        );
+        await tester.pumpAndSettle();
+        final done = find.byKey(const ValueKey('custom_exercise_muscles_done'));
+        await tester.ensureVisible(done);
+        await tester.pumpAndSettle();
+        await tester.tap(done);
         await tester.pumpAndSettle();
         await tester.ensureVisible(
           find.byKey(const Key('custom_exercise_primary_action')),
@@ -286,7 +352,7 @@ void main() {
 
         await tester.tap(
           returnWithBack
-              ? find.byKey(const Key('custom_exercise_back_action'))
+              ? find.byKey(const ValueKey('app_page_back'))
               : find.text(AppStrings.done),
         );
         await tester.pumpAndSettle();
@@ -315,7 +381,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('create_action_fab')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('custom_exercise_back_action')));
+      await tester.tap(find.byKey(const ValueKey('app_page_back')));
       await tester.pumpAndSettle();
 
       expect(find.byType(ExerciseLibraryScreen), findsOneWidget);

@@ -9,6 +9,11 @@ import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/shared/domain/exercise_difficulty.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
 import 'package:aedify/shared/domain/exercise_modality.dart';
+import 'package:aedify/shared/domain/exercise_mechanic.dart';
+import 'package:aedify/features/exercise_library/custom_exercise_strings.dart';
+import 'package:aedify/features/exercise_library/data/custom_exercise_media_picker.dart';
+import 'package:aedify/features/exercise_library/data/custom_exercise_media_store.dart';
+import 'package:aedify/features/exercise_library/domain/custom_exercise_demo_media.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 typedef CustomExerciseEditorArgs = ({
@@ -61,6 +66,23 @@ class CustomExerciseEditorController
             current?.phase == CustomExerciseEditorPhase.failure
         ? current
         : null;
+  }
+
+  /// Fills an empty new exercise's name (for example from a library search)
+  /// without counting as an edit, so leaving still needs no confirmation.
+  void seedName(String value) {
+    final current = _editableState;
+    final name = value.trim();
+    if (current == null ||
+        mode != CustomExerciseEditorMode.create ||
+        current.isDirty ||
+        current.draft.name.isNotEmpty ||
+        name.isEmpty) {
+      return;
+    }
+    state = AsyncData(
+      current.copyWith(draft: current.draft.copyWith(name: name)),
+    );
   }
 
   Future<void> rename(String value) async {
@@ -130,9 +152,93 @@ class CustomExerciseEditorController
     }
     state = AsyncData(
       current.copyWith(
-        draft: current.draft.copyWith(muscleGroups: updated),
+        draft: current.draft.copyWith(
+          muscleGroups: updated,
+          secondaryMuscleGroups: current.draft.secondaryMuscleGroups.difference(
+            updated,
+          ),
+        ),
         isDirty: true,
         clearValidation: true,
+      ),
+    );
+  }
+
+  /// Replaces the primary and secondary muscles. Secondary never repeats a
+  /// primary muscle.
+  void setMuscles({
+    required Set<BodymapBucket> primary,
+    required Set<BodymapBucket> secondary,
+  }) {
+    final current = _editableState;
+    if (current == null) return;
+    state = AsyncData(
+      current.copyWith(
+        draft: current.draft.copyWith(
+          muscleGroups: {...primary},
+          secondaryMuscleGroups: secondary.difference(primary),
+        ),
+        isDirty: true,
+        clearValidation: true,
+      ),
+    );
+  }
+
+  void setMechanic(ExerciseMechanic mechanic) {
+    final current = _editableState;
+    if (current == null) return;
+    state = AsyncData(
+      current.copyWith(
+        draft: current.draft.copyWith(mechanic: mechanic),
+        isDirty: true,
+      ),
+    );
+  }
+
+  void setUnilateral(bool value) {
+    final current = _editableState;
+    if (current == null) return;
+    state = AsyncData(
+      current.copyWith(
+        draft: current.draft.copyWith(isUnilateral: value),
+        isDirty: true,
+      ),
+    );
+  }
+
+  /// Opens the platform picker. The file is copied into app storage only
+  /// when the exercise is saved. Returns why picking failed, or null.
+  Future<DemoMediaPickFailure?> pickDemoMedia({
+    required DemoMediaType type,
+    required DemoMediaSource source,
+  }) async {
+    if (_editableState == null) return null;
+    final CustomExerciseDemoMedia? media;
+    try {
+      media = await ref
+          .read(AppProviders.customExerciseMediaPickerProvider)
+          .pick(type: type, source: source);
+    } on DemoMediaPickFailure catch (failure) {
+      return failure;
+    }
+    final current = _editableState;
+    if (media == null || current == null) return null;
+    state = AsyncData(
+      current.copyWith(
+        draft: current.draft.copyWith(demoMedia: media),
+        isDirty: true,
+      ),
+    );
+    return null;
+  }
+
+  void removeDemoMedia() {
+    final current = _editableState;
+    if (current == null || current.draft.demoMedia == null) return;
+    state = AsyncData(
+      current.copyWith(
+        draft: current.draft.copyWith(clearDemoMedia: true),
+        isDirty: true,
       ),
     );
   }
@@ -247,7 +353,13 @@ class CustomExerciseEditorController
         current.copyWith(
           phase: CustomExerciseEditorPhase.failure,
           errorCode: 'save_failed',
-          errorMessage: AppStrings.customExerciseSaveFailed,
+          errorMessage: switch (e) {
+            CustomExerciseMediaFailure.tooLarge =>
+              CustomExerciseStrings.demoTooLarge,
+            CustomExerciseMediaFailure.unreadable =>
+              CustomExerciseStrings.demoSaveFailed,
+            _ => AppStrings.customExerciseSaveFailed,
+          },
         ),
       );
     }

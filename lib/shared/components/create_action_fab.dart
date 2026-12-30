@@ -20,15 +20,8 @@ class CreateActionFab extends StatelessWidget {
         width: AppSizing.cardBadge,
         height: AppSizing.cardBadge,
         decoration: BoxDecoration(
-          color: colorScheme.secondary,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          boxShadow: [
-            BoxShadow(
-              color: colorScheme.secondary.withValues(alpha: 0.4),
-              blurRadius: AppSpacing.md,
-              offset: const Offset(0, AppSpacing.xs),
-            ),
-          ],
+          color: colorScheme.primary,
+          shape: BoxShape.circle,
         ),
         child: Center(
           child: SvgPicture.asset(
@@ -36,7 +29,7 @@ class CreateActionFab extends StatelessWidget {
             width: AppSizing.iconLg,
             height: AppSizing.iconLg,
             colorFilter: ColorFilter.mode(
-              colorScheme.onSecondary,
+              colorScheme.onPrimary,
               BlendMode.srcIn,
             ),
           ),

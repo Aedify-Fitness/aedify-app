@@ -19,6 +19,9 @@ class ProgrammeReviewSummary {
     required this.hasRirEstimates,
     required this.deloadWeekCount,
     required this.blocks,
+    this.weeklySets = const [],
+    this.deloadWeeks = const {},
+    this.uniqueWorkoutCount = 0,
   });
 
   final int weekCount;
@@ -32,6 +35,15 @@ class ProgrammeReviewSummary {
   final bool hasRirEstimates;
   final int deloadWeekCount;
   final List<ProgrammeReviewBlock> blocks;
+
+  /// Working sets planned in each week, in week order.
+  final List<int> weeklySets;
+
+  /// Zero-based indexes of deload weeks.
+  final Set<int> deloadWeeks;
+
+  /// Distinct workouts across the programme, matched by name.
+  final int uniqueWorkoutCount;
 
   static String _goalLabel(GoalTag goal) => switch (goal) {
     GoalTag.buildMuscle => AppStrings.hypertrophyGoal,
@@ -52,12 +64,15 @@ class ProgrammeReviewSummary {
     final weeklySets = <int>[];
     final weeklyDays = <int>[];
     final targetRpes = <double>[];
+    final workoutNames = <String>{};
     var hasRirEstimates = false;
     for (final week in weeks) {
       var setCount = 0;
       final days = <int>{};
       for (final slot in week.slots ?? []) {
         days.add(slot.scheduledDayIndex);
+        final name = slot.template?.name.trim().toLowerCase();
+        if (name != null && name.isNotEmpty) workoutNames.add(name);
         for (final exercise in slot.template?.exercises ?? []) {
           exerciseIds.add(exercise.exerciseId);
           for (final set in exercise.sets) {
@@ -139,6 +154,12 @@ class ProgrammeReviewSummary {
           .where((week) => week.weekType == WeekType.deload)
           .length,
       blocks: blocks,
+      weeklySets: weeklySets,
+      deloadWeeks: {
+        for (var i = 0; i < weeks.length; i++)
+          if (weeks[i].weekType == WeekType.deload) i,
+      },
+      uniqueWorkoutCount: workoutNames.length,
     );
   }
 }

@@ -37,6 +37,7 @@ class AppTextField extends StatefulWidget {
     this.suffixText,
     this.suffixStyle,
     this.borderOverride,
+    this.borderColor,
     this.textAlign = TextAlign.start,
     this.labelStyle,
     this.floatingLabelStyle,
@@ -67,6 +68,9 @@ class AppTextField extends StatefulWidget {
   final EdgeInsets? contentPadding;
   final double? borderRadius;
   final InputBorder? borderOverride;
+
+  /// Resting border colour; the focused border keeps the theme colour.
+  final Color? borderColor;
   final TextStyle? style;
   final bool? isDense;
   final String? suffixText;
@@ -151,7 +155,9 @@ class _AppTextFieldState extends State<AppTextField> {
               widget.borderRadius ?? AppRadius.defaultRadius,
             ),
             borderSide: BorderSide(
-              color: cs.outlineVariant.withValues(alpha: 0.5),
+              color:
+                  widget.borderColor ??
+                  cs.outlineVariant.withValues(alpha: 0.5),
             ),
           ),
       enabledBorder:
@@ -161,7 +167,9 @@ class _AppTextFieldState extends State<AppTextField> {
               widget.borderRadius ?? AppRadius.defaultRadius,
             ),
             borderSide: BorderSide(
-              color: cs.outlineVariant.withValues(alpha: 0.5),
+              color:
+                  widget.borderColor ??
+                  cs.outlineVariant.withValues(alpha: 0.5),
             ),
           ),
       focusedBorder:

@@ -13,9 +13,13 @@ class _FakeProgrammeRepository implements ProgrammeRepository {
   final programmes = <ProgrammeAggregate>[];
   String? lastArchivedId;
   String? lastDeletedId;
+  int programmeReads = 0;
 
   @override
-  Future<ProgrammeAggregate?> getProgramme(String id) async => null;
+  Future<ProgrammeAggregate?> getProgramme(String id) async {
+    programmeReads++;
+    return null;
+  }
 
   @override
   Future<List<ProgrammeAggregate>> listProgrammes({
@@ -182,6 +186,37 @@ void main() {
 
       expect(repo.lastDeletedId, equals('p1'));
     });
+
+    test(
+      'a programme change refreshes the cached programme on Home and Plan',
+      () async {
+        final container = createContainer();
+        addTearDown(container.dispose);
+        final repo =
+            container.read(AppProviders.programmeRepositoryProvider)
+                as _FakeProgrammeRepository;
+        final sync = AppProviders.programmeSyncProvider('p1');
+        container.listen(sync, (_, _) {});
+        await container.read(sync.future);
+        expect(repo.programmeReads, 1);
+
+        final controller = container.read(
+          AppProviders.programmeLibraryControllerProvider.notifier,
+        );
+        // Saved from the builder.
+        await controller.programmesChanged();
+        await container.read(sync.future);
+        expect(repo.programmeReads, 2);
+
+        // Activated, paused, archived or deleted from the Plan tab.
+        await controller.activateProgramme('p1');
+        await container.read(sync.future);
+        expect(repo.programmeReads, 3);
+        await controller.deactivateProgramme('p1');
+        await container.read(sync.future);
+        expect(repo.programmeReads, 4);
+      },
+    );
 
     test('handles load failure gracefully', () async {
       final container = createContainer(shouldThrow: true);
