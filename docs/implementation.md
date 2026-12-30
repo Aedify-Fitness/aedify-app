@@ -1,5 +1,12 @@
 # Aedify — Implementation Status
 
+## 2026-12-30 — M6 Android emulator verification
+
+**Verification**
+- `integration_test/m6_progress_{photo,video,gallery,reminder,deletion,acceptance}_test.dart`: 6/6 passed on the Pixel 10 Pro/API 36 emulator, run one at a time on a read-only emulator instance. Covers the pages redesigned on 2026-12-23.
+- Picker results and permission answers are synthetic in these tests. Physical-device checks remain on hold by user instruction.
+- Not run: `m0_m6_gap_closure_test.dart`, which needs manual steps in the Android system file picker. Format, analysis and host tests were not repeated for this documentation-only change.
+
 ## 2026-12-30 — Programme cache refresh
 
 **Completed**
