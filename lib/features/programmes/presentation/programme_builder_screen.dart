@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aedify/shared/constants/dialog_strings.dart';
 import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/shared/domain/program_status.dart';
@@ -890,19 +892,9 @@ class _ProgrammeBuilderBodyState extends ConsumerState<_ProgrammeBuilderBody> {
     );
     if (!saved) return;
 
-    final programmeId = widget.state.programmeId;
     setState(() => _allowPop = true);
-    // Activating already reloaded the library.
-    if (!activated) library.reload();
-    if (programmeId != null) {
-      ref
-          .read(
-            AppProviders.programmeCalendarControllerProvider(
-              programmeId,
-            ).notifier,
-          )
-          .reload();
-    }
+    // Activating already refreshed every cached view of the programme.
+    if (!activated) unawaited(library.programmesChanged());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.pop();
     });

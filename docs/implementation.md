@@ -1,5 +1,16 @@
 # Aedify — Implementation Status
 
+## 2026-12-30 — Programme cache refresh
+
+**Completed**
+- `ProgrammeLibraryController.programmesChanged()` invalidates the `programmeSyncProvider`, `programmeCalendarControllerProvider` and `workoutDetailControllerProvider` families, then reloads the list. Archive, delete, activate and deactivate call it. The builder's save calls it in place of `library.reload()` plus a single calendar reload.
+- `programmeBuilderControllerProvider` is now `autoDispose`: the open builder screen keeps it alive (sub-routes such as the template workout builder sit on top of it), and closing the screen releases it.
+
+**Verification**
+- Library controller test: a cached `programmeSyncProvider` is re-read after `programmesChanged`, activate and deactivate. Builder controller test: closing the builder drops unsaved edits. Both fail without their fix.
+- `dart format .`, `flutter analyze` clean; full suite (app, core, features, shared) 2,335 tests, all passed.
+- Not checked on a device.
+
 ## 2026-12-29 — Exercise history hold layout
 
 **Completed**

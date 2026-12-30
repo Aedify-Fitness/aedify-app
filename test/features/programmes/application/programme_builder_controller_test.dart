@@ -2166,4 +2166,30 @@ void main() {
       expect(state.isDirty, isTrue);
     });
   });
+
+  test('closing the builder drops unsaved edits for the next open', () async {
+    final container = createContainer();
+    addTearDown(container.dispose);
+    final provider = AppProviders.programmeBuilderControllerProvider((
+      mode: ProgrammeBuilderMode.create,
+      programmeId: null,
+    ));
+    // The open builder screen keeps it alive.
+    final screen = container.listen(provider, (_, _) {});
+    await container.read(provider.future);
+    container.read(provider.notifier).updateDescription('Abandoned');
+    expect(
+      container.read(provider).requireValue.draft.description,
+      'Abandoned',
+    );
+
+    // Leaving the screen releases it; opening again starts fresh.
+    screen.close();
+    await Future<void>.delayed(Duration.zero);
+    final reopened = container.listen(provider, (_, _) {});
+    addTearDown(reopened.close);
+    final state = await container.read(provider.future);
+    expect(state.draft.description, isNot('Abandoned'));
+    expect(state.isDirty, isFalse);
+  });
 }

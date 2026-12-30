@@ -802,8 +802,11 @@ class AppProviders {
         );
       });
 
-  static final programmeBuilderControllerProvider =
-      AsyncNotifierProvider.family<
+  // Released when the builder closes, so a discarded edit or a finished
+  // new programme never comes back the next time the builder opens.
+  static final programmeBuilderControllerProvider = AsyncNotifierProvider
+      .autoDispose
+      .family<
         ProgrammeBuilderController,
         ProgrammeBuilderState,
         ({ProgrammeBuilderMode mode, String? programmeId})
