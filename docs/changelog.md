@@ -1,5 +1,10 @@
 # Aedify — Changelog
 
+## 2026-12-30 — M6 Android emulator verification
+
+- All six M6 progress integration tests (photo, video, gallery, reminder, deletion, acceptance) passed on the Pixel 10 Pro/API 36 emulator. This is the first recorded Android run since the 2026-12-23 progress page redesign. No code changes.
+- M6 physical-device checks remain on hold.
+
 ## 2026-12-30 — Programme changes show without restarting the app
 
 - **Fixed:** after editing a programme (or activating, pausing, archiving or deleting one), Home, the Plan tab's active programme card, other programme calendars and programme workout pages kept showing the old version until the app restarted. Each keeps its own cached copy of the programme, and a save only refreshed the programme list and that programme's calendar. Every programme change now refreshes all of them.
