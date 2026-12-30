@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:aedify/core/db/tables/ai_tables.dart';
 import 'package:aedify/core/db/tables/plateau_flags.dart';
 import 'package:aedify/core/db/tables/program_training_blocks.dart';
 import 'package:aedify/core/db/tables/progress_media_tables.dart';
@@ -75,6 +76,11 @@ part 'app_database.g.dart';
     ProgressMediaSessions,
     ProgressMediaItems,
     ProgressMediaReminderSettings,
+    ChatThreads,
+    ChatMessages,
+    AiGenerationSnapshots,
+    StructuredOutputValidationEvents,
+    AiConsentRecords,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -82,13 +88,14 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? AppDatabase._openConnection());
 
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _createProgressMediaIndexes();
+      await _createAiIndexes();
       await _seedSchemaMeta(m);
       await _logMigration(m, fromVersion: 0, toVersion: schemaVersion);
     },
@@ -293,11 +300,30 @@ class AppDatabase extends _$AppDatabase {
           );
         }
       }
+      if (from < 26) {
+        await m.createTable(chatThreads);
+        await m.createTable(chatMessages);
+        await m.createTable(aiGenerationSnapshots);
+        await m.createTable(structuredOutputValidationEvents);
+        await m.createTable(aiConsentRecords);
+        await _createAiIndexes();
+      }
       if (from < to) {
         await _logMigration(m, fromVersion: from, toVersion: to);
       }
     },
   );
+
+  Future<void> _createAiIndexes() async {
+    await customStatement('''
+      CREATE INDEX IF NOT EXISTS chat_messages_thread
+      ON chat_messages (thread_id, created_at)
+    ''');
+    await customStatement('''
+      CREATE INDEX IF NOT EXISTS structured_output_events_snapshot
+      ON structured_output_validation_events (ai_generation_snapshot_id)
+    ''');
+  }
 
   Future<void> _createProgressMediaIndexes() async {
     await customStatement('''

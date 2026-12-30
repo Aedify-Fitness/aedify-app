@@ -32274,6 +32274,4101 @@ class ProgressMediaReminderSettingsCompanion
   }
 }
 
+class $ChatThreadsTable extends ChatThreads
+    with TableInfo<$ChatThreadsTable, ChatThread> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ChatThreadsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('ai_trainer'),
+  );
+  static const VerificationMeta _activeProviderConfigIdMeta =
+      const VerificationMeta('activeProviderConfigId');
+  @override
+  late final GeneratedColumn<String> activeProviderConfigId =
+      GeneratedColumn<String>(
+        'active_provider_config_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _archivedAtMeta = const VerificationMeta(
+    'archivedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> archivedAt = GeneratedColumn<DateTime>(
+    'archived_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    source,
+    activeProviderConfigId,
+    createdAt,
+    updatedAt,
+    archivedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'chat_threads';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ChatThread> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('active_provider_config_id')) {
+      context.handle(
+        _activeProviderConfigIdMeta,
+        activeProviderConfigId.isAcceptableOrUnknown(
+          data['active_provider_config_id']!,
+          _activeProviderConfigIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('archived_at')) {
+      context.handle(
+        _archivedAtMeta,
+        archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ChatThread map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ChatThread(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      activeProviderConfigId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}active_provider_config_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      archivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}archived_at'],
+      ),
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $ChatThreadsTable createAlias(String alias) {
+    return $ChatThreadsTable(attachedDatabase, alias);
+  }
+}
+
+class ChatThread extends DataClass implements Insertable<ChatThread> {
+  final String id;
+  final String? title;
+  final String source;
+  final String? activeProviderConfigId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? archivedAt;
+  final DateTime? deletedAt;
+  const ChatThread({
+    required this.id,
+    this.title,
+    required this.source,
+    this.activeProviderConfigId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.archivedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || title != null) {
+      map['title'] = Variable<String>(title);
+    }
+    map['source'] = Variable<String>(source);
+    if (!nullToAbsent || activeProviderConfigId != null) {
+      map['active_provider_config_id'] = Variable<String>(
+        activeProviderConfigId,
+      );
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || archivedAt != null) {
+      map['archived_at'] = Variable<DateTime>(archivedAt);
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  ChatThreadsCompanion toCompanion(bool nullToAbsent) {
+    return ChatThreadsCompanion(
+      id: Value(id),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
+      source: Value(source),
+      activeProviderConfigId: activeProviderConfigId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(activeProviderConfigId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      archivedAt: archivedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory ChatThread.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ChatThread(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String?>(json['title']),
+      source: serializer.fromJson<String>(json['source']),
+      activeProviderConfigId: serializer.fromJson<String?>(
+        json['activeProviderConfigId'],
+      ),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String?>(title),
+      'source': serializer.toJson<String>(source),
+      'activeProviderConfigId': serializer.toJson<String?>(
+        activeProviderConfigId,
+      ),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'archivedAt': serializer.toJson<DateTime?>(archivedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  ChatThread copyWith({
+    String? id,
+    Value<String?> title = const Value.absent(),
+    String? source,
+    Value<String?> activeProviderConfigId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> archivedAt = const Value.absent(),
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => ChatThread(
+    id: id ?? this.id,
+    title: title.present ? title.value : this.title,
+    source: source ?? this.source,
+    activeProviderConfigId: activeProviderConfigId.present
+        ? activeProviderConfigId.value
+        : this.activeProviderConfigId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  ChatThread copyWithCompanion(ChatThreadsCompanion data) {
+    return ChatThread(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      source: data.source.present ? data.source.value : this.source,
+      activeProviderConfigId: data.activeProviderConfigId.present
+          ? data.activeProviderConfigId.value
+          : this.activeProviderConfigId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      archivedAt: data.archivedAt.present
+          ? data.archivedAt.value
+          : this.archivedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChatThread(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('source: $source, ')
+          ..write('activeProviderConfigId: $activeProviderConfigId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    source,
+    activeProviderConfigId,
+    createdAt,
+    updatedAt,
+    archivedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ChatThread &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.source == this.source &&
+          other.activeProviderConfigId == this.activeProviderConfigId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.archivedAt == this.archivedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class ChatThreadsCompanion extends UpdateCompanion<ChatThread> {
+  final Value<String> id;
+  final Value<String?> title;
+  final Value<String> source;
+  final Value<String?> activeProviderConfigId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> archivedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const ChatThreadsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.source = const Value.absent(),
+    this.activeProviderConfigId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.archivedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ChatThreadsCompanion.insert({
+    required String id,
+    this.title = const Value.absent(),
+    this.source = const Value.absent(),
+    this.activeProviderConfigId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.archivedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ChatThread> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? source,
+    Expression<String>? activeProviderConfigId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? archivedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (source != null) 'source': source,
+      if (activeProviderConfigId != null)
+        'active_provider_config_id': activeProviderConfigId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (archivedAt != null) 'archived_at': archivedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ChatThreadsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? title,
+    Value<String>? source,
+    Value<String?>? activeProviderConfigId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? archivedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return ChatThreadsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      source: source ?? this.source,
+      activeProviderConfigId:
+          activeProviderConfigId ?? this.activeProviderConfigId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      archivedAt: archivedAt ?? this.archivedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (activeProviderConfigId.present) {
+      map['active_provider_config_id'] = Variable<String>(
+        activeProviderConfigId.value,
+      );
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (archivedAt.present) {
+      map['archived_at'] = Variable<DateTime>(archivedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChatThreadsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('source: $source, ')
+          ..write('activeProviderConfigId: $activeProviderConfigId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ChatMessagesTable extends ChatMessages
+    with TableInfo<$ChatMessagesTable, ChatMessage> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ChatMessagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _threadIdMeta = const VerificationMeta(
+    'threadId',
+  );
+  @override
+  late final GeneratedColumn<String> threadId = GeneratedColumn<String>(
+    'thread_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentFormatMeta = const VerificationMeta(
+    'contentFormat',
+  );
+  @override
+  late final GeneratedColumn<String> contentFormat = GeneratedColumn<String>(
+    'content_format',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('text'),
+  );
+  static const VerificationMeta _relatedAiGenerationSnapshotIdMeta =
+      const VerificationMeta('relatedAiGenerationSnapshotId');
+  @override
+  late final GeneratedColumn<String> relatedAiGenerationSnapshotId =
+      GeneratedColumn<String>(
+        'related_ai_generation_snapshot_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _savedEntityTypeMeta = const VerificationMeta(
+    'savedEntityType',
+  );
+  @override
+  late final GeneratedColumn<String> savedEntityType = GeneratedColumn<String>(
+    'saved_entity_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _savedEntityIdMeta = const VerificationMeta(
+    'savedEntityId',
+  );
+  @override
+  late final GeneratedColumn<String> savedEntityId = GeneratedColumn<String>(
+    'saved_entity_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    threadId,
+    role,
+    content,
+    contentFormat,
+    relatedAiGenerationSnapshotId,
+    savedEntityType,
+    savedEntityId,
+    createdAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'chat_messages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ChatMessage> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('thread_id')) {
+      context.handle(
+        _threadIdMeta,
+        threadId.isAcceptableOrUnknown(data['thread_id']!, _threadIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_threadIdMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('content_format')) {
+      context.handle(
+        _contentFormatMeta,
+        contentFormat.isAcceptableOrUnknown(
+          data['content_format']!,
+          _contentFormatMeta,
+        ),
+      );
+    }
+    if (data.containsKey('related_ai_generation_snapshot_id')) {
+      context.handle(
+        _relatedAiGenerationSnapshotIdMeta,
+        relatedAiGenerationSnapshotId.isAcceptableOrUnknown(
+          data['related_ai_generation_snapshot_id']!,
+          _relatedAiGenerationSnapshotIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('saved_entity_type')) {
+      context.handle(
+        _savedEntityTypeMeta,
+        savedEntityType.isAcceptableOrUnknown(
+          data['saved_entity_type']!,
+          _savedEntityTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('saved_entity_id')) {
+      context.handle(
+        _savedEntityIdMeta,
+        savedEntityId.isAcceptableOrUnknown(
+          data['saved_entity_id']!,
+          _savedEntityIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ChatMessage map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ChatMessage(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      threadId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thread_id'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      contentFormat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_format'],
+      )!,
+      relatedAiGenerationSnapshotId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}related_ai_generation_snapshot_id'],
+      ),
+      savedEntityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}saved_entity_type'],
+      ),
+      savedEntityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}saved_entity_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $ChatMessagesTable createAlias(String alias) {
+    return $ChatMessagesTable(attachedDatabase, alias);
+  }
+}
+
+class ChatMessage extends DataClass implements Insertable<ChatMessage> {
+  final String id;
+  final String threadId;
+  final String role;
+  final String content;
+  final String contentFormat;
+  final String? relatedAiGenerationSnapshotId;
+  final String? savedEntityType;
+  final String? savedEntityId;
+  final DateTime createdAt;
+  final DateTime? deletedAt;
+  const ChatMessage({
+    required this.id,
+    required this.threadId,
+    required this.role,
+    required this.content,
+    required this.contentFormat,
+    this.relatedAiGenerationSnapshotId,
+    this.savedEntityType,
+    this.savedEntityId,
+    required this.createdAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['thread_id'] = Variable<String>(threadId);
+    map['role'] = Variable<String>(role);
+    map['content'] = Variable<String>(content);
+    map['content_format'] = Variable<String>(contentFormat);
+    if (!nullToAbsent || relatedAiGenerationSnapshotId != null) {
+      map['related_ai_generation_snapshot_id'] = Variable<String>(
+        relatedAiGenerationSnapshotId,
+      );
+    }
+    if (!nullToAbsent || savedEntityType != null) {
+      map['saved_entity_type'] = Variable<String>(savedEntityType);
+    }
+    if (!nullToAbsent || savedEntityId != null) {
+      map['saved_entity_id'] = Variable<String>(savedEntityId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  ChatMessagesCompanion toCompanion(bool nullToAbsent) {
+    return ChatMessagesCompanion(
+      id: Value(id),
+      threadId: Value(threadId),
+      role: Value(role),
+      content: Value(content),
+      contentFormat: Value(contentFormat),
+      relatedAiGenerationSnapshotId:
+          relatedAiGenerationSnapshotId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(relatedAiGenerationSnapshotId),
+      savedEntityType: savedEntityType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(savedEntityType),
+      savedEntityId: savedEntityId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(savedEntityId),
+      createdAt: Value(createdAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory ChatMessage.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ChatMessage(
+      id: serializer.fromJson<String>(json['id']),
+      threadId: serializer.fromJson<String>(json['threadId']),
+      role: serializer.fromJson<String>(json['role']),
+      content: serializer.fromJson<String>(json['content']),
+      contentFormat: serializer.fromJson<String>(json['contentFormat']),
+      relatedAiGenerationSnapshotId: serializer.fromJson<String?>(
+        json['relatedAiGenerationSnapshotId'],
+      ),
+      savedEntityType: serializer.fromJson<String?>(json['savedEntityType']),
+      savedEntityId: serializer.fromJson<String?>(json['savedEntityId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'threadId': serializer.toJson<String>(threadId),
+      'role': serializer.toJson<String>(role),
+      'content': serializer.toJson<String>(content),
+      'contentFormat': serializer.toJson<String>(contentFormat),
+      'relatedAiGenerationSnapshotId': serializer.toJson<String?>(
+        relatedAiGenerationSnapshotId,
+      ),
+      'savedEntityType': serializer.toJson<String?>(savedEntityType),
+      'savedEntityId': serializer.toJson<String?>(savedEntityId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  ChatMessage copyWith({
+    String? id,
+    String? threadId,
+    String? role,
+    String? content,
+    String? contentFormat,
+    Value<String?> relatedAiGenerationSnapshotId = const Value.absent(),
+    Value<String?> savedEntityType = const Value.absent(),
+    Value<String?> savedEntityId = const Value.absent(),
+    DateTime? createdAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => ChatMessage(
+    id: id ?? this.id,
+    threadId: threadId ?? this.threadId,
+    role: role ?? this.role,
+    content: content ?? this.content,
+    contentFormat: contentFormat ?? this.contentFormat,
+    relatedAiGenerationSnapshotId: relatedAiGenerationSnapshotId.present
+        ? relatedAiGenerationSnapshotId.value
+        : this.relatedAiGenerationSnapshotId,
+    savedEntityType: savedEntityType.present
+        ? savedEntityType.value
+        : this.savedEntityType,
+    savedEntityId: savedEntityId.present
+        ? savedEntityId.value
+        : this.savedEntityId,
+    createdAt: createdAt ?? this.createdAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  ChatMessage copyWithCompanion(ChatMessagesCompanion data) {
+    return ChatMessage(
+      id: data.id.present ? data.id.value : this.id,
+      threadId: data.threadId.present ? data.threadId.value : this.threadId,
+      role: data.role.present ? data.role.value : this.role,
+      content: data.content.present ? data.content.value : this.content,
+      contentFormat: data.contentFormat.present
+          ? data.contentFormat.value
+          : this.contentFormat,
+      relatedAiGenerationSnapshotId: data.relatedAiGenerationSnapshotId.present
+          ? data.relatedAiGenerationSnapshotId.value
+          : this.relatedAiGenerationSnapshotId,
+      savedEntityType: data.savedEntityType.present
+          ? data.savedEntityType.value
+          : this.savedEntityType,
+      savedEntityId: data.savedEntityId.present
+          ? data.savedEntityId.value
+          : this.savedEntityId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChatMessage(')
+          ..write('id: $id, ')
+          ..write('threadId: $threadId, ')
+          ..write('role: $role, ')
+          ..write('content: $content, ')
+          ..write('contentFormat: $contentFormat, ')
+          ..write(
+            'relatedAiGenerationSnapshotId: $relatedAiGenerationSnapshotId, ',
+          )
+          ..write('savedEntityType: $savedEntityType, ')
+          ..write('savedEntityId: $savedEntityId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    threadId,
+    role,
+    content,
+    contentFormat,
+    relatedAiGenerationSnapshotId,
+    savedEntityType,
+    savedEntityId,
+    createdAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ChatMessage &&
+          other.id == this.id &&
+          other.threadId == this.threadId &&
+          other.role == this.role &&
+          other.content == this.content &&
+          other.contentFormat == this.contentFormat &&
+          other.relatedAiGenerationSnapshotId ==
+              this.relatedAiGenerationSnapshotId &&
+          other.savedEntityType == this.savedEntityType &&
+          other.savedEntityId == this.savedEntityId &&
+          other.createdAt == this.createdAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class ChatMessagesCompanion extends UpdateCompanion<ChatMessage> {
+  final Value<String> id;
+  final Value<String> threadId;
+  final Value<String> role;
+  final Value<String> content;
+  final Value<String> contentFormat;
+  final Value<String?> relatedAiGenerationSnapshotId;
+  final Value<String?> savedEntityType;
+  final Value<String?> savedEntityId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const ChatMessagesCompanion({
+    this.id = const Value.absent(),
+    this.threadId = const Value.absent(),
+    this.role = const Value.absent(),
+    this.content = const Value.absent(),
+    this.contentFormat = const Value.absent(),
+    this.relatedAiGenerationSnapshotId = const Value.absent(),
+    this.savedEntityType = const Value.absent(),
+    this.savedEntityId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ChatMessagesCompanion.insert({
+    required String id,
+    required String threadId,
+    required String role,
+    required String content,
+    this.contentFormat = const Value.absent(),
+    this.relatedAiGenerationSnapshotId = const Value.absent(),
+    this.savedEntityType = const Value.absent(),
+    this.savedEntityId = const Value.absent(),
+    required DateTime createdAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       threadId = Value(threadId),
+       role = Value(role),
+       content = Value(content),
+       createdAt = Value(createdAt);
+  static Insertable<ChatMessage> custom({
+    Expression<String>? id,
+    Expression<String>? threadId,
+    Expression<String>? role,
+    Expression<String>? content,
+    Expression<String>? contentFormat,
+    Expression<String>? relatedAiGenerationSnapshotId,
+    Expression<String>? savedEntityType,
+    Expression<String>? savedEntityId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (threadId != null) 'thread_id': threadId,
+      if (role != null) 'role': role,
+      if (content != null) 'content': content,
+      if (contentFormat != null) 'content_format': contentFormat,
+      if (relatedAiGenerationSnapshotId != null)
+        'related_ai_generation_snapshot_id': relatedAiGenerationSnapshotId,
+      if (savedEntityType != null) 'saved_entity_type': savedEntityType,
+      if (savedEntityId != null) 'saved_entity_id': savedEntityId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ChatMessagesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? threadId,
+    Value<String>? role,
+    Value<String>? content,
+    Value<String>? contentFormat,
+    Value<String?>? relatedAiGenerationSnapshotId,
+    Value<String?>? savedEntityType,
+    Value<String?>? savedEntityId,
+    Value<DateTime>? createdAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return ChatMessagesCompanion(
+      id: id ?? this.id,
+      threadId: threadId ?? this.threadId,
+      role: role ?? this.role,
+      content: content ?? this.content,
+      contentFormat: contentFormat ?? this.contentFormat,
+      relatedAiGenerationSnapshotId:
+          relatedAiGenerationSnapshotId ?? this.relatedAiGenerationSnapshotId,
+      savedEntityType: savedEntityType ?? this.savedEntityType,
+      savedEntityId: savedEntityId ?? this.savedEntityId,
+      createdAt: createdAt ?? this.createdAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (threadId.present) {
+      map['thread_id'] = Variable<String>(threadId.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (contentFormat.present) {
+      map['content_format'] = Variable<String>(contentFormat.value);
+    }
+    if (relatedAiGenerationSnapshotId.present) {
+      map['related_ai_generation_snapshot_id'] = Variable<String>(
+        relatedAiGenerationSnapshotId.value,
+      );
+    }
+    if (savedEntityType.present) {
+      map['saved_entity_type'] = Variable<String>(savedEntityType.value);
+    }
+    if (savedEntityId.present) {
+      map['saved_entity_id'] = Variable<String>(savedEntityId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChatMessagesCompanion(')
+          ..write('id: $id, ')
+          ..write('threadId: $threadId, ')
+          ..write('role: $role, ')
+          ..write('content: $content, ')
+          ..write('contentFormat: $contentFormat, ')
+          ..write(
+            'relatedAiGenerationSnapshotId: $relatedAiGenerationSnapshotId, ',
+          )
+          ..write('savedEntityType: $savedEntityType, ')
+          ..write('savedEntityId: $savedEntityId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AiGenerationSnapshotsTable extends AiGenerationSnapshots
+    with TableInfo<$AiGenerationSnapshotsTable, AiGenerationSnapshot> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AiGenerationSnapshotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operationCategoryMeta = const VerificationMeta(
+    'operationCategory',
+  );
+  @override
+  late final GeneratedColumn<String> operationCategory =
+      GeneratedColumn<String>(
+        'operation_category',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _operationSubtypeMeta = const VerificationMeta(
+    'operationSubtype',
+  );
+  @override
+  late final GeneratedColumn<String> operationSubtype = GeneratedColumn<String>(
+    'operation_subtype',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceEntityTypeMeta = const VerificationMeta(
+    'sourceEntityType',
+  );
+  @override
+  late final GeneratedColumn<String> sourceEntityType = GeneratedColumn<String>(
+    'source_entity_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceEntityIdMeta = const VerificationMeta(
+    'sourceEntityId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceEntityId = GeneratedColumn<String>(
+    'source_entity_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _providerNameMeta = const VerificationMeta(
+    'providerName',
+  );
+  @override
+  late final GeneratedColumn<String> providerName = GeneratedColumn<String>(
+    'provider_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _modelNameMeta = const VerificationMeta(
+    'modelName',
+  );
+  @override
+  late final GeneratedColumn<String> modelName = GeneratedColumn<String>(
+    'model_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _providerConfigIdMeta = const VerificationMeta(
+    'providerConfigId',
+  );
+  @override
+  late final GeneratedColumn<String> providerConfigId = GeneratedColumn<String>(
+    'provider_config_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _instructionSetVersionMeta =
+      const VerificationMeta('instructionSetVersion');
+  @override
+  late final GeneratedColumn<String> instructionSetVersion =
+      GeneratedColumn<String>(
+        'instruction_set_version',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _promptTemplateVersionMeta =
+      const VerificationMeta('promptTemplateVersion');
+  @override
+  late final GeneratedColumn<String> promptTemplateVersion =
+      GeneratedColumn<String>(
+        'prompt_template_version',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _aiOutputSchemaVersionMeta =
+      const VerificationMeta('aiOutputSchemaVersion');
+  @override
+  late final GeneratedColumn<int> aiOutputSchemaVersion = GeneratedColumn<int>(
+    'ai_output_schema_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _referenceFilesUsedJsonMeta =
+      const VerificationMeta('referenceFilesUsedJson');
+  @override
+  late final GeneratedColumn<String> referenceFilesUsedJson =
+      GeneratedColumn<String>(
+        'reference_files_used_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _candidateCountMeta = const VerificationMeta(
+    'candidateCount',
+  );
+  @override
+  late final GeneratedColumn<int> candidateCount = GeneratedColumn<int>(
+    'candidate_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _inputSummaryJsonMeta = const VerificationMeta(
+    'inputSummaryJson',
+  );
+  @override
+  late final GeneratedColumn<String> inputSummaryJson = GeneratedColumn<String>(
+    'input_summary_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _outputSummaryJsonMeta = const VerificationMeta(
+    'outputSummaryJson',
+  );
+  @override
+  late final GeneratedColumn<String> outputSummaryJson =
+      GeneratedColumn<String>(
+        'output_summary_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _validationStatusMeta = const VerificationMeta(
+    'validationStatus',
+  );
+  @override
+  late final GeneratedColumn<String> validationStatus = GeneratedColumn<String>(
+    'validation_status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _repairAttemptCountMeta =
+      const VerificationMeta('repairAttemptCount');
+  @override
+  late final GeneratedColumn<int> repairAttemptCount = GeneratedColumn<int>(
+    'repair_attempt_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _validationErrorsJsonMeta =
+      const VerificationMeta('validationErrorsJson');
+  @override
+  late final GeneratedColumn<String> validationErrorsJson =
+      GeneratedColumn<String>(
+        'validation_errors_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _tokenUsagePromptMeta = const VerificationMeta(
+    'tokenUsagePrompt',
+  );
+  @override
+  late final GeneratedColumn<int> tokenUsagePrompt = GeneratedColumn<int>(
+    'token_usage_prompt',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tokenUsageCompletionMeta =
+      const VerificationMeta('tokenUsageCompletion');
+  @override
+  late final GeneratedColumn<int> tokenUsageCompletion = GeneratedColumn<int>(
+    'token_usage_completion',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _estimatedCostMinorUnitsMeta =
+      const VerificationMeta('estimatedCostMinorUnits');
+  @override
+  late final GeneratedColumn<int> estimatedCostMinorUnits =
+      GeneratedColumn<int>(
+        'estimated_cost_minor_units',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _latencyMsMeta = const VerificationMeta(
+    'latencyMs',
+  );
+  @override
+  late final GeneratedColumn<int> latencyMs = GeneratedColumn<int>(
+    'latency_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    operationCategory,
+    operationSubtype,
+    sourceEntityType,
+    sourceEntityId,
+    providerName,
+    modelName,
+    providerConfigId,
+    instructionSetVersion,
+    promptTemplateVersion,
+    aiOutputSchemaVersion,
+    referenceFilesUsedJson,
+    candidateCount,
+    inputSummaryJson,
+    outputSummaryJson,
+    status,
+    validationStatus,
+    repairAttemptCount,
+    validationErrorsJson,
+    tokenUsagePrompt,
+    tokenUsageCompletion,
+    estimatedCostMinorUnits,
+    latencyMs,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ai_generation_snapshots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AiGenerationSnapshot> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('operation_category')) {
+      context.handle(
+        _operationCategoryMeta,
+        operationCategory.isAcceptableOrUnknown(
+          data['operation_category']!,
+          _operationCategoryMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_operationCategoryMeta);
+    }
+    if (data.containsKey('operation_subtype')) {
+      context.handle(
+        _operationSubtypeMeta,
+        operationSubtype.isAcceptableOrUnknown(
+          data['operation_subtype']!,
+          _operationSubtypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('source_entity_type')) {
+      context.handle(
+        _sourceEntityTypeMeta,
+        sourceEntityType.isAcceptableOrUnknown(
+          data['source_entity_type']!,
+          _sourceEntityTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('source_entity_id')) {
+      context.handle(
+        _sourceEntityIdMeta,
+        sourceEntityId.isAcceptableOrUnknown(
+          data['source_entity_id']!,
+          _sourceEntityIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('provider_name')) {
+      context.handle(
+        _providerNameMeta,
+        providerName.isAcceptableOrUnknown(
+          data['provider_name']!,
+          _providerNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('model_name')) {
+      context.handle(
+        _modelNameMeta,
+        modelName.isAcceptableOrUnknown(data['model_name']!, _modelNameMeta),
+      );
+    }
+    if (data.containsKey('provider_config_id')) {
+      context.handle(
+        _providerConfigIdMeta,
+        providerConfigId.isAcceptableOrUnknown(
+          data['provider_config_id']!,
+          _providerConfigIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('instruction_set_version')) {
+      context.handle(
+        _instructionSetVersionMeta,
+        instructionSetVersion.isAcceptableOrUnknown(
+          data['instruction_set_version']!,
+          _instructionSetVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('prompt_template_version')) {
+      context.handle(
+        _promptTemplateVersionMeta,
+        promptTemplateVersion.isAcceptableOrUnknown(
+          data['prompt_template_version']!,
+          _promptTemplateVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ai_output_schema_version')) {
+      context.handle(
+        _aiOutputSchemaVersionMeta,
+        aiOutputSchemaVersion.isAcceptableOrUnknown(
+          data['ai_output_schema_version']!,
+          _aiOutputSchemaVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reference_files_used_json')) {
+      context.handle(
+        _referenceFilesUsedJsonMeta,
+        referenceFilesUsedJson.isAcceptableOrUnknown(
+          data['reference_files_used_json']!,
+          _referenceFilesUsedJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('candidate_count')) {
+      context.handle(
+        _candidateCountMeta,
+        candidateCount.isAcceptableOrUnknown(
+          data['candidate_count']!,
+          _candidateCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('input_summary_json')) {
+      context.handle(
+        _inputSummaryJsonMeta,
+        inputSummaryJson.isAcceptableOrUnknown(
+          data['input_summary_json']!,
+          _inputSummaryJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('output_summary_json')) {
+      context.handle(
+        _outputSummaryJsonMeta,
+        outputSummaryJson.isAcceptableOrUnknown(
+          data['output_summary_json']!,
+          _outputSummaryJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('validation_status')) {
+      context.handle(
+        _validationStatusMeta,
+        validationStatus.isAcceptableOrUnknown(
+          data['validation_status']!,
+          _validationStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('repair_attempt_count')) {
+      context.handle(
+        _repairAttemptCountMeta,
+        repairAttemptCount.isAcceptableOrUnknown(
+          data['repair_attempt_count']!,
+          _repairAttemptCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('validation_errors_json')) {
+      context.handle(
+        _validationErrorsJsonMeta,
+        validationErrorsJson.isAcceptableOrUnknown(
+          data['validation_errors_json']!,
+          _validationErrorsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('token_usage_prompt')) {
+      context.handle(
+        _tokenUsagePromptMeta,
+        tokenUsagePrompt.isAcceptableOrUnknown(
+          data['token_usage_prompt']!,
+          _tokenUsagePromptMeta,
+        ),
+      );
+    }
+    if (data.containsKey('token_usage_completion')) {
+      context.handle(
+        _tokenUsageCompletionMeta,
+        tokenUsageCompletion.isAcceptableOrUnknown(
+          data['token_usage_completion']!,
+          _tokenUsageCompletionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('estimated_cost_minor_units')) {
+      context.handle(
+        _estimatedCostMinorUnitsMeta,
+        estimatedCostMinorUnits.isAcceptableOrUnknown(
+          data['estimated_cost_minor_units']!,
+          _estimatedCostMinorUnitsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('latency_ms')) {
+      context.handle(
+        _latencyMsMeta,
+        latencyMs.isAcceptableOrUnknown(data['latency_ms']!, _latencyMsMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AiGenerationSnapshot map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AiGenerationSnapshot(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      operationCategory: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation_category'],
+      )!,
+      operationSubtype: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation_subtype'],
+      ),
+      sourceEntityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_entity_type'],
+      ),
+      sourceEntityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_entity_id'],
+      ),
+      providerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_name'],
+      ),
+      modelName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model_name'],
+      ),
+      providerConfigId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_config_id'],
+      ),
+      instructionSetVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}instruction_set_version'],
+      ),
+      promptTemplateVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prompt_template_version'],
+      ),
+      aiOutputSchemaVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ai_output_schema_version'],
+      ),
+      referenceFilesUsedJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_files_used_json'],
+      ),
+      candidateCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}candidate_count'],
+      ),
+      inputSummaryJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}input_summary_json'],
+      ),
+      outputSummaryJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}output_summary_json'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      validationStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}validation_status'],
+      ),
+      repairAttemptCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}repair_attempt_count'],
+      )!,
+      validationErrorsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}validation_errors_json'],
+      ),
+      tokenUsagePrompt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}token_usage_prompt'],
+      ),
+      tokenUsageCompletion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}token_usage_completion'],
+      ),
+      estimatedCostMinorUnits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}estimated_cost_minor_units'],
+      ),
+      latencyMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}latency_ms'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AiGenerationSnapshotsTable createAlias(String alias) {
+    return $AiGenerationSnapshotsTable(attachedDatabase, alias);
+  }
+}
+
+class AiGenerationSnapshot extends DataClass
+    implements Insertable<AiGenerationSnapshot> {
+  final String id;
+  final String operationCategory;
+  final String? operationSubtype;
+  final String? sourceEntityType;
+  final String? sourceEntityId;
+  final String? providerName;
+  final String? modelName;
+  final String? providerConfigId;
+  final String? instructionSetVersion;
+  final String? promptTemplateVersion;
+  final int? aiOutputSchemaVersion;
+  final String? referenceFilesUsedJson;
+  final int? candidateCount;
+  final String? inputSummaryJson;
+  final String? outputSummaryJson;
+  final String status;
+  final String? validationStatus;
+  final int repairAttemptCount;
+  final String? validationErrorsJson;
+  final int? tokenUsagePrompt;
+  final int? tokenUsageCompletion;
+  final int? estimatedCostMinorUnits;
+  final int? latencyMs;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const AiGenerationSnapshot({
+    required this.id,
+    required this.operationCategory,
+    this.operationSubtype,
+    this.sourceEntityType,
+    this.sourceEntityId,
+    this.providerName,
+    this.modelName,
+    this.providerConfigId,
+    this.instructionSetVersion,
+    this.promptTemplateVersion,
+    this.aiOutputSchemaVersion,
+    this.referenceFilesUsedJson,
+    this.candidateCount,
+    this.inputSummaryJson,
+    this.outputSummaryJson,
+    required this.status,
+    this.validationStatus,
+    required this.repairAttemptCount,
+    this.validationErrorsJson,
+    this.tokenUsagePrompt,
+    this.tokenUsageCompletion,
+    this.estimatedCostMinorUnits,
+    this.latencyMs,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['operation_category'] = Variable<String>(operationCategory);
+    if (!nullToAbsent || operationSubtype != null) {
+      map['operation_subtype'] = Variable<String>(operationSubtype);
+    }
+    if (!nullToAbsent || sourceEntityType != null) {
+      map['source_entity_type'] = Variable<String>(sourceEntityType);
+    }
+    if (!nullToAbsent || sourceEntityId != null) {
+      map['source_entity_id'] = Variable<String>(sourceEntityId);
+    }
+    if (!nullToAbsent || providerName != null) {
+      map['provider_name'] = Variable<String>(providerName);
+    }
+    if (!nullToAbsent || modelName != null) {
+      map['model_name'] = Variable<String>(modelName);
+    }
+    if (!nullToAbsent || providerConfigId != null) {
+      map['provider_config_id'] = Variable<String>(providerConfigId);
+    }
+    if (!nullToAbsent || instructionSetVersion != null) {
+      map['instruction_set_version'] = Variable<String>(instructionSetVersion);
+    }
+    if (!nullToAbsent || promptTemplateVersion != null) {
+      map['prompt_template_version'] = Variable<String>(promptTemplateVersion);
+    }
+    if (!nullToAbsent || aiOutputSchemaVersion != null) {
+      map['ai_output_schema_version'] = Variable<int>(aiOutputSchemaVersion);
+    }
+    if (!nullToAbsent || referenceFilesUsedJson != null) {
+      map['reference_files_used_json'] = Variable<String>(
+        referenceFilesUsedJson,
+      );
+    }
+    if (!nullToAbsent || candidateCount != null) {
+      map['candidate_count'] = Variable<int>(candidateCount);
+    }
+    if (!nullToAbsent || inputSummaryJson != null) {
+      map['input_summary_json'] = Variable<String>(inputSummaryJson);
+    }
+    if (!nullToAbsent || outputSummaryJson != null) {
+      map['output_summary_json'] = Variable<String>(outputSummaryJson);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || validationStatus != null) {
+      map['validation_status'] = Variable<String>(validationStatus);
+    }
+    map['repair_attempt_count'] = Variable<int>(repairAttemptCount);
+    if (!nullToAbsent || validationErrorsJson != null) {
+      map['validation_errors_json'] = Variable<String>(validationErrorsJson);
+    }
+    if (!nullToAbsent || tokenUsagePrompt != null) {
+      map['token_usage_prompt'] = Variable<int>(tokenUsagePrompt);
+    }
+    if (!nullToAbsent || tokenUsageCompletion != null) {
+      map['token_usage_completion'] = Variable<int>(tokenUsageCompletion);
+    }
+    if (!nullToAbsent || estimatedCostMinorUnits != null) {
+      map['estimated_cost_minor_units'] = Variable<int>(
+        estimatedCostMinorUnits,
+      );
+    }
+    if (!nullToAbsent || latencyMs != null) {
+      map['latency_ms'] = Variable<int>(latencyMs);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  AiGenerationSnapshotsCompanion toCompanion(bool nullToAbsent) {
+    return AiGenerationSnapshotsCompanion(
+      id: Value(id),
+      operationCategory: Value(operationCategory),
+      operationSubtype: operationSubtype == null && nullToAbsent
+          ? const Value.absent()
+          : Value(operationSubtype),
+      sourceEntityType: sourceEntityType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceEntityType),
+      sourceEntityId: sourceEntityId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceEntityId),
+      providerName: providerName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(providerName),
+      modelName: modelName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modelName),
+      providerConfigId: providerConfigId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(providerConfigId),
+      instructionSetVersion: instructionSetVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(instructionSetVersion),
+      promptTemplateVersion: promptTemplateVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(promptTemplateVersion),
+      aiOutputSchemaVersion: aiOutputSchemaVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(aiOutputSchemaVersion),
+      referenceFilesUsedJson: referenceFilesUsedJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceFilesUsedJson),
+      candidateCount: candidateCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(candidateCount),
+      inputSummaryJson: inputSummaryJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(inputSummaryJson),
+      outputSummaryJson: outputSummaryJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(outputSummaryJson),
+      status: Value(status),
+      validationStatus: validationStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validationStatus),
+      repairAttemptCount: Value(repairAttemptCount),
+      validationErrorsJson: validationErrorsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validationErrorsJson),
+      tokenUsagePrompt: tokenUsagePrompt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tokenUsagePrompt),
+      tokenUsageCompletion: tokenUsageCompletion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tokenUsageCompletion),
+      estimatedCostMinorUnits: estimatedCostMinorUnits == null && nullToAbsent
+          ? const Value.absent()
+          : Value(estimatedCostMinorUnits),
+      latencyMs: latencyMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latencyMs),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AiGenerationSnapshot.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AiGenerationSnapshot(
+      id: serializer.fromJson<String>(json['id']),
+      operationCategory: serializer.fromJson<String>(json['operationCategory']),
+      operationSubtype: serializer.fromJson<String?>(json['operationSubtype']),
+      sourceEntityType: serializer.fromJson<String?>(json['sourceEntityType']),
+      sourceEntityId: serializer.fromJson<String?>(json['sourceEntityId']),
+      providerName: serializer.fromJson<String?>(json['providerName']),
+      modelName: serializer.fromJson<String?>(json['modelName']),
+      providerConfigId: serializer.fromJson<String?>(json['providerConfigId']),
+      instructionSetVersion: serializer.fromJson<String?>(
+        json['instructionSetVersion'],
+      ),
+      promptTemplateVersion: serializer.fromJson<String?>(
+        json['promptTemplateVersion'],
+      ),
+      aiOutputSchemaVersion: serializer.fromJson<int?>(
+        json['aiOutputSchemaVersion'],
+      ),
+      referenceFilesUsedJson: serializer.fromJson<String?>(
+        json['referenceFilesUsedJson'],
+      ),
+      candidateCount: serializer.fromJson<int?>(json['candidateCount']),
+      inputSummaryJson: serializer.fromJson<String?>(json['inputSummaryJson']),
+      outputSummaryJson: serializer.fromJson<String?>(
+        json['outputSummaryJson'],
+      ),
+      status: serializer.fromJson<String>(json['status']),
+      validationStatus: serializer.fromJson<String?>(json['validationStatus']),
+      repairAttemptCount: serializer.fromJson<int>(json['repairAttemptCount']),
+      validationErrorsJson: serializer.fromJson<String?>(
+        json['validationErrorsJson'],
+      ),
+      tokenUsagePrompt: serializer.fromJson<int?>(json['tokenUsagePrompt']),
+      tokenUsageCompletion: serializer.fromJson<int?>(
+        json['tokenUsageCompletion'],
+      ),
+      estimatedCostMinorUnits: serializer.fromJson<int?>(
+        json['estimatedCostMinorUnits'],
+      ),
+      latencyMs: serializer.fromJson<int?>(json['latencyMs']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'operationCategory': serializer.toJson<String>(operationCategory),
+      'operationSubtype': serializer.toJson<String?>(operationSubtype),
+      'sourceEntityType': serializer.toJson<String?>(sourceEntityType),
+      'sourceEntityId': serializer.toJson<String?>(sourceEntityId),
+      'providerName': serializer.toJson<String?>(providerName),
+      'modelName': serializer.toJson<String?>(modelName),
+      'providerConfigId': serializer.toJson<String?>(providerConfigId),
+      'instructionSetVersion': serializer.toJson<String?>(
+        instructionSetVersion,
+      ),
+      'promptTemplateVersion': serializer.toJson<String?>(
+        promptTemplateVersion,
+      ),
+      'aiOutputSchemaVersion': serializer.toJson<int?>(aiOutputSchemaVersion),
+      'referenceFilesUsedJson': serializer.toJson<String?>(
+        referenceFilesUsedJson,
+      ),
+      'candidateCount': serializer.toJson<int?>(candidateCount),
+      'inputSummaryJson': serializer.toJson<String?>(inputSummaryJson),
+      'outputSummaryJson': serializer.toJson<String?>(outputSummaryJson),
+      'status': serializer.toJson<String>(status),
+      'validationStatus': serializer.toJson<String?>(validationStatus),
+      'repairAttemptCount': serializer.toJson<int>(repairAttemptCount),
+      'validationErrorsJson': serializer.toJson<String?>(validationErrorsJson),
+      'tokenUsagePrompt': serializer.toJson<int?>(tokenUsagePrompt),
+      'tokenUsageCompletion': serializer.toJson<int?>(tokenUsageCompletion),
+      'estimatedCostMinorUnits': serializer.toJson<int?>(
+        estimatedCostMinorUnits,
+      ),
+      'latencyMs': serializer.toJson<int?>(latencyMs),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  AiGenerationSnapshot copyWith({
+    String? id,
+    String? operationCategory,
+    Value<String?> operationSubtype = const Value.absent(),
+    Value<String?> sourceEntityType = const Value.absent(),
+    Value<String?> sourceEntityId = const Value.absent(),
+    Value<String?> providerName = const Value.absent(),
+    Value<String?> modelName = const Value.absent(),
+    Value<String?> providerConfigId = const Value.absent(),
+    Value<String?> instructionSetVersion = const Value.absent(),
+    Value<String?> promptTemplateVersion = const Value.absent(),
+    Value<int?> aiOutputSchemaVersion = const Value.absent(),
+    Value<String?> referenceFilesUsedJson = const Value.absent(),
+    Value<int?> candidateCount = const Value.absent(),
+    Value<String?> inputSummaryJson = const Value.absent(),
+    Value<String?> outputSummaryJson = const Value.absent(),
+    String? status,
+    Value<String?> validationStatus = const Value.absent(),
+    int? repairAttemptCount,
+    Value<String?> validationErrorsJson = const Value.absent(),
+    Value<int?> tokenUsagePrompt = const Value.absent(),
+    Value<int?> tokenUsageCompletion = const Value.absent(),
+    Value<int?> estimatedCostMinorUnits = const Value.absent(),
+    Value<int?> latencyMs = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => AiGenerationSnapshot(
+    id: id ?? this.id,
+    operationCategory: operationCategory ?? this.operationCategory,
+    operationSubtype: operationSubtype.present
+        ? operationSubtype.value
+        : this.operationSubtype,
+    sourceEntityType: sourceEntityType.present
+        ? sourceEntityType.value
+        : this.sourceEntityType,
+    sourceEntityId: sourceEntityId.present
+        ? sourceEntityId.value
+        : this.sourceEntityId,
+    providerName: providerName.present ? providerName.value : this.providerName,
+    modelName: modelName.present ? modelName.value : this.modelName,
+    providerConfigId: providerConfigId.present
+        ? providerConfigId.value
+        : this.providerConfigId,
+    instructionSetVersion: instructionSetVersion.present
+        ? instructionSetVersion.value
+        : this.instructionSetVersion,
+    promptTemplateVersion: promptTemplateVersion.present
+        ? promptTemplateVersion.value
+        : this.promptTemplateVersion,
+    aiOutputSchemaVersion: aiOutputSchemaVersion.present
+        ? aiOutputSchemaVersion.value
+        : this.aiOutputSchemaVersion,
+    referenceFilesUsedJson: referenceFilesUsedJson.present
+        ? referenceFilesUsedJson.value
+        : this.referenceFilesUsedJson,
+    candidateCount: candidateCount.present
+        ? candidateCount.value
+        : this.candidateCount,
+    inputSummaryJson: inputSummaryJson.present
+        ? inputSummaryJson.value
+        : this.inputSummaryJson,
+    outputSummaryJson: outputSummaryJson.present
+        ? outputSummaryJson.value
+        : this.outputSummaryJson,
+    status: status ?? this.status,
+    validationStatus: validationStatus.present
+        ? validationStatus.value
+        : this.validationStatus,
+    repairAttemptCount: repairAttemptCount ?? this.repairAttemptCount,
+    validationErrorsJson: validationErrorsJson.present
+        ? validationErrorsJson.value
+        : this.validationErrorsJson,
+    tokenUsagePrompt: tokenUsagePrompt.present
+        ? tokenUsagePrompt.value
+        : this.tokenUsagePrompt,
+    tokenUsageCompletion: tokenUsageCompletion.present
+        ? tokenUsageCompletion.value
+        : this.tokenUsageCompletion,
+    estimatedCostMinorUnits: estimatedCostMinorUnits.present
+        ? estimatedCostMinorUnits.value
+        : this.estimatedCostMinorUnits,
+    latencyMs: latencyMs.present ? latencyMs.value : this.latencyMs,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  AiGenerationSnapshot copyWithCompanion(AiGenerationSnapshotsCompanion data) {
+    return AiGenerationSnapshot(
+      id: data.id.present ? data.id.value : this.id,
+      operationCategory: data.operationCategory.present
+          ? data.operationCategory.value
+          : this.operationCategory,
+      operationSubtype: data.operationSubtype.present
+          ? data.operationSubtype.value
+          : this.operationSubtype,
+      sourceEntityType: data.sourceEntityType.present
+          ? data.sourceEntityType.value
+          : this.sourceEntityType,
+      sourceEntityId: data.sourceEntityId.present
+          ? data.sourceEntityId.value
+          : this.sourceEntityId,
+      providerName: data.providerName.present
+          ? data.providerName.value
+          : this.providerName,
+      modelName: data.modelName.present ? data.modelName.value : this.modelName,
+      providerConfigId: data.providerConfigId.present
+          ? data.providerConfigId.value
+          : this.providerConfigId,
+      instructionSetVersion: data.instructionSetVersion.present
+          ? data.instructionSetVersion.value
+          : this.instructionSetVersion,
+      promptTemplateVersion: data.promptTemplateVersion.present
+          ? data.promptTemplateVersion.value
+          : this.promptTemplateVersion,
+      aiOutputSchemaVersion: data.aiOutputSchemaVersion.present
+          ? data.aiOutputSchemaVersion.value
+          : this.aiOutputSchemaVersion,
+      referenceFilesUsedJson: data.referenceFilesUsedJson.present
+          ? data.referenceFilesUsedJson.value
+          : this.referenceFilesUsedJson,
+      candidateCount: data.candidateCount.present
+          ? data.candidateCount.value
+          : this.candidateCount,
+      inputSummaryJson: data.inputSummaryJson.present
+          ? data.inputSummaryJson.value
+          : this.inputSummaryJson,
+      outputSummaryJson: data.outputSummaryJson.present
+          ? data.outputSummaryJson.value
+          : this.outputSummaryJson,
+      status: data.status.present ? data.status.value : this.status,
+      validationStatus: data.validationStatus.present
+          ? data.validationStatus.value
+          : this.validationStatus,
+      repairAttemptCount: data.repairAttemptCount.present
+          ? data.repairAttemptCount.value
+          : this.repairAttemptCount,
+      validationErrorsJson: data.validationErrorsJson.present
+          ? data.validationErrorsJson.value
+          : this.validationErrorsJson,
+      tokenUsagePrompt: data.tokenUsagePrompt.present
+          ? data.tokenUsagePrompt.value
+          : this.tokenUsagePrompt,
+      tokenUsageCompletion: data.tokenUsageCompletion.present
+          ? data.tokenUsageCompletion.value
+          : this.tokenUsageCompletion,
+      estimatedCostMinorUnits: data.estimatedCostMinorUnits.present
+          ? data.estimatedCostMinorUnits.value
+          : this.estimatedCostMinorUnits,
+      latencyMs: data.latencyMs.present ? data.latencyMs.value : this.latencyMs,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiGenerationSnapshot(')
+          ..write('id: $id, ')
+          ..write('operationCategory: $operationCategory, ')
+          ..write('operationSubtype: $operationSubtype, ')
+          ..write('sourceEntityType: $sourceEntityType, ')
+          ..write('sourceEntityId: $sourceEntityId, ')
+          ..write('providerName: $providerName, ')
+          ..write('modelName: $modelName, ')
+          ..write('providerConfigId: $providerConfigId, ')
+          ..write('instructionSetVersion: $instructionSetVersion, ')
+          ..write('promptTemplateVersion: $promptTemplateVersion, ')
+          ..write('aiOutputSchemaVersion: $aiOutputSchemaVersion, ')
+          ..write('referenceFilesUsedJson: $referenceFilesUsedJson, ')
+          ..write('candidateCount: $candidateCount, ')
+          ..write('inputSummaryJson: $inputSummaryJson, ')
+          ..write('outputSummaryJson: $outputSummaryJson, ')
+          ..write('status: $status, ')
+          ..write('validationStatus: $validationStatus, ')
+          ..write('repairAttemptCount: $repairAttemptCount, ')
+          ..write('validationErrorsJson: $validationErrorsJson, ')
+          ..write('tokenUsagePrompt: $tokenUsagePrompt, ')
+          ..write('tokenUsageCompletion: $tokenUsageCompletion, ')
+          ..write('estimatedCostMinorUnits: $estimatedCostMinorUnits, ')
+          ..write('latencyMs: $latencyMs, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    operationCategory,
+    operationSubtype,
+    sourceEntityType,
+    sourceEntityId,
+    providerName,
+    modelName,
+    providerConfigId,
+    instructionSetVersion,
+    promptTemplateVersion,
+    aiOutputSchemaVersion,
+    referenceFilesUsedJson,
+    candidateCount,
+    inputSummaryJson,
+    outputSummaryJson,
+    status,
+    validationStatus,
+    repairAttemptCount,
+    validationErrorsJson,
+    tokenUsagePrompt,
+    tokenUsageCompletion,
+    estimatedCostMinorUnits,
+    latencyMs,
+    createdAt,
+    updatedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiGenerationSnapshot &&
+          other.id == this.id &&
+          other.operationCategory == this.operationCategory &&
+          other.operationSubtype == this.operationSubtype &&
+          other.sourceEntityType == this.sourceEntityType &&
+          other.sourceEntityId == this.sourceEntityId &&
+          other.providerName == this.providerName &&
+          other.modelName == this.modelName &&
+          other.providerConfigId == this.providerConfigId &&
+          other.instructionSetVersion == this.instructionSetVersion &&
+          other.promptTemplateVersion == this.promptTemplateVersion &&
+          other.aiOutputSchemaVersion == this.aiOutputSchemaVersion &&
+          other.referenceFilesUsedJson == this.referenceFilesUsedJson &&
+          other.candidateCount == this.candidateCount &&
+          other.inputSummaryJson == this.inputSummaryJson &&
+          other.outputSummaryJson == this.outputSummaryJson &&
+          other.status == this.status &&
+          other.validationStatus == this.validationStatus &&
+          other.repairAttemptCount == this.repairAttemptCount &&
+          other.validationErrorsJson == this.validationErrorsJson &&
+          other.tokenUsagePrompt == this.tokenUsagePrompt &&
+          other.tokenUsageCompletion == this.tokenUsageCompletion &&
+          other.estimatedCostMinorUnits == this.estimatedCostMinorUnits &&
+          other.latencyMs == this.latencyMs &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AiGenerationSnapshotsCompanion
+    extends UpdateCompanion<AiGenerationSnapshot> {
+  final Value<String> id;
+  final Value<String> operationCategory;
+  final Value<String?> operationSubtype;
+  final Value<String?> sourceEntityType;
+  final Value<String?> sourceEntityId;
+  final Value<String?> providerName;
+  final Value<String?> modelName;
+  final Value<String?> providerConfigId;
+  final Value<String?> instructionSetVersion;
+  final Value<String?> promptTemplateVersion;
+  final Value<int?> aiOutputSchemaVersion;
+  final Value<String?> referenceFilesUsedJson;
+  final Value<int?> candidateCount;
+  final Value<String?> inputSummaryJson;
+  final Value<String?> outputSummaryJson;
+  final Value<String> status;
+  final Value<String?> validationStatus;
+  final Value<int> repairAttemptCount;
+  final Value<String?> validationErrorsJson;
+  final Value<int?> tokenUsagePrompt;
+  final Value<int?> tokenUsageCompletion;
+  final Value<int?> estimatedCostMinorUnits;
+  final Value<int?> latencyMs;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const AiGenerationSnapshotsCompanion({
+    this.id = const Value.absent(),
+    this.operationCategory = const Value.absent(),
+    this.operationSubtype = const Value.absent(),
+    this.sourceEntityType = const Value.absent(),
+    this.sourceEntityId = const Value.absent(),
+    this.providerName = const Value.absent(),
+    this.modelName = const Value.absent(),
+    this.providerConfigId = const Value.absent(),
+    this.instructionSetVersion = const Value.absent(),
+    this.promptTemplateVersion = const Value.absent(),
+    this.aiOutputSchemaVersion = const Value.absent(),
+    this.referenceFilesUsedJson = const Value.absent(),
+    this.candidateCount = const Value.absent(),
+    this.inputSummaryJson = const Value.absent(),
+    this.outputSummaryJson = const Value.absent(),
+    this.status = const Value.absent(),
+    this.validationStatus = const Value.absent(),
+    this.repairAttemptCount = const Value.absent(),
+    this.validationErrorsJson = const Value.absent(),
+    this.tokenUsagePrompt = const Value.absent(),
+    this.tokenUsageCompletion = const Value.absent(),
+    this.estimatedCostMinorUnits = const Value.absent(),
+    this.latencyMs = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AiGenerationSnapshotsCompanion.insert({
+    required String id,
+    required String operationCategory,
+    this.operationSubtype = const Value.absent(),
+    this.sourceEntityType = const Value.absent(),
+    this.sourceEntityId = const Value.absent(),
+    this.providerName = const Value.absent(),
+    this.modelName = const Value.absent(),
+    this.providerConfigId = const Value.absent(),
+    this.instructionSetVersion = const Value.absent(),
+    this.promptTemplateVersion = const Value.absent(),
+    this.aiOutputSchemaVersion = const Value.absent(),
+    this.referenceFilesUsedJson = const Value.absent(),
+    this.candidateCount = const Value.absent(),
+    this.inputSummaryJson = const Value.absent(),
+    this.outputSummaryJson = const Value.absent(),
+    required String status,
+    this.validationStatus = const Value.absent(),
+    this.repairAttemptCount = const Value.absent(),
+    this.validationErrorsJson = const Value.absent(),
+    this.tokenUsagePrompt = const Value.absent(),
+    this.tokenUsageCompletion = const Value.absent(),
+    this.estimatedCostMinorUnits = const Value.absent(),
+    this.latencyMs = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       operationCategory = Value(operationCategory),
+       status = Value(status),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<AiGenerationSnapshot> custom({
+    Expression<String>? id,
+    Expression<String>? operationCategory,
+    Expression<String>? operationSubtype,
+    Expression<String>? sourceEntityType,
+    Expression<String>? sourceEntityId,
+    Expression<String>? providerName,
+    Expression<String>? modelName,
+    Expression<String>? providerConfigId,
+    Expression<String>? instructionSetVersion,
+    Expression<String>? promptTemplateVersion,
+    Expression<int>? aiOutputSchemaVersion,
+    Expression<String>? referenceFilesUsedJson,
+    Expression<int>? candidateCount,
+    Expression<String>? inputSummaryJson,
+    Expression<String>? outputSummaryJson,
+    Expression<String>? status,
+    Expression<String>? validationStatus,
+    Expression<int>? repairAttemptCount,
+    Expression<String>? validationErrorsJson,
+    Expression<int>? tokenUsagePrompt,
+    Expression<int>? tokenUsageCompletion,
+    Expression<int>? estimatedCostMinorUnits,
+    Expression<int>? latencyMs,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (operationCategory != null) 'operation_category': operationCategory,
+      if (operationSubtype != null) 'operation_subtype': operationSubtype,
+      if (sourceEntityType != null) 'source_entity_type': sourceEntityType,
+      if (sourceEntityId != null) 'source_entity_id': sourceEntityId,
+      if (providerName != null) 'provider_name': providerName,
+      if (modelName != null) 'model_name': modelName,
+      if (providerConfigId != null) 'provider_config_id': providerConfigId,
+      if (instructionSetVersion != null)
+        'instruction_set_version': instructionSetVersion,
+      if (promptTemplateVersion != null)
+        'prompt_template_version': promptTemplateVersion,
+      if (aiOutputSchemaVersion != null)
+        'ai_output_schema_version': aiOutputSchemaVersion,
+      if (referenceFilesUsedJson != null)
+        'reference_files_used_json': referenceFilesUsedJson,
+      if (candidateCount != null) 'candidate_count': candidateCount,
+      if (inputSummaryJson != null) 'input_summary_json': inputSummaryJson,
+      if (outputSummaryJson != null) 'output_summary_json': outputSummaryJson,
+      if (status != null) 'status': status,
+      if (validationStatus != null) 'validation_status': validationStatus,
+      if (repairAttemptCount != null)
+        'repair_attempt_count': repairAttemptCount,
+      if (validationErrorsJson != null)
+        'validation_errors_json': validationErrorsJson,
+      if (tokenUsagePrompt != null) 'token_usage_prompt': tokenUsagePrompt,
+      if (tokenUsageCompletion != null)
+        'token_usage_completion': tokenUsageCompletion,
+      if (estimatedCostMinorUnits != null)
+        'estimated_cost_minor_units': estimatedCostMinorUnits,
+      if (latencyMs != null) 'latency_ms': latencyMs,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AiGenerationSnapshotsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? operationCategory,
+    Value<String?>? operationSubtype,
+    Value<String?>? sourceEntityType,
+    Value<String?>? sourceEntityId,
+    Value<String?>? providerName,
+    Value<String?>? modelName,
+    Value<String?>? providerConfigId,
+    Value<String?>? instructionSetVersion,
+    Value<String?>? promptTemplateVersion,
+    Value<int?>? aiOutputSchemaVersion,
+    Value<String?>? referenceFilesUsedJson,
+    Value<int?>? candidateCount,
+    Value<String?>? inputSummaryJson,
+    Value<String?>? outputSummaryJson,
+    Value<String>? status,
+    Value<String?>? validationStatus,
+    Value<int>? repairAttemptCount,
+    Value<String?>? validationErrorsJson,
+    Value<int?>? tokenUsagePrompt,
+    Value<int?>? tokenUsageCompletion,
+    Value<int?>? estimatedCostMinorUnits,
+    Value<int?>? latencyMs,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return AiGenerationSnapshotsCompanion(
+      id: id ?? this.id,
+      operationCategory: operationCategory ?? this.operationCategory,
+      operationSubtype: operationSubtype ?? this.operationSubtype,
+      sourceEntityType: sourceEntityType ?? this.sourceEntityType,
+      sourceEntityId: sourceEntityId ?? this.sourceEntityId,
+      providerName: providerName ?? this.providerName,
+      modelName: modelName ?? this.modelName,
+      providerConfigId: providerConfigId ?? this.providerConfigId,
+      instructionSetVersion:
+          instructionSetVersion ?? this.instructionSetVersion,
+      promptTemplateVersion:
+          promptTemplateVersion ?? this.promptTemplateVersion,
+      aiOutputSchemaVersion:
+          aiOutputSchemaVersion ?? this.aiOutputSchemaVersion,
+      referenceFilesUsedJson:
+          referenceFilesUsedJson ?? this.referenceFilesUsedJson,
+      candidateCount: candidateCount ?? this.candidateCount,
+      inputSummaryJson: inputSummaryJson ?? this.inputSummaryJson,
+      outputSummaryJson: outputSummaryJson ?? this.outputSummaryJson,
+      status: status ?? this.status,
+      validationStatus: validationStatus ?? this.validationStatus,
+      repairAttemptCount: repairAttemptCount ?? this.repairAttemptCount,
+      validationErrorsJson: validationErrorsJson ?? this.validationErrorsJson,
+      tokenUsagePrompt: tokenUsagePrompt ?? this.tokenUsagePrompt,
+      tokenUsageCompletion: tokenUsageCompletion ?? this.tokenUsageCompletion,
+      estimatedCostMinorUnits:
+          estimatedCostMinorUnits ?? this.estimatedCostMinorUnits,
+      latencyMs: latencyMs ?? this.latencyMs,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (operationCategory.present) {
+      map['operation_category'] = Variable<String>(operationCategory.value);
+    }
+    if (operationSubtype.present) {
+      map['operation_subtype'] = Variable<String>(operationSubtype.value);
+    }
+    if (sourceEntityType.present) {
+      map['source_entity_type'] = Variable<String>(sourceEntityType.value);
+    }
+    if (sourceEntityId.present) {
+      map['source_entity_id'] = Variable<String>(sourceEntityId.value);
+    }
+    if (providerName.present) {
+      map['provider_name'] = Variable<String>(providerName.value);
+    }
+    if (modelName.present) {
+      map['model_name'] = Variable<String>(modelName.value);
+    }
+    if (providerConfigId.present) {
+      map['provider_config_id'] = Variable<String>(providerConfigId.value);
+    }
+    if (instructionSetVersion.present) {
+      map['instruction_set_version'] = Variable<String>(
+        instructionSetVersion.value,
+      );
+    }
+    if (promptTemplateVersion.present) {
+      map['prompt_template_version'] = Variable<String>(
+        promptTemplateVersion.value,
+      );
+    }
+    if (aiOutputSchemaVersion.present) {
+      map['ai_output_schema_version'] = Variable<int>(
+        aiOutputSchemaVersion.value,
+      );
+    }
+    if (referenceFilesUsedJson.present) {
+      map['reference_files_used_json'] = Variable<String>(
+        referenceFilesUsedJson.value,
+      );
+    }
+    if (candidateCount.present) {
+      map['candidate_count'] = Variable<int>(candidateCount.value);
+    }
+    if (inputSummaryJson.present) {
+      map['input_summary_json'] = Variable<String>(inputSummaryJson.value);
+    }
+    if (outputSummaryJson.present) {
+      map['output_summary_json'] = Variable<String>(outputSummaryJson.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (validationStatus.present) {
+      map['validation_status'] = Variable<String>(validationStatus.value);
+    }
+    if (repairAttemptCount.present) {
+      map['repair_attempt_count'] = Variable<int>(repairAttemptCount.value);
+    }
+    if (validationErrorsJson.present) {
+      map['validation_errors_json'] = Variable<String>(
+        validationErrorsJson.value,
+      );
+    }
+    if (tokenUsagePrompt.present) {
+      map['token_usage_prompt'] = Variable<int>(tokenUsagePrompt.value);
+    }
+    if (tokenUsageCompletion.present) {
+      map['token_usage_completion'] = Variable<int>(tokenUsageCompletion.value);
+    }
+    if (estimatedCostMinorUnits.present) {
+      map['estimated_cost_minor_units'] = Variable<int>(
+        estimatedCostMinorUnits.value,
+      );
+    }
+    if (latencyMs.present) {
+      map['latency_ms'] = Variable<int>(latencyMs.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiGenerationSnapshotsCompanion(')
+          ..write('id: $id, ')
+          ..write('operationCategory: $operationCategory, ')
+          ..write('operationSubtype: $operationSubtype, ')
+          ..write('sourceEntityType: $sourceEntityType, ')
+          ..write('sourceEntityId: $sourceEntityId, ')
+          ..write('providerName: $providerName, ')
+          ..write('modelName: $modelName, ')
+          ..write('providerConfigId: $providerConfigId, ')
+          ..write('instructionSetVersion: $instructionSetVersion, ')
+          ..write('promptTemplateVersion: $promptTemplateVersion, ')
+          ..write('aiOutputSchemaVersion: $aiOutputSchemaVersion, ')
+          ..write('referenceFilesUsedJson: $referenceFilesUsedJson, ')
+          ..write('candidateCount: $candidateCount, ')
+          ..write('inputSummaryJson: $inputSummaryJson, ')
+          ..write('outputSummaryJson: $outputSummaryJson, ')
+          ..write('status: $status, ')
+          ..write('validationStatus: $validationStatus, ')
+          ..write('repairAttemptCount: $repairAttemptCount, ')
+          ..write('validationErrorsJson: $validationErrorsJson, ')
+          ..write('tokenUsagePrompt: $tokenUsagePrompt, ')
+          ..write('tokenUsageCompletion: $tokenUsageCompletion, ')
+          ..write('estimatedCostMinorUnits: $estimatedCostMinorUnits, ')
+          ..write('latencyMs: $latencyMs, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StructuredOutputValidationEventsTable
+    extends StructuredOutputValidationEvents
+    with
+        TableInfo<
+          $StructuredOutputValidationEventsTable,
+          StructuredOutputValidationEvent
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StructuredOutputValidationEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _aiGenerationSnapshotIdMeta =
+      const VerificationMeta('aiGenerationSnapshotId');
+  @override
+  late final GeneratedColumn<String> aiGenerationSnapshotId =
+      GeneratedColumn<String>(
+        'ai_generation_snapshot_id',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
+    'entityType',
+  );
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+    'entity_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _entityRefMeta = const VerificationMeta(
+    'entityRef',
+  );
+  @override
+  late final GeneratedColumn<String> entityRef = GeneratedColumn<String>(
+    'entity_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _expectedResponseTypeMeta =
+      const VerificationMeta('expectedResponseType');
+  @override
+  late final GeneratedColumn<String> expectedResponseType =
+      GeneratedColumn<String>(
+        'expected_response_type',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _schemaVersionMeta = const VerificationMeta(
+    'schemaVersion',
+  );
+  @override
+  late final GeneratedColumn<int> schemaVersion = GeneratedColumn<int>(
+    'schema_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _validationPassedMeta = const VerificationMeta(
+    'validationPassed',
+  );
+  @override
+  late final GeneratedColumn<bool> validationPassed = GeneratedColumn<bool>(
+    'validation_passed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("validation_passed" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _errorCodesJsonMeta = const VerificationMeta(
+    'errorCodesJson',
+  );
+  @override
+  late final GeneratedColumn<String> errorCodesJson = GeneratedColumn<String>(
+    'error_codes_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _redactedErrorSummaryMeta =
+      const VerificationMeta('redactedErrorSummary');
+  @override
+  late final GeneratedColumn<String> redactedErrorSummary =
+      GeneratedColumn<String>(
+        'redacted_error_summary',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _repairTriggeredMeta = const VerificationMeta(
+    'repairTriggered',
+  );
+  @override
+  late final GeneratedColumn<bool> repairTriggered = GeneratedColumn<bool>(
+    'repair_triggered',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("repair_triggered" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    aiGenerationSnapshotId,
+    entityType,
+    entityRef,
+    expectedResponseType,
+    schemaVersion,
+    validationPassed,
+    errorCodesJson,
+    redactedErrorSummary,
+    repairTriggered,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'structured_output_validation_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StructuredOutputValidationEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('ai_generation_snapshot_id')) {
+      context.handle(
+        _aiGenerationSnapshotIdMeta,
+        aiGenerationSnapshotId.isAcceptableOrUnknown(
+          data['ai_generation_snapshot_id']!,
+          _aiGenerationSnapshotIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_aiGenerationSnapshotIdMeta);
+    }
+    if (data.containsKey('entity_type')) {
+      context.handle(
+        _entityTypeMeta,
+        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
+      );
+    }
+    if (data.containsKey('entity_ref')) {
+      context.handle(
+        _entityRefMeta,
+        entityRef.isAcceptableOrUnknown(data['entity_ref']!, _entityRefMeta),
+      );
+    }
+    if (data.containsKey('expected_response_type')) {
+      context.handle(
+        _expectedResponseTypeMeta,
+        expectedResponseType.isAcceptableOrUnknown(
+          data['expected_response_type']!,
+          _expectedResponseTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_expectedResponseTypeMeta);
+    }
+    if (data.containsKey('schema_version')) {
+      context.handle(
+        _schemaVersionMeta,
+        schemaVersion.isAcceptableOrUnknown(
+          data['schema_version']!,
+          _schemaVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_schemaVersionMeta);
+    }
+    if (data.containsKey('validation_passed')) {
+      context.handle(
+        _validationPassedMeta,
+        validationPassed.isAcceptableOrUnknown(
+          data['validation_passed']!,
+          _validationPassedMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_validationPassedMeta);
+    }
+    if (data.containsKey('error_codes_json')) {
+      context.handle(
+        _errorCodesJsonMeta,
+        errorCodesJson.isAcceptableOrUnknown(
+          data['error_codes_json']!,
+          _errorCodesJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('redacted_error_summary')) {
+      context.handle(
+        _redactedErrorSummaryMeta,
+        redactedErrorSummary.isAcceptableOrUnknown(
+          data['redacted_error_summary']!,
+          _redactedErrorSummaryMeta,
+        ),
+      );
+    }
+    if (data.containsKey('repair_triggered')) {
+      context.handle(
+        _repairTriggeredMeta,
+        repairTriggered.isAcceptableOrUnknown(
+          data['repair_triggered']!,
+          _repairTriggeredMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StructuredOutputValidationEvent map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StructuredOutputValidationEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      aiGenerationSnapshotId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ai_generation_snapshot_id'],
+      )!,
+      entityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_type'],
+      ),
+      entityRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_ref'],
+      ),
+      expectedResponseType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}expected_response_type'],
+      )!,
+      schemaVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}schema_version'],
+      )!,
+      validationPassed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}validation_passed'],
+      )!,
+      errorCodesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error_codes_json'],
+      )!,
+      redactedErrorSummary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}redacted_error_summary'],
+      ),
+      repairTriggered: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}repair_triggered'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $StructuredOutputValidationEventsTable createAlias(String alias) {
+    return $StructuredOutputValidationEventsTable(attachedDatabase, alias);
+  }
+}
+
+class StructuredOutputValidationEvent extends DataClass
+    implements Insertable<StructuredOutputValidationEvent> {
+  final String id;
+  final String aiGenerationSnapshotId;
+  final String? entityType;
+  final String? entityRef;
+  final String expectedResponseType;
+  final int schemaVersion;
+  final bool validationPassed;
+  final String errorCodesJson;
+  final String? redactedErrorSummary;
+  final bool repairTriggered;
+  final DateTime createdAt;
+  const StructuredOutputValidationEvent({
+    required this.id,
+    required this.aiGenerationSnapshotId,
+    this.entityType,
+    this.entityRef,
+    required this.expectedResponseType,
+    required this.schemaVersion,
+    required this.validationPassed,
+    required this.errorCodesJson,
+    this.redactedErrorSummary,
+    required this.repairTriggered,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['ai_generation_snapshot_id'] = Variable<String>(aiGenerationSnapshotId);
+    if (!nullToAbsent || entityType != null) {
+      map['entity_type'] = Variable<String>(entityType);
+    }
+    if (!nullToAbsent || entityRef != null) {
+      map['entity_ref'] = Variable<String>(entityRef);
+    }
+    map['expected_response_type'] = Variable<String>(expectedResponseType);
+    map['schema_version'] = Variable<int>(schemaVersion);
+    map['validation_passed'] = Variable<bool>(validationPassed);
+    map['error_codes_json'] = Variable<String>(errorCodesJson);
+    if (!nullToAbsent || redactedErrorSummary != null) {
+      map['redacted_error_summary'] = Variable<String>(redactedErrorSummary);
+    }
+    map['repair_triggered'] = Variable<bool>(repairTriggered);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  StructuredOutputValidationEventsCompanion toCompanion(bool nullToAbsent) {
+    return StructuredOutputValidationEventsCompanion(
+      id: Value(id),
+      aiGenerationSnapshotId: Value(aiGenerationSnapshotId),
+      entityType: entityType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(entityType),
+      entityRef: entityRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(entityRef),
+      expectedResponseType: Value(expectedResponseType),
+      schemaVersion: Value(schemaVersion),
+      validationPassed: Value(validationPassed),
+      errorCodesJson: Value(errorCodesJson),
+      redactedErrorSummary: redactedErrorSummary == null && nullToAbsent
+          ? const Value.absent()
+          : Value(redactedErrorSummary),
+      repairTriggered: Value(repairTriggered),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory StructuredOutputValidationEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StructuredOutputValidationEvent(
+      id: serializer.fromJson<String>(json['id']),
+      aiGenerationSnapshotId: serializer.fromJson<String>(
+        json['aiGenerationSnapshotId'],
+      ),
+      entityType: serializer.fromJson<String?>(json['entityType']),
+      entityRef: serializer.fromJson<String?>(json['entityRef']),
+      expectedResponseType: serializer.fromJson<String>(
+        json['expectedResponseType'],
+      ),
+      schemaVersion: serializer.fromJson<int>(json['schemaVersion']),
+      validationPassed: serializer.fromJson<bool>(json['validationPassed']),
+      errorCodesJson: serializer.fromJson<String>(json['errorCodesJson']),
+      redactedErrorSummary: serializer.fromJson<String?>(
+        json['redactedErrorSummary'],
+      ),
+      repairTriggered: serializer.fromJson<bool>(json['repairTriggered']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'aiGenerationSnapshotId': serializer.toJson<String>(
+        aiGenerationSnapshotId,
+      ),
+      'entityType': serializer.toJson<String?>(entityType),
+      'entityRef': serializer.toJson<String?>(entityRef),
+      'expectedResponseType': serializer.toJson<String>(expectedResponseType),
+      'schemaVersion': serializer.toJson<int>(schemaVersion),
+      'validationPassed': serializer.toJson<bool>(validationPassed),
+      'errorCodesJson': serializer.toJson<String>(errorCodesJson),
+      'redactedErrorSummary': serializer.toJson<String?>(redactedErrorSummary),
+      'repairTriggered': serializer.toJson<bool>(repairTriggered),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  StructuredOutputValidationEvent copyWith({
+    String? id,
+    String? aiGenerationSnapshotId,
+    Value<String?> entityType = const Value.absent(),
+    Value<String?> entityRef = const Value.absent(),
+    String? expectedResponseType,
+    int? schemaVersion,
+    bool? validationPassed,
+    String? errorCodesJson,
+    Value<String?> redactedErrorSummary = const Value.absent(),
+    bool? repairTriggered,
+    DateTime? createdAt,
+  }) => StructuredOutputValidationEvent(
+    id: id ?? this.id,
+    aiGenerationSnapshotId:
+        aiGenerationSnapshotId ?? this.aiGenerationSnapshotId,
+    entityType: entityType.present ? entityType.value : this.entityType,
+    entityRef: entityRef.present ? entityRef.value : this.entityRef,
+    expectedResponseType: expectedResponseType ?? this.expectedResponseType,
+    schemaVersion: schemaVersion ?? this.schemaVersion,
+    validationPassed: validationPassed ?? this.validationPassed,
+    errorCodesJson: errorCodesJson ?? this.errorCodesJson,
+    redactedErrorSummary: redactedErrorSummary.present
+        ? redactedErrorSummary.value
+        : this.redactedErrorSummary,
+    repairTriggered: repairTriggered ?? this.repairTriggered,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  StructuredOutputValidationEvent copyWithCompanion(
+    StructuredOutputValidationEventsCompanion data,
+  ) {
+    return StructuredOutputValidationEvent(
+      id: data.id.present ? data.id.value : this.id,
+      aiGenerationSnapshotId: data.aiGenerationSnapshotId.present
+          ? data.aiGenerationSnapshotId.value
+          : this.aiGenerationSnapshotId,
+      entityType: data.entityType.present
+          ? data.entityType.value
+          : this.entityType,
+      entityRef: data.entityRef.present ? data.entityRef.value : this.entityRef,
+      expectedResponseType: data.expectedResponseType.present
+          ? data.expectedResponseType.value
+          : this.expectedResponseType,
+      schemaVersion: data.schemaVersion.present
+          ? data.schemaVersion.value
+          : this.schemaVersion,
+      validationPassed: data.validationPassed.present
+          ? data.validationPassed.value
+          : this.validationPassed,
+      errorCodesJson: data.errorCodesJson.present
+          ? data.errorCodesJson.value
+          : this.errorCodesJson,
+      redactedErrorSummary: data.redactedErrorSummary.present
+          ? data.redactedErrorSummary.value
+          : this.redactedErrorSummary,
+      repairTriggered: data.repairTriggered.present
+          ? data.repairTriggered.value
+          : this.repairTriggered,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StructuredOutputValidationEvent(')
+          ..write('id: $id, ')
+          ..write('aiGenerationSnapshotId: $aiGenerationSnapshotId, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityRef: $entityRef, ')
+          ..write('expectedResponseType: $expectedResponseType, ')
+          ..write('schemaVersion: $schemaVersion, ')
+          ..write('validationPassed: $validationPassed, ')
+          ..write('errorCodesJson: $errorCodesJson, ')
+          ..write('redactedErrorSummary: $redactedErrorSummary, ')
+          ..write('repairTriggered: $repairTriggered, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    aiGenerationSnapshotId,
+    entityType,
+    entityRef,
+    expectedResponseType,
+    schemaVersion,
+    validationPassed,
+    errorCodesJson,
+    redactedErrorSummary,
+    repairTriggered,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StructuredOutputValidationEvent &&
+          other.id == this.id &&
+          other.aiGenerationSnapshotId == this.aiGenerationSnapshotId &&
+          other.entityType == this.entityType &&
+          other.entityRef == this.entityRef &&
+          other.expectedResponseType == this.expectedResponseType &&
+          other.schemaVersion == this.schemaVersion &&
+          other.validationPassed == this.validationPassed &&
+          other.errorCodesJson == this.errorCodesJson &&
+          other.redactedErrorSummary == this.redactedErrorSummary &&
+          other.repairTriggered == this.repairTriggered &&
+          other.createdAt == this.createdAt);
+}
+
+class StructuredOutputValidationEventsCompanion
+    extends UpdateCompanion<StructuredOutputValidationEvent> {
+  final Value<String> id;
+  final Value<String> aiGenerationSnapshotId;
+  final Value<String?> entityType;
+  final Value<String?> entityRef;
+  final Value<String> expectedResponseType;
+  final Value<int> schemaVersion;
+  final Value<bool> validationPassed;
+  final Value<String> errorCodesJson;
+  final Value<String?> redactedErrorSummary;
+  final Value<bool> repairTriggered;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const StructuredOutputValidationEventsCompanion({
+    this.id = const Value.absent(),
+    this.aiGenerationSnapshotId = const Value.absent(),
+    this.entityType = const Value.absent(),
+    this.entityRef = const Value.absent(),
+    this.expectedResponseType = const Value.absent(),
+    this.schemaVersion = const Value.absent(),
+    this.validationPassed = const Value.absent(),
+    this.errorCodesJson = const Value.absent(),
+    this.redactedErrorSummary = const Value.absent(),
+    this.repairTriggered = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StructuredOutputValidationEventsCompanion.insert({
+    required String id,
+    required String aiGenerationSnapshotId,
+    this.entityType = const Value.absent(),
+    this.entityRef = const Value.absent(),
+    required String expectedResponseType,
+    required int schemaVersion,
+    required bool validationPassed,
+    this.errorCodesJson = const Value.absent(),
+    this.redactedErrorSummary = const Value.absent(),
+    this.repairTriggered = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       aiGenerationSnapshotId = Value(aiGenerationSnapshotId),
+       expectedResponseType = Value(expectedResponseType),
+       schemaVersion = Value(schemaVersion),
+       validationPassed = Value(validationPassed),
+       createdAt = Value(createdAt);
+  static Insertable<StructuredOutputValidationEvent> custom({
+    Expression<String>? id,
+    Expression<String>? aiGenerationSnapshotId,
+    Expression<String>? entityType,
+    Expression<String>? entityRef,
+    Expression<String>? expectedResponseType,
+    Expression<int>? schemaVersion,
+    Expression<bool>? validationPassed,
+    Expression<String>? errorCodesJson,
+    Expression<String>? redactedErrorSummary,
+    Expression<bool>? repairTriggered,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (aiGenerationSnapshotId != null)
+        'ai_generation_snapshot_id': aiGenerationSnapshotId,
+      if (entityType != null) 'entity_type': entityType,
+      if (entityRef != null) 'entity_ref': entityRef,
+      if (expectedResponseType != null)
+        'expected_response_type': expectedResponseType,
+      if (schemaVersion != null) 'schema_version': schemaVersion,
+      if (validationPassed != null) 'validation_passed': validationPassed,
+      if (errorCodesJson != null) 'error_codes_json': errorCodesJson,
+      if (redactedErrorSummary != null)
+        'redacted_error_summary': redactedErrorSummary,
+      if (repairTriggered != null) 'repair_triggered': repairTriggered,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StructuredOutputValidationEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? aiGenerationSnapshotId,
+    Value<String?>? entityType,
+    Value<String?>? entityRef,
+    Value<String>? expectedResponseType,
+    Value<int>? schemaVersion,
+    Value<bool>? validationPassed,
+    Value<String>? errorCodesJson,
+    Value<String?>? redactedErrorSummary,
+    Value<bool>? repairTriggered,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return StructuredOutputValidationEventsCompanion(
+      id: id ?? this.id,
+      aiGenerationSnapshotId:
+          aiGenerationSnapshotId ?? this.aiGenerationSnapshotId,
+      entityType: entityType ?? this.entityType,
+      entityRef: entityRef ?? this.entityRef,
+      expectedResponseType: expectedResponseType ?? this.expectedResponseType,
+      schemaVersion: schemaVersion ?? this.schemaVersion,
+      validationPassed: validationPassed ?? this.validationPassed,
+      errorCodesJson: errorCodesJson ?? this.errorCodesJson,
+      redactedErrorSummary: redactedErrorSummary ?? this.redactedErrorSummary,
+      repairTriggered: repairTriggered ?? this.repairTriggered,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (aiGenerationSnapshotId.present) {
+      map['ai_generation_snapshot_id'] = Variable<String>(
+        aiGenerationSnapshotId.value,
+      );
+    }
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (entityRef.present) {
+      map['entity_ref'] = Variable<String>(entityRef.value);
+    }
+    if (expectedResponseType.present) {
+      map['expected_response_type'] = Variable<String>(
+        expectedResponseType.value,
+      );
+    }
+    if (schemaVersion.present) {
+      map['schema_version'] = Variable<int>(schemaVersion.value);
+    }
+    if (validationPassed.present) {
+      map['validation_passed'] = Variable<bool>(validationPassed.value);
+    }
+    if (errorCodesJson.present) {
+      map['error_codes_json'] = Variable<String>(errorCodesJson.value);
+    }
+    if (redactedErrorSummary.present) {
+      map['redacted_error_summary'] = Variable<String>(
+        redactedErrorSummary.value,
+      );
+    }
+    if (repairTriggered.present) {
+      map['repair_triggered'] = Variable<bool>(repairTriggered.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StructuredOutputValidationEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('aiGenerationSnapshotId: $aiGenerationSnapshotId, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityRef: $entityRef, ')
+          ..write('expectedResponseType: $expectedResponseType, ')
+          ..write('schemaVersion: $schemaVersion, ')
+          ..write('validationPassed: $validationPassed, ')
+          ..write('errorCodesJson: $errorCodesJson, ')
+          ..write('redactedErrorSummary: $redactedErrorSummary, ')
+          ..write('repairTriggered: $repairTriggered, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AiConsentRecordsTable extends AiConsentRecords
+    with TableInfo<$AiConsentRecordsTable, AiConsentRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AiConsentRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _consentTypeMeta = const VerificationMeta(
+    'consentType',
+  );
+  @override
+  late final GeneratedColumn<String> consentType = GeneratedColumn<String>(
+    'consent_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operationIdMeta = const VerificationMeta(
+    'operationId',
+  );
+  @override
+  late final GeneratedColumn<String> operationId = GeneratedColumn<String>(
+    'operation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _providerIdMeta = const VerificationMeta(
+    'providerId',
+  );
+  @override
+  late final GeneratedColumn<String> providerId = GeneratedColumn<String>(
+    'provider_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modelIdMeta = const VerificationMeta(
+    'modelId',
+  );
+  @override
+  late final GeneratedColumn<String> modelId = GeneratedColumn<String>(
+    'model_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _acceptedAtMeta = const VerificationMeta(
+    'acceptedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> acceptedAt = GeneratedColumn<DateTime>(
+    'accepted_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceEntityIdMeta = const VerificationMeta(
+    'sourceEntityId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceEntityId = GeneratedColumn<String>(
+    'source_entity_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mediaSessionIdsJsonMeta =
+      const VerificationMeta('mediaSessionIdsJson');
+  @override
+  late final GeneratedColumn<String> mediaSessionIdsJson =
+      GeneratedColumn<String>(
+        'media_session_ids_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _summaryTextMeta = const VerificationMeta(
+    'summaryText',
+  );
+  @override
+  late final GeneratedColumn<String> summaryText = GeneratedColumn<String>(
+    'summary_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revokedOrExpiredAtMeta =
+      const VerificationMeta('revokedOrExpiredAt');
+  @override
+  late final GeneratedColumn<DateTime> revokedOrExpiredAt =
+      GeneratedColumn<DateTime>(
+        'revoked_or_expired_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    consentType,
+    operationId,
+    providerId,
+    modelId,
+    acceptedAt,
+    sourceEntityId,
+    mediaSessionIdsJson,
+    summaryText,
+    revokedOrExpiredAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ai_consent_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AiConsentRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('consent_type')) {
+      context.handle(
+        _consentTypeMeta,
+        consentType.isAcceptableOrUnknown(
+          data['consent_type']!,
+          _consentTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_consentTypeMeta);
+    }
+    if (data.containsKey('operation_id')) {
+      context.handle(
+        _operationIdMeta,
+        operationId.isAcceptableOrUnknown(
+          data['operation_id']!,
+          _operationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_operationIdMeta);
+    }
+    if (data.containsKey('provider_id')) {
+      context.handle(
+        _providerIdMeta,
+        providerId.isAcceptableOrUnknown(data['provider_id']!, _providerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_providerIdMeta);
+    }
+    if (data.containsKey('model_id')) {
+      context.handle(
+        _modelIdMeta,
+        modelId.isAcceptableOrUnknown(data['model_id']!, _modelIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modelIdMeta);
+    }
+    if (data.containsKey('accepted_at')) {
+      context.handle(
+        _acceptedAtMeta,
+        acceptedAt.isAcceptableOrUnknown(data['accepted_at']!, _acceptedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_acceptedAtMeta);
+    }
+    if (data.containsKey('source_entity_id')) {
+      context.handle(
+        _sourceEntityIdMeta,
+        sourceEntityId.isAcceptableOrUnknown(
+          data['source_entity_id']!,
+          _sourceEntityIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('media_session_ids_json')) {
+      context.handle(
+        _mediaSessionIdsJsonMeta,
+        mediaSessionIdsJson.isAcceptableOrUnknown(
+          data['media_session_ids_json']!,
+          _mediaSessionIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('summary_text')) {
+      context.handle(
+        _summaryTextMeta,
+        summaryText.isAcceptableOrUnknown(
+          data['summary_text']!,
+          _summaryTextMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_summaryTextMeta);
+    }
+    if (data.containsKey('revoked_or_expired_at')) {
+      context.handle(
+        _revokedOrExpiredAtMeta,
+        revokedOrExpiredAt.isAcceptableOrUnknown(
+          data['revoked_or_expired_at']!,
+          _revokedOrExpiredAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AiConsentRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AiConsentRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      consentType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}consent_type'],
+      )!,
+      operationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation_id'],
+      )!,
+      providerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_id'],
+      )!,
+      modelId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model_id'],
+      )!,
+      acceptedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}accepted_at'],
+      )!,
+      sourceEntityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_entity_id'],
+      ),
+      mediaSessionIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_session_ids_json'],
+      ),
+      summaryText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary_text'],
+      )!,
+      revokedOrExpiredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}revoked_or_expired_at'],
+      ),
+    );
+  }
+
+  @override
+  $AiConsentRecordsTable createAlias(String alias) {
+    return $AiConsentRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class AiConsentRecord extends DataClass implements Insertable<AiConsentRecord> {
+  final String id;
+  final String consentType;
+  final String operationId;
+  final String providerId;
+  final String modelId;
+  final DateTime acceptedAt;
+  final String? sourceEntityId;
+  final String? mediaSessionIdsJson;
+  final String summaryText;
+  final DateTime? revokedOrExpiredAt;
+  const AiConsentRecord({
+    required this.id,
+    required this.consentType,
+    required this.operationId,
+    required this.providerId,
+    required this.modelId,
+    required this.acceptedAt,
+    this.sourceEntityId,
+    this.mediaSessionIdsJson,
+    required this.summaryText,
+    this.revokedOrExpiredAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['consent_type'] = Variable<String>(consentType);
+    map['operation_id'] = Variable<String>(operationId);
+    map['provider_id'] = Variable<String>(providerId);
+    map['model_id'] = Variable<String>(modelId);
+    map['accepted_at'] = Variable<DateTime>(acceptedAt);
+    if (!nullToAbsent || sourceEntityId != null) {
+      map['source_entity_id'] = Variable<String>(sourceEntityId);
+    }
+    if (!nullToAbsent || mediaSessionIdsJson != null) {
+      map['media_session_ids_json'] = Variable<String>(mediaSessionIdsJson);
+    }
+    map['summary_text'] = Variable<String>(summaryText);
+    if (!nullToAbsent || revokedOrExpiredAt != null) {
+      map['revoked_or_expired_at'] = Variable<DateTime>(revokedOrExpiredAt);
+    }
+    return map;
+  }
+
+  AiConsentRecordsCompanion toCompanion(bool nullToAbsent) {
+    return AiConsentRecordsCompanion(
+      id: Value(id),
+      consentType: Value(consentType),
+      operationId: Value(operationId),
+      providerId: Value(providerId),
+      modelId: Value(modelId),
+      acceptedAt: Value(acceptedAt),
+      sourceEntityId: sourceEntityId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceEntityId),
+      mediaSessionIdsJson: mediaSessionIdsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mediaSessionIdsJson),
+      summaryText: Value(summaryText),
+      revokedOrExpiredAt: revokedOrExpiredAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(revokedOrExpiredAt),
+    );
+  }
+
+  factory AiConsentRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AiConsentRecord(
+      id: serializer.fromJson<String>(json['id']),
+      consentType: serializer.fromJson<String>(json['consentType']),
+      operationId: serializer.fromJson<String>(json['operationId']),
+      providerId: serializer.fromJson<String>(json['providerId']),
+      modelId: serializer.fromJson<String>(json['modelId']),
+      acceptedAt: serializer.fromJson<DateTime>(json['acceptedAt']),
+      sourceEntityId: serializer.fromJson<String?>(json['sourceEntityId']),
+      mediaSessionIdsJson: serializer.fromJson<String?>(
+        json['mediaSessionIdsJson'],
+      ),
+      summaryText: serializer.fromJson<String>(json['summaryText']),
+      revokedOrExpiredAt: serializer.fromJson<DateTime?>(
+        json['revokedOrExpiredAt'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'consentType': serializer.toJson<String>(consentType),
+      'operationId': serializer.toJson<String>(operationId),
+      'providerId': serializer.toJson<String>(providerId),
+      'modelId': serializer.toJson<String>(modelId),
+      'acceptedAt': serializer.toJson<DateTime>(acceptedAt),
+      'sourceEntityId': serializer.toJson<String?>(sourceEntityId),
+      'mediaSessionIdsJson': serializer.toJson<String?>(mediaSessionIdsJson),
+      'summaryText': serializer.toJson<String>(summaryText),
+      'revokedOrExpiredAt': serializer.toJson<DateTime?>(revokedOrExpiredAt),
+    };
+  }
+
+  AiConsentRecord copyWith({
+    String? id,
+    String? consentType,
+    String? operationId,
+    String? providerId,
+    String? modelId,
+    DateTime? acceptedAt,
+    Value<String?> sourceEntityId = const Value.absent(),
+    Value<String?> mediaSessionIdsJson = const Value.absent(),
+    String? summaryText,
+    Value<DateTime?> revokedOrExpiredAt = const Value.absent(),
+  }) => AiConsentRecord(
+    id: id ?? this.id,
+    consentType: consentType ?? this.consentType,
+    operationId: operationId ?? this.operationId,
+    providerId: providerId ?? this.providerId,
+    modelId: modelId ?? this.modelId,
+    acceptedAt: acceptedAt ?? this.acceptedAt,
+    sourceEntityId: sourceEntityId.present
+        ? sourceEntityId.value
+        : this.sourceEntityId,
+    mediaSessionIdsJson: mediaSessionIdsJson.present
+        ? mediaSessionIdsJson.value
+        : this.mediaSessionIdsJson,
+    summaryText: summaryText ?? this.summaryText,
+    revokedOrExpiredAt: revokedOrExpiredAt.present
+        ? revokedOrExpiredAt.value
+        : this.revokedOrExpiredAt,
+  );
+  AiConsentRecord copyWithCompanion(AiConsentRecordsCompanion data) {
+    return AiConsentRecord(
+      id: data.id.present ? data.id.value : this.id,
+      consentType: data.consentType.present
+          ? data.consentType.value
+          : this.consentType,
+      operationId: data.operationId.present
+          ? data.operationId.value
+          : this.operationId,
+      providerId: data.providerId.present
+          ? data.providerId.value
+          : this.providerId,
+      modelId: data.modelId.present ? data.modelId.value : this.modelId,
+      acceptedAt: data.acceptedAt.present
+          ? data.acceptedAt.value
+          : this.acceptedAt,
+      sourceEntityId: data.sourceEntityId.present
+          ? data.sourceEntityId.value
+          : this.sourceEntityId,
+      mediaSessionIdsJson: data.mediaSessionIdsJson.present
+          ? data.mediaSessionIdsJson.value
+          : this.mediaSessionIdsJson,
+      summaryText: data.summaryText.present
+          ? data.summaryText.value
+          : this.summaryText,
+      revokedOrExpiredAt: data.revokedOrExpiredAt.present
+          ? data.revokedOrExpiredAt.value
+          : this.revokedOrExpiredAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiConsentRecord(')
+          ..write('id: $id, ')
+          ..write('consentType: $consentType, ')
+          ..write('operationId: $operationId, ')
+          ..write('providerId: $providerId, ')
+          ..write('modelId: $modelId, ')
+          ..write('acceptedAt: $acceptedAt, ')
+          ..write('sourceEntityId: $sourceEntityId, ')
+          ..write('mediaSessionIdsJson: $mediaSessionIdsJson, ')
+          ..write('summaryText: $summaryText, ')
+          ..write('revokedOrExpiredAt: $revokedOrExpiredAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    consentType,
+    operationId,
+    providerId,
+    modelId,
+    acceptedAt,
+    sourceEntityId,
+    mediaSessionIdsJson,
+    summaryText,
+    revokedOrExpiredAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiConsentRecord &&
+          other.id == this.id &&
+          other.consentType == this.consentType &&
+          other.operationId == this.operationId &&
+          other.providerId == this.providerId &&
+          other.modelId == this.modelId &&
+          other.acceptedAt == this.acceptedAt &&
+          other.sourceEntityId == this.sourceEntityId &&
+          other.mediaSessionIdsJson == this.mediaSessionIdsJson &&
+          other.summaryText == this.summaryText &&
+          other.revokedOrExpiredAt == this.revokedOrExpiredAt);
+}
+
+class AiConsentRecordsCompanion extends UpdateCompanion<AiConsentRecord> {
+  final Value<String> id;
+  final Value<String> consentType;
+  final Value<String> operationId;
+  final Value<String> providerId;
+  final Value<String> modelId;
+  final Value<DateTime> acceptedAt;
+  final Value<String?> sourceEntityId;
+  final Value<String?> mediaSessionIdsJson;
+  final Value<String> summaryText;
+  final Value<DateTime?> revokedOrExpiredAt;
+  final Value<int> rowid;
+  const AiConsentRecordsCompanion({
+    this.id = const Value.absent(),
+    this.consentType = const Value.absent(),
+    this.operationId = const Value.absent(),
+    this.providerId = const Value.absent(),
+    this.modelId = const Value.absent(),
+    this.acceptedAt = const Value.absent(),
+    this.sourceEntityId = const Value.absent(),
+    this.mediaSessionIdsJson = const Value.absent(),
+    this.summaryText = const Value.absent(),
+    this.revokedOrExpiredAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AiConsentRecordsCompanion.insert({
+    required String id,
+    required String consentType,
+    required String operationId,
+    required String providerId,
+    required String modelId,
+    required DateTime acceptedAt,
+    this.sourceEntityId = const Value.absent(),
+    this.mediaSessionIdsJson = const Value.absent(),
+    required String summaryText,
+    this.revokedOrExpiredAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       consentType = Value(consentType),
+       operationId = Value(operationId),
+       providerId = Value(providerId),
+       modelId = Value(modelId),
+       acceptedAt = Value(acceptedAt),
+       summaryText = Value(summaryText);
+  static Insertable<AiConsentRecord> custom({
+    Expression<String>? id,
+    Expression<String>? consentType,
+    Expression<String>? operationId,
+    Expression<String>? providerId,
+    Expression<String>? modelId,
+    Expression<DateTime>? acceptedAt,
+    Expression<String>? sourceEntityId,
+    Expression<String>? mediaSessionIdsJson,
+    Expression<String>? summaryText,
+    Expression<DateTime>? revokedOrExpiredAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (consentType != null) 'consent_type': consentType,
+      if (operationId != null) 'operation_id': operationId,
+      if (providerId != null) 'provider_id': providerId,
+      if (modelId != null) 'model_id': modelId,
+      if (acceptedAt != null) 'accepted_at': acceptedAt,
+      if (sourceEntityId != null) 'source_entity_id': sourceEntityId,
+      if (mediaSessionIdsJson != null)
+        'media_session_ids_json': mediaSessionIdsJson,
+      if (summaryText != null) 'summary_text': summaryText,
+      if (revokedOrExpiredAt != null)
+        'revoked_or_expired_at': revokedOrExpiredAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AiConsentRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? consentType,
+    Value<String>? operationId,
+    Value<String>? providerId,
+    Value<String>? modelId,
+    Value<DateTime>? acceptedAt,
+    Value<String?>? sourceEntityId,
+    Value<String?>? mediaSessionIdsJson,
+    Value<String>? summaryText,
+    Value<DateTime?>? revokedOrExpiredAt,
+    Value<int>? rowid,
+  }) {
+    return AiConsentRecordsCompanion(
+      id: id ?? this.id,
+      consentType: consentType ?? this.consentType,
+      operationId: operationId ?? this.operationId,
+      providerId: providerId ?? this.providerId,
+      modelId: modelId ?? this.modelId,
+      acceptedAt: acceptedAt ?? this.acceptedAt,
+      sourceEntityId: sourceEntityId ?? this.sourceEntityId,
+      mediaSessionIdsJson: mediaSessionIdsJson ?? this.mediaSessionIdsJson,
+      summaryText: summaryText ?? this.summaryText,
+      revokedOrExpiredAt: revokedOrExpiredAt ?? this.revokedOrExpiredAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (consentType.present) {
+      map['consent_type'] = Variable<String>(consentType.value);
+    }
+    if (operationId.present) {
+      map['operation_id'] = Variable<String>(operationId.value);
+    }
+    if (providerId.present) {
+      map['provider_id'] = Variable<String>(providerId.value);
+    }
+    if (modelId.present) {
+      map['model_id'] = Variable<String>(modelId.value);
+    }
+    if (acceptedAt.present) {
+      map['accepted_at'] = Variable<DateTime>(acceptedAt.value);
+    }
+    if (sourceEntityId.present) {
+      map['source_entity_id'] = Variable<String>(sourceEntityId.value);
+    }
+    if (mediaSessionIdsJson.present) {
+      map['media_session_ids_json'] = Variable<String>(
+        mediaSessionIdsJson.value,
+      );
+    }
+    if (summaryText.present) {
+      map['summary_text'] = Variable<String>(summaryText.value);
+    }
+    if (revokedOrExpiredAt.present) {
+      map['revoked_or_expired_at'] = Variable<DateTime>(
+        revokedOrExpiredAt.value,
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AiConsentRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('consentType: $consentType, ')
+          ..write('operationId: $operationId, ')
+          ..write('providerId: $providerId, ')
+          ..write('modelId: $modelId, ')
+          ..write('acceptedAt: $acceptedAt, ')
+          ..write('sourceEntityId: $sourceEntityId, ')
+          ..write('mediaSessionIdsJson: $mediaSessionIdsJson, ')
+          ..write('summaryText: $summaryText, ')
+          ..write('revokedOrExpiredAt: $revokedOrExpiredAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -32341,6 +36436,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $ProgressMediaItemsTable(this);
   late final $ProgressMediaReminderSettingsTable progressMediaReminderSettings =
       $ProgressMediaReminderSettingsTable(this);
+  late final $ChatThreadsTable chatThreads = $ChatThreadsTable(this);
+  late final $ChatMessagesTable chatMessages = $ChatMessagesTable(this);
+  late final $AiGenerationSnapshotsTable aiGenerationSnapshots =
+      $AiGenerationSnapshotsTable(this);
+  late final $StructuredOutputValidationEventsTable
+  structuredOutputValidationEvents = $StructuredOutputValidationEventsTable(
+    this,
+  );
+  late final $AiConsentRecordsTable aiConsentRecords = $AiConsentRecordsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -32380,6 +36486,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     progressMediaSessions,
     progressMediaItems,
     progressMediaReminderSettings,
+    chatThreads,
+    chatMessages,
+    aiGenerationSnapshots,
+    structuredOutputValidationEvents,
+    aiConsentRecords,
   ];
 }
 
@@ -47886,6 +51997,1877 @@ typedef $$ProgressMediaReminderSettingsTableProcessedTableManager =
       ProgressMediaReminderSettingsRow,
       PrefetchHooks Function()
     >;
+typedef $$ChatThreadsTableCreateCompanionBuilder =
+    ChatThreadsCompanion Function({
+      required String id,
+      Value<String?> title,
+      Value<String> source,
+      Value<String?> activeProviderConfigId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> archivedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$ChatThreadsTableUpdateCompanionBuilder =
+    ChatThreadsCompanion Function({
+      Value<String> id,
+      Value<String?> title,
+      Value<String> source,
+      Value<String?> activeProviderConfigId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> archivedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$ChatThreadsTableFilterComposer
+    extends Composer<_$AppDatabase, $ChatThreadsTable> {
+  $$ChatThreadsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activeProviderConfigId => $composableBuilder(
+    column: $table.activeProviderConfigId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ChatThreadsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ChatThreadsTable> {
+  $$ChatThreadsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activeProviderConfigId => $composableBuilder(
+    column: $table.activeProviderConfigId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ChatThreadsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ChatThreadsTable> {
+  $$ChatThreadsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get activeProviderConfigId => $composableBuilder(
+    column: $table.activeProviderConfigId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$ChatThreadsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ChatThreadsTable,
+          ChatThread,
+          $$ChatThreadsTableFilterComposer,
+          $$ChatThreadsTableOrderingComposer,
+          $$ChatThreadsTableAnnotationComposer,
+          $$ChatThreadsTableCreateCompanionBuilder,
+          $$ChatThreadsTableUpdateCompanionBuilder,
+          (
+            ChatThread,
+            BaseReferences<_$AppDatabase, $ChatThreadsTable, ChatThread>,
+          ),
+          ChatThread,
+          PrefetchHooks Function()
+        > {
+  $$ChatThreadsTableTableManager(_$AppDatabase db, $ChatThreadsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ChatThreadsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ChatThreadsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ChatThreadsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> activeProviderConfigId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> archivedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ChatThreadsCompanion(
+                id: id,
+                title: title,
+                source: source,
+                activeProviderConfigId: activeProviderConfigId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                archivedAt: archivedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> title = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> activeProviderConfigId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> archivedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ChatThreadsCompanion.insert(
+                id: id,
+                title: title,
+                source: source,
+                activeProviderConfigId: activeProviderConfigId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                archivedAt: archivedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ChatThreadsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ChatThreadsTable,
+      ChatThread,
+      $$ChatThreadsTableFilterComposer,
+      $$ChatThreadsTableOrderingComposer,
+      $$ChatThreadsTableAnnotationComposer,
+      $$ChatThreadsTableCreateCompanionBuilder,
+      $$ChatThreadsTableUpdateCompanionBuilder,
+      (
+        ChatThread,
+        BaseReferences<_$AppDatabase, $ChatThreadsTable, ChatThread>,
+      ),
+      ChatThread,
+      PrefetchHooks Function()
+    >;
+typedef $$ChatMessagesTableCreateCompanionBuilder =
+    ChatMessagesCompanion Function({
+      required String id,
+      required String threadId,
+      required String role,
+      required String content,
+      Value<String> contentFormat,
+      Value<String?> relatedAiGenerationSnapshotId,
+      Value<String?> savedEntityType,
+      Value<String?> savedEntityId,
+      required DateTime createdAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$ChatMessagesTableUpdateCompanionBuilder =
+    ChatMessagesCompanion Function({
+      Value<String> id,
+      Value<String> threadId,
+      Value<String> role,
+      Value<String> content,
+      Value<String> contentFormat,
+      Value<String?> relatedAiGenerationSnapshotId,
+      Value<String?> savedEntityType,
+      Value<String?> savedEntityId,
+      Value<DateTime> createdAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$ChatMessagesTableFilterComposer
+    extends Composer<_$AppDatabase, $ChatMessagesTable> {
+  $$ChatMessagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get threadId => $composableBuilder(
+    column: $table.threadId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentFormat => $composableBuilder(
+    column: $table.contentFormat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relatedAiGenerationSnapshotId => $composableBuilder(
+    column: $table.relatedAiGenerationSnapshotId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get savedEntityType => $composableBuilder(
+    column: $table.savedEntityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get savedEntityId => $composableBuilder(
+    column: $table.savedEntityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ChatMessagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ChatMessagesTable> {
+  $$ChatMessagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get threadId => $composableBuilder(
+    column: $table.threadId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentFormat => $composableBuilder(
+    column: $table.contentFormat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relatedAiGenerationSnapshotId =>
+      $composableBuilder(
+        column: $table.relatedAiGenerationSnapshotId,
+        builder: (column) => ColumnOrderings(column),
+      );
+
+  ColumnOrderings<String> get savedEntityType => $composableBuilder(
+    column: $table.savedEntityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get savedEntityId => $composableBuilder(
+    column: $table.savedEntityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ChatMessagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ChatMessagesTable> {
+  $$ChatMessagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get threadId =>
+      $composableBuilder(column: $table.threadId, builder: (column) => column);
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<String> get contentFormat => $composableBuilder(
+    column: $table.contentFormat,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get relatedAiGenerationSnapshotId =>
+      $composableBuilder(
+        column: $table.relatedAiGenerationSnapshotId,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<String> get savedEntityType => $composableBuilder(
+    column: $table.savedEntityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get savedEntityId => $composableBuilder(
+    column: $table.savedEntityId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$ChatMessagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ChatMessagesTable,
+          ChatMessage,
+          $$ChatMessagesTableFilterComposer,
+          $$ChatMessagesTableOrderingComposer,
+          $$ChatMessagesTableAnnotationComposer,
+          $$ChatMessagesTableCreateCompanionBuilder,
+          $$ChatMessagesTableUpdateCompanionBuilder,
+          (
+            ChatMessage,
+            BaseReferences<_$AppDatabase, $ChatMessagesTable, ChatMessage>,
+          ),
+          ChatMessage,
+          PrefetchHooks Function()
+        > {
+  $$ChatMessagesTableTableManager(_$AppDatabase db, $ChatMessagesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ChatMessagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ChatMessagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ChatMessagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> threadId = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<String> contentFormat = const Value.absent(),
+                Value<String?> relatedAiGenerationSnapshotId =
+                    const Value.absent(),
+                Value<String?> savedEntityType = const Value.absent(),
+                Value<String?> savedEntityId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ChatMessagesCompanion(
+                id: id,
+                threadId: threadId,
+                role: role,
+                content: content,
+                contentFormat: contentFormat,
+                relatedAiGenerationSnapshotId: relatedAiGenerationSnapshotId,
+                savedEntityType: savedEntityType,
+                savedEntityId: savedEntityId,
+                createdAt: createdAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String threadId,
+                required String role,
+                required String content,
+                Value<String> contentFormat = const Value.absent(),
+                Value<String?> relatedAiGenerationSnapshotId =
+                    const Value.absent(),
+                Value<String?> savedEntityType = const Value.absent(),
+                Value<String?> savedEntityId = const Value.absent(),
+                required DateTime createdAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ChatMessagesCompanion.insert(
+                id: id,
+                threadId: threadId,
+                role: role,
+                content: content,
+                contentFormat: contentFormat,
+                relatedAiGenerationSnapshotId: relatedAiGenerationSnapshotId,
+                savedEntityType: savedEntityType,
+                savedEntityId: savedEntityId,
+                createdAt: createdAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ChatMessagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ChatMessagesTable,
+      ChatMessage,
+      $$ChatMessagesTableFilterComposer,
+      $$ChatMessagesTableOrderingComposer,
+      $$ChatMessagesTableAnnotationComposer,
+      $$ChatMessagesTableCreateCompanionBuilder,
+      $$ChatMessagesTableUpdateCompanionBuilder,
+      (
+        ChatMessage,
+        BaseReferences<_$AppDatabase, $ChatMessagesTable, ChatMessage>,
+      ),
+      ChatMessage,
+      PrefetchHooks Function()
+    >;
+typedef $$AiGenerationSnapshotsTableCreateCompanionBuilder =
+    AiGenerationSnapshotsCompanion Function({
+      required String id,
+      required String operationCategory,
+      Value<String?> operationSubtype,
+      Value<String?> sourceEntityType,
+      Value<String?> sourceEntityId,
+      Value<String?> providerName,
+      Value<String?> modelName,
+      Value<String?> providerConfigId,
+      Value<String?> instructionSetVersion,
+      Value<String?> promptTemplateVersion,
+      Value<int?> aiOutputSchemaVersion,
+      Value<String?> referenceFilesUsedJson,
+      Value<int?> candidateCount,
+      Value<String?> inputSummaryJson,
+      Value<String?> outputSummaryJson,
+      required String status,
+      Value<String?> validationStatus,
+      Value<int> repairAttemptCount,
+      Value<String?> validationErrorsJson,
+      Value<int?> tokenUsagePrompt,
+      Value<int?> tokenUsageCompletion,
+      Value<int?> estimatedCostMinorUnits,
+      Value<int?> latencyMs,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$AiGenerationSnapshotsTableUpdateCompanionBuilder =
+    AiGenerationSnapshotsCompanion Function({
+      Value<String> id,
+      Value<String> operationCategory,
+      Value<String?> operationSubtype,
+      Value<String?> sourceEntityType,
+      Value<String?> sourceEntityId,
+      Value<String?> providerName,
+      Value<String?> modelName,
+      Value<String?> providerConfigId,
+      Value<String?> instructionSetVersion,
+      Value<String?> promptTemplateVersion,
+      Value<int?> aiOutputSchemaVersion,
+      Value<String?> referenceFilesUsedJson,
+      Value<int?> candidateCount,
+      Value<String?> inputSummaryJson,
+      Value<String?> outputSummaryJson,
+      Value<String> status,
+      Value<String?> validationStatus,
+      Value<int> repairAttemptCount,
+      Value<String?> validationErrorsJson,
+      Value<int?> tokenUsagePrompt,
+      Value<int?> tokenUsageCompletion,
+      Value<int?> estimatedCostMinorUnits,
+      Value<int?> latencyMs,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$AiGenerationSnapshotsTableFilterComposer
+    extends Composer<_$AppDatabase, $AiGenerationSnapshotsTable> {
+  $$AiGenerationSnapshotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operationCategory => $composableBuilder(
+    column: $table.operationCategory,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operationSubtype => $composableBuilder(
+    column: $table.operationSubtype,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceEntityType => $composableBuilder(
+    column: $table.sourceEntityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceEntityId => $composableBuilder(
+    column: $table.sourceEntityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerName => $composableBuilder(
+    column: $table.providerName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modelName => $composableBuilder(
+    column: $table.modelName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerConfigId => $composableBuilder(
+    column: $table.providerConfigId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get instructionSetVersion => $composableBuilder(
+    column: $table.instructionSetVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get promptTemplateVersion => $composableBuilder(
+    column: $table.promptTemplateVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get aiOutputSchemaVersion => $composableBuilder(
+    column: $table.aiOutputSchemaVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceFilesUsedJson => $composableBuilder(
+    column: $table.referenceFilesUsedJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get candidateCount => $composableBuilder(
+    column: $table.candidateCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get inputSummaryJson => $composableBuilder(
+    column: $table.inputSummaryJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get outputSummaryJson => $composableBuilder(
+    column: $table.outputSummaryJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get validationStatus => $composableBuilder(
+    column: $table.validationStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get repairAttemptCount => $composableBuilder(
+    column: $table.repairAttemptCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get validationErrorsJson => $composableBuilder(
+    column: $table.validationErrorsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tokenUsagePrompt => $composableBuilder(
+    column: $table.tokenUsagePrompt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tokenUsageCompletion => $composableBuilder(
+    column: $table.tokenUsageCompletion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get estimatedCostMinorUnits => $composableBuilder(
+    column: $table.estimatedCostMinorUnits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get latencyMs => $composableBuilder(
+    column: $table.latencyMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AiGenerationSnapshotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AiGenerationSnapshotsTable> {
+  $$AiGenerationSnapshotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operationCategory => $composableBuilder(
+    column: $table.operationCategory,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operationSubtype => $composableBuilder(
+    column: $table.operationSubtype,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceEntityType => $composableBuilder(
+    column: $table.sourceEntityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceEntityId => $composableBuilder(
+    column: $table.sourceEntityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerName => $composableBuilder(
+    column: $table.providerName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modelName => $composableBuilder(
+    column: $table.modelName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerConfigId => $composableBuilder(
+    column: $table.providerConfigId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get instructionSetVersion => $composableBuilder(
+    column: $table.instructionSetVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get promptTemplateVersion => $composableBuilder(
+    column: $table.promptTemplateVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get aiOutputSchemaVersion => $composableBuilder(
+    column: $table.aiOutputSchemaVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceFilesUsedJson => $composableBuilder(
+    column: $table.referenceFilesUsedJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get candidateCount => $composableBuilder(
+    column: $table.candidateCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get inputSummaryJson => $composableBuilder(
+    column: $table.inputSummaryJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get outputSummaryJson => $composableBuilder(
+    column: $table.outputSummaryJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get validationStatus => $composableBuilder(
+    column: $table.validationStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get repairAttemptCount => $composableBuilder(
+    column: $table.repairAttemptCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get validationErrorsJson => $composableBuilder(
+    column: $table.validationErrorsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tokenUsagePrompt => $composableBuilder(
+    column: $table.tokenUsagePrompt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tokenUsageCompletion => $composableBuilder(
+    column: $table.tokenUsageCompletion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get estimatedCostMinorUnits => $composableBuilder(
+    column: $table.estimatedCostMinorUnits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get latencyMs => $composableBuilder(
+    column: $table.latencyMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AiGenerationSnapshotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AiGenerationSnapshotsTable> {
+  $$AiGenerationSnapshotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get operationCategory => $composableBuilder(
+    column: $table.operationCategory,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get operationSubtype => $composableBuilder(
+    column: $table.operationSubtype,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceEntityType => $composableBuilder(
+    column: $table.sourceEntityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceEntityId => $composableBuilder(
+    column: $table.sourceEntityId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get providerName => $composableBuilder(
+    column: $table.providerName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get modelName =>
+      $composableBuilder(column: $table.modelName, builder: (column) => column);
+
+  GeneratedColumn<String> get providerConfigId => $composableBuilder(
+    column: $table.providerConfigId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get instructionSetVersion => $composableBuilder(
+    column: $table.instructionSetVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get promptTemplateVersion => $composableBuilder(
+    column: $table.promptTemplateVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get aiOutputSchemaVersion => $composableBuilder(
+    column: $table.aiOutputSchemaVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get referenceFilesUsedJson => $composableBuilder(
+    column: $table.referenceFilesUsedJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get candidateCount => $composableBuilder(
+    column: $table.candidateCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get inputSummaryJson => $composableBuilder(
+    column: $table.inputSummaryJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get outputSummaryJson => $composableBuilder(
+    column: $table.outputSummaryJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get validationStatus => $composableBuilder(
+    column: $table.validationStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get repairAttemptCount => $composableBuilder(
+    column: $table.repairAttemptCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get validationErrorsJson => $composableBuilder(
+    column: $table.validationErrorsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get tokenUsagePrompt => $composableBuilder(
+    column: $table.tokenUsagePrompt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get tokenUsageCompletion => $composableBuilder(
+    column: $table.tokenUsageCompletion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get estimatedCostMinorUnits => $composableBuilder(
+    column: $table.estimatedCostMinorUnits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get latencyMs =>
+      $composableBuilder(column: $table.latencyMs, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$AiGenerationSnapshotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AiGenerationSnapshotsTable,
+          AiGenerationSnapshot,
+          $$AiGenerationSnapshotsTableFilterComposer,
+          $$AiGenerationSnapshotsTableOrderingComposer,
+          $$AiGenerationSnapshotsTableAnnotationComposer,
+          $$AiGenerationSnapshotsTableCreateCompanionBuilder,
+          $$AiGenerationSnapshotsTableUpdateCompanionBuilder,
+          (
+            AiGenerationSnapshot,
+            BaseReferences<
+              _$AppDatabase,
+              $AiGenerationSnapshotsTable,
+              AiGenerationSnapshot
+            >,
+          ),
+          AiGenerationSnapshot,
+          PrefetchHooks Function()
+        > {
+  $$AiGenerationSnapshotsTableTableManager(
+    _$AppDatabase db,
+    $AiGenerationSnapshotsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AiGenerationSnapshotsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$AiGenerationSnapshotsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$AiGenerationSnapshotsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> operationCategory = const Value.absent(),
+                Value<String?> operationSubtype = const Value.absent(),
+                Value<String?> sourceEntityType = const Value.absent(),
+                Value<String?> sourceEntityId = const Value.absent(),
+                Value<String?> providerName = const Value.absent(),
+                Value<String?> modelName = const Value.absent(),
+                Value<String?> providerConfigId = const Value.absent(),
+                Value<String?> instructionSetVersion = const Value.absent(),
+                Value<String?> promptTemplateVersion = const Value.absent(),
+                Value<int?> aiOutputSchemaVersion = const Value.absent(),
+                Value<String?> referenceFilesUsedJson = const Value.absent(),
+                Value<int?> candidateCount = const Value.absent(),
+                Value<String?> inputSummaryJson = const Value.absent(),
+                Value<String?> outputSummaryJson = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> validationStatus = const Value.absent(),
+                Value<int> repairAttemptCount = const Value.absent(),
+                Value<String?> validationErrorsJson = const Value.absent(),
+                Value<int?> tokenUsagePrompt = const Value.absent(),
+                Value<int?> tokenUsageCompletion = const Value.absent(),
+                Value<int?> estimatedCostMinorUnits = const Value.absent(),
+                Value<int?> latencyMs = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AiGenerationSnapshotsCompanion(
+                id: id,
+                operationCategory: operationCategory,
+                operationSubtype: operationSubtype,
+                sourceEntityType: sourceEntityType,
+                sourceEntityId: sourceEntityId,
+                providerName: providerName,
+                modelName: modelName,
+                providerConfigId: providerConfigId,
+                instructionSetVersion: instructionSetVersion,
+                promptTemplateVersion: promptTemplateVersion,
+                aiOutputSchemaVersion: aiOutputSchemaVersion,
+                referenceFilesUsedJson: referenceFilesUsedJson,
+                candidateCount: candidateCount,
+                inputSummaryJson: inputSummaryJson,
+                outputSummaryJson: outputSummaryJson,
+                status: status,
+                validationStatus: validationStatus,
+                repairAttemptCount: repairAttemptCount,
+                validationErrorsJson: validationErrorsJson,
+                tokenUsagePrompt: tokenUsagePrompt,
+                tokenUsageCompletion: tokenUsageCompletion,
+                estimatedCostMinorUnits: estimatedCostMinorUnits,
+                latencyMs: latencyMs,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String operationCategory,
+                Value<String?> operationSubtype = const Value.absent(),
+                Value<String?> sourceEntityType = const Value.absent(),
+                Value<String?> sourceEntityId = const Value.absent(),
+                Value<String?> providerName = const Value.absent(),
+                Value<String?> modelName = const Value.absent(),
+                Value<String?> providerConfigId = const Value.absent(),
+                Value<String?> instructionSetVersion = const Value.absent(),
+                Value<String?> promptTemplateVersion = const Value.absent(),
+                Value<int?> aiOutputSchemaVersion = const Value.absent(),
+                Value<String?> referenceFilesUsedJson = const Value.absent(),
+                Value<int?> candidateCount = const Value.absent(),
+                Value<String?> inputSummaryJson = const Value.absent(),
+                Value<String?> outputSummaryJson = const Value.absent(),
+                required String status,
+                Value<String?> validationStatus = const Value.absent(),
+                Value<int> repairAttemptCount = const Value.absent(),
+                Value<String?> validationErrorsJson = const Value.absent(),
+                Value<int?> tokenUsagePrompt = const Value.absent(),
+                Value<int?> tokenUsageCompletion = const Value.absent(),
+                Value<int?> estimatedCostMinorUnits = const Value.absent(),
+                Value<int?> latencyMs = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AiGenerationSnapshotsCompanion.insert(
+                id: id,
+                operationCategory: operationCategory,
+                operationSubtype: operationSubtype,
+                sourceEntityType: sourceEntityType,
+                sourceEntityId: sourceEntityId,
+                providerName: providerName,
+                modelName: modelName,
+                providerConfigId: providerConfigId,
+                instructionSetVersion: instructionSetVersion,
+                promptTemplateVersion: promptTemplateVersion,
+                aiOutputSchemaVersion: aiOutputSchemaVersion,
+                referenceFilesUsedJson: referenceFilesUsedJson,
+                candidateCount: candidateCount,
+                inputSummaryJson: inputSummaryJson,
+                outputSummaryJson: outputSummaryJson,
+                status: status,
+                validationStatus: validationStatus,
+                repairAttemptCount: repairAttemptCount,
+                validationErrorsJson: validationErrorsJson,
+                tokenUsagePrompt: tokenUsagePrompt,
+                tokenUsageCompletion: tokenUsageCompletion,
+                estimatedCostMinorUnits: estimatedCostMinorUnits,
+                latencyMs: latencyMs,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AiGenerationSnapshotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AiGenerationSnapshotsTable,
+      AiGenerationSnapshot,
+      $$AiGenerationSnapshotsTableFilterComposer,
+      $$AiGenerationSnapshotsTableOrderingComposer,
+      $$AiGenerationSnapshotsTableAnnotationComposer,
+      $$AiGenerationSnapshotsTableCreateCompanionBuilder,
+      $$AiGenerationSnapshotsTableUpdateCompanionBuilder,
+      (
+        AiGenerationSnapshot,
+        BaseReferences<
+          _$AppDatabase,
+          $AiGenerationSnapshotsTable,
+          AiGenerationSnapshot
+        >,
+      ),
+      AiGenerationSnapshot,
+      PrefetchHooks Function()
+    >;
+typedef $$StructuredOutputValidationEventsTableCreateCompanionBuilder =
+    StructuredOutputValidationEventsCompanion Function({
+      required String id,
+      required String aiGenerationSnapshotId,
+      Value<String?> entityType,
+      Value<String?> entityRef,
+      required String expectedResponseType,
+      required int schemaVersion,
+      required bool validationPassed,
+      Value<String> errorCodesJson,
+      Value<String?> redactedErrorSummary,
+      Value<bool> repairTriggered,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$StructuredOutputValidationEventsTableUpdateCompanionBuilder =
+    StructuredOutputValidationEventsCompanion Function({
+      Value<String> id,
+      Value<String> aiGenerationSnapshotId,
+      Value<String?> entityType,
+      Value<String?> entityRef,
+      Value<String> expectedResponseType,
+      Value<int> schemaVersion,
+      Value<bool> validationPassed,
+      Value<String> errorCodesJson,
+      Value<String?> redactedErrorSummary,
+      Value<bool> repairTriggered,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$StructuredOutputValidationEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $StructuredOutputValidationEventsTable> {
+  $$StructuredOutputValidationEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get aiGenerationSnapshotId => $composableBuilder(
+    column: $table.aiGenerationSnapshotId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityRef => $composableBuilder(
+    column: $table.entityRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get expectedResponseType => $composableBuilder(
+    column: $table.expectedResponseType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get schemaVersion => $composableBuilder(
+    column: $table.schemaVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get validationPassed => $composableBuilder(
+    column: $table.validationPassed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get errorCodesJson => $composableBuilder(
+    column: $table.errorCodesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get redactedErrorSummary => $composableBuilder(
+    column: $table.redactedErrorSummary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get repairTriggered => $composableBuilder(
+    column: $table.repairTriggered,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StructuredOutputValidationEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $StructuredOutputValidationEventsTable> {
+  $$StructuredOutputValidationEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get aiGenerationSnapshotId => $composableBuilder(
+    column: $table.aiGenerationSnapshotId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityRef => $composableBuilder(
+    column: $table.entityRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get expectedResponseType => $composableBuilder(
+    column: $table.expectedResponseType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get schemaVersion => $composableBuilder(
+    column: $table.schemaVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get validationPassed => $composableBuilder(
+    column: $table.validationPassed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get errorCodesJson => $composableBuilder(
+    column: $table.errorCodesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get redactedErrorSummary => $composableBuilder(
+    column: $table.redactedErrorSummary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get repairTriggered => $composableBuilder(
+    column: $table.repairTriggered,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StructuredOutputValidationEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StructuredOutputValidationEventsTable> {
+  $$StructuredOutputValidationEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get aiGenerationSnapshotId => $composableBuilder(
+    column: $table.aiGenerationSnapshotId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityRef =>
+      $composableBuilder(column: $table.entityRef, builder: (column) => column);
+
+  GeneratedColumn<String> get expectedResponseType => $composableBuilder(
+    column: $table.expectedResponseType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get schemaVersion => $composableBuilder(
+    column: $table.schemaVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get validationPassed => $composableBuilder(
+    column: $table.validationPassed,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get errorCodesJson => $composableBuilder(
+    column: $table.errorCodesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get redactedErrorSummary => $composableBuilder(
+    column: $table.redactedErrorSummary,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get repairTriggered => $composableBuilder(
+    column: $table.repairTriggered,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$StructuredOutputValidationEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StructuredOutputValidationEventsTable,
+          StructuredOutputValidationEvent,
+          $$StructuredOutputValidationEventsTableFilterComposer,
+          $$StructuredOutputValidationEventsTableOrderingComposer,
+          $$StructuredOutputValidationEventsTableAnnotationComposer,
+          $$StructuredOutputValidationEventsTableCreateCompanionBuilder,
+          $$StructuredOutputValidationEventsTableUpdateCompanionBuilder,
+          (
+            StructuredOutputValidationEvent,
+            BaseReferences<
+              _$AppDatabase,
+              $StructuredOutputValidationEventsTable,
+              StructuredOutputValidationEvent
+            >,
+          ),
+          StructuredOutputValidationEvent,
+          PrefetchHooks Function()
+        > {
+  $$StructuredOutputValidationEventsTableTableManager(
+    _$AppDatabase db,
+    $StructuredOutputValidationEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StructuredOutputValidationEventsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$StructuredOutputValidationEventsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$StructuredOutputValidationEventsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> aiGenerationSnapshotId = const Value.absent(),
+                Value<String?> entityType = const Value.absent(),
+                Value<String?> entityRef = const Value.absent(),
+                Value<String> expectedResponseType = const Value.absent(),
+                Value<int> schemaVersion = const Value.absent(),
+                Value<bool> validationPassed = const Value.absent(),
+                Value<String> errorCodesJson = const Value.absent(),
+                Value<String?> redactedErrorSummary = const Value.absent(),
+                Value<bool> repairTriggered = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StructuredOutputValidationEventsCompanion(
+                id: id,
+                aiGenerationSnapshotId: aiGenerationSnapshotId,
+                entityType: entityType,
+                entityRef: entityRef,
+                expectedResponseType: expectedResponseType,
+                schemaVersion: schemaVersion,
+                validationPassed: validationPassed,
+                errorCodesJson: errorCodesJson,
+                redactedErrorSummary: redactedErrorSummary,
+                repairTriggered: repairTriggered,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String aiGenerationSnapshotId,
+                Value<String?> entityType = const Value.absent(),
+                Value<String?> entityRef = const Value.absent(),
+                required String expectedResponseType,
+                required int schemaVersion,
+                required bool validationPassed,
+                Value<String> errorCodesJson = const Value.absent(),
+                Value<String?> redactedErrorSummary = const Value.absent(),
+                Value<bool> repairTriggered = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => StructuredOutputValidationEventsCompanion.insert(
+                id: id,
+                aiGenerationSnapshotId: aiGenerationSnapshotId,
+                entityType: entityType,
+                entityRef: entityRef,
+                expectedResponseType: expectedResponseType,
+                schemaVersion: schemaVersion,
+                validationPassed: validationPassed,
+                errorCodesJson: errorCodesJson,
+                redactedErrorSummary: redactedErrorSummary,
+                repairTriggered: repairTriggered,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StructuredOutputValidationEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StructuredOutputValidationEventsTable,
+      StructuredOutputValidationEvent,
+      $$StructuredOutputValidationEventsTableFilterComposer,
+      $$StructuredOutputValidationEventsTableOrderingComposer,
+      $$StructuredOutputValidationEventsTableAnnotationComposer,
+      $$StructuredOutputValidationEventsTableCreateCompanionBuilder,
+      $$StructuredOutputValidationEventsTableUpdateCompanionBuilder,
+      (
+        StructuredOutputValidationEvent,
+        BaseReferences<
+          _$AppDatabase,
+          $StructuredOutputValidationEventsTable,
+          StructuredOutputValidationEvent
+        >,
+      ),
+      StructuredOutputValidationEvent,
+      PrefetchHooks Function()
+    >;
+typedef $$AiConsentRecordsTableCreateCompanionBuilder =
+    AiConsentRecordsCompanion Function({
+      required String id,
+      required String consentType,
+      required String operationId,
+      required String providerId,
+      required String modelId,
+      required DateTime acceptedAt,
+      Value<String?> sourceEntityId,
+      Value<String?> mediaSessionIdsJson,
+      required String summaryText,
+      Value<DateTime?> revokedOrExpiredAt,
+      Value<int> rowid,
+    });
+typedef $$AiConsentRecordsTableUpdateCompanionBuilder =
+    AiConsentRecordsCompanion Function({
+      Value<String> id,
+      Value<String> consentType,
+      Value<String> operationId,
+      Value<String> providerId,
+      Value<String> modelId,
+      Value<DateTime> acceptedAt,
+      Value<String?> sourceEntityId,
+      Value<String?> mediaSessionIdsJson,
+      Value<String> summaryText,
+      Value<DateTime?> revokedOrExpiredAt,
+      Value<int> rowid,
+    });
+
+class $$AiConsentRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $AiConsentRecordsTable> {
+  $$AiConsentRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get consentType => $composableBuilder(
+    column: $table.consentType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerId => $composableBuilder(
+    column: $table.providerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modelId => $composableBuilder(
+    column: $table.modelId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get acceptedAt => $composableBuilder(
+    column: $table.acceptedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceEntityId => $composableBuilder(
+    column: $table.sourceEntityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mediaSessionIdsJson => $composableBuilder(
+    column: $table.mediaSessionIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summaryText => $composableBuilder(
+    column: $table.summaryText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get revokedOrExpiredAt => $composableBuilder(
+    column: $table.revokedOrExpiredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AiConsentRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AiConsentRecordsTable> {
+  $$AiConsentRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get consentType => $composableBuilder(
+    column: $table.consentType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerId => $composableBuilder(
+    column: $table.providerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modelId => $composableBuilder(
+    column: $table.modelId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get acceptedAt => $composableBuilder(
+    column: $table.acceptedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceEntityId => $composableBuilder(
+    column: $table.sourceEntityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mediaSessionIdsJson => $composableBuilder(
+    column: $table.mediaSessionIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summaryText => $composableBuilder(
+    column: $table.summaryText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get revokedOrExpiredAt => $composableBuilder(
+    column: $table.revokedOrExpiredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AiConsentRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AiConsentRecordsTable> {
+  $$AiConsentRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get consentType => $composableBuilder(
+    column: $table.consentType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get providerId => $composableBuilder(
+    column: $table.providerId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get modelId =>
+      $composableBuilder(column: $table.modelId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get acceptedAt => $composableBuilder(
+    column: $table.acceptedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceEntityId => $composableBuilder(
+    column: $table.sourceEntityId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mediaSessionIdsJson => $composableBuilder(
+    column: $table.mediaSessionIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get summaryText => $composableBuilder(
+    column: $table.summaryText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get revokedOrExpiredAt => $composableBuilder(
+    column: $table.revokedOrExpiredAt,
+    builder: (column) => column,
+  );
+}
+
+class $$AiConsentRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AiConsentRecordsTable,
+          AiConsentRecord,
+          $$AiConsentRecordsTableFilterComposer,
+          $$AiConsentRecordsTableOrderingComposer,
+          $$AiConsentRecordsTableAnnotationComposer,
+          $$AiConsentRecordsTableCreateCompanionBuilder,
+          $$AiConsentRecordsTableUpdateCompanionBuilder,
+          (
+            AiConsentRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $AiConsentRecordsTable,
+              AiConsentRecord
+            >,
+          ),
+          AiConsentRecord,
+          PrefetchHooks Function()
+        > {
+  $$AiConsentRecordsTableTableManager(
+    _$AppDatabase db,
+    $AiConsentRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AiConsentRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AiConsentRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AiConsentRecordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> consentType = const Value.absent(),
+                Value<String> operationId = const Value.absent(),
+                Value<String> providerId = const Value.absent(),
+                Value<String> modelId = const Value.absent(),
+                Value<DateTime> acceptedAt = const Value.absent(),
+                Value<String?> sourceEntityId = const Value.absent(),
+                Value<String?> mediaSessionIdsJson = const Value.absent(),
+                Value<String> summaryText = const Value.absent(),
+                Value<DateTime?> revokedOrExpiredAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AiConsentRecordsCompanion(
+                id: id,
+                consentType: consentType,
+                operationId: operationId,
+                providerId: providerId,
+                modelId: modelId,
+                acceptedAt: acceptedAt,
+                sourceEntityId: sourceEntityId,
+                mediaSessionIdsJson: mediaSessionIdsJson,
+                summaryText: summaryText,
+                revokedOrExpiredAt: revokedOrExpiredAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String consentType,
+                required String operationId,
+                required String providerId,
+                required String modelId,
+                required DateTime acceptedAt,
+                Value<String?> sourceEntityId = const Value.absent(),
+                Value<String?> mediaSessionIdsJson = const Value.absent(),
+                required String summaryText,
+                Value<DateTime?> revokedOrExpiredAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AiConsentRecordsCompanion.insert(
+                id: id,
+                consentType: consentType,
+                operationId: operationId,
+                providerId: providerId,
+                modelId: modelId,
+                acceptedAt: acceptedAt,
+                sourceEntityId: sourceEntityId,
+                mediaSessionIdsJson: mediaSessionIdsJson,
+                summaryText: summaryText,
+                revokedOrExpiredAt: revokedOrExpiredAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AiConsentRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AiConsentRecordsTable,
+      AiConsentRecord,
+      $$AiConsentRecordsTableFilterComposer,
+      $$AiConsentRecordsTableOrderingComposer,
+      $$AiConsentRecordsTableAnnotationComposer,
+      $$AiConsentRecordsTableCreateCompanionBuilder,
+      $$AiConsentRecordsTableUpdateCompanionBuilder,
+      (
+        AiConsentRecord,
+        BaseReferences<_$AppDatabase, $AiConsentRecordsTable, AiConsentRecord>,
+      ),
+      AiConsentRecord,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -47982,4 +53964,18 @@ class $AppDatabaseManager {
         _db,
         _db.progressMediaReminderSettings,
       );
+  $$ChatThreadsTableTableManager get chatThreads =>
+      $$ChatThreadsTableTableManager(_db, _db.chatThreads);
+  $$ChatMessagesTableTableManager get chatMessages =>
+      $$ChatMessagesTableTableManager(_db, _db.chatMessages);
+  $$AiGenerationSnapshotsTableTableManager get aiGenerationSnapshots =>
+      $$AiGenerationSnapshotsTableTableManager(_db, _db.aiGenerationSnapshots);
+  $$StructuredOutputValidationEventsTableTableManager
+  get structuredOutputValidationEvents =>
+      $$StructuredOutputValidationEventsTableTableManager(
+        _db,
+        _db.structuredOutputValidationEvents,
+      );
+  $$AiConsentRecordsTableTableManager get aiConsentRecords =>
+      $$AiConsentRecordsTableTableManager(_db, _db.aiConsentRecords);
 }

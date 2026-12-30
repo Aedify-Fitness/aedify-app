@@ -823,6 +823,26 @@ void main() {
       );
     });
 
+    testWidgets('AI fixtures are reachable only with diagnostics on', (
+      tester,
+    ) async {
+      for (final enabled in [false, true]) {
+        final router = await pumpApp(
+          tester: tester,
+          onboarding: OnboardingStatus.complete,
+          ai: AiAvailability.available,
+          draft: DraftGuard.clear,
+          flags: FeatureFlags(diagnosticsEnabled: enabled),
+        );
+        router.go(AppRoutes.aiFixtures().path);
+        await tester.pump();
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          enabled ? AppRoutes.aiFixtures().path : AppRoutes.home().path,
+        );
+      }
+    });
+
     testWidgets('diagnostics enabled allows diagnostics route', (tester) async {
       final router = await pumpApp(
         tester: tester,

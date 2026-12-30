@@ -1317,4 +1317,61 @@ class AppStrings {
       'Saved workouts can be viewed in your';
   static const historyTab = 'History';
   static const historyTabSuffix = 'tab.';
+
+  // AI infrastructure (M7): consent, cost, progress and failures.
+  static const aiConsentTitle = 'Before you send this';
+  static const aiConsentByokTerms =
+      'Aedify sends your request, and the profile and training details it '
+      'needs, straight to your AI provider using your own key. Your provider '
+      'may charge you and its privacy terms apply.';
+  static const aiConsentExternalImport =
+      'The text from the file you chose is sent to your AI provider to read '
+      'the plan. Aedify does not keep the file or its text.';
+  static const aiConsentImageImport =
+      'The images you chose are sent to your AI provider to read the plan. '
+      'Aedify does not keep them.';
+  static const aiConsentProgressMedia =
+      'The progress photos you chose are sent to your AI provider for this '
+      'one analysis. You will be asked again next time.';
+  static const aiConsentRepairCost =
+      'Trying to fix the answer makes another call to your AI provider, '
+      'which may cost more.';
+  static const aiConsentAccept = 'Agree and continue';
+  static const aiCostTitle = 'Check the cost';
+  static const aiCostUnknown =
+      'Aedify does not know the price of this model. Your provider will '
+      'charge your account for this request.';
+  static String aiCostEstimate(String amount) =>
+      'This request may cost up to $amount on your provider account.';
+  static const aiCostConfirm = 'Send request';
+  static const aiPhaseChecking = 'Checking your AI setup';
+  static const aiPhaseBuilding = 'Preparing your request';
+  static const aiPhaseSending = 'Waiting for your AI provider';
+  static const aiPhaseStreaming = 'Receiving the answer';
+  static const aiPhaseValidating = 'Checking the answer';
+  static const aiPhaseRepairing = 'Fixing the answer';
+  static const aiPhaseKeepOpen = 'This can take a few minutes.';
+  static const aiReviewReadyTitle = 'Ready to review';
+  static const aiReviewReadyBody = 'Nothing is saved until you choose to.';
+  static const aiSavedTitle = 'Saved';
+  static const aiNeedsInputTitle = 'More details needed';
+  static const aiFailedTitle = 'That did not work';
+  static const aiSetupTitle = 'Set up AI first';
+  static const aiCapabilityTitle = 'Choose another model';
+  static const aiCancelledTitle = 'Cancelled';
+  static const aiInvalidTitle = 'The answer was not usable';
+  static const aiOpenSettings = 'Open AI settings';
+  static const aiRepairAgain = 'Try to fix it again';
+  static const aiMissingProfile = 'Complete your profile first.';
+  static const aiMissingStrengthBasis =
+      'Add your bodyweight, a known max, or log a weighted workout so '
+      'strength loads can be estimated.';
+  static const aiMissingCandidates =
+      'No exercises match your equipment and limits. Update your profile, '
+      'then try again.';
+  static const aiFixturesTitle = 'AI fixtures';
+  static const aiFixturesBody =
+      'Runs the AI checks on canned answers. No network, key or personal '
+      'data is used.';
+  static const aiFixturesResult = 'Result';
 }

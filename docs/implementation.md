@@ -1,5 +1,31 @@
 # Aedify — Implementation Status
 
+## 2026-12-30 — M7 AI infrastructure
+
+**Completed** (tickets M7-001 to M7-010; started on the user's instruction, which replaces the earlier "Do not start M7" note)
+- `lib/ai/`: operation registry, instruction-set and reference loaders, prompt builder, candidate selection, output schemas, provider adapters (OpenAI, Anthropic, Gemini, fake), privacy guard, response validation, repair service, cost estimator and operation runner. It does not depend on features, app or Material.
+- `lib/core/validation/json_schema_validator.dart`: JSON Schema subset; unlisted fields are dropped.
+- `lib/features/ai_infrastructure/`: BYOK access, library candidate source, Drift consent store and run recorder, athlete-context reader, input service, operation controller, and the consent/progress/outcome panel and sheet.
+- Drift schema v26 (`ai_tables.dart`, `ai_run_dao.dart`): five tables and two indexes. Bundled assets: `assets/ai/`, `assets/reference/`.
+- Developer-only fixtures page at `AppRoutes.aiFixtures()`, behind the diagnostics flag.
+
+**Decisions to review**
+- The PRD gives no field lists for `program_update`, `deload_week` and `plateau_plan`; their schemas were defined from the PRD's rules.
+- Athlete context covers the last 4 weeks, at most 16 sessions. Free-text workout and set notes are excluded.
+- Runs with an unknown price, or an estimate over $0.10, ask first.
+- Repair lives in the operation controller; there is no separate repair provider.
+- Anthropic JSON output is requested through the prompt; validation is local for every provider.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean. All 2,539 host tests passed, run in four parts. Two parts passed first time (1,278 tests). The other two (1,261 tests) first had five failures and passed in full on rerun: two tests expected schema version 25 and now expect 26; one timed out while the machine slept; two hit a sqlite library load race between parallel runs.
+- Provider adapters were tested against fake HTTP responses only.
+- `pubspec.lock` in the working tree was missing 21 packages and broke the build before M7 work; the committed version was restored.
+
+**Not done / on hold**
+- No live-provider request with a real key. M2/M3 live checks and M6 physical-device checks remain on hold.
+- M7 was not run on a simulator, emulator or device.
+- Some selectable models are retired or have announced shutdown dates; the model list was not changed.
+
 ## 2026-12-30 — M6 Android emulator verification
 
 **Verification**
@@ -798,11 +824,11 @@
 
 | Field             | Value                                                                                                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Current milestone | **Profile max-lift analytics integration complete (2026-11-07).** Optional values now link to their actual catalogue exercises and appear as user-entered starting points. M6 remains approved; M7 remains unstarted. |
+| Current milestone | **M7 AI infrastructure implemented (2026-12-30)**, verified with host tests only. M6 remains approved. |
 | Implemented | Canonical bench/squat/deadlift links, schema-v22 data correction, reactive Starting strength cards, dated exercise-chart baselines and reliable clear/date-preserving profile saves. Temporary source selection loads the supplied 1,902-record catalogue through existing schema/checksum validation and Drift import; the normal iOS app confirms 1,902 saved source exercises. Home now shows live plateau/weekly-volume summaries and opens bodyweight entry plus progress capture. Measurement history/charts and ten-field entry, transactional profile/onboarding weight history, programme adherence, reviewed/sanitized native analytics CSV export, Android activity compatibility and M0 governance/traceability. Existing M0–M6 feature behavior remains accepted. |
 | Verification | Format checked 930 files; analysis clean; **2,048/2,048 host tests passed**, zero failures/skips (1m27s). Offline profile save→v21 migration/reopen→all three exercise analytics links passed on iOS/Android (13s/15s), zero Dart HTTP attempts; synthetic captures reviewed. Both normal app entrypoints restored/rebuilt; actual iOS metadata confirms schema v22 and 1,902 catalogue rows. |
 | Storage/platforms | Temporary bundled catalogue schema v1/version 2026.05.10+1; Firebase source retained behind a build flag. Database schema v22 corrects the three legacy profile strength-anchor exercise links and preserves values/dates; v21 manual measurement fields remain intact. Package versions are unchanged. Android uses FlutterFragmentActivity for installed-plugin compatibility. |
-| Next ticket | **Do not start M7.** M2/M3 live Firebase/real-key BYOK verification and M6 physical-device verification remain on hold by user instruction. The four screenshot-reported Home items are closed. |
+| Next ticket | Review M7, then M8. M2/M3 live Firebase/real-key BYOK verification and M6 physical-device verification remain on hold by user instruction. |
 | Governance | Private linked [implementation board](https://github.com/orgs/Aedify-Fitness/projects/1): 129 canonical tickets + 6 closure cards + 2 holds; 67 Done, 70 Todo, 0 In Progress. M0–M14 labels and 231 requirement occurrences are tracked. |
 | Evidence | [Profile max-lift analytics](profile-strength-baselines.md), [Bundled catalogue and restoration flag](bundled-exercise-library.md), [Home follow-up](home-feature-wiring.md), [M0–M6 gap closure](m0-m6-gap-closure.md), [governance and verification snapshot](governance/index.md), [M6 connected acceptance](m6-acceptance.md), [privacy exclusions](m6-privacy-exclusions.md), [deletion/recovery](m6-deletion.md). |
 

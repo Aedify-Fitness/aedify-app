@@ -8,6 +8,59 @@ import 'package:path/path.dart' as p;
 
 void main() {
   group('Migration', () {
+    test('v25 upgrade keeps data and adds the AI tables', () async {
+      final root = await Directory.systemTemp.createTemp('ai_v26_');
+      addTearDown(() => root.delete(recursive: true));
+      final file = File(p.join(root.path, 'fixture.sqlite'));
+      final original = AppDatabase(NativeDatabase(file));
+      final now = DateTime.utc(2026, 12, 30);
+      await original
+          .into(original.savedWorkouts)
+          .insert(
+            SavedWorkoutsCompanion.insert(
+              id: 'kept',
+              name: 'Kept',
+              source: 'custom',
+              creationMethod: 'manual',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      const tables = [
+        'chat_threads',
+        'chat_messages',
+        'ai_generation_snapshots',
+        'structured_output_validation_events',
+        'ai_consent_records',
+      ];
+      for (final table in tables) {
+        await original.customStatement('DROP TABLE $table');
+      }
+      await original.customStatement('PRAGMA user_version = 25');
+      await original.close();
+
+      final upgraded = AppDatabase(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      expect(
+        (await upgraded.select(upgraded.savedWorkouts).get()).single.id,
+        'kept',
+      );
+      for (final table in tables) {
+        expect(
+          await upgraded.customSelect('SELECT * FROM $table').get(),
+          isEmpty,
+        );
+      }
+      expect(
+        await upgraded
+            .customSelect(
+              "SELECT name FROM sqlite_master WHERE type = 'index' AND name "
+              "IN ('chat_messages_thread', 'structured_output_events_snapshot')",
+            )
+            .get(),
+        hasLength(2),
+      );
+    });
     test(
       'v24 upgrade keeps the reminder and leaves its time unset (08:00)',
       () async {
@@ -45,7 +98,7 @@ void main() {
         expect(row.remindAtMinutes, isNull);
         expect(
           (await upgraded.select(upgraded.schemaMigrationsLog).get()).any(
-            (m) => m.fromVersion == 24 && m.toVersion == 25,
+            (m) => m.fromVersion == 24 && m.toVersion == 26,
           ),
           isTrue,
         );
@@ -102,7 +155,7 @@ void main() {
         expect(row.demoMediaType, isNull);
         expect(
           (await upgraded.select(upgraded.schemaMigrationsLog).get()).any(
-            (m) => m.fromVersion == 23 && m.toVersion == 25,
+            (m) => m.fromVersion == 23 && m.toVersion == 26,
           ),
           isTrue,
         );
@@ -143,7 +196,7 @@ void main() {
         expect(row.isFavorite, isFalse);
         expect(
           (await upgraded.select(upgraded.schemaMigrationsLog).get()).any(
-            (m) => m.fromVersion == 22 && m.toVersion == 25,
+            (m) => m.fromVersion == 22 && m.toVersion == 26,
           ),
           isTrue,
         );
@@ -204,7 +257,7 @@ void main() {
         );
         expect(
           (await upgraded.select(upgraded.schemaMigrationsLog).get()).any(
-            (m) => m.fromVersion == 20 && m.toVersion == 25,
+            (m) => m.fromVersion == 20 && m.toVersion == 26,
           ),
           isTrue,
         );
@@ -299,7 +352,7 @@ void main() {
         final logs = await upgraded.select(upgraded.schemaMigrationsLog).get();
         expect(
           logs
-              .where((log) => log.fromVersion == 19 && log.toVersion == 25)
+              .where((log) => log.fromVersion == 19 && log.toVersion == 26)
               .length,
           1,
         );
@@ -415,11 +468,11 @@ void main() {
         expect(
           (await upgraded.customSelect('PRAGMA user_version').getSingle())
               .read<int>('user_version'),
-          25,
+          26,
         );
         final logs = await upgraded.select(upgraded.schemaMigrationsLog).get();
         expect(
-          logs.any((log) => log.fromVersion == 7 && log.toVersion == 25),
+          logs.any((log) => log.fromVersion == 7 && log.toVersion == 26),
           isTrue,
         );
       },
@@ -473,7 +526,7 @@ void main() {
           await upgraded.select(upgraded.workoutSessionExercises).get(),
           isEmpty,
         );
-        expect(upgraded.schemaVersion, 25);
+        expect(upgraded.schemaVersion, 26);
       },
     );
 
@@ -591,7 +644,7 @@ void main() {
       );
       final logs = await upgraded.select(upgraded.schemaMigrationsLog).get();
       expect(
-        logs.any((entry) => entry.fromVersion == 14 && entry.toVersion == 25),
+        logs.any((entry) => entry.fromVersion == 14 && entry.toVersion == 26),
         isTrue,
       );
       await upgraded.close();
@@ -620,7 +673,7 @@ void main() {
       final logRows = await db.select(db.schemaMigrationsLog).get();
       expect(logRows, isNotEmpty);
       expect(logRows.first.fromVersion, equals(0));
-      expect(logRows.first.toVersion, equals(25));
+      expect(logRows.first.toVersion, equals(26));
 
       db.close();
     });

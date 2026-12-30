@@ -1,3 +1,23 @@
+import 'package:aedify/ai/candidate_selection/ai_candidate_request.dart';
+import 'package:aedify/ai/candidate_selection/candidate_exercise_selector.dart';
+import 'package:aedify/ai/instruction_set/instruction_set_repository.dart';
+import 'package:aedify/ai/prompt_builder/prompt_builder.dart';
+import 'package:aedify/ai/providers/ai_provider.dart';
+import 'package:aedify/ai/providers/ai_provider_access.dart';
+import 'package:aedify/ai/providers/anthropic_provider.dart';
+import 'package:aedify/ai/providers/gemini_provider.dart';
+import 'package:aedify/ai/providers/openai_provider.dart';
+import 'package:aedify/ai/reference/reference_file_loader.dart';
+import 'package:aedify/ai/runner/ai_operation_runner.dart';
+import 'package:aedify/core/db/daos/ai_run_dao.dart';
+import 'package:aedify/features/ai_infrastructure/application/ai_operation_controller.dart';
+import 'package:aedify/features/ai_infrastructure/application/ai_operation_input_service.dart';
+import 'package:aedify/features/ai_infrastructure/application/ai_operation_state.dart';
+import 'package:aedify/features/ai_infrastructure/data/byok_ai_provider_access.dart';
+import 'package:aedify/features/ai_infrastructure/data/drift_ai_athlete_context_reader.dart';
+import 'package:aedify/features/ai_infrastructure/data/drift_ai_consent_store.dart';
+import 'package:aedify/features/ai_infrastructure/data/drift_ai_run_recorder.dart';
+import 'package:aedify/features/ai_infrastructure/data/library_ai_candidate_source.dart';
 import 'package:aedify/features/settings/data/provider_key_validator.dart';
 import 'package:aedify/features/settings/data/provider_capability_refresh_service.dart';
 import 'package:aedify/app/feature_flags/feature_flags.dart';
@@ -265,6 +285,69 @@ class AppProviders {
   static final aiAvailabilityProvider = Provider<AiAvailability>((ref) {
     return AiAvailability.missingKey;
   });
+
+  static final aiProviderRegistryProvider =
+      Provider<Map<AiProviderName, AiProvider>>((ref) {
+        // Plain Dio: a hidden retry could charge the user twice.
+        final dio = ref.read(dioClientProvider).dio;
+        return {
+          AiProviderName.openai: OpenAiProvider(dio),
+          AiProviderName.anthropic: AnthropicProvider(dio),
+          AiProviderName.google: GeminiProvider(dio),
+        };
+      });
+
+  static final aiProviderAccessProvider = Provider<AiProviderAccess>((ref) {
+    return ByokAiProviderAccess(
+      byok: ref.read(byokRepositoryProvider),
+      capabilities: ref.read(providerCapabilityRepositoryProvider),
+      network: ref.read(networkStatusProvider),
+      configs: ref.read(aiProviderConfigDaoProvider),
+      secureStorage: ref.read(secureStorageProvider),
+      providers: ref.read(aiProviderRegistryProvider),
+    );
+  });
+
+  static final promptBuilderProvider = Provider<PromptBuilder>((ref) {
+    return PromptBuilder(
+      instructions: InstructionSetRepository(),
+      references: ReferenceFileLoader(),
+    );
+  });
+
+  static final aiOperationRunnerProvider = Provider<AiOperationRunner>((ref) {
+    final dao = AiRunDao(ref.read(appDatabaseProvider));
+    return AiOperationRunner(
+      access: ref.read(aiProviderAccessProvider),
+      prompts: ref.read(promptBuilderProvider),
+      recorder: DriftAiRunRecorder(dao),
+      consents: DriftAiConsentStore(dao),
+    );
+  });
+
+  static final aiCandidateSourceProvider = Provider<AiCandidateSource>((ref) {
+    return LibraryAiCandidateSource(
+      ref.read(candidateExerciseQueryServiceProvider),
+    );
+  });
+
+  static final aiOperationInputServiceProvider =
+      Provider<AiOperationInputService>((ref) {
+        final source = ref.read(aiCandidateSourceProvider);
+        return AiOperationInputService(
+          athlete: DriftAiAthleteContextReader(
+            profiles: ref.read(profileRepositoryProvider),
+            database: ref.read(appDatabaseProvider),
+          ),
+          candidates: CandidateExerciseSelector(source: source),
+          source: source,
+        );
+      });
+
+  static final aiOperationControllerProvider =
+      NotifierProvider<AiOperationController, AiOperationState>(
+        AiOperationController.new,
+      );
 
   static final draftGuardProvider = Provider<DraftGuard>((ref) {
     return DraftGuard.clear;

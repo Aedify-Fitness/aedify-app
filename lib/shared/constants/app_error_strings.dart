@@ -182,4 +182,43 @@ class AppErrorStrings {
   // Programme builder
   static String programmeNotFoundWithId(String programmeId) =>
       'Programme not found: $programmeId';
+
+  // AI infrastructure
+  static const aiProviderNotConfigured =
+      'Set up an AI provider to use this feature.';
+  static const aiKeyMissing =
+      'Add your API key in AI settings to use this feature.';
+  static const aiKeyInvalid =
+      'Your provider rejected this API key. Check it in AI settings.';
+  static const aiCapabilityBlocked =
+      'Your chosen model cannot run this feature. Choose another model in AI settings.';
+  static const aiOffline =
+      'You are offline. Connect to the internet and retry.';
+  static const aiTimeout =
+      'Your AI provider took too long to answer. Try again.';
+  static const aiCancelled = 'Request cancelled. Nothing was saved.';
+  static const aiRateLimited =
+      'Your AI provider is limiting requests. Wait a moment, then try again.';
+  static const aiQuotaExceeded =
+      'Your AI provider account is out of credit or over its limit. Check billing with your provider.';
+  static const aiProviderUnavailable =
+      'Your AI provider is unavailable right now. Try again later.';
+  static const aiProviderRefusal =
+      'Your AI provider declined this request. Change the request and try again.';
+  static const aiInvalidResponse =
+      'Your AI provider sent an answer Aedify could not read. Nothing was saved.';
+  static const aiValidationFailed =
+      'The AI answer did not pass our checks. Nothing was saved.';
+  static const aiRepairFailed =
+      'Aedify could not fix the AI answer. Nothing was saved.';
+  static const aiPrivacyBlocked =
+      'This request was stopped to protect your private data. Nothing was sent.';
+  static const aiConsentRequired =
+      'Aedify needs your permission before sending this to your AI provider.';
+  static const aiPayloadTooLarge =
+      'This request is too large for your AI model. Shorten it and try again.';
+  static const aiUnsupportedSchema =
+      'The AI answer used a format this version of Aedify does not support.';
+  static const aiUnknown =
+      'The AI request failed. Nothing was saved. Try again.';
 }

@@ -1,5 +1,13 @@
 # Aedify — Changelog
 
+## 2026-12-30 — M7 AI infrastructure
+
+- **Added the shared AI layer** that later milestones build on: a registry of AI operations, prompt building from the bundled instruction set and reference files, exercise candidate selection, OpenAI/Anthropic/Gemini adapters using the user's own key, local validation of every answer, one automatic repair (plus one the user can ask for), consent, cost checks, cancellation and local run records.
+- **No new AI feature is visible yet.** The AI tab still says "coming soon"; generation, chat, import and physique screens belong to later milestones. A fixtures page, reachable only from developer diagnostics, runs the whole flow with made-up answers and no network.
+- **Database v26** adds chat threads, chat messages, generation snapshots, validation events and AI consent records. Existing data is unchanged.
+- **Privacy:** run records never hold raw prompts, raw answers or keys. Free-text workout and set notes are left out of prompts.
+- Not tested against live providers with real keys; that check stays on hold.
+
 ## 2026-12-30 — M6 Android emulator verification
 
 - All six M6 progress integration tests (photo, video, gallery, reminder, deletion, acceptance) passed on the Pixel 10 Pro/API 36 emulator. This is the first recorded Android run since the 2026-12-23 progress page redesign. No code changes.

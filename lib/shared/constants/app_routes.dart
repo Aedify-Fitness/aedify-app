@@ -57,6 +57,8 @@ class AppRoutes {
       AppRoutes._(path: '/ai-disabled', name: 'aiDisabled');
   factory AppRoutes.diagnostics() =>
       AppRoutes._(path: '/diagnostics', name: 'diagnostics');
+  factory AppRoutes.aiFixtures() =>
+      AppRoutes._(path: '/diagnostics/ai-fixtures', name: 'aiFixtures');
   factory AppRoutes.importImage() =>
       AppRoutes._(path: '/import-image', name: 'importImage');
   factory AppRoutes.draftBlocked() =>

@@ -94,6 +94,8 @@ flutter:
     - assets/svgs/bodymap/
     - assets/datasets/exercises/
     - assets/sounds/
+    - assets/ai/
+    - assets/reference/
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see

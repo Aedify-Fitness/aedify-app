@@ -1,3 +1,4 @@
+import 'package:aedify/features/ai_infrastructure/presentation/ai_fixtures_screen.dart';
 import 'package:aedify/features/settings/presentation/provider_capability_screen.dart';
 import 'package:aedify/app/bootstrap/app_bootstrap.dart';
 import 'package:aedify/app/guard/guard_state.dart';
@@ -153,7 +154,7 @@ class AppRouter {
         }
 
         if (!featureFlags.diagnosticsEnabled &&
-            location == AppRoutes.diagnostics().path) {
+            location.startsWith(AppRoutes.diagnostics().path)) {
           return AppRoutes.home().path;
         }
 
@@ -468,6 +469,11 @@ class AppRouter {
           path: AppRoutes.diagnostics().path,
           name: AppRoutes.diagnostics().name,
           builder: (context, state) => const DeveloperDiagnosticsScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.aiFixtures().path,
+          name: AppRoutes.aiFixtures().name,
+          builder: (context, state) => const AiFixturesScreen(),
         ),
         GoRoute(
           path: AppRoutes.aiDisabled().path,
