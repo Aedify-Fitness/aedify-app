@@ -587,6 +587,7 @@ abstract final class AppStatsTokens {
   static const double statTileVertical = AppSpacing.compact;
   static const double statTileHorizontal = AppSpacing.controlGap;
   static const double barChartHeight = 108;
+  static const double muscleFigureHeight = 192;
   static const double barGap = 5;
   static const double barTopRadius = 5;
   static const double barBottomRadius = AppSpacing.xxs;

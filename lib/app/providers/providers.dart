@@ -1,9 +1,32 @@
+import 'package:aedify/ai/candidate_selection/ai_candidate_request.dart';
+import 'package:aedify/ai/candidate_selection/candidate_exercise_selector.dart';
+import 'package:aedify/ai/instruction_set/instruction_set_repository.dart';
+import 'package:aedify/ai/prompt_builder/prompt_builder.dart';
+import 'package:aedify/ai/providers/ai_provider.dart';
+import 'package:aedify/ai/providers/ai_provider_access.dart';
+import 'package:aedify/ai/providers/anthropic_provider.dart';
+import 'package:aedify/ai/providers/gemini_provider.dart';
+import 'package:aedify/ai/providers/openai_provider.dart';
+import 'package:aedify/ai/reference/reference_file_loader.dart';
+import 'package:aedify/ai/runner/ai_operation_runner.dart';
+import 'package:aedify/core/db/daos/ai_run_dao.dart';
+import 'package:aedify/features/ai_infrastructure/application/reference_files_controller.dart';
+import 'package:aedify/features/ai_infrastructure/application/ai_operation_controller.dart';
+import 'package:aedify/features/ai_infrastructure/application/ai_operation_input_service.dart';
+import 'package:aedify/features/ai_infrastructure/application/ai_operation_state.dart';
+import 'package:aedify/features/ai_infrastructure/data/byok_ai_provider_access.dart';
+import 'package:aedify/features/ai_infrastructure/data/drift_ai_athlete_context_reader.dart';
+import 'package:aedify/features/ai_infrastructure/data/drift_ai_consent_store.dart';
+import 'package:aedify/features/ai_infrastructure/data/drift_ai_run_recorder.dart';
+import 'package:aedify/features/ai_infrastructure/data/library_ai_candidate_source.dart';
 import 'package:aedify/features/settings/data/provider_key_validator.dart';
 import 'package:aedify/features/settings/data/provider_capability_refresh_service.dart';
 import 'package:aedify/app/feature_flags/feature_flags.dart';
 import 'package:aedify/app/guard/guard_state.dart';
 import 'package:aedify/core/device/screen_awake.dart';
 import 'package:aedify/core/db/app_database.dart';
+import 'package:aedify/core/db/encryption/database_files.dart';
+import 'package:aedify/core/db/encryption/database_key_store.dart';
 import 'package:aedify/core/db/daos/ai_model_capability_dao.dart';
 import 'package:aedify/core/db/daos/ai_provider_config_dao.dart';
 import 'package:aedify/core/db/daos/app_settings_dao.dart';
@@ -66,9 +89,6 @@ import 'package:aedify/features/exercise_library/data/custom_exercise_media_stor
 import 'package:aedify/features/exercise_library/data/exercise_notes_repository.dart';
 import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_download_service.dart';
-import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_source.dart';
-import 'package:aedify/features/exercise_library/data/dataset/bundled_exercise_dataset_source.dart';
-import 'package:aedify/app/feature_flags/exercise_dataset_config.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_library_importer.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_video_playback_state.dart';
 import 'package:aedify/features/exercise_library/data/candidate_exercise_query_service.dart';
@@ -109,6 +129,7 @@ import 'package:aedify/features/workout_builder/application/load_workout_draft_u
 import 'package:aedify/features/workout_builder/application/save_workout_draft_use_case.dart';
 import 'package:aedify/features/workout_builder/application/set_type_options_use_case.dart';
 import 'package:aedify/shared/domain/warmup_set_policy.dart';
+import 'package:aedify/features/workout_execution/data/overload_history_reader.dart';
 import 'package:aedify/features/workout_execution/data/workout_session_repository.dart';
 import 'package:aedify/features/programmes/application/programme_builder_controller.dart';
 import 'package:aedify/features/programmes/application/programme_builder_mode.dart';
@@ -180,8 +201,15 @@ class AppProviders {
   });
 
   static final appDatabaseProvider = Provider<AppDatabase>((ref) {
-    return AppDatabase();
+    final database = AppDatabase(ref.read(databaseFilesProvider).executor());
+    // Closing repeats the error of a database that never opened.
+    ref.onDispose(() => database.close().ignore());
+    return database;
   });
+
+  static final databaseFilesProvider = Provider<DatabaseFiles>(
+    (ref) => DatabaseFiles(keyStore: DatabaseKeyStore()),
+  );
 
   static final secureStorageProvider = Provider<SecureStorageService>((ref) {
     return SecureStorageService();
@@ -266,6 +294,71 @@ class AppProviders {
     return AiAvailability.missingKey;
   });
 
+  static final aiProviderRegistryProvider =
+      Provider<Map<AiProviderName, AiProvider>>((ref) {
+        // Plain Dio: a hidden retry could charge the user twice.
+        final dio = ref.read(dioClientProvider).dio;
+        return {
+          AiProviderName.openai: OpenAiProvider(dio),
+          AiProviderName.anthropic: AnthropicProvider(dio),
+          AiProviderName.google: GeminiProvider(dio),
+        };
+      });
+
+  static final aiProviderAccessProvider = Provider<AiProviderAccess>((ref) {
+    return ByokAiProviderAccess(
+      byok: ref.read(byokRepositoryProvider),
+      capabilities: ref.read(providerCapabilityRepositoryProvider),
+      network: ref.read(networkStatusProvider),
+      configs: ref.read(aiProviderConfigDaoProvider),
+      secureStorage: ref.read(secureStorageProvider),
+      providers: ref.read(aiProviderRegistryProvider),
+    );
+  });
+
+  static final promptBuilderProvider = Provider<PromptBuilder>((ref) {
+    return PromptBuilder(
+      instructions: InstructionSetRepository(),
+      references: ReferenceFileLoader(),
+    );
+  });
+
+  static final aiOperationRunnerProvider = Provider<AiOperationRunner>((ref) {
+    final dao = AiRunDao(ref.read(appDatabaseProvider));
+    return AiOperationRunner(
+      access: ref.read(aiProviderAccessProvider),
+      prompts: ref.read(promptBuilderProvider),
+      recorder: DriftAiRunRecorder(dao),
+      consents: DriftAiConsentStore(dao),
+    );
+  });
+
+  static final aiCandidateSourceProvider = Provider<AiCandidateSource>((ref) {
+    return LibraryAiCandidateSource(
+      ref.read(candidateExerciseQueryServiceProvider),
+    );
+  });
+
+  static final aiOperationInputServiceProvider =
+      Provider<AiOperationInputService>((ref) {
+        final source = ref.read(aiCandidateSourceProvider);
+        return AiOperationInputService(
+          athlete: DriftAiAthleteContextReader(
+            profiles: ref.read(profileRepositoryProvider),
+            database: ref.read(appDatabaseProvider),
+          ),
+          candidates: CandidateExerciseSelector(source: source),
+          source: source,
+          excludedReferences: () =>
+              ref.read(ReferenceFilesController.provider.future),
+        );
+      });
+
+  static final aiOperationControllerProvider =
+      NotifierProvider<AiOperationController, AiOperationState>(
+        AiOperationController.new,
+      );
+
   static final draftGuardProvider = Provider<DraftGuard>((ref) {
     return DraftGuard.clear;
   });
@@ -294,17 +387,8 @@ class AppProviders {
     return FirebaseStorageClient();
   });
 
-  static final useBundledExerciseDatasetProvider = Provider<bool>(
-    (ref) => ExerciseDatasetConfig.useBundledExercises,
-  );
-
   static final exerciseDatasetDownloadServiceProvider =
-      Provider<ExerciseDatasetSource>((ref) {
-        if (ref.watch(useBundledExerciseDatasetProvider)) {
-          return BundledExerciseDatasetSource(
-            fileStore: ref.read(localFileStoreProvider),
-          );
-        }
+      Provider<ExerciseDatasetDownloadService>((ref) {
         return ExerciseDatasetDownloadService(
           authService: ref.read(firebaseAuthServiceProvider),
           storageClient: ref.read(firebaseStorageClientProvider),
@@ -719,6 +803,7 @@ class AppProviders {
           programmeRepository: ref.read(programmeRepositoryProvider),
           exerciseRepository: ref.read(exerciseRepositoryProvider),
           mapper: ref.read(workoutRunnerMapperProvider),
+          overloadHistory: OverloadHistoryReader(ref.read(appDatabaseProvider)),
         );
       });
 

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/programmes/application/programme_library_state.dart';
+import 'package:aedify/features/programmes/data/programme_repository.dart';
 import 'package:aedify/shared/constants/app_error_codes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/core/logging/app_logger.dart';
@@ -77,6 +78,48 @@ class ProgrammeLibraryController extends AsyncNotifier<ProgrammeLibraryState> {
       await programmesChanged();
     } catch (e) {
       _logger.error('activateProgramme — failure', error: e);
+    }
+  }
+
+  /// Marks a programme completed. An active one stays on Home until its
+  /// completion options are answered. Returns false when it failed.
+  Future<bool> markCompleted(String id) =>
+      _change('markCompleted', id, (repo) async {
+        await repo.completeProgramme(id, keepOnHome: true);
+      });
+
+  /// Closes the completion options: the programme is completed and nothing
+  /// is active.
+  Future<bool> dismissCompletion(String id) =>
+      _change('dismissCompletion', id, (repo) => repo.completeProgramme(id));
+
+  /// Schedules the same programme again from next Monday and activates it.
+  Future<bool> repeatProgramme(String id, {DateTime? now}) =>
+      _change('repeatProgramme', id, (repo) async {
+        final today = now ?? DateTime.now();
+        await repo.repeatProgramme(
+          id,
+          startDate: DateTime(
+            today.year,
+            today.month,
+            today.day + DateTime.daysPerWeek - today.weekday + 1,
+          ),
+        );
+      });
+
+  Future<bool> _change(
+    String name,
+    String id,
+    Future<void> Function(ProgrammeRepository repo) action,
+  ) async {
+    _logger.info('$name — id: $id');
+    try {
+      await action(ref.read(AppProviders.programmeRepositoryProvider));
+      await programmesChanged();
+      return true;
+    } catch (e) {
+      _logger.error('$name — failure', error: e);
+      return false;
     }
   }
 

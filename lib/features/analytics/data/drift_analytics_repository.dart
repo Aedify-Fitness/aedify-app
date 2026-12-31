@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/features/analytics/data/analytics_repository.dart';
 import 'package:aedify/features/analytics/domain/analytics_log_query.dart';
@@ -77,7 +80,9 @@ class DriftAnalyticsRepository implements AnalyticsRepository {
             sessions.status.equals('completed') &
                 logs.completed.equals(true) &
                 logs.skipped.equals(false) &
-                logs.setType.equals('working'),
+                (query.includeWarmups
+                    ? logs.setType.isIn(['working', 'warmup'])
+                    : logs.setType.equals('working')),
           )
           ..orderBy([
             OrderingTerm.asc(logs.performedAt),
@@ -119,6 +124,7 @@ class DriftAnalyticsRepository implements AnalyticsRepository {
             ? member.exerciseNameSnapshot
             : exercise?.name,
         sessionName: session.name,
+        muscleGroups: _muscles(exercise?.muscleGroupsJson),
         source:
             SessionSource.fromDb(session.source) ?? SessionSource.standalone,
         performedAt: log.performedAt,
@@ -162,6 +168,22 @@ class DriftAnalyticsRepository implements AnalyticsRepository {
       return null;
     }
     return week.weekType == WeekType.deload.dbValue;
+  }
+
+  /// Unknown labels and malformed metadata are skipped, never guessed.
+  static Set<BodymapBucket> _muscles(String? json) {
+    if (json == null) return const {};
+    try {
+      final labels = jsonDecode(json);
+      return labels is! List
+          ? const {}
+          : {
+              for (final bucket in BodymapBucket.values)
+                if (labels.contains(bucket.label)) bucket,
+            };
+    } on FormatException {
+      return const {};
+    }
   }
 
   static ExerciseModality? _modality(String? value) {

@@ -45,6 +45,18 @@ class ExerciseSearchController extends Notifier<ExerciseSearchState> {
 
   @override
   ExerciseSearchState build() {
+    // A newer dataset can arrive while the list is open.
+    ref.listen(
+      AppProviders.exerciseDatasetSyncControllerProvider.select(
+        (sync) => switch (sync.asData?.value) {
+          final value? when value.isSynced => value.libraryVersion,
+          _ => null,
+        },
+      ),
+      (previous, next) {
+        if (next != null && next != previous) reload();
+      },
+    );
     _loadInitial();
     return const ExerciseSearchState(
       filters: ExerciseFilterState(),

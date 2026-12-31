@@ -9,6 +9,7 @@ import 'package:aedify/core/firebase/firebase_storage_client.dart';
 import 'package:aedify/core/logging/app_logger.dart';
 import 'package:aedify/core/network/network_status.dart';
 import 'package:aedify/core/storage/local_file_store.dart';
+import 'package:aedify/features/exercise_library/application/exercise_dataset_sync_controller.dart';
 import 'package:aedify/features/exercise_library/application/exercise_dataset_sync_state.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_download_failure.dart';
 import 'package:aedify/features/exercise_library/data/dataset/exercise_dataset_download_result.dart';
@@ -32,6 +33,7 @@ class _StubStorageClient implements FirebaseStorageClient {
   Future<void> downloadToFile({
     required String remotePath,
     required String localPath,
+    void Function(double progress)? onProgress,
   }) async {}
 }
 
@@ -84,6 +86,7 @@ class _ControllableDownloadService extends ExerciseDatasetDownloadService {
         logger: AppLogger(),
       );
 
+  int downloads = 0;
   bool shouldThrowOnManifest = false;
   bool shouldThrowOnDownload = false;
   bool throwUnsupportedAppSchema = false;
@@ -107,7 +110,11 @@ class _ControllableDownloadService extends ExerciseDatasetDownloadService {
   }
 
   @override
-  Future<ExerciseDatasetDownloadResult> downloadActiveDataset() async {
+  Future<ExerciseDatasetDownloadResult> downloadActiveDataset({
+    void Function(double progress)? onProgress,
+  }) async {
+    downloads++;
+    onProgress?.call(0.42);
     if (throwUnsupportedAppSchema) {
       throw ExerciseDatasetDownloadFailure(
         code: ExerciseDatasetDownloadFailureCode.unsupportedAppSchema,
@@ -275,6 +282,24 @@ void main() {
         expect((await dao.getLibraryMeta())!.exerciseCount, 10);
       },
     );
+
+    test('the app loads exercises from Firebase', () {
+      final container = ProviderContainer(
+        overrides: [
+          AppProviders.firebaseAuthServiceProvider.overrideWithValue(
+            _StubAuthService(),
+          ),
+          AppProviders.firebaseStorageClientProvider.overrideWithValue(
+            _StubStorageClient(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      expect(
+        container.read(AppProviders.exerciseDatasetDownloadServiceProvider),
+        isA<ExerciseDatasetDownloadService>(),
+      );
+    });
 
     test('initial state is never synced when no local meta exists', () async {
       final container = createContainer(
@@ -535,5 +560,102 @@ void main() {
         expect(state.failure!.retryable, isTrue);
       },
     );
+
+    group('a saved library', () {
+      late ProviderContainer library;
+      Future<ExerciseDatasetSyncController> saved(String version) async {
+        await dao.upsertLibraryMeta(
+          LibraryMetaCompanion(
+            id: const Value('exercise_library'),
+            libraryVersion: Value(version),
+            schemaVersion: const Value(1),
+            exerciseCount: const Value(10),
+            syncStatus: Value(LibrarySyncStatus.synced.value),
+            source: const Value('test'),
+            createdAt: Value(DateTime(2026)),
+            updatedAt: Value(DateTime(2026)),
+          ),
+        );
+        final container = createContainer(
+          database: db,
+          networkStatus: networkStatus,
+          downloadService: downloadService,
+        );
+        addTearDown(container.dispose);
+        final controller = container.read(
+          AppProviders.exerciseDatasetSyncControllerProvider.notifier,
+        );
+        await controller.future;
+        library = container;
+        return controller;
+      }
+
+      Future<void> expectStillUsable(
+        ExerciseDatasetSyncController controller,
+      ) async {
+        final state = await controller.future;
+        expect(state.isSynced, isTrue);
+        expect(state.hasFailure, isFalse);
+        expect(state.exerciseCount, 10);
+        expect(
+          (await dao.getLibraryMeta())!.syncStatus,
+          LibrarySyncStatus.synced.value,
+        );
+      }
+
+      test('is not downloaded again while its version is current', () async {
+        final controller = await saved('v1');
+        expect(
+          await controller.checkForUpdates(),
+          ExerciseDatasetUpdateResult.upToDate,
+        );
+        expect(downloadService.downloads, 0);
+      });
+
+      test('downloads a newer version and survives a bad file', () async {
+        final controller = await saved('v0');
+        final percents = <int?>[];
+        library.listen(
+          AppProviders.exerciseDatasetSyncControllerProvider,
+          (_, next) => percents.add(next.asData?.value.downloadPercent),
+        );
+        // The stub's file does not exist, so the import step fails.
+        expect(
+          await controller.checkForUpdates(),
+          ExerciseDatasetUpdateResult.failed,
+        );
+        expect(downloadService.downloads, 1);
+        expect(percents, containsAllInOrder([0, 42]));
+        await expectStillUsable(controller);
+      });
+
+      test('stays usable when offline or when the check fails', () async {
+        final controller = await saved('v0');
+        networkStatus.online = false;
+        expect(await controller.refresh(), ExerciseDatasetUpdateResult.offline);
+        networkStatus.online = true;
+        downloadService.shouldThrowOnManifest = true;
+        expect(
+          await controller.checkForUpdates(),
+          ExerciseDatasetUpdateResult.failed,
+        );
+        await expectStillUsable(controller);
+      });
+
+      test('refresh downloads the same version again', () async {
+        final controller = await saved('v1');
+        await controller.refresh();
+        expect(downloadService.downloads, 1);
+        await expectStillUsable(controller);
+      });
+
+      test('launch looks for updates without waiting for them', () async {
+        final controller = await saved('v0');
+        await controller.initialize();
+        expect(downloadService.downloads, 0);
+        await controller.checkForUpdates();
+        expect(downloadService.downloads, 1);
+      });
+    });
   });
 }

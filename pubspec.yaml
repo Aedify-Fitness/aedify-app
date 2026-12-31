@@ -33,8 +33,7 @@ dependencies:
 
   flutter_riverpod: ^3.3.2
   drift: ^2.34.0
-  sqlite3_flutter_libs: ^0.6.0+eol
-  sqlcipher_flutter_libs: ^0.7.0+eol
+  sqlite3: ^3.3.3
   path_provider: ^2.1.6
   flutter_secure_storage: ^10.3.1
   shared_preferences: ^2.5.5
@@ -76,6 +75,13 @@ dev_dependencies:
   drift_dev: ^2.34.0
   build_runner: ^2.15.0
 
+# Builds the app against SQLCipher, so the database can be encrypted. This
+# replaces sqlcipher_flutter_libs, which is retired and does nothing.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
@@ -92,8 +98,9 @@ flutter:
     - assets/svgs/solid/
     - assets/svgs/outline/
     - assets/svgs/bodymap/
-    - assets/datasets/exercises/
     - assets/sounds/
+    - assets/ai/
+    - assets/reference/
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see

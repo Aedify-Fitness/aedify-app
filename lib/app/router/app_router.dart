@@ -1,3 +1,4 @@
+import 'package:aedify/features/ai_infrastructure/presentation/ai_fixtures_screen.dart';
 import 'package:aedify/features/settings/presentation/provider_capability_screen.dart';
 import 'package:aedify/app/bootstrap/app_bootstrap.dart';
 import 'package:aedify/app/guard/guard_state.dart';
@@ -17,6 +18,8 @@ import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:aedify/features/profile/presentation/profile_screen.dart';
 import 'package:aedify/features/settings/presentation/byok_settings_screen.dart';
+import 'package:aedify/features/notifications/presentation/training_reminders_screen.dart';
+import 'package:aedify/features/settings/presentation/reference_files_screen.dart';
 import 'package:aedify/features/settings/presentation/settings_screen.dart';
 import 'package:aedify/features/exercise_library/presentation/custom_exercise_editor_screen.dart';
 import 'package:aedify/features/exercise_library/presentation/exercise_library_screen.dart';
@@ -153,7 +156,7 @@ class AppRouter {
         }
 
         if (!featureFlags.diagnosticsEnabled &&
-            location == AppRoutes.diagnostics().path) {
+            location.startsWith(AppRoutes.diagnostics().path)) {
           return AppRoutes.home().path;
         }
 
@@ -470,6 +473,11 @@ class AppRouter {
           builder: (context, state) => const DeveloperDiagnosticsScreen(),
         ),
         GoRoute(
+          path: AppRoutes.aiFixtures().path,
+          name: AppRoutes.aiFixtures().name,
+          builder: (context, state) => const AiFixturesScreen(),
+        ),
+        GoRoute(
           path: AppRoutes.aiDisabled().path,
           name: AppRoutes.aiDisabled().name,
           builder: (context, state) =>
@@ -567,6 +575,16 @@ class AppRouter {
           name: AppRoutes.aiProviderSettings().name,
           redirect: (context, state) =>
               state.namedLocation(AppRoutes.byokSettings().name),
+        ),
+        GoRoute(
+          path: AppRoutes.trainingReminders().path,
+          name: AppRoutes.trainingReminders().name,
+          builder: (context, state) => const TrainingRemindersScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.referenceFiles().path,
+          name: AppRoutes.referenceFiles().name,
+          builder: (context, state) => const ReferenceFilesScreen(),
         ),
         GoRoute(
           path: AppRoutes.byokSettings().path,

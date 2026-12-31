@@ -1,3 +1,4 @@
+import 'package:aedify/features/bodymap/domain/bodymap_body.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_view_side.dart';
 import 'package:aedify/shared/constants/svg_assets_bodymap.dart';
@@ -51,10 +52,17 @@ class BodymapAssetContract {
     'neck': BodymapBucket.neck,
   };
 
-  static String assetPathForSide(BodymapViewSide side) {
-    return switch (side) {
-      BodymapViewSide.front => frontAssetPath,
-      BodymapViewSide.back => backAssetPath,
+  /// Both bodies use the same path ids, so the mappings above fit either.
+  static String assetPathForSide(
+    BodymapViewSide side, {
+    BodymapBody body = BodymapBody.male,
+  }) {
+    return switch ((side, body)) {
+      (BodymapViewSide.front, BodymapBody.male) => frontAssetPath,
+      (BodymapViewSide.back, BodymapBody.male) => backAssetPath,
+      (BodymapViewSide.front, BodymapBody.female) =>
+        BodymapSvgAssets.femaleFront,
+      (BodymapViewSide.back, BodymapBody.female) => BodymapSvgAssets.femaleBack,
     };
   }
 

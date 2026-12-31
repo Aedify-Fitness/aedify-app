@@ -196,6 +196,7 @@ class _ByokContent extends ConsumerWidget {
                 _ConfigRow(
                   config: config,
                   modelName: _modelName(state.providerOptions, config),
+                  modelRetired: _modelRetired(state.providerOptions, config),
                   onSetActive: () => controller.setActiveConfig(config.id),
                   onEdit: () => controller.updateDraft(
                     ByokEditDraft(
@@ -231,7 +232,7 @@ class _ByokContent extends ConsumerWidget {
             onSelected: (option) => controller.updateDraft(
               draft.copyWith(
                 providerName: option.providerName,
-                selectedModel: option.models.firstOrNull?.id,
+                selectedModel: option.cheapestModel?.id,
                 clearSelectedModel: option.models.isEmpty,
                 clearConfigId: draft.providerName != option.providerName,
                 clearApiKey: draft.providerName != option.providerName,
@@ -251,6 +252,17 @@ class _ByokContent extends ConsumerWidget {
             model: selectedModel,
             onPressed: selectedProvider == null ? null : chooseModel,
           ),
+        if (selectedProvider?.hasMoreCapableThan(selectedModel?.id) ??
+            false) ...[
+          const SizedBox(height: AppAccountTokens.fieldGap),
+          Text(
+            AppStrings.byokMoreCapableModelsHint,
+            style: AppTextStyles.labelSm.copyWith(
+              fontWeight: FontWeight.w400,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
         const SizedBox(height: AppAccountTokens.formGap),
         const _FieldLabel(AppStrings.apiKey),
         const SizedBox(height: AppAccountTokens.fieldGap),
@@ -330,6 +342,19 @@ class _ByokContent extends ConsumerWidget {
     );
   }
 
+  /// The provider is still offered but this saved model no longer is.
+  static bool _modelRetired(
+    List<ByokProviderOption> options,
+    ByokConfigViewData config,
+  ) {
+    final option = options
+        .where((o) => o.providerName == config.providerName)
+        .firstOrNull;
+    return option != null &&
+        config.selectedModel != null &&
+        !option.models.any((m) => m.id == config.selectedModel);
+  }
+
   static String? _modelName(
     List<ByokProviderOption> options,
     ByokConfigViewData config,
@@ -369,6 +394,7 @@ class _ConfigRow extends StatelessWidget {
   const _ConfigRow({
     required this.config,
     required this.modelName,
+    required this.modelRetired,
     required this.onSetActive,
     required this.onEdit,
     required this.onCapabilities,
@@ -377,6 +403,7 @@ class _ConfigRow extends StatelessWidget {
 
   final ByokConfigViewData config;
   final String? modelName;
+  final bool modelRetired;
   final VoidCallback onSetActive;
   final VoidCallback onEdit;
   final VoidCallback? onCapabilities;
@@ -440,6 +467,13 @@ class _ConfigRow extends StatelessWidget {
               ],
             ],
           ),
+          if (modelRetired) ...[
+            AppWhiteSpace.hSm,
+            const _InlineStatus(
+              message: AppStrings.byokModelRetired,
+              isError: true,
+            ),
+          ],
           AppWhiteSpace.hSm,
           Wrap(
             spacing: AppSpacing.sm,

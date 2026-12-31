@@ -1,4 +1,6 @@
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/core/db/app_database.dart';
+import 'package:drift/native.dart';
 import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
 import 'package:aedify/features/exercise_library/domain/custom_exercise_seed.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_view_data.dart';
@@ -103,6 +105,11 @@ void main() {
 
       container = ProviderContainer(
         overrides: [
+          AppProviders.appDatabaseProvider.overrideWith((ref) {
+            final db = AppDatabase(NativeDatabase.memory());
+            ref.onDispose(db.close);
+            return db;
+          }),
           AppProviders.exerciseRepositoryProvider.overrideWithValue(
             mockRepository,
           ),
@@ -180,6 +187,11 @@ void main() {
       mockRepository.shouldThrow = true;
       container = ProviderContainer(
         overrides: [
+          AppProviders.appDatabaseProvider.overrideWith((ref) {
+            final db = AppDatabase(NativeDatabase.memory());
+            ref.onDispose(db.close);
+            return db;
+          }),
           AppProviders.exerciseRepositoryProvider.overrideWithValue(
             mockRepository,
           ),

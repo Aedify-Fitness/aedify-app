@@ -1,3 +1,5 @@
+import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aedify/features/analytics/analytics_strings.dart';
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
 import 'package:aedify/features/analytics/domain/personal_record.dart';
@@ -253,14 +255,27 @@ class _KpiTile extends StatelessWidget {
 }
 
 /// Weekly volume: this/previous week tiles, bar chart and week-on-week change.
-class StatsWeeklyVolumeCard extends StatelessWidget {
+/// Warm-ups are left out unless the switch adds them.
+class StatsWeeklyVolumeCard extends ConsumerStatefulWidget {
   const StatsWeeklyVolumeCard({
     super.key,
     required this.data,
     required this.unit,
+    required this.range,
   });
   final AnalyticsViewData data;
   final PreferredUnit unit;
+  final AnalyticsRange range;
+
+  @override
+  ConsumerState<StatsWeeklyVolumeCard> createState() =>
+      _StatsWeeklyVolumeCardState();
+}
+
+class _StatsWeeklyVolumeCardState extends ConsumerState<StatsWeeklyVolumeCard> {
+  bool _warmups = false;
+
+  PreferredUnit get unit => widget.unit;
 
   String _value(double? kgReps) => kgReps == null || !kgReps.isFinite
       ? AppStrings.onboardingReviewEmptyValue
@@ -268,6 +283,14 @@ class StatsWeeklyVolumeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final total = _warmups
+        ? ref
+              .watch(AnalyticsViewProviders.totalWorkProvider(widget.range))
+              .asData
+              ?.value
+        : null;
+    final data = total ?? widget.data;
+    final warmups = total != null;
     final change = data.weekChangePercent;
     final weeks = data.weeklyVolume.length > AppStatsTokens.maxBars
         ? data.weeklyVolume.sublist(
@@ -348,7 +371,20 @@ class StatsWeeklyVolumeCard extends StatelessWidget {
               const ExcludeSemantics(child: _DeloadLegend()),
             ],
           ],
-          const SizedBox(height: AppStatsTokens.cardGap),
+          MergeSemantics(
+            child: Row(
+              children: [
+                const Expanded(
+                  child: AnalyticsCaption(StatsStrings.includeWarmups),
+                ),
+                Switch(
+                  key: const ValueKey('stats_include_warmups'),
+                  value: _warmups,
+                  onChanged: (value) => setState(() => _warmups = value),
+                ),
+              ],
+            ),
+          ),
           DecoratedBox(
             decoration: BoxDecoration(
               border: Border(
@@ -393,6 +429,7 @@ class StatsWeeklyVolumeCard extends StatelessWidget {
                         AnalyticsCaption(
                           StatsStrings.volumeComparison(
                             AnalyticsStrings.volumeComparison,
+                            warmups: warmups,
                           ),
                         ),
                       ],

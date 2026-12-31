@@ -689,11 +689,23 @@ class AppStrings {
 
   // Exercise dataset sync
   static const checkingForUpdates = 'Checking for updates...';
+  static String loadingExerciseLibrary(int percent) =>
+      'Loading exercise library… $percent%';
+  static const exerciseLibraryLoading =
+      'Library is loading — try again in a moment.';
+  static const settingsData = 'Data';
+  static const refreshExerciseLibrary = 'Refresh exercise library';
+  static const refreshExerciseLibraryHint =
+      'Download it again. Your own exercises stay as they are.';
+  static const exerciseLibraryRefreshed = 'Exercise library refreshed.';
+  static const exerciseLibraryRefreshOffline =
+      'You are offline. Your saved library still works.';
+  static const exerciseLibraryRefreshFailed =
+      'Could not refresh. Your saved library still works.';
+  static const exerciseLibraryAppUpdate =
+      'Update Aedify to get the newest exercise library.';
   static const downloadingUpdate = 'Downloading...';
   static const importingExercises = 'Importing exercises...';
-  static const exerciseLibraryLoadIncluded = 'Load exercises';
-  static const exerciseLibraryIncludedHint =
-      'Load the exercises included with the app. No internet connection is needed.';
 
   // Programme builder presentation
   static const programmeCreateTitle = 'New Programme';
@@ -1091,18 +1103,19 @@ class AppStrings {
 
   // BYOK provider and model display names
   static const byokProviderNameOpenAi = 'OpenAI';
-  static const byokModelGpt4o = 'GPT-4o';
-  static const byokModelGpt4oMini = 'GPT-4o mini';
-  static const byokModelO1 = 'o1';
-  static const byokModelO1Mini = 'o1-mini';
+  static const byokModelRetired =
+      'This model is no longer available. Edit this provider and choose another.';
+  static const byokModelGpt6Luna = 'GPT-6 Luna';
+  static const byokModelGpt62Sol = 'GPT-6.2 Sol';
+  static const byokModelGpt63Astra = 'GPT-6.3 Astra';
   static const byokProviderNameAnthropic = 'Anthropic';
   static const byokModelClaudeSonnet46 = 'Claude Sonnet 4.6';
   static const byokModelClaudeHaiku45 = 'Claude Haiku 4.5';
   static const byokModelClaudeOpus47 = 'Claude Opus 4.7';
   static const byokProviderNameGoogle = 'Google';
   static const byokProviderNameOther = 'Other supported';
-  static const byokModelGemini25Pro = 'Gemini 2.5 Pro';
-  static const byokModelGemini25Flash = 'Gemini 2.5 Flash';
+  static const byokModelGemini38Flash = 'Gemini 3.8 Flash';
+  static const byokModelGemini35FlashLite = 'Gemini 3.5 Flash-Lite';
 
   // Custom exercise validation
   static const customExerciseNameRequired = 'Name is required.';
@@ -1317,4 +1330,61 @@ class AppStrings {
       'Saved workouts can be viewed in your';
   static const historyTab = 'History';
   static const historyTabSuffix = 'tab.';
+
+  // AI infrastructure (M7): consent, cost, progress and failures.
+  static const aiConsentTitle = 'Before you send this';
+  static const aiConsentByokTerms =
+      'Aedify sends your request, and the profile and training details it '
+      'needs, straight to your AI provider using your own key. Your provider '
+      'may charge you and its privacy terms apply.';
+  static const aiConsentExternalImport =
+      'The text from the file you chose is sent to your AI provider to read '
+      'the plan. Aedify does not keep the file or its text.';
+  static const aiConsentImageImport =
+      'The images you chose are sent to your AI provider to read the plan. '
+      'Aedify does not keep them.';
+  static const aiConsentProgressMedia =
+      'The progress photos you chose are sent to your AI provider for this '
+      'one analysis. You will be asked again next time.';
+  static const aiConsentRepairCost =
+      'Trying to fix the answer makes another call to your AI provider, '
+      'which may cost more.';
+  static const aiConsentAccept = 'Agree and continue';
+  static const aiCostTitle = 'Check the cost';
+  static const aiCostUnknown =
+      'Aedify does not know the price of this model. Your provider will '
+      'charge your account for this request.';
+  static String aiCostEstimate(String amount) =>
+      'This request may cost up to $amount on your provider account.';
+  static const aiCostConfirm = 'Send request';
+  static const aiPhaseChecking = 'Checking your AI setup';
+  static const aiPhaseBuilding = 'Preparing your request';
+  static const aiPhaseSending = 'Waiting for your AI provider';
+  static const aiPhaseStreaming = 'Receiving the answer';
+  static const aiPhaseValidating = 'Checking the answer';
+  static const aiPhaseRepairing = 'Fixing the answer';
+  static const aiPhaseKeepOpen = 'This can take a few minutes.';
+  static const aiReviewReadyTitle = 'Ready to review';
+  static const aiReviewReadyBody = 'Nothing is saved until you choose to.';
+  static const aiSavedTitle = 'Saved';
+  static const aiNeedsInputTitle = 'More details needed';
+  static const aiFailedTitle = 'That did not work';
+  static const aiSetupTitle = 'Set up AI first';
+  static const aiCapabilityTitle = 'Choose another model';
+  static const aiCancelledTitle = 'Cancelled';
+  static const aiInvalidTitle = 'The answer was not usable';
+  static const aiOpenSettings = 'Open AI settings';
+  static const aiRepairAgain = 'Try to fix it again';
+  static const aiMissingProfile = 'Complete your profile first.';
+  static const aiMissingStrengthBasis =
+      'Add your bodyweight, a known max, or log a weighted workout so '
+      'strength loads can be estimated.';
+  static const aiMissingCandidates =
+      'No exercises match your equipment and limits. Update your profile, '
+      'then try again.';
+  static const aiFixturesTitle = 'AI fixtures';
+  static const aiFixturesBody =
+      'Runs the AI checks on canned answers. No network, key or personal '
+      'data is used.';
+  static const aiFixturesResult = 'Result';
 }

@@ -41,7 +41,7 @@ ProviderCapabilityViewData _capability({
   bool streaming = false,
 }) => ProviderCapabilityViewData(
   providerName: AiProviderName.openai,
-  modelName: 'gpt-4o',
+  modelName: 'gpt-6.2-sol',
   supportsTextInput: text,
   supportsImageInput: image,
   supportsJsonSchemaMode: json,
@@ -54,8 +54,8 @@ ProviderCapabilityViewData _capability({
 );
 
 const _option = ByokModelOption(
-  id: 'gpt-4o',
-  displayName: 'GPT-4o',
+  id: 'gpt-6.2-sol',
+  displayName: 'GPT-6.2 Sol',
   inputCostPer1kTokens: 0.0025,
   outputCostPer1kTokens: 0.01,
 );
@@ -64,7 +64,7 @@ const _validConfig = ByokConfigViewData(
   id: 'c1',
   providerName: AiProviderName.openai,
   displayName: null,
-  selectedModel: 'gpt-4o',
+  selectedModel: 'gpt-6.2-sol',
   hasKey: true,
   isActive: true,
   lastValidationStatus: ProviderValidationStatus.valid,
@@ -93,7 +93,7 @@ Future<void> _pump(
       child: const MaterialApp(
         home: ProviderCapabilityScreen(
           providerName: 'openai',
-          modelName: 'gpt-4o',
+          modelName: 'gpt-6.2-sol',
         ),
       ),
     ),
@@ -147,7 +147,7 @@ void main() {
     await _pump(tester, _capability());
 
     expect(find.text(AppStrings.providerCapabilityTitle), findsOneWidget);
-    expect(find.text('GPT-4o'), findsOneWidget);
+    expect(find.text('GPT-6.2 Sol'), findsOneWidget);
     expect(find.text(AppStrings.keyValid), findsOneWidget);
     expect(
       find.byKey(const ValueKey('provider-capability-cost')),

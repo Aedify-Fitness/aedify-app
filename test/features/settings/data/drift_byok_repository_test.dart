@@ -30,7 +30,7 @@ void main() {
       final configId = await repository.saveConfig(
         const ByokEditDraft(
           providerName: AiProviderName.openai,
-          selectedModel: 'gpt-4o',
+          selectedModel: 'gpt-6.2-sol',
           apiKey: 'sk-test-123',
           makeActive: true,
         ),
@@ -39,7 +39,7 @@ void main() {
       final configs = await repository.getConfigs();
       expect(configs.length, equals(1));
       expect(configs.first.providerName, equals(AiProviderName.openai));
-      expect(configs.first.selectedModel, equals('gpt-4o'));
+      expect(configs.first.selectedModel, equals('gpt-6.2-sol'));
       expect(configs.first.hasKey, isTrue);
 
       final hasKey = await secureStorage.hasProviderApiKey(configId);
@@ -147,10 +147,10 @@ void main() {
       (o) => o.providerName == AiProviderName.openai,
     );
     final modelIds = openAi.models.map((m) => m.id).toList();
-    expect(modelIds, contains('gpt-4o'));
-    expect(modelIds, contains('gpt-4o-mini'));
-    expect(modelIds, contains('o1'));
-    expect(modelIds, contains('o1-mini'));
+    expect(modelIds, contains('gpt-6.2-sol'));
+    expect(modelIds, contains('gpt-6-luna'));
+    expect(modelIds, contains('gpt-6.3-astra'));
+    expect(modelIds, contains('gpt-6-luna'));
     expect(modelIds, isNot(contains('gpt-4-turbo')));
     expect(modelIds, isNot(contains('gpt-3.5-turbo')));
   });
@@ -250,7 +250,7 @@ void main() {
       (o) => o.providerName == AiProviderName.google,
     );
     final modelIds = google.models.map((m) => m.id).toList();
-    expect(modelIds, contains('gemini-2.5-pro'));
-    expect(modelIds, contains('gemini-2.5-flash'));
+    expect(modelIds, contains('gemini-3.8-flash'));
+    expect(modelIds, contains('gemini-3.5-flash-lite'));
   });
 }

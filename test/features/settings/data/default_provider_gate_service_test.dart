@@ -91,7 +91,7 @@ class _MockNetworkStatus extends NetworkStatus {
 ByokConfigViewData _config({
   String id = 'test-config',
   AiProviderName providerName = AiProviderName.openai,
-  String? selectedModel = 'gpt-4o',
+  String? selectedModel = 'gpt-6.2-sol',
   bool hasKey = true,
 }) {
   return ByokConfigViewData(
@@ -110,7 +110,7 @@ void main() {
   group('DefaultProviderGateService', () {
     final textCapability = ProviderCapabilityViewData(
       providerName: AiProviderName.openai,
-      modelName: 'gpt-4o',
+      modelName: 'gpt-6.2-sol',
       supportsTextInput: true,
       supportsImageInput: false,
       supportsJsonSchemaMode: false,
@@ -123,7 +123,7 @@ void main() {
 
     final imageCapability = ProviderCapabilityViewData(
       providerName: AiProviderName.openai,
-      modelName: 'gpt-4o',
+      modelName: 'gpt-6.2-sol',
       supportsTextInput: true,
       supportsImageInput: true,
       supportsJsonSchemaMode: true,

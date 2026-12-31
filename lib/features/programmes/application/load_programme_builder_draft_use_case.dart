@@ -146,6 +146,24 @@ class LoadProgrammeBuilderDraftUseCase {
 
   Future<ProgrammeBuilderDraft> loadDuplicate(String programmeId) async {
     final draft = await loadForEdit(programmeId);
+    // Saving upserts by id, so a copy that kept the template ids would take
+    // the templates away from the original.
+    final templates = <String, ProgrammeBuilderTemplateDraft>{};
+    ProgrammeBuilderTemplateDraft fresh(ProgrammeBuilderTemplateDraft source) =>
+        templates.putIfAbsent(source.id, () => _copyTemplate(source));
+    final weeks = [
+      for (final week in draft.weeks ?? <ProgrammeBuilderWeekDraft>[])
+        week.copyWith(
+          id: const Uuid().v4(),
+          slots: [
+            for (final slot
+                in week.slots ?? <ProgrammeBuilderWorkoutSlotDraft>[])
+              slot.template == null
+                  ? slot
+                  : slot.copyWith(template: fresh(slot.template!)),
+          ],
+        ),
+    ];
     return draft.copyWith(
       id: const Uuid().v4(),
       name: '${draft.name} (Copy)',
@@ -153,14 +171,37 @@ class LoadProgrammeBuilderDraftUseCase {
         for (final block in draft.trainingBlocks)
           block.copyWith(id: const Uuid().v4()),
       ],
-      weeks: [
-        for (final week in draft.weeks ?? <ProgrammeBuilderWeekDraft>[])
-          week.copyWith(id: const Uuid().v4()),
+      weeks: weeks,
+      templates: [
+        for (final id in draft.templates ?? <String>[])
+          templates[id]?.id ?? const Uuid().v4(),
       ],
       source: WorkoutSource.manual,
       creationMethod: CreationMethod.manual,
       status: ProgramStatus.draft,
       active: false,
+    );
+  }
+
+  static ProgrammeBuilderTemplateDraft _copyTemplate(
+    ProgrammeBuilderTemplateDraft source,
+  ) {
+    const uuid = Uuid();
+    final groups = <String, String>{};
+    return source.copyWith(
+      id: uuid.v4(),
+      exercises: [
+        for (final exercise in source.exercises)
+          exercise.copyWith(
+            id: uuid.v4(),
+            supersetGroupId: exercise.supersetGroupId == null
+                ? null
+                : groups.putIfAbsent(exercise.supersetGroupId!, uuid.v4),
+            sets: [
+              for (final set in exercise.sets) set.copyWith(id: uuid.v4()),
+            ],
+          ),
+      ],
     );
   }
 

@@ -1,3 +1,4 @@
+import 'package:aedify/features/workout_builder/domain/set_arrangement.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/workout_builder/application/workout_builder_controller.dart';
 import 'package:aedify/features/workout_builder/application/workout_builder_state.dart';
@@ -209,6 +210,17 @@ class _WorkoutBuilderBodyState extends ConsumerState<_WorkoutBuilderBody>
   @override
   void removeSet(String exerciseId, String setId) =>
       _notifier.removeSet(exerciseDraftId: exerciseId, setId: setId);
+
+  @override
+  void arrangeSet(
+    String exerciseId,
+    String setId,
+    SetArrangement arrangement,
+  ) => _notifier.arrangeSet(
+    exerciseDraftId: exerciseId,
+    setId: setId,
+    arrangement: arrangement,
+  );
 
   @override
   Future<void> pickRest(WorkoutBuilderExerciseDraft exercise) async {

@@ -16,7 +16,7 @@ Date: 2026-11-06. Operational governance for the locked Aedify v1 plan. This dir
 
 The [locked Definition of Ready/Done](../../references/aedify-v1-build-ticket-backlog-v1.0/01-ticket-governance-and-template-v1.0.md) governs every ticket. Ready work identifies source requirements, dependencies, owning module, data/AI/privacy impacts, acceptance cases and scope exclusions. Done work supplies implemented behavior and actual test evidence, migration/rollback checks where needed and privacy checks for touched private paths.
 
-The board uses Todo, In Progress and Done. Future milestones stay Todo; M7 must remain unstarted under the user's current instruction. Done describes the implemented ticket plus its recorded automated evidence. A user-authorized verification hold is tracked separately and never represented as a passing test. Held live M2/M3 checks and physical M6 checks remain open until the user resumes them.
+The board uses Todo, In Progress and Done. Future milestones stay Todo. M7 was started on the user's instruction on 2026-12-30. Done describes the implemented ticket plus its recorded automated evidence. A user-authorized verification hold is tracked separately and never represented as a passing test. Held live M2/M3 checks and physical M6 checks remain open until the user resumes them.
 
 ## Change control and templates
 

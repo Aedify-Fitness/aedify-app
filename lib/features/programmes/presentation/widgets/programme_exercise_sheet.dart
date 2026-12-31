@@ -134,6 +134,12 @@ class ProgrammeExerciseSheet extends ConsumerWidget {
               ),
             );
           },
+          onArrange: (set, arrangement) => controller.arrangeTemplateSet(
+            templateId,
+            exercise.id,
+            set.id,
+            arrangement,
+          ),
           onRemove: (set) =>
               controller.removeTemplateSet(templateId, exercise.id, set.id),
           onAdd: () => controller.addTemplateSet(templateId, exercise.id),

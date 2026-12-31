@@ -24,6 +24,12 @@ class _FakeWorkoutHistoryRepository implements WorkoutHistoryRepository {
   }) async {}
 
   @override
+  Future<void> setSessionNotes({
+    required String sessionId,
+    required String notes,
+  }) async {}
+
+  @override
   Future<void> correctSession({
     required String sessionId,
     required List<WorkoutHistorySetCorrection> corrections,

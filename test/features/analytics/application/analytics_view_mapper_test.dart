@@ -1,3 +1,4 @@
+import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/analytics/application/analytics_view_mapper.dart';
 import 'package:aedify/features/analytics/domain/analytics_set_log.dart';
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
@@ -22,6 +23,7 @@ void main() {
     ExerciseLoggingType mode = ExerciseLoggingType.repsWeight,
     int? duration,
     bool? deload,
+    Set<BodymapBucket> muscles = const {},
   }) => AnalyticsSetLog(
     id: id,
     sessionId: session ?? id,
@@ -42,6 +44,7 @@ void main() {
     actualReps: reps,
     actualDurationSeconds: duration,
     isDeload: deload,
+    muscleGroups: muscles,
   );
   AnalyticsViewData map(
     List<AnalyticsSetLog> logs, {
@@ -100,6 +103,19 @@ void main() {
       expect(data.weeklyVolume, isEmpty);
     },
   );
+  test('counts sets per muscle in the visible range', () {
+    const both = {BodymapBucket.chest, BodymapBucket.triceps};
+    final data = map([
+      log('a', muscles: both),
+      log('b', muscles: {BodymapBucket.chest}),
+      log(
+        'old',
+        time: now.subtract(const Duration(days: 60)),
+        muscles: {BodymapBucket.back},
+      ),
+    ]);
+    expect(data.muscleSets, {BodymapBucket.chest: 2, BodymapBucket.triceps: 1});
+  });
   test('display range does not reset personal records', () {
     final data = map([
       log('old', time: now.subtract(const Duration(days: 60)), weight: 120),

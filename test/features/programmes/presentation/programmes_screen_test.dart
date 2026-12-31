@@ -212,6 +212,41 @@ void main() {
     );
   });
 
+  testWidgets('completed programmes are labelled and can only be repeated', (
+    tester,
+  ) async {
+    await _Harness.load(
+      tester,
+      items: [
+        ProgrammeListItem(
+          id: 'finished',
+          name: 'Old plan',
+          status: ProgramStatus.completed,
+          active: false,
+          weeksTotal: 2,
+          daysPerWeek: 3,
+          updatedAt: DateTime(2026),
+        ),
+        _Harness.inactive().last,
+      ],
+    );
+    expect(find.textContaining('${AppStrings.completed} · '), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('plan_program_menu_finished')));
+    await tester.pumpAndSettle();
+    expect(find.text(PlanStrings.repeatProgram), findsOneWidget);
+    expect(find.text(PlanStrings.duplicateProgram), findsOneWidget);
+    expect(find.text(PlanStrings.markCompleted), findsNothing);
+    expect(find.text(AppStrings.activateProgramme), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan_program_menu_inactive')));
+    await tester.pumpAndSettle();
+    expect(find.text(PlanStrings.repeatProgram), findsNothing);
+    await tester.tap(find.text(PlanStrings.markCompleted));
+    await tester.pumpAndSettle();
+    expect(find.text(PlanStrings.markCompletedTitle), findsOneWidget);
+  });
+
   testWidgets('Saved workouts tab shows the saved workout library', (
     tester,
   ) async {

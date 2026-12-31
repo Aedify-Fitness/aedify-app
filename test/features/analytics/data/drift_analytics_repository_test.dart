@@ -1,3 +1,4 @@
+import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'dart:async';
 
 import 'package:aedify/app/providers/providers.dart';
@@ -514,6 +515,43 @@ void main() {
         await container.read(source.future);
         expect(container.read(provider).requireValue.current, isEmpty);
       },
+    );
+  });
+
+  test('warm-ups count only when total work asks for them', () async {
+    await seed('work');
+    await seed('warm', setType: 'warmup', weight: 40);
+    await seed('skipped', setType: 'warmup', skipped: true);
+    final working = await repository.loadCompletedWorkingSets();
+    final total = await repository.loadCompletedWorkingSets(
+      query: const AnalyticsLogQuery(includeWarmups: true),
+    );
+    expect(working.map((log) => log.id), ['set-work']);
+    expect(
+      total.map((log) => log.id),
+      unorderedEquals(['set-work', 'set-warm']),
+    );
+  });
+
+  test('muscles come from the catalogue and skip unknown labels', () async {
+    await (db.update(db.exercises)..where((row) => row.id.equals(1))).write(
+      const ExercisesCompanion(
+        muscleGroupsJson: Value('["Chest","Triceps","Wings"]'),
+      ),
+    );
+    await seed('known');
+    await seed('custom', exerciseId: -1);
+    await (db.update(db.exercises)..where((row) => row.id.equals(-1))).write(
+      const ExercisesCompanion(muscleGroupsJson: Value('not json')),
+    );
+    final logs = await repository.loadCompletedWorkingSets();
+    expect(logs.firstWhere((log) => log.exerciseId == 1).muscleGroups, {
+      BodymapBucket.chest,
+      BodymapBucket.triceps,
+    });
+    expect(
+      logs.firstWhere((log) => log.exerciseId == -1).muscleGroups,
+      isEmpty,
     );
   });
 

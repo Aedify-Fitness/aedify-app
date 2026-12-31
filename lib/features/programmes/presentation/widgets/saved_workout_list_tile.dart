@@ -12,7 +12,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 /// Actions offered from a saved workout card's options menu.
-enum SavedWorkoutCardAction { favourite, edit, archive, restore, delete }
+enum SavedWorkoutCardAction {
+  favourite,
+  edit,
+  duplicate,
+  archive,
+  restore,
+  delete,
+}
 
 /// v2 saved workout card: name, focus tag, meta line and muscle chips.
 ///
@@ -206,6 +213,10 @@ class _CardMenu extends StatelessWidget {
         const PopupMenuItem(
           value: SavedWorkoutCardAction.edit,
           child: Text(AppStrings.editWorkout),
+        ),
+        const PopupMenuItem(
+          value: SavedWorkoutCardAction.duplicate,
+          child: Text(PlanStrings.duplicateWorkout),
         ),
         if (item.isArchived)
           const PopupMenuItem(

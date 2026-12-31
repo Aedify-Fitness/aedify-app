@@ -57,6 +57,8 @@ class AppRoutes {
       AppRoutes._(path: '/ai-disabled', name: 'aiDisabled');
   factory AppRoutes.diagnostics() =>
       AppRoutes._(path: '/diagnostics', name: 'diagnostics');
+  factory AppRoutes.aiFixtures() =>
+      AppRoutes._(path: '/diagnostics/ai-fixtures', name: 'aiFixtures');
   factory AppRoutes.importImage() =>
       AppRoutes._(path: '/import-image', name: 'importImage');
   factory AppRoutes.draftBlocked() =>
@@ -80,6 +82,10 @@ class AppRoutes {
     path: '/settings/byok/capabilities/:provider/:model',
     name: 'providerCapabilities',
   );
+  factory AppRoutes.trainingReminders() =>
+      AppRoutes._(path: '/settings/reminders', name: 'trainingReminders');
+  factory AppRoutes.referenceFiles() =>
+      AppRoutes._(path: '/settings/reference-files', name: 'referenceFiles');
   factory AppRoutes.byokSettings() =>
       AppRoutes._(path: '/settings/byok', name: 'byokSettings');
   factory AppRoutes.workoutBuilderCreate() =>

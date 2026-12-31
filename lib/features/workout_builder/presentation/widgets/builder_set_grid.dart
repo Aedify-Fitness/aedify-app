@@ -1,3 +1,8 @@
+import 'package:aedify/features/workout_builder/domain/set_arrangement.dart';
+import 'package:aedify/features/workout_builder/domain/warmup_load_estimator.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
+import 'package:aedify/shared/constants/svg_assets_outlined.dart';
+import 'package:go_router/go_router.dart';
 import 'package:aedify/features/workout_builder/domain/set_prescription_draft.dart';
 import 'package:aedify/features/workout_builder/presentation/workout_builder_strings.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
@@ -155,6 +160,7 @@ class BuilderSetGrid extends StatelessWidget {
     this.unit = PreferredUnit.metric,
     required this.onUpdate,
     required this.onRemove,
+    required this.onArrange,
     required this.onAdd,
     required this.onRest,
   });
@@ -166,6 +172,8 @@ class BuilderSetGrid extends StatelessWidget {
   final PreferredUnit unit;
   final ValueChanged<SetPrescriptionDraft> onUpdate;
   final ValueChanged<SetPrescriptionDraft> onRemove;
+  final void Function(SetPrescriptionDraft set, SetArrangement arrangement)
+  onArrange;
   final VoidCallback onAdd;
   final VoidCallback onRest;
 
@@ -231,12 +239,20 @@ class BuilderSetGrid extends StatelessWidget {
               unit: unit,
               onUpdate: onUpdate,
               onRemove: () => onRemove(set),
+              onArrange: (arrangement) => onArrange(set, arrangement),
+              isFirst: set.id == sets.first.id,
+              isLast: set.id == sets.last.id,
+              estimatedWarmupKg: WarmupLoadEstimator.estimate(
+                sets,
+                set.id,
+                unit,
+              ),
             ),
           ),
         if (sets.isNotEmpty) ...[
           AppWhiteSpace.hXs,
           Text(
-            WorkoutBuilderStrings.swipeToRemoveSet,
+            WorkoutBuilderStrings.setHint,
             style: AppTextStyles.labelSm.copyWith(
               fontSize: AppFontSizes.xs,
               fontWeight: FontWeight.w400,
@@ -307,6 +323,10 @@ class _SetRow extends StatefulWidget {
     required this.unit,
     required this.onUpdate,
     required this.onRemove,
+    required this.onArrange,
+    required this.isFirst,
+    required this.isLast,
+    required this.estimatedWarmupKg,
   });
 
   final SetPrescriptionDraft set;
@@ -315,6 +335,12 @@ class _SetRow extends StatefulWidget {
   final PreferredUnit unit;
   final ValueChanged<SetPrescriptionDraft> onUpdate;
   final VoidCallback onRemove;
+  final ValueChanged<SetArrangement> onArrange;
+  final bool isFirst;
+  final bool isLast;
+
+  /// Null when the set isn't a warm-up or there's nothing to estimate from.
+  final double? estimatedWarmupKg;
 
   @override
   State<_SetRow> createState() => _SetRowState();
@@ -403,6 +429,70 @@ class _SetRowState extends State<_SetRow> {
     _current = next;
     widget.onUpdate(next);
   }
+
+  void _apply(SetPrescriptionDraft next) {
+    _current = next;
+    widget.onUpdate(next);
+  }
+
+  Future<void> _editNote() async {
+    final note = await _SetNoteDialog.show(context, _current.note);
+    if (note == null || !mounted) return;
+    final text = note.trim();
+    _apply(text.isEmpty ? _current.clearNote() : _current.copyWith(note: text));
+  }
+
+  bool get _hasWeight =>
+      widget.loggingType == ExerciseLoggingType.repsWeight ||
+      widget.loggingType == ExerciseLoggingType.durationWeight;
+
+  List<PopupMenuEntry<VoidCallback>> _options(BuildContext context) => [
+    PopupMenuItem(
+      value: () => widget.onArrange(SetArrangement.duplicate),
+      child: const Text(WorkoutBuilderStrings.duplicateSet),
+    ),
+    PopupMenuItem(
+      value: () => widget.onArrange(SetArrangement.insertBelow),
+      child: const Text(WorkoutBuilderStrings.insertSet),
+    ),
+    if (!widget.isFirst)
+      PopupMenuItem(
+        value: () => widget.onArrange(SetArrangement.moveUp),
+        child: const Text(WorkoutBuilderStrings.moveUp),
+      ),
+    if (!widget.isLast)
+      PopupMenuItem(
+        value: () => widget.onArrange(SetArrangement.moveDown),
+        child: const Text(WorkoutBuilderStrings.moveDown),
+      ),
+    if (widget.set.setType == SetType.warmup && _hasWeight)
+      PopupMenuItem(
+        enabled: widget.estimatedWarmupKg != null,
+        value: () => _apply(
+          _current.copyWith(prescribedWeightKg: widget.estimatedWarmupKg),
+        ),
+        child: Text(
+          widget.estimatedWarmupKg == null
+              ? WorkoutBuilderStrings.estimateWarmupUnavailable
+              : WorkoutBuilderStrings.estimateWarmup,
+        ),
+      ),
+    PopupMenuItem(
+      value: _editNote,
+      child: Text(
+        widget.set.note == null
+            ? WorkoutBuilderStrings.addSetNote
+            : WorkoutBuilderStrings.editSetNote,
+      ),
+    ),
+    PopupMenuItem(
+      value: widget.onRemove,
+      child: Text(
+        AppStrings.removeSet,
+        style: AppTextStyles.bodyMd.copyWith(color: context.colorScheme.error),
+      ),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -498,20 +588,107 @@ class _SetRowState extends State<_SetRow> {
             ),
           ),
         ),
-        child: _GridRow(
-          leading: Text(
-            widget.label,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.bodyMd.copyWith(
-              fontWeight: FontWeight.w600,
-              color: context.colorScheme.onSurface,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _GridRow(
+              leading: PopupMenuButton<VoidCallback>(
+                key: ValueKey('builder_set_menu_$id'),
+                tooltip: WorkoutBuilderStrings.setOptions(number),
+                padding: EdgeInsets.zero,
+                popUpAnimationStyle: MediaQuery.disableAnimationsOf(context)
+                    ? AnimationStyle.noAnimation
+                    : null,
+                onSelected: (action) => action(),
+                itemBuilder: _options,
+                child: SizedBox(
+                  height: AppBuilderTokens.gridField,
+                  child: Center(
+                    child: Text(
+                      widget.label,
+                      style: AppTextStyles.bodyMd.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: context.colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              cells: cells,
             ),
-          ),
-          cells: cells,
+            if (set.note case final note?)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: AppBuilderTokens.setColumn + AppBuilderTokens.gridGap,
+                  top: AppSpacing.xs,
+                ),
+                child: Text(
+                  note,
+                  style: AppTextStyles.labelSm.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// Asks for a set's note. Returns null on Cancel and '' to clear it.
+class _SetNoteDialog extends StatefulWidget {
+  const _SetNoteDialog({required this.note});
+
+  final String? note;
+
+  static Future<String?> show(BuildContext context, String? note) =>
+      showDialog<String>(
+        context: context,
+        builder: (_) => _SetNoteDialog(note: note),
+      );
+
+  @override
+  State<_SetNoteDialog> createState() => _SetNoteDialogState();
+}
+
+class _SetNoteDialogState extends State<_SetNoteDialog> {
+  static const _maxLength = 200;
+  late final _controller = TextEditingController(text: widget.note);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppDialog(
+    icon: OutlinedSvgAssets.pencilSquare,
+    title: WorkoutBuilderStrings.setNoteTitle,
+    message: WorkoutBuilderStrings.setNoteMessage,
+    body: TextField(
+      key: const ValueKey('builder_set_note_field'),
+      controller: _controller,
+      autofocus: true,
+      maxLength: _maxLength,
+      minLines: 1,
+      maxLines: 3,
+      decoration: const InputDecoration(
+        hintText: WorkoutBuilderStrings.setNoteHint,
+      ),
+    ),
+    actions: [
+      AppDialogAction(
+        key: const ValueKey('builder_set_note_save'),
+        label: AppStrings.save,
+        style: AppDialogActionStyle.primary,
+        onPressed: () => context.pop(_controller.text),
+      ),
+      AppDialogAction(label: AppStrings.cancel, onPressed: () => context.pop()),
+    ],
+  );
 }
 
 class _TypeCell extends StatelessWidget {

@@ -25,7 +25,19 @@ abstract final class WorkoutBuilderStrings {
   static const dragToReorder = 'Drag to reorder';
   static const moveUp = 'Move up';
   static const moveDown = 'Move down';
-  static const swipeToRemoveSet = 'Swipe a set left to remove it.';
+  static const setHint =
+      'Tap a set number for more options. Swipe left to remove.';
+  static const duplicateSet = 'Duplicate set';
+  static const insertSet = 'Insert set below';
+  static const addSetNote = 'Add note';
+  static const editSetNote = 'Edit note';
+  static const setNoteTitle = 'Set note';
+  static const setNoteHint = 'e.g. pause at the bottom';
+  static const setNoteMessage = 'You’ll see it when you do this set.';
+  static const estimateWarmup = 'Estimate warm-up weight';
+  static const estimateWarmupUnavailable =
+      'Add a weight to a working set to estimate this';
+  static String setOptions(int number) => 'Set $number options';
   static const supersetIntro =
       'Pick two or more exercises to do back to back. You rest once, after the last one.';
   static const supersetSettings = 'Superset settings';

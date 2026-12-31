@@ -52,6 +52,7 @@ class NativeDatasetStorageFixture implements FirebaseStorageClient {
   Future<void> downloadToFile({
     required String remotePath,
     required String localPath,
+    void Function(double progress)? onProgress,
   }) async {
     downloadCount++;
     await File(localPath).writeAsString(dataset);

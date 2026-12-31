@@ -1,4 +1,5 @@
 import 'package:aedify/features/bodymap/data/bodymap_asset_contract.dart';
+import 'package:aedify/features/bodymap/domain/bodymap_body.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_view_side.dart';
 import 'package:aedify/features/bodymap/presentation/widgets/bodymap_hit_regions.dart';
@@ -48,6 +49,7 @@ class BodymapFigure extends StatefulWidget {
   const BodymapFigure({
     super.key,
     required this.side,
+    this.body = BodymapBody.male,
     this.primary = const {},
     this.secondary = const {},
     this.width,
@@ -60,6 +62,7 @@ class BodymapFigure extends StatefulWidget {
   static const double idleStrokeOpacity = 0.45;
 
   final BodymapViewSide side;
+  final BodymapBody body;
   final Set<BodymapBucket> primary;
   final Set<BodymapBucket> secondary;
   final double? width;
@@ -148,11 +151,16 @@ class _BodymapFigureState extends State<BodymapFigure> {
   @override
   void didUpdateWidget(BodymapFigure oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.side != widget.side) _svg = _load();
+    if (oldWidget.side != widget.side || oldWidget.body != widget.body) {
+      _svg = _load();
+    }
   }
 
   Future<String> _load() {
-    final path = BodymapAssetContract.assetPathForSide(widget.side);
+    final path = BodymapAssetContract.assetPathForSide(
+      widget.side,
+      body: widget.body,
+    );
     if (_loaded[path] case final svg?) return SynchronousFuture(svg);
     return DefaultAssetBundle.of(
       context,
@@ -186,7 +194,10 @@ class _BodymapFigureState extends State<BodymapFigure> {
             );
             final onTap = widget.onTap;
             if (onTap == null) return picture;
-            final path = BodymapAssetContract.assetPathForSide(widget.side);
+            final path = BodymapAssetContract.assetPathForSide(
+              widget.side,
+              body: widget.body,
+            );
             final regions = _regions[path] ??= BodymapHitRegions.parse(
               svg,
               BodymapAssetContract.mappingForSide(widget.side),

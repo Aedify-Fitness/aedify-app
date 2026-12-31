@@ -31,6 +31,13 @@ abstract final class HomeStrings {
   static String daySemantics(String date, String state) => '$date, $state';
 
   // First run.
+  static const programFinished = 'Program finished';
+  static String finishedTitle(String name) => 'You finished $name';
+  static const finishedMessage = 'Nice work. What would you like to do next?';
+  static const repeatProgram = 'Repeat from next week';
+  static const chooseAnother = 'Choose another';
+  static const notNow = 'Not now';
+  static String startsOn(String date) => 'Your program starts $date.';
   static const welcome = 'Welcome to Aedify';
   static const firstSessionTitle = "Let's log your first session";
   static const startHere = 'Start here';

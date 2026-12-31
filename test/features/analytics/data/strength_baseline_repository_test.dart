@@ -68,11 +68,11 @@ void main() {
   });
   tearDown(() => db.close());
 
-  test('canonical identities match the unchanged bundled catalogue', () async {
+  test('canonical identities match the published catalogue', () async {
     final json =
         jsonDecode(
               await File(
-                'assets/datasets/exercises/exercises.json',
+                'test/fixtures/exercise_library/catalogue/exercises.json',
               ).readAsString(),
             )
             as Map<String, dynamic>;
@@ -265,7 +265,7 @@ void main() {
         expect(await fixture.select(fixture.setLogs).get(), isEmpty);
         expect(
           (await fixture.select(fixture.schemaMigrationsLog).get()).where(
-            (m) => m.fromVersion == 21 && m.toVersion == 25,
+            (m) => m.fromVersion == 21 && m.toVersion == 26,
           ),
           hasLength(1),
         );

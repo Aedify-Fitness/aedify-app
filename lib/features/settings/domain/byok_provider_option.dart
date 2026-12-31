@@ -15,4 +15,21 @@ class ByokProviderOption {
   final String displayName;
   final String description;
   final List<ByokModelOption> models;
+
+  /// Whether [modelId] is the low-cost default while pricier, more capable
+  /// models are on offer.
+  bool hasMoreCapableThan(String? modelId) =>
+      models.length > 1 && modelId != null && modelId == cheapestModel?.id;
+
+  /// The model offered first to new users: the lowest combined price.
+  ByokModelOption? get cheapestModel {
+    ByokModelOption? cheapest;
+    for (final model in models) {
+      if (cheapest == null ||
+          model.totalCostPer1kTokens < cheapest.totalCostPer1kTokens) {
+        cheapest = model;
+      }
+    }
+    return cheapest;
+  }
 }

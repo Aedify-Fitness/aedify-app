@@ -1,3 +1,4 @@
+import 'package:aedify/features/workout_builder/domain/set_arrangement.dart';
 import 'package:aedify/features/profile/domain/profile_view_data.dart';
 import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/features/programmes/domain/programme_training_block_draft.dart';
@@ -1016,6 +1017,39 @@ class ProgrammeBuilderController extends AsyncNotifier<ProgrammeBuilderState> {
                     setIndex: exercise.sets.length,
                   ),
               ],
+            )
+          else
+            exercise,
+      ],
+    );
+  }
+
+  /// Duplicates, inserts next to, or moves one set.
+  void arrangeTemplateSet(
+    String templateId,
+    String exerciseId,
+    String setId,
+    SetArrangement arrangement,
+  ) {
+    _editExercises(
+      templateId,
+      (exercises) => [
+        for (final exercise in exercises)
+          if (exercise.id == exerciseId)
+            exercise.copyWith(
+              sets: _reindexSets(
+                SetArranger.apply(
+                  exercise.sets,
+                  exercise.sets.indexWhere((set) => set.id == setId),
+                  arrangement,
+                  copy: (source) => source.copyWith(id: _newId()),
+                  blank: () => SetPrescriptionDraft(
+                    id: _newId(),
+                    setIndex: 0,
+                    setType: SetType.working,
+                  ),
+                ),
+              ),
             )
           else
             exercise,

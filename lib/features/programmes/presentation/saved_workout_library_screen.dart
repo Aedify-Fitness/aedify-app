@@ -72,6 +72,24 @@ class _SavedWorkoutLibraryScreenState
     if (mounted) await _controller.reload();
   }
 
+  Future<void> _duplicate(SavedWorkoutListItem item) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final copied = await _controller.duplicateWorkout(
+      item.id,
+      name: PlanStrings.copyName(item.name),
+    );
+    if (!messenger.mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          copied
+              ? PlanStrings.workoutDuplicated
+              : PlanStrings.workoutDuplicateFailed,
+        ),
+      ),
+    );
+  }
+
   void _onAction(SavedWorkoutListItem item, SavedWorkoutCardAction action) {
     switch (action) {
       case SavedWorkoutCardAction.favourite:
@@ -81,6 +99,8 @@ class _SavedWorkoutLibraryScreenState
           AppRoutes.workoutBuilderEdit().name,
           pathParameters: {'id': item.id},
         );
+      case SavedWorkoutCardAction.duplicate:
+        _duplicate(item);
       case SavedWorkoutCardAction.restore:
         _controller.restoreWorkout(item.id);
         ScaffoldMessenger.of(context).showSnackBar(

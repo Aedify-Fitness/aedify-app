@@ -3,6 +3,12 @@ class DbConstants {
 
   static const String databaseFileName = 'aedify.sqlite';
 
+  /// Files that exist only around converting the database to an encrypted one.
+  static const String unencryptedBackupFileName =
+      'aedify.before_encryption.sqlite';
+  static const String convertingFileName = 'aedify.converting.sqlite';
+  static const String unreadableFileName = 'aedify.unreadable.sqlite';
+
   static const String initialDriftSchemaVersion = '4';
   static const String defaultExerciseLibraryVersion = '0';
   static const String defaultDataModelPlanVersion = '1.0';

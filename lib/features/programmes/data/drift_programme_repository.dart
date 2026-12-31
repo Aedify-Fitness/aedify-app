@@ -9,6 +9,7 @@ import 'package:aedify/core/db/daos/program_workout_dao.dart';
 import 'package:aedify/core/db/daos/program_exercise_dao.dart';
 import 'package:aedify/core/db/daos/program_exercise_set_dao.dart';
 import 'package:aedify/core/db/daos/program_revision_dao.dart';
+import 'package:aedify/features/programmes/data/programme_copier.dart';
 import 'package:aedify/features/programmes/data/programme_repository.dart';
 import 'package:aedify/features/programmes/domain/programme_aggregate.dart';
 import 'package:aedify/features/programmes/domain/programme_draft.dart';
@@ -295,6 +296,55 @@ class DriftProgrammeRepository implements ProgrammeRepository {
   Future<void> deactivateProgramme(String id) async {
     final now = DateTime.now();
     await _programDao.setProgramActive(id: id, active: false, updatedAt: now);
+  }
+
+  @override
+  Future<void> completeProgramme(String id, {bool keepOnHome = false}) =>
+      _programDao.completeProgram(
+        id: id,
+        keepActive: keepOnHome,
+        updatedAt: DateTime.now(),
+      );
+
+  @override
+  Future<String> repeatProgramme(
+    String id, {
+    required DateTime startDate,
+  }) async {
+    final source = await _programDao.getById(id);
+    if (source == null) {
+      throw StateError(AppErrorStrings.programmeNotFoundWithId(id));
+    }
+    final newProgramId = _newId();
+    final now = DateTime.now();
+    await _transactionExecutor.execute(
+      operationName: 'programme.repeat',
+      steps: [
+        TransactionStep(
+          operation: const TransactionOperation(name: 'programme.copy'),
+          run: () =>
+              ProgrammeCopier(
+                database: _programDao.attachedDatabase,
+                newId: _newId,
+              ).copy(
+                source: source,
+                newProgramId: newProgramId,
+                startDateLocal: startDate.toIso8601String().substring(0, 10),
+                now: now,
+              ),
+        ),
+        TransactionStep(
+          operation: const TransactionOperation(name: 'programme.complete'),
+          run: () => _programDao.completeProgram(
+            id: id,
+            keepActive: false,
+            updatedAt: now,
+          ),
+        ),
+        ..._buildActivateProgrammeSteps(programId: newProgramId, now: now),
+      ],
+    );
+    return newProgramId;
   }
 
   Future<ProgrammeAggregate> _buildAggregate(Program program) async {

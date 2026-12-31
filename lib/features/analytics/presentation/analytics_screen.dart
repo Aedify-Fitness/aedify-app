@@ -1,3 +1,4 @@
+import 'package:aedify/features/analytics/presentation/widgets/stats_muscles_card.dart';
 import 'package:aedify/features/analytics/analytics_strings.dart';
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
@@ -103,7 +104,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              StatsWeeklyVolumeCard(data: view, unit: unit),
+              StatsWeeklyVolumeCard(data: view, unit: unit, range: _range),
               AnalyticsPlateauPanel(
                 names: view.exerciseNames,
                 onExercise: _exercise,
@@ -111,6 +112,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               ),
             ],
           ),
+          if (view.muscleSets.isNotEmpty)
+            StatsMusclesCard(data: view, range: _range),
           StatsRecordsStrip(
             records: view.recentRecords,
             recordSets: view.recordSets,

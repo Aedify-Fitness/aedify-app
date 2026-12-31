@@ -75,6 +75,7 @@ class SaveWorkoutDraftUseCase {
       prescribedRpeMax: s.prescribedRpeMax,
       prescribedRir: s.prescribedRir,
       restSeconds: s.restSeconds,
+      loadSelectionNote: s.note,
     );
   }
 

@@ -19,6 +19,7 @@ class SetPrescriptionDraft {
     this.prescribedRpeMax,
     this.prescribedRir,
     this.restSeconds,
+    this.note,
   });
 
   final String id;
@@ -37,6 +38,9 @@ class SetPrescriptionDraft {
   final int? prescribedRir;
   final int? restSeconds;
 
+  /// The user's note for this set, shown while training.
+  final String? note;
+
   SetPrescriptionDraft clearTarget() {
     return SetPrescriptionDraft(
       id: id,
@@ -54,6 +58,7 @@ class SetPrescriptionDraft {
       prescribedRpeMax: null,
       prescribedRir: null,
       restSeconds: restSeconds,
+      note: note,
     );
   }
 
@@ -74,6 +79,7 @@ class SetPrescriptionDraft {
       prescribedRpeMax: prescribedRpeMax,
       prescribedRir: prescribedRir,
       restSeconds: restSeconds,
+      note: note,
     );
   }
 
@@ -94,6 +100,7 @@ class SetPrescriptionDraft {
       prescribedRpeMax: prescribedRpeMax,
       prescribedRir: prescribedRir,
       restSeconds: restSeconds,
+      note: note,
     );
   }
 
@@ -114,6 +121,7 @@ class SetPrescriptionDraft {
       prescribedRpeMax: prescribedRpeMax,
       prescribedRir: prescribedRir,
       restSeconds: null,
+      note: note,
     );
   }
 
@@ -127,6 +135,27 @@ class SetPrescriptionDraft {
       prescribedRepsMax: prescribedRepsMax,
       prescribedRepsExact: prescribedRepsExact,
       durationSeconds: null,
+      distanceMeters: distanceMeters,
+      weightPrescriptionType: weightPrescriptionType,
+      prescribedWeightKg: prescribedWeightKg,
+      prescribedRpeMin: prescribedRpeMin,
+      prescribedRpeMax: prescribedRpeMax,
+      prescribedRir: prescribedRir,
+      restSeconds: restSeconds,
+      note: note,
+    );
+  }
+
+  SetPrescriptionDraft clearNote() {
+    return SetPrescriptionDraft(
+      id: id,
+      setIndex: setIndex,
+      setType: setType,
+      setIntent: setIntent,
+      prescribedRepsMin: prescribedRepsMin,
+      prescribedRepsMax: prescribedRepsMax,
+      prescribedRepsExact: prescribedRepsExact,
+      durationSeconds: durationSeconds,
       distanceMeters: distanceMeters,
       weightPrescriptionType: weightPrescriptionType,
       prescribedWeightKg: prescribedWeightKg,
@@ -154,6 +183,7 @@ class SetPrescriptionDraft {
       prescribedRpeMax: prescribedRpeMax,
       prescribedRir: prescribedRir,
       restSeconds: restSeconds,
+      note: note,
     );
   }
 
@@ -175,7 +205,8 @@ class SetPrescriptionDraft {
           prescribedRpeMin == other.prescribedRpeMin &&
           prescribedRpeMax == other.prescribedRpeMax &&
           prescribedRir == other.prescribedRir &&
-          restSeconds == other.restSeconds;
+          restSeconds == other.restSeconds &&
+          note == other.note;
 
   @override
   int get hashCode => Object.hash(
@@ -194,6 +225,7 @@ class SetPrescriptionDraft {
     prescribedRpeMax,
     prescribedRir,
     restSeconds,
+    note,
   );
 
   SetPrescriptionDraft copyWith({
@@ -212,6 +244,7 @@ class SetPrescriptionDraft {
     double? prescribedRpeMax,
     int? prescribedRir,
     int? restSeconds,
+    String? note,
   }) {
     return SetPrescriptionDraft(
       id: id ?? this.id,
@@ -230,6 +263,7 @@ class SetPrescriptionDraft {
       prescribedRpeMax: prescribedRpeMax ?? this.prescribedRpeMax,
       prescribedRir: prescribedRir ?? this.prescribedRir,
       restSeconds: restSeconds ?? this.restSeconds,
+      note: note ?? this.note,
     );
   }
 }

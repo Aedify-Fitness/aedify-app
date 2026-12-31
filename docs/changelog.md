@@ -1,5 +1,41 @@
 # Aedify — Changelog
 
+## 2026-12-31 — Database encrypted
+
+- The app's database is now encrypted with SQLCipher, using a random key kept in the iOS Keychain or behind the Android Keystore. Approved by the user.
+- **Existing databases are converted at the next launch.** The copy is checked row by row before it replaces the original. The unencrypted original is deleted at a later launch, once the saved key has unlocked the new one.
+- **If the key is lost, the data can't be recovered.** The startup screen then offers Retry and, after a confirmation, Start over. Nothing is deleted without that confirmation.
+- **Android no longer backs up or transfers app data.** The key can't leave the phone, so a copied database could never be opened.
+- `sqlcipher_flutter_libs` and `sqlite3_flutter_libs` are retired, empty packages and were removed. SQLCipher now comes from the `sqlite3` package, selected under `hooks` in `pubspec.yaml`.
+
+## 2026-12-31 — M0–M7 gaps closed
+
+- **AI models:** retired models were replaced with ones providers still offer. The model picker now says when more capable models are available.
+- **Exercise library:** the app looks for a newer library at launch and shows download progress. Settings → Data can download it again.
+- **Exercise pages:** switch between male and female videos and front and side views, remembered per exercise. A muscle diagram was added, and body maps follow the profile's sex.
+- **Stats:** sets per muscle, and an option to count warm-ups in total work.
+- **Programs:** finishing the last workout completes the program and offers to repeat it. Programs and saved workouts can be duplicated.
+- **Builder:** duplicate, insert and move sets, fill in suggested warm-up weights, and add a note to a set.
+- **Overload pause:** if the last session missed its reps, a program's next session keeps that weight instead of going up, and says so on the set. Heavier work planned for fewer reps is not held back.
+- **After a workout:** an optional note, saved as you type.
+- **Training reminders** (Settings): workout days, streaks, deload weeks and stalled lifts. Each has its own switch, all start off, and their text never names an exercise, program or number.
+- **Settings → Reference files** chooses which guides AI requests may use. **Settings → Data** exports app data as JSON (no keys, photos or videos) and deletes everything.
+- **Behaviour change:** refreshing the library now always downloads it again. The launch check still skips an unchanged library.
+
+## 2026-12-30 — Exercises load from Firebase again
+
+- The app downloads the exercise library from Firebase Storage again. The temporary copy shipped inside the app since 2026-11-07 is gone, along with its build flag `AEDIFY_USE_BUNDLED_EXERCISES`.
+- A first install now needs a connection to load exercises. Libraries already on a device stay and keep working offline.
+- The live Firebase check (sign-in, download, import, offline use) passed on the iOS simulator. Android has not been checked live.
+
+## 2026-12-30 — M7 AI infrastructure
+
+- **Added the shared AI layer** that later milestones build on: a registry of AI operations, prompt building from the bundled instruction set and reference files, exercise candidate selection, OpenAI/Anthropic/Gemini adapters using the user's own key, local validation of every answer, one automatic repair (plus one the user can ask for), consent, cost checks, cancellation and local run records.
+- **No new AI feature is visible yet.** The AI tab still says "coming soon"; generation, chat, import and physique screens belong to later milestones. A fixtures page, reachable only from developer diagnostics, runs the whole flow with made-up answers and no network.
+- **Database v26** adds chat threads, chat messages, generation snapshots, validation events and AI consent records. Existing data is unchanged.
+- **Privacy:** run records never hold raw prompts, raw answers or keys. Free-text workout and set notes are left out of prompts.
+- Not tested against live providers with real keys; that check stays on hold.
+
 ## 2026-12-30 — M6 Android emulator verification
 
 - All six M6 progress integration tests (photo, video, gallery, reminder, deletion, acceptance) passed on the Pixel 10 Pro/API 36 emulator. This is the first recorded Android run since the 2026-12-23 progress page redesign. No code changes.

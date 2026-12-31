@@ -27,7 +27,7 @@ void main() {
     await repository.saveCapability(
       ProviderCapabilityViewData(
         providerName: AiProviderName.openai,
-        modelName: 'gpt-4o',
+        modelName: 'gpt-6.2-sol',
         supportsTextInput: true,
         supportsImageInput: false,
         supportsJsonSchemaMode: true,
@@ -41,11 +41,11 @@ void main() {
 
     final saved = await repository.getCapability(
       providerName: AiProviderName.openai,
-      modelName: 'gpt-4o',
+      modelName: 'gpt-6.2-sol',
     );
     expect(saved, isNotNull);
     expect(saved!.providerName, equals(AiProviderName.openai));
-    expect(saved.modelName, equals('gpt-4o'));
+    expect(saved.modelName, equals('gpt-6.2-sol'));
     expect(saved.supportsTextInput, isTrue);
     expect(saved.supportsJsonSchemaMode, isTrue);
     expect(saved.maxContextTokens, equals(128000));
@@ -86,7 +86,7 @@ void main() {
     await repository.saveCapability(
       ProviderCapabilityViewData(
         providerName: AiProviderName.openai,
-        modelName: 'gpt-4o',
+        modelName: 'gpt-6.2-sol',
         supportsTextInput: true,
         supportsImageInput: false,
         supportsJsonSchemaMode: false,
@@ -100,12 +100,12 @@ void main() {
 
     await repository.clearCapability(
       providerName: AiProviderName.openai,
-      modelName: 'gpt-4o',
+      modelName: 'gpt-6.2-sol',
     );
 
     final result = await repository.getCapability(
       providerName: AiProviderName.openai,
-      modelName: 'gpt-4o',
+      modelName: 'gpt-6.2-sol',
     );
     expect(result, isNull);
   });

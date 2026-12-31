@@ -9,6 +9,8 @@ class TodayWorkoutResolution {
     required this.completedWorkoutIds,
     this.completedAtByWorkoutId = const {},
     this.skippedAtByWorkoutId = const {},
+    this.isFinished = false,
+    this.startsOn,
   });
 
   final String? todayWorkoutId;
@@ -20,6 +22,13 @@ class TodayWorkoutResolution {
 
   /// When each skipped programme workout was skipped.
   final Map<String, DateTime> skippedAtByWorkoutId;
+
+  /// The last scheduled workout is done, or nothing is left to do after at
+  /// least one completed workout.
+  final bool isFinished;
+
+  /// The start date of a programme that has not begun yet.
+  final DateTime? startsOn;
 }
 
 class TodayWorkoutResolver {
@@ -123,16 +132,34 @@ class TodayWorkoutResolver {
       }
     }
 
+    final lastFlatIndex = flatIndexToWorkoutId.keys.fold<int?>(
+      null,
+      (last, index) => last == null || index > last ? index : last,
+    );
+    final isFinished =
+        completedWorkoutIds.isNotEmpty &&
+        (firstIncompleteFlatIndex == null ||
+            completedWorkoutIds.contains(flatIndexToWorkoutId[lastFlatIndex]));
+
+    final startDate = DateTime.tryParse(aggregate.program.startDateLocal ?? '');
+    final startsOn =
+        startDate != null &&
+            boundaryWorkoutId == null &&
+            startDate.isAfter(DateTime(now.year, now.month, now.day))
+        ? startDate
+        : null;
+
     int? todayFlatIndex;
-    if (firstIncompleteFlatIndex == null) {
+    if (firstIncompleteFlatIndex == null || startsOn != null) {
       todayFlatIndex = null;
     } else if (boundaryWorkoutId == null) {
       todayFlatIndex = firstIncompleteFlatIndex;
     } else {
       final boundaryFlatIdx = workoutIdToFlatIndex[boundaryWorkoutId]!;
       final bd = boundaryDate!;
-      final boundaryDateOnly = DateTime(bd.year, bd.month, bd.day);
-      final todayDateOnly = DateTime(now.year, now.month, now.day);
+      // UTC dates: a day is always 24 hours, even when the clocks change.
+      final boundaryDateOnly = DateTime.utc(bd.year, bd.month, bd.day);
+      final todayDateOnly = DateTime.utc(now.year, now.month, now.day);
       final daysSince = todayDateOnly.difference(boundaryDateOnly).inDays;
       final candidate = boundaryFlatIdx + daysSince;
       todayFlatIndex = candidate < firstIncompleteFlatIndex
@@ -159,6 +186,8 @@ class TodayWorkoutResolver {
       completedWorkoutIds: completedWorkoutIds,
       completedAtByWorkoutId: completedAtMap,
       skippedAtByWorkoutId: skippedUpdatedAts,
+      isFinished: isFinished,
+      startsOn: startsOn,
     );
   }
 }

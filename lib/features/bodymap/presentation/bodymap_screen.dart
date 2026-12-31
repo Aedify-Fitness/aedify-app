@@ -1,3 +1,4 @@
+import 'package:aedify/features/bodymap/application/bodymap_body_provider.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/bodymap/application/bodymap_results_providers.dart';
 import 'package:aedify/features/bodymap/bodymap_strings.dart';
@@ -259,15 +260,18 @@ class _FigureCard extends StatelessWidget {
             ),
             child: Column(
               children: [
-                BodymapFigure(
-                  key: ValueKey('bodymap_figure_${side.name}'),
-                  side: side,
-                  primary: selected,
-                  secondary: alsoWorked.difference(selected),
-                  width: AppBodymapTokens.figureWidth,
-                  height: AppBodymapTokens.figureHeight,
-                  semanticLabel: semanticLabel,
-                  onTap: onTap,
+                Consumer(
+                  builder: (context, ref, _) => BodymapFigure(
+                    key: ValueKey('bodymap_figure_${side.name}'),
+                    body: ref.watch(BodymapBodyProvider.body),
+                    side: side,
+                    primary: selected,
+                    secondary: alsoWorked.difference(selected),
+                    width: AppBodymapTokens.figureWidth,
+                    height: AppBodymapTokens.figureHeight,
+                    semanticLabel: semanticLabel,
+                    onTap: onTap,
+                  ),
                 ),
                 AppWhiteSpace.hSm,
                 Wrap(

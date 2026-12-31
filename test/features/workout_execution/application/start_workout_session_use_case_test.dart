@@ -8,6 +8,7 @@ import 'package:aedify/features/programmes/domain/programme_workout_template_dra
 import 'package:aedify/features/programmes/domain/set_prescription_draft.dart';
 import 'package:aedify/features/workout_builder/domain/saved_workout_draft.dart';
 import 'package:aedify/features/workout_builder/domain/saved_workout_exercise_draft.dart';
+import 'package:aedify/features/workout_execution/domain/workout_launch_strings.dart';
 import 'package:aedify/shared/domain/creation_method.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
 import 'package:aedify/shared/domain/exercise_modality.dart';
@@ -162,6 +163,107 @@ void main() {
       expect(restored.setLogs.single.actualRir, 3);
     },
   );
+
+  test('missed reps hold the next planned weight', () async {
+    final exerciseId = await _StartFixture.createExercise(
+      container,
+      'Press',
+      ExerciseLoggingType.repsWeight,
+    );
+    final programmes = container.read(AppProviders.programmeRepositoryProvider);
+    await programmes.saveProgramme(
+      ProgrammeDraft(
+        id: 'p',
+        name: 'Base',
+        source: WorkoutSource.manual,
+        creationMethod: CreationMethod.manual,
+        status: ProgramStatus.active,
+        active: true,
+        goalTags: const {},
+        equipment: const {},
+        weeksTotal: 1,
+        daysPerWeek: 3,
+        slotDayIndices: const [0, 2, 4],
+        slotTemplateIds: const ['a', 'b', 'c'],
+        templates: [
+          for (final (index, (id, kg, reps)) in [
+            ('a', 40.0, 8),
+            ('b', 42.5, 8),
+            ('c', 50.0, 3),
+          ].indexed)
+            ProgrammeWorkoutTemplateDraft(
+              id: id,
+              templateKey: id,
+              name: id,
+              sortOrder: index,
+              exercises: [
+                ProgrammeExerciseDraft(
+                  id: 'e-$id',
+                  exerciseId: exerciseId,
+                  sortOrder: 0,
+                  sets: [
+                    SetPrescriptionDraft(
+                      id: 's-$id',
+                      setIndex: 0,
+                      setType: SetType.working,
+                      prescribedRepsExact: reps,
+                      prescribedWeightKg: kg,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+    final workouts = (await programmes.getProgramme('p'))!.workouts;
+    Future<SetLog> start(String name) async {
+      final session = await container
+          .read(AppProviders.startWorkoutSessionUseCaseProvider)
+          .startFromProgramWorkout(
+            programId: 'p',
+            programWorkoutId: workouts.singleWhere((w) => w.name == name).id,
+          );
+      final id = session.exercises.single.sets.single.id;
+      return (database.select(
+        database.setLogs,
+      )..where((row) => row.id.equals(id))).getSingle();
+    }
+
+    Future<void> finish(SetLog log, int reps) async {
+      await (database.update(
+        database.setLogs,
+      )..where((row) => row.id.equals(log.id))).write(
+        SetLogsCompanion(
+          completed: const Value(true),
+          actualReps: Value(reps),
+          actualWeightKg: Value(log.prescribedWeightKg),
+        ),
+      );
+      await (database.update(
+        database.workoutSessions,
+      )..where((row) => row.status.equals('in_progress'))).write(
+        WorkoutSessionsCompanion(
+          status: const Value('completed'),
+          completedAt: Value(DateTime.now()),
+        ),
+      );
+    }
+
+    await finish(await start('a'), 6);
+    final held = await start('b');
+    expect(held.prescribedWeightKg, 40);
+    expect(held.notes, WorkoutLaunchStrings.overloadHeld);
+    await finish(held, 5);
+    // A planned heavy triple isn't comparable to missed sets of eight.
+    final heavy = await start('c');
+    expect(heavy.prescribedWeightKg, 50);
+    await finish(heavy, 3);
+    await database
+        .update(database.setLogs)
+        .write(const SetLogsCompanion(actualReps: Value(8)));
+    expect((await start('b')).prescribedWeightKg, 42.5);
+  });
 
   test(
     'programme session captures time/distance/RIR and library logging mode at launch',

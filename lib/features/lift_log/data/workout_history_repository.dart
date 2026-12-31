@@ -22,4 +22,11 @@ abstract class WorkoutHistoryRepository {
     required String sessionId,
     required int? perceivedDifficulty,
   });
+
+  /// Replaces a completed session's note; blank text removes it. Throws
+  /// [WorkoutHistoryCorrectionFailure].
+  Future<void> setSessionNotes({
+    required String sessionId,
+    required String notes,
+  });
 }

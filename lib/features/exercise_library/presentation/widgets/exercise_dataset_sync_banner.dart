@@ -10,9 +10,6 @@ class ExerciseDatasetSyncBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final usesBundledDataset = ref.watch(
-      AppProviders.useBundledExerciseDatasetProvider,
-    );
     final syncState = ref.watch(
       AppProviders.exerciseDatasetSyncControllerProvider,
     );
@@ -36,12 +33,8 @@ class ExerciseDatasetSyncBanner extends ConsumerWidget {
         if (state.needsInitialSync && !state.isOffline) {
           return ExerciseDatasetSyncStatusCard(
             title: AppStrings.exerciseLibrarySyncRequired,
-            message: usesBundledDataset
-                ? AppStrings.exerciseLibraryIncludedHint
-                : AppStrings.exerciseLibraryTapToDownload,
-            actionLabel: usesBundledDataset
-                ? AppStrings.exerciseLibraryLoadIncluded
-                : AppStrings.download,
+            message: AppStrings.exerciseLibraryTapToDownload,
+            actionLabel: AppStrings.download,
             onAction: () => ref
                 .read(
                   AppProviders.exerciseDatasetSyncControllerProvider.notifier,
@@ -106,7 +99,10 @@ class ExerciseDatasetSyncBanner extends ConsumerWidget {
       case ExerciseDatasetSyncPhase.checkingManifest:
         return AppStrings.checkingForUpdates;
       case ExerciseDatasetSyncPhase.downloading:
-        return AppStrings.downloadingUpdate;
+        final percent = state.downloadPercent;
+        return percent == null
+            ? AppStrings.downloadingUpdate
+            : AppStrings.loadingExerciseLibrary(percent);
       case ExerciseDatasetSyncPhase.importing:
         return AppStrings.importingExercises;
       default:

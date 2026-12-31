@@ -29,6 +29,13 @@ abstract final class StatsStrings {
   static const volumeUnitHintImperial = 'lb × reps';
   static const thisWeekBar = 'This week';
   static const warmupsExcluded = 'Warm-ups excluded.';
+  static const warmupsIncluded = 'Warm-ups included.';
+  static const includeWarmups = 'Include warm-ups';
+  static const musclesTrained = 'Muscles trained';
+  static const musclesHint =
+      'Working sets for each muscle. Darker muscles had the most.';
+  static String muscleSets(String muscle, int sets) =>
+      '$muscle $sets ${sets == 1 ? 'set' : 'sets'}';
   static const reviewSessions = 'Review sessions';
   static const seeAll = 'See all';
   static const pr = 'PR';
@@ -57,8 +64,8 @@ abstract final class StatsStrings {
     AnalyticsRange.twelveWeeks => 'Last 12 weeks',
     AnalyticsRange.allTime => 'All time',
   };
-  static String volumeComparison(String comparison) =>
-      '$comparison. $warmupsExcluded';
+  static String volumeComparison(String comparison, {bool warmups = false}) =>
+      '$comparison. ${warmups ? warmupsIncluded : warmupsExcluded}';
   static String reviewTitle(String review, String exercise) =>
       '$review · $exercise';
   static String flatFor(int weeks) => 'flat $weeks wk';

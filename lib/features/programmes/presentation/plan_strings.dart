@@ -10,6 +10,15 @@ abstract final class PlanStrings {
   static const otherPrograms = 'Other programs';
   static const programOptions = 'Program options';
   static const deactivateProgram = 'Deactivate program';
+  static const markCompleted = 'Mark as completed';
+  static const markCompletedTitle = 'Mark this program as completed?';
+  static const markCompletedMessage =
+      'It stays in your library marked Completed. Your logged workouts are kept.';
+  static const programCompleted = 'Program marked as completed.';
+  static const repeatProgram = 'Repeat this program';
+  static const duplicateProgram = 'Duplicate';
+  static const programRepeated = 'Program set to start again next week.';
+  static const changeFailed = 'Could not update the program. Try again.';
   static const restDay = 'Rest day';
   static const recovery = 'Recovery';
   static const done = 'Done';
@@ -45,6 +54,10 @@ abstract final class PlanStrings {
   static const templateNameHint = 'Push day';
   static String workoutsToChoose(int count) =>
       count == 1 ? '1 to choose from' : '$count to choose from';
+  static const duplicateWorkout = 'Duplicate workout';
+  static const workoutDuplicated = 'Workout duplicated';
+  static const workoutDuplicateFailed =
+      'Couldn’t duplicate the workout. Try again.';
   static String copyName(String name) => '$name (copy)';
 
   // Saved workouts (design `SavedWorkouts`).

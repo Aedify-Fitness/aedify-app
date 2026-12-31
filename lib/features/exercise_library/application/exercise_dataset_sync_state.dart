@@ -11,6 +11,15 @@ enum ExerciseDatasetSyncPhase {
   unavailableOffline,
 }
 
+/// What a launch check or a manual refresh of a saved library did.
+enum ExerciseDatasetUpdateResult {
+  upToDate,
+  updated,
+  offline,
+  appUpdateRequired,
+  failed,
+}
+
 class ExerciseDatasetSyncFailure {
   const ExerciseDatasetSyncFailure({
     required this.code,
@@ -48,6 +57,21 @@ class ExerciseDatasetSyncState {
       phase == ExerciseDatasetSyncPhase.checkingManifest ||
       phase == ExerciseDatasetSyncPhase.downloading ||
       phase == ExerciseDatasetSyncPhase.importing;
+
+  /// Exercises are on the device, even while a newer dataset downloads or
+  /// needs a newer app.
+  bool get hasLibrary =>
+      isSynced ||
+      (libraryVersion != null &&
+          (isLoading || phase == ExerciseDatasetSyncPhase.updateRequired));
+
+  /// Whole percent of the running download, or null when unknown.
+  int? get downloadPercent {
+    final progress = downloadProgress;
+    return phase == ExerciseDatasetSyncPhase.downloading && progress != null
+        ? (progress * 100).floor()
+        : null;
+  }
 
   bool get needsInitialSync => phase == ExerciseDatasetSyncPhase.neverSynced;
 

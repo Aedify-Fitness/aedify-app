@@ -51,7 +51,7 @@ void main() {
 
   const draft = ByokEditDraft(
     providerName: AiProviderName.openai,
-    selectedModel: 'gpt-4o',
+    selectedModel: 'gpt-6.2-sol',
     apiKey: 'synthetic-private-key',
   );
 
@@ -77,7 +77,7 @@ void main() {
             .data,
       ].toString();
       expect(persisted, isNot(contains(draft.apiKey!)));
-      expect(adapter.requests.single.uri.path, '/v1/models/gpt-4o');
+      expect(adapter.requests.single.uri.path, '/v1/models/gpt-6.2-sol');
     },
   );
 
@@ -109,14 +109,14 @@ void main() {
         ByokEditDraft(
           configId: id,
           providerName: AiProviderName.openai,
-          selectedModel: 'gpt-4o-mini',
+          selectedModel: 'gpt-6-luna',
           makeActive: false,
         ),
       );
       final after = (await db.select(db.aiProviderConfigs).get()).single;
       expect(after.createdAt, before.createdAt);
       expect(after.isActive, isTrue);
-      expect(after.selectedModel, 'gpt-4o-mini');
+      expect(after.selectedModel, 'gpt-6-luna');
       expect(await secure.readProviderApiKey(id), draft.apiKey);
     },
   );
@@ -200,7 +200,10 @@ void main() {
     await expectLater(
       container
           .read(AppProviders.providerCapabilityRefreshServiceProvider)
-          .refresh(providerName: AiProviderName.openai, modelName: 'gpt-4o'),
+          .refresh(
+            providerName: AiProviderName.openai,
+            modelName: 'gpt-6.2-sol',
+          ),
       throwsA(isA<ProviderValidationFailure>()),
     );
     expect(
@@ -223,7 +226,7 @@ void main() {
       await expectLater(
         refresh.refresh(
           providerName: AiProviderName.openai,
-          modelName: 'gpt-4o',
+          modelName: 'gpt-6.2-sol',
         ),
         throwsA(isA<ProviderValidationFailure>()),
       );
@@ -233,7 +236,7 @@ void main() {
       await expectLater(
         refresh.refresh(
           providerName: AiProviderName.openai,
-          modelName: 'gpt-4o',
+          modelName: 'gpt-6.2-sol',
         ),
         throwsA(isA<ProviderValidationFailure>()),
       );
