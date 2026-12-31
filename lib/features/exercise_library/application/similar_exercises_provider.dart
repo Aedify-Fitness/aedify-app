@@ -1,3 +1,4 @@
+import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_filter_state.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_list_item.dart';
@@ -9,21 +10,32 @@ abstract final class SimilarExercises {
   static const int limit = 12;
 
   static final provider = FutureProvider.autoDispose
-      .family<List<ExerciseListItem>, int>((ref, exerciseId) async {
-        final repository = ref.read(AppProviders.exerciseRepositoryProvider);
-        final detail = await repository.getExerciseDetail(exerciseId);
-        final bucket = detail?.mainMuscleGroup;
-        if (detail == null || bucket == null) return const [];
-        final matches = await repository.searchExercises(
-          ExerciseFilterState(muscleGroup: bucket, excludeSubstituted: true),
-        );
-        return rank(
-          matches.where((item) => item.id != exerciseId),
-          equipmentMatch: (item) =>
-              detail.equipment != null && item.equipment == detail.equipment,
-          modalityMatch: (item) => item.modality == detail.modality,
-        );
-      });
+      .family<List<ExerciseListItem>, int>(
+        (ref, exerciseId) =>
+            find(ref.read(AppProviders.exerciseRepositoryProvider), exerciseId),
+      );
+
+  /// [allows] drops exercises before the list is cut to [limit].
+  static Future<List<ExerciseListItem>> find(
+    ExerciseRepository repository,
+    int exerciseId, {
+    bool Function(ExerciseListItem item)? allows,
+  }) async {
+    final detail = await repository.getExerciseDetail(exerciseId);
+    final bucket = detail?.mainMuscleGroup;
+    if (detail == null || bucket == null) return const [];
+    final matches = await repository.searchExercises(
+      ExerciseFilterState(muscleGroup: bucket, excludeSubstituted: true),
+    );
+    return rank(
+      matches.where(
+        (item) => item.id != exerciseId && (allows?.call(item) ?? true),
+      ),
+      equipmentMatch: (item) =>
+          detail.equipment != null && item.equipment == detail.equipment,
+      modalityMatch: (item) => item.modality == detail.modality,
+    );
+  }
 
   /// Same equipment first, then same modality, then by name; capped at [limit].
   static List<ExerciseListItem> rank(

@@ -61,6 +61,7 @@ class ListSavedWorkoutsUseCase {
         focus: _formatFocus(a.savedWorkout.goalTagsJson),
         isFavorite: a.savedWorkout.isFavorite,
         source: a.savedWorkout.source,
+        trainingStyle: a.savedWorkout.trainingStyle,
         supersetCount: a.exercises
             .map((e) => e.supersetGroupId)
             .whereType<String>()

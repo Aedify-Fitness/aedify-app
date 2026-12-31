@@ -56,6 +56,7 @@ class GeneratedDraftSaver {
             draft.workout.durationMinutes ?? draft.request.sessionMinutes,
         aiGenerationSnapshotId: draft.provenance.snapshotId,
         aiOutputSchemaVersion: draft.provenance.schemaVersion,
+        trainingStyle: draft.trainingStyle?.code,
         exercises: [
           for (final (index, exercise) in draft.workout.exercises.indexed)
             SavedWorkoutExerciseDraft(

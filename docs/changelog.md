@@ -1,5 +1,15 @@
 # Aedify — Changelog
 
+## 2026-12-31 — M8 gap fixes
+
+- **Beginner weights now rise by the weekly limit at most** (1 kg upper body, 2.5 kg lower body), also when the AI writes weekly changes or whole days itself. Before, a plan could go from 40 to 60 kg in a week.
+- **Warm-ups can't pass 80% of the working weight.** An answer that mixes kilograms and percentages for one exercise is sent back for correction, and editing a draft keeps its warm-ups under the limit.
+- **New notes in the review:** a max test nobody asked for, weight-loss plans with weeks without cardio, muscle plans that train a major muscle fewer than two times a week, and a Path A plan that differs from the classic beginner routine. They never block saving.
+- **Swap suggestions in the review** leave out exercises that don't fit the user's injuries, equipment or experience. Searching the whole library still shows everything.
+- **Single workouts keep their Strength + Hypertrophy or Powerbuilding label** after saving, and the library shows it.
+- Database v27: a new optional `training_style` column on saved workouts.
+- Decision: an exercise outside the supplied list is still rejected, as the M8 tickets ask, instead of being offered for manual replacement (PRD FR-3.3.3).
+
 ## 2026-12-31 — M8 AI workout and program generation
 
 - **Generate a workout for today or a full program** with the user's own AI key, from Home, the Plan tab, Log workout and the AI tab. The entry points are hidden or disabled when AI is switched off.

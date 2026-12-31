@@ -55,6 +55,7 @@ SavedWorkoutListItem _item(
   bool favourite = false,
   SavedWorkoutStatus status = SavedWorkoutStatus.active,
   String? source,
+  String? style,
 }) => SavedWorkoutListItem(
   id: id,
   name: 'Workout $id',
@@ -65,6 +66,7 @@ SavedWorkoutListItem _item(
   focus: '',
   isFavorite: favourite,
   source: source,
+  trainingStyle: style,
 );
 
 Widget _wrap(Widget widget) {
@@ -98,7 +100,12 @@ void main() {
           ),
           AppProviders.listSavedWorkoutsUseCaseProvider.overrideWith(
             (ref) => _FakeListUseCase([
-              _item('a', favourite: true, source: 'ai_generated'),
+              _item(
+                'a',
+                favourite: true,
+                source: 'ai_generated',
+                style: 'strength_hypertrophy',
+              ),
               _item('b'),
               _item('c', status: SavedWorkoutStatus.archived),
             ]),
@@ -112,6 +119,7 @@ void main() {
     expect(find.text('Workout a'), findsOneWidget);
     expect(find.text('Workout b'), findsOneWidget);
     expect(find.text('Workout c'), findsNothing);
+    expect(find.text('Strength + Hypertrophy'), findsOneWidget);
 
     await tester.tap(
       find.byKey(const ValueKey('saved_workout_filter_favourites')),

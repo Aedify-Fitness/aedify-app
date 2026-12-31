@@ -1,3 +1,6 @@
+import 'package:aedify/ai/candidate_selection/ai_candidate.dart';
+import 'package:aedify/ai/runner/ai_operation_outcome.dart';
+import 'package:aedify/ai/validation/plan_content_validator.dart';
 import 'package:aedify/ai/operations/ai_operation_id.dart';
 import 'package:aedify/ai/validation/ai_response_validator.dart';
 import 'package:aedify/ai/validation/ai_validation_context.dart';
@@ -82,6 +85,181 @@ void main() {
         codes(_A.programme(row, lower: 11)),
         contains(AiIssueCode.progressionTooSteep.code),
       );
+    });
+
+    group('content notes', () {
+      Map<String, Object?> schedule({String? emphasis}) => {
+        'weekly_schedule': [
+          for (var week = 1; week <= 8; week++)
+            {
+              'week_number': week,
+              'is_deload': week == 4 || week == 8,
+              if (week == 7) 'week_emphasis': ?emphasis,
+              'days': [
+                {'day_index': 1, 'template_key': 'A'},
+                {'day_index': 2, 'template_key': 'A'},
+              ],
+            },
+        ],
+      };
+
+      Future<List<AiIssueCode>> notes({
+        required List<Json> exercises,
+        GoalTag goal = GoalTag.buildMuscle,
+        ExperienceLevel experience = ExperienceLevel.intermediate,
+        BeginnerPath? path,
+        String? emphasis,
+        String note = '',
+      }) async {
+        final app = await GenerationHarness.create(
+          experience: experience,
+          replies: [
+            _A.programme(
+              exercises,
+              path: switch (path) {
+                BeginnerPath.a => 'beginner_path_a',
+                BeginnerPath.b => 'beginner_path_b',
+                null => 'general',
+              },
+              extra: schedule(emphasis: emphasis),
+            ),
+          ],
+        );
+        addTearDown(app.dispose);
+        final outcome = await app.run(
+          GenerationHarness.programme(
+            goals: {goal},
+            path: path,
+          ).copyWith(note: note),
+        );
+        return [
+          for (final issue in (outcome! as AiReviewOutcome).warnings)
+            issue.code,
+        ];
+      }
+
+      Json lift(int order, int id, {String block = 'main'}) => _A.exercise(
+        order,
+        id,
+        [_A.set(1, kilograms: 20, rest: 90)],
+        block: block,
+      );
+      final fullBody = [lift(1, 104), lift(2, 109), lift(3, 102)];
+
+      test('a max test is pointed out unless it was wanted', () async {
+        const code = AiIssueCode.maxTestUnrequested;
+        expect(
+          await notes(exercises: fullBody, emphasis: 'test'),
+          contains(code),
+        );
+        expect(
+          await notes(
+            exercises: fullBody,
+            emphasis: 'test',
+            note: 'I want to test my bench at the end',
+          ),
+          isNot(contains(code)),
+        );
+        expect(
+          await notes(
+            exercises: fullBody,
+            emphasis: 'test',
+            experience: ExperienceLevel.advanced,
+          ),
+          isNot(contains(code)),
+        );
+        expect(await notes(exercises: fullBody), isNot(contains(code)));
+      });
+
+      test('a weight-loss plan without cardio', () async {
+        const code = AiIssueCode.programmeMissingCardio;
+        expect(
+          await notes(exercises: fullBody, goal: GoalTag.loseWeight),
+          contains(code),
+        );
+        expect(
+          await notes(
+            exercises: [
+              ...fullBody,
+              lift(4, 107, block: 'conditioning'),
+            ],
+            goal: GoalTag.loseWeight,
+          ),
+          isNot(contains(code)),
+        );
+        expect(await notes(exercises: fullBody), isNot(contains(code)));
+      });
+
+      test('a muscle plan that skips major muscles', () {
+        List<String> codesFor(List<String> muscles) {
+          const id = AiOperationId.programmeGeneral;
+          final base = AiTestSupport.context(id);
+          return const PlanContentValidator()
+              .programme(
+                {
+                  'workout_templates': [
+                    {
+                      'template_key': 'A',
+                      'exercises': [
+                        {'block': 'main', 'exercise_id': 1},
+                      ],
+                    },
+                  ],
+                  'weekly_schedule': [
+                    {
+                      'week_number': 1,
+                      'days': [
+                        {'template_key': 'A'},
+                        {'template_key': 'A'},
+                      ],
+                    },
+                  ],
+                },
+                AiValidationContext(
+                  operation: id,
+                  expectedTypes: base.expectedTypes,
+                  goals: const {GoalTag.buildMuscle},
+                  candidates: [
+                    AiCandidate(
+                      id: 1,
+                      name: 'X',
+                      modality: 'strength',
+                      muscleGroups: muscles,
+                    ),
+                  ],
+                ),
+              )
+              .map((issue) => issue.code.code)
+              .toList();
+        }
+
+        const all = [
+          'Chest',
+          'Back',
+          'Shoulders',
+          'Quads',
+          'Hamstrings',
+          'Glutes',
+        ];
+        final code = AiIssueCode.programmeLowFrequency.code;
+        expect(codesFor(all), isEmpty);
+        expect(codesFor(all.sublist(1)), [code]);
+      });
+
+      test('Path A that is not a full-body barbell routine', () async {
+        const code = AiIssueCode.beginnerRoutineChanged;
+        Future<List<AiIssueCode>> pathA(List<Json> exercises) => notes(
+          exercises: exercises,
+          experience: ExperienceLevel.beginner,
+          path: BeginnerPath.a,
+        );
+        expect(await pathA(fullBody), isNot(contains(code)));
+        expect(await pathA([lift(1, 104)]), contains(code));
+        expect(
+          await pathA([lift(1, 107), lift(2, 109), lift(3, 102)]),
+          contains(code),
+        );
+      });
     });
 
     test('hybrid plans must manage fatigue', () {
@@ -169,6 +347,63 @@ void main() {
       expect(loads(draft).take(3), [100, 102.5, 105]);
     });
 
+    test('holds a beginner to the limit however the plan rises', () async {
+      Map<String, Object?> plan(Map<int, double> changes) => {
+        'weekly_schedule': [
+          for (var week = 1; week <= 8; week++)
+            {
+              'week_number': week,
+              'is_deload': week == 4 || week == 8,
+              'days': [
+                for (var day = 1; day <= 2; day++)
+                  {
+                    'day_index': day,
+                    'template_key': 'A',
+                    'template_modifiers': {
+                      'load_adjustment_percent': changes[week] ?? 0,
+                    },
+                  },
+              ],
+            },
+        ],
+      };
+      final jump = await programme(
+        experience: ExperienceLevel.beginner,
+        extra: plan({2: 50, 3: 50}),
+      );
+      expect(loads(jump).take(3), [100, 102.5, 105]);
+      final second = const ProgrammeExpander().expand(jump)[1];
+      expect(second.days.first.workout, same(second.days.last.workout));
+      expect(
+        second.days.first.workout.exercises.first.sets.first.prescribedWeightKg,
+        51,
+      );
+      await app.dispose();
+
+      final lighter = await programme(
+        experience: ExperienceLevel.beginner,
+        extra: plan({2: -20}),
+      );
+      expect(loads(lighter).take(3), [100, 80, 100]);
+      await app.dispose();
+
+      final writtenOut = await programme(
+        experience: ExperienceLevel.beginner,
+        extra: {
+          'explicit_overrides': [
+            {
+              'week_number': 2,
+              'day_index': 1,
+              'exercises': [
+                _A.exercise(1, 104, [_A.set(1, kilograms: 150, rest: 120)]),
+              ],
+            },
+          ],
+        },
+      );
+      expect(loads(writtenOut)[1], 102.5);
+    });
+
     test(
       'does not add a step on top of the weekly loads in the answer',
       () async {
@@ -215,6 +450,33 @@ void main() {
         GeneratedExerciseEdit.rest(squat, 5).workingSets.first.restSeconds,
         GeneratedExerciseEdit.minRest,
       );
+    });
+
+    test('warm-ups never pass 80% of the working weight', () async {
+      final squat = (await programme()).templates.single.exercises.single;
+      double? warmup(GeneratedExercise exercise) =>
+          exercise.sets.first.prescribedWeightKg;
+      // The working weight was unknown when the warm-up was written.
+      final unknown = squat.copyWith(
+        sets: [
+          for (final set in squat.sets)
+            set.setType == SetType.warmup
+                ? set
+                : set.copyWith(prescribedWeightKg: null),
+        ],
+      );
+      expect(warmup(GeneratedExerciseEdit.weight(unknown, 60)), 48);
+      expect(warmup(GeneratedExerciseEdit.weight(unknown, 100)), 50);
+
+      // Dropping the heaviest set lowers the warm-up with it.
+      final rising = squat.copyWith(
+        sets: [
+          squat.sets.first.copyWith(prescribedWeightKg: 80.0),
+          squat.sets[1].copyWith(prescribedWeightKg: 60.0),
+          squat.sets[2].copyWith(prescribedWeightKg: 100.0),
+        ],
+      );
+      expect(warmup(GeneratedExerciseEdit.setCount(rising, 1)), 48);
     });
 
     test('a swap clears the old weight; the last exercise stays', () async {

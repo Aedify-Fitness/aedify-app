@@ -8,6 +8,11 @@ class WarmupRuleValidator {
   static const _warmup = 'warmup';
   static const maxPercent = 80.0;
   static const _bands = [(20.0, 40.0), (40.0, 60.0), (60.0, 80.0)];
+  static const _loadFields = {
+    'absolute': 'value_kg',
+    'percent_1rm': 'percent_1rm',
+    'bodyweight_based': 'bodyweight_multiplier',
+  };
   static const _tolerance = 0.01;
   static const _usualMaximum = 3;
 
@@ -52,8 +57,26 @@ class WarmupRuleValidator {
     // Imports preserve what the source says, even unusual warm-ups.
     if (isImport) return issues;
 
-    for (final field in const ['value_kg', 'percent_1rm']) {
-      _checkLoads(sets, warmups, working, field, add);
+    String? unit(int index) {
+      final type = JsonRead.map(sets[index]['weight'])['type'];
+      return _loadFields.containsKey(type) ? type as String : null;
+    }
+
+    // Kilograms and percentages can't be compared, so the limit could not be
+    // checked.
+    final units = working.map(unit).nonNulls.toSet();
+    for (final index in warmups) {
+      final own = unit(index);
+      if (own != null && units.isNotEmpty && !units.contains(own)) {
+        add(
+          AiIssueCode.warmupUnitMismatch,
+          index,
+          'the same weight type as the working sets',
+        );
+      }
+    }
+    for (final entry in _loadFields.entries) {
+      _checkLoads(sets, warmups, working, entry.key, entry.value, add);
     }
     return issues;
   }
@@ -62,13 +85,13 @@ class WarmupRuleValidator {
     List<Map<String, Object?>> sets,
     List<int> warmups,
     List<int> working,
+    String type,
     String field,
     void Function(AiIssueCode, int, [String?]) add,
   ) {
     double? load(int index) {
       final weight = JsonRead.map(sets[index]['weight']);
-      final expected = field == 'value_kg' ? 'absolute' : 'percent_1rm';
-      if (weight['type'] != expected) return null;
+      if (weight['type'] != type) return null;
       final value = JsonRead.number(weight[field]);
       return value == null || value <= 0 ? null : value;
     }

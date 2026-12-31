@@ -161,6 +161,7 @@ class _GeneratedReviewScreenState extends ConsumerState<GeneratedReviewScreen> {
       exercise: exercise,
       units: draft.units,
       usedExerciseIds: {for (final item in workout.exercises) item.exerciseId},
+      equipment: draft.request.equipment,
     ),
   );
 

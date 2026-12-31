@@ -1,3 +1,4 @@
+import 'package:aedify/ai/validation/warmup_rule_validator.dart';
 import 'package:aedify/features/ai_generation/ai_generation_strings.dart';
 import 'package:aedify/features/ai_generation/domain/exercise_facts.dart';
 import 'package:aedify/features/ai_generation/domain/generated_draft.dart';
@@ -15,6 +16,7 @@ abstract final class GeneratedExerciseEdit {
   static const secondsStep = 5;
   static const minRest = 30;
   static const maxRest = 600;
+  static const maxWarmupShare = WarmupRuleValidator.maxPercent / 100;
 
   static GeneratedExercise _working(
     GeneratedExercise exercise,
@@ -37,9 +39,28 @@ abstract final class GeneratedExerciseEdit {
       for (var i = 0; i < wanted; i++)
         i < working.length ? working[i] : working.last,
     ];
+    return lightWarmups(
+      exercise.copyWith(
+        sets: [
+          for (var i = 0; i < sets.length; i++) sets[i].copyWith(setIndex: i),
+        ],
+      ),
+    );
+  }
+
+  /// Lowers any warm-up above its share of the heaviest working weight.
+  static GeneratedExercise lightWarmups(GeneratedExercise exercise) {
+    final top = topWeight(exercise);
+    if (top == null) return exercise;
+    final limit = LoadRounding.down(top * maxWarmupShare);
     return exercise.copyWith(
       sets: [
-        for (var i = 0; i < sets.length; i++) sets[i].copyWith(setIndex: i),
+        for (final set in exercise.sets)
+          if (set.setType == SetType.warmup &&
+              (set.prescribedWeightKg ?? 0) > top * maxWarmupShare)
+            set.copyWith(prescribedWeightKg: limit)
+          else
+            set,
       ],
     );
   }
@@ -94,6 +115,8 @@ abstract final class GeneratedExerciseEdit {
     if (kilograms == null || kilograms <= 0) return _withoutWeights(exercise);
     final top = topWeight(exercise);
     double scale(double? old, {required bool isWarmup}) {
+      // Without an old working weight there is no share to keep.
+      if (isWarmup && top == null && old != null) return old;
       final value = top == null || old == null
           ? kilograms
           : old / top * kilograms;
@@ -101,24 +124,26 @@ abstract final class GeneratedExerciseEdit {
       return isWarmup ? LoadRounding.down(value) : LoadRounding.nearest(value);
     }
 
-    return exercise.copyWith(
-      sets: [
-        for (final set in exercise.sets)
-          if (set.setType == SetType.warmup && set.prescribedWeightKg == null)
-            set
-          else
-            set.copyWith(
-              weightPrescriptionType: WeightPrescriptionType.absolute,
-              prescribedWeightKg: scale(
-                set.prescribedWeightKg,
-                isWarmup: set.setType == SetType.warmup,
+    return lightWarmups(
+      exercise.copyWith(
+        sets: [
+          for (final set in exercise.sets)
+            if (set.setType == SetType.warmup && set.prescribedWeightKg == null)
+              set
+            else
+              set.copyWith(
+                weightPrescriptionType: WeightPrescriptionType.absolute,
+                prescribedWeightKg: scale(
+                  set.prescribedWeightKg,
+                  isWarmup: set.setType == SetType.warmup,
+                ),
+                prescribedWeightPct1rm: null,
+                bodyweightMultiplier: null,
+                loadSelectionNote: null,
+                isCalibrationEstimate: false,
               ),
-              prescribedWeightPct1rm: null,
-              bodyweightMultiplier: null,
-              loadSelectionNote: null,
-              isCalibrationEstimate: false,
-            ),
-      ],
+        ],
+      ),
     );
   }
 

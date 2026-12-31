@@ -1,3 +1,4 @@
+import 'package:aedify/features/ai_generation/application/draft_swap_choices.dart';
 import 'package:aedify/ai/operations/ai_error.dart';
 import 'package:aedify/ai/providers/fake_ai_provider.dart';
 import 'package:aedify/ai/runner/ai_operation_outcome.dart';
@@ -430,6 +431,84 @@ void main() {
         .map((program) => program.id);
     expect(active, [second]);
     expect(first, isNot(second));
+  });
+
+  test(
+    'a warm-up in another unit than its working sets is sent back',
+    () async {
+      app = await GenerationHarness.create(
+        replies: [
+          for (var i = 0; i < 2; i++)
+            _A.workout([
+              _A.exercise(1, 101, [
+                _A.set(1, type: 'warmup', kilograms: 90),
+                _A.set(2, percent: 50),
+              ]),
+            ]),
+        ],
+      );
+      final outcome = await app.run(GenerationHarness.today());
+      expect(outcome, isNot(isA<AiReviewOutcome>()));
+      expect(app.provider.requests, hasLength(2));
+      expect(app.draftState.draft, isNull);
+      expect(await app.storedRows(), 0);
+    },
+  );
+
+  test('swap suggestions respect injuries, equipment and avoided', () async {
+    Future<List<int>> choices({
+      List<String> injuries = const [],
+      List<int> substituted = const [],
+      Set<EquipmentTag> equipment = GenerationHarness.everyday,
+      int id = 104,
+    }) async {
+      app = await GenerationHarness.create(
+        injuries: injuries,
+        substituted: substituted,
+      );
+      final items = await app.container.read(
+        DraftSwapChoices.provider((
+          exerciseId: id,
+          equipment: equipment,
+        )).future,
+      );
+      return [for (final item in items) item.id];
+    }
+
+    expect(await choices(), [107]);
+    await app.dispose();
+    expect(await choices(injuries: const ['Sore knee']), isEmpty);
+    await app.dispose();
+    expect(await choices(substituted: const [107]), isEmpty);
+    await app.dispose();
+    expect(await choices(id: 103), unorderedEquals([101, 109]));
+    await app.dispose();
+    expect(await choices(id: 103, equipment: const {}), isEmpty);
+  });
+
+  test('a single workout keeps its strength + hypertrophy label', () async {
+    app = await GenerationHarness.create(
+      replies: [
+        _A.workout([
+          _A.exercise(1, 102, [_A.set(1, kilograms: 24)]),
+        ], style: 'strength_hypertrophy'),
+      ],
+    );
+    await app.run(GenerationHarness.today());
+    final id = (await app.drafts.save())!;
+    final read = app.container.read;
+    await read(AppProviders.saveWorkoutDraftUseCaseProvider).save(
+      WorkoutBuilderSaveRequest(
+        draft: (await read(
+          AppProviders.loadWorkoutDraftUseCaseProvider,
+        ).loadForEdit(id)).copyWith(name: 'Renamed'),
+      ),
+    );
+    final item = (await read(
+      AppProviders.listSavedWorkoutsUseCaseProvider,
+    ).execute()).single;
+    expect(item.name, 'Renamed');
+    expect(item.trainingStyle, 'strength_hypertrophy');
   });
 
   test('editing later in the builder keeps the AI details', () async {

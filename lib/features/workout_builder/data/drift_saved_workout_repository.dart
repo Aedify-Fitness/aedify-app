@@ -263,6 +263,7 @@ class DriftSavedWorkoutRepository implements SavedWorkoutRepository {
       aiOutputSchemaVersion: Value(
         draft.aiOutputSchemaVersion ?? existing?.aiOutputSchemaVersion,
       ),
+      trainingStyle: Value(draft.trainingStyle ?? existing?.trainingStyle),
     );
   }
 

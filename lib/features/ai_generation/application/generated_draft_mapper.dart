@@ -7,6 +7,7 @@ import 'package:aedify/features/ai_generation/ai_generation_strings.dart';
 import 'package:aedify/features/ai_generation/domain/exercise_facts.dart';
 import 'package:aedify/features/ai_generation/domain/generated_draft.dart';
 import 'package:aedify/features/ai_generation/domain/generated_exercise.dart';
+import 'package:aedify/features/ai_generation/domain/generated_exercise_edit.dart';
 import 'package:aedify/features/ai_generation/domain/generation_request.dart';
 import 'package:aedify/features/ai_generation/domain/load_rounding.dart';
 import 'package:aedify/features/programmes/domain/set_prescription_draft.dart';
@@ -307,7 +308,7 @@ class GeneratedDraftMapper {
     final model = LoadingModel.fromDb(JsonRead.text(json['loading_model']));
     final role = ExerciseRole.fromDb(JsonRead.text(json['exercise_role']));
     final sets = JsonRead.maps(json['sets']);
-    return GeneratedExercise(
+    final exercise = GeneratedExercise(
       id: newId(),
       exerciseId: id,
       name: known?.name ?? JsonRead.text(json['exercise_name'])!,
@@ -343,6 +344,8 @@ class GeneratedDraftMapper {
           ),
       ],
     );
+    // Rounding can lift a warm-up just above its limit.
+    return GeneratedExerciseEdit.lightWarmups(exercise);
   }
 
   int? _rest(

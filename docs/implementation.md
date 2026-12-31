@@ -1,5 +1,24 @@
 # Aedify — Implementation Status
 
+## 2026-12-31 — M8 gap fixes
+
+**Completed**
+- `_BeginnerLimiter` in `ProgrammeExpander` caps every building week against the exercise's heaviest weight so far, including weekly changes and `explicit_overrides`. A max that isn't known is capped by percentage (2.5 points a week).
+- `WarmupRuleValidator` rejects warm-ups whose weight type differs from the working sets (`warmup_unit_mismatch`, repairable) and also compares bodyweight multipliers. `GeneratedExerciseEdit.lightWarmups` keeps the limit after mapping and edits.
+- `PlanContentValidator` (`lib/ai/validation/`) adds four warnings: `max_test_unrequested`, `programme_missing_cardio`, `programme_low_muscle_frequency`, `beginner_routine_changed`. Max testing counts as wanted for advanced users or when the request mentions it.
+- `DraftSwapChoices` filters swap suggestions with the same rules as generation.
+- Schema v27: `saved_workouts.training_style`, nullable. This column is not in the locked data model plan.
+
+**Limits**
+- The Path A check looks at the shape of the plan (up to three full-body workouts, barbell lifts when available), because the bundled guide links to the routine instead of listing it.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean. All 2,669 host tests passed in four parts; two parts first failed to start because parallel runs collided over a native library, and passed when rerun.
+- `integration_test/m8_generation_smoke_test.dart` passed on the iPhone 18 Pro simulator, with canned answers. An existing encrypted v26 database there opened after the update to v27.
+
+**Not verified**
+- Android was not rerun after these fixes. Real provider answers and costs, physical devices and release builds.
+
 ## 2026-12-31 — M8 AI workout and program generation
 
 **Completed (V1-M8-001 to 009)**
@@ -911,10 +930,10 @@
 
 | Field             | Value                                                                                                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Current milestone | **M8 AI workout and program generation implemented (2026-12-31)**. M0–M7 gaps closed and database encrypted (2026-12-31). |
+| Current milestone | **M8 AI workout and program generation implemented, gaps fixed (2026-12-31)**. M0–M7 gaps closed and database encrypted (2026-12-31). |
 | Implemented | Canonical bench/squat/deadlift links, schema-v22 data correction, reactive Starting strength cards, dated exercise-chart baselines and reliable clear/date-preserving profile saves. Temporary source selection loads the supplied 1,902-record catalogue through existing schema/checksum validation and Drift import; the normal iOS app confirms 1,902 saved source exercises. Home now shows live plateau/weekly-volume summaries and opens bodyweight entry plus progress capture. Measurement history/charts and ten-field entry, transactional profile/onboarding weight history, programme adherence, reviewed/sanitized native analytics CSV export, Android activity compatibility and M0 governance/traceability. Existing M0–M6 feature behavior remains accepted. |
 | Verification | See the 2026-12-31 entry at the top. |
-| Storage/platforms | Drift schema v26, encrypted with SQLCipher. The exercise library comes from Firebase Storage. Android uses FlutterFragmentActivity for installed-plugin compatibility. |
+| Storage/platforms | Drift schema v27, encrypted with SQLCipher. The exercise library comes from Firebase Storage. Android uses FlutterFragmentActivity for installed-plugin compatibility. |
 | Next ticket | M9. M3 real-key BYOK and M6 physical-device verification remain on hold by user instruction. |
 | Governance | Private linked [implementation board](https://github.com/orgs/Aedify-Fitness/projects/1): 129 canonical tickets + 6 closure cards + 2 holds; 67 Done, 70 Todo, 0 In Progress. M0–M14 labels and 231 requirement occurrences are tracked. |
 | Evidence | [Profile max-lift analytics](profile-strength-baselines.md), [Bundled catalogue and restoration flag](bundled-exercise-library.md), [Home follow-up](home-feature-wiring.md), [M0–M6 gap closure](m0-m6-gap-closure.md), [governance and verification snapshot](governance/index.md), [M6 connected acceptance](m6-acceptance.md), [privacy exclusions](m6-privacy-exclusions.md), [deletion/recovery](m6-deletion.md). |

@@ -7,9 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('AppDatabase', () {
-    test('schema version is 26', () {
+    test('schema version is 27', () {
       final db = AppDatabase(NativeDatabase.memory());
-      expect(db.schemaVersion, equals(26));
+      expect(db.schemaVersion, equals(27));
       db.close();
     });
 

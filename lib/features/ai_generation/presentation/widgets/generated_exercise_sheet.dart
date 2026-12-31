@@ -1,3 +1,5 @@
+import 'package:aedify/features/ai_generation/application/draft_swap_choices.dart';
+import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/features/ai_generation/ai_generation_strings.dart';
 import 'package:aedify/features/ai_generation/application/generation_providers.dart';
 import 'package:aedify/features/ai_generation/domain/generated_exercise.dart';
@@ -25,6 +27,7 @@ class GeneratedExerciseSheet extends ConsumerStatefulWidget {
     required this.exercise,
     required this.units,
     required this.usedExerciseIds,
+    required this.equipment,
   });
 
   final String workoutKey;
@@ -33,6 +36,9 @@ class GeneratedExerciseSheet extends ConsumerStatefulWidget {
 
   /// Exercises already in the workout, left out when swapping.
   final Set<int> usedExerciseIds;
+
+  /// Equipment the draft was made for.
+  final Set<EquipmentTag> equipment;
 
   @override
   ConsumerState<GeneratedExerciseSheet> createState() =>
@@ -63,6 +69,10 @@ class _GeneratedExerciseSheetState
       context,
       exerciseId: _exercise.exerciseId,
       excludedExerciseIds: widget.usedExerciseIds,
+      choices: DraftSwapChoices.provider((
+        exerciseId: _exercise.exerciseId,
+        equipment: widget.equipment,
+      )),
     );
     if (!mounted) return;
     int? id;

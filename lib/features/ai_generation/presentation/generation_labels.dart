@@ -48,7 +48,15 @@ abstract final class GenerationLabels {
         else if (code == AiIssueCode.tooManyWarmups.code)
           AiGenerationStrings.manyWarmups
         else if (code == AiIssueCode.primaryLiftInSuperset.code)
-          AiGenerationStrings.primaryInSuperset,
+          AiGenerationStrings.primaryInSuperset
+        else if (code == AiIssueCode.maxTestUnrequested.code)
+          AiGenerationStrings.maxTest
+        else if (code == AiIssueCode.programmeMissingCardio.code)
+          AiGenerationStrings.missingCardio
+        else if (code == AiIssueCode.programmeLowFrequency.code)
+          AiGenerationStrings.lowFrequency
+        else if (code == AiIssueCode.beginnerRoutineChanged.code)
+          AiGenerationStrings.routineChanged,
     ];
     return lines.isEmpty ? null : lines.join('\n');
   }

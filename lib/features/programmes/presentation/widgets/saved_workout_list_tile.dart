@@ -1,3 +1,5 @@
+import 'package:aedify/features/ai_generation/domain/generated_draft.dart';
+import 'package:aedify/features/ai_generation/presentation/generation_labels.dart';
 import 'package:aedify/features/programmes/domain/saved_workout_list_item.dart';
 import 'package:aedify/features/programmes/presentation/plan_strings.dart';
 import 'package:aedify/features/programmes/presentation/widgets/plan_widgets.dart';
@@ -139,6 +141,12 @@ class SavedWorkoutListTile extends StatelessWidget {
                       tone: WorkoutSourceLabel.isCustom(source)
                           ? AppRowValueTone.plain
                           : AppRowValueTone.on,
+                    ),
+                  if (GeneratedTrainingStyle.fromCode(item.trainingStyle)
+                      case final style?)
+                    AppValueBadge(
+                      label: GenerationLabels.style(style),
+                      tone: AppRowValueTone.on,
                     ),
                   for (final muscle in item.muscleGroups)
                     AppQuietChip(label: muscle),

@@ -271,7 +271,10 @@ void main() {
       weeksTotal: 8,
     );
     test('accepts a schedule that expands', () {
-      expect(check(AiFixtureAnswers.programme(), context).codes, isEmpty);
+      // The small fixture plan leaves out some muscles, which is only a note.
+      final result = check(AiFixtureAnswers.programme(), context);
+      expect(result.isUsable, isTrue);
+      expect(result.codes, [AiIssueCode.programmeLowFrequency.code]);
     });
     test('rejects a programme shorter than eight weeks', () {
       expect(

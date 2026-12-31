@@ -87,6 +87,12 @@ class AiOperationInputService {
   static const missingCandidates = 'candidate_exercises';
   static const _otherNotes = 'profile.other_notes';
 
+  /// Words for a max test, a peak or a competition.
+  static final _asksForTest = RegExp(
+    r'\b(test|testing|peak|peaking|powerlifting meet|competition|new (max|1rm|pr))\b',
+    caseSensitive: false,
+  );
+
   final AiAthleteContextReader _athlete;
   final CandidateExerciseSelector _candidates;
   final AiCandidateSource _source;
@@ -160,7 +166,7 @@ class AiOperationInputService {
       },
       candidates: selection,
       goals: goals,
-      isBeginner: athlete.isBeginner,
+      experience: athlete.experience,
       missing: [
         if (needsStrengthBasis) missingStrengthBasis,
         if (spec.requiresCandidates && selection.candidates.isEmpty)
@@ -204,9 +210,12 @@ class AiOperationInputService {
     required Map<String, String?> values,
     AiCandidateSelection candidates = AiCandidateSelection.empty,
     Set<GoalTag> goals = const {},
-    bool isBeginner = false,
+    ExperienceLevel? experience,
     List<String> missing = const [],
   }) async {
+    final isBeginner =
+        experience == ExperienceLevel.novice ||
+        experience == ExperienceLevel.beginner;
     final excluded = await _excludedReferences?.call() ?? const {};
     final prompt = PromptInputs(
       values: {
@@ -246,6 +255,9 @@ class AiOperationInputService {
               excluded: excluded,
             )
             .contains(ReferenceFile.powerbuilding),
+        allowsMaxTesting:
+            experience == ExperienceLevel.advanced ||
+            _asksForTest.hasMatch(prompt.requestText),
         weeksTotal: draft.weeksTotal,
         daysPerWeek: draft.daysPerWeek,
         update: draft.update,

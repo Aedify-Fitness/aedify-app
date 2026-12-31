@@ -115,6 +115,16 @@ abstract final class AiGenerationStrings {
       'feel worn down.';
   static const manyWarmups = 'Some exercises have more warm-ups than usual.';
   static const primaryInSuperset = 'A main lift is part of a superset.';
+  static const maxTest =
+      'This includes testing your max, which you did not ask for. Ask for '
+      'changes if you would rather not.';
+  static const missingCardio =
+      'Some weeks have no cardio, which usually helps with losing weight.';
+  static const lowFrequency =
+      'Some weeks train a major muscle fewer than two times.';
+  static const routineChanged =
+      'This differs from the classic beginner routine, which trains push, '
+      'pull and legs in every workout, with a barbell if you have one.';
   static const calibration =
       'Some weights are estimates. Start there, and adjust after your first '
       'working set.';

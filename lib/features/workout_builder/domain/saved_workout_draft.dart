@@ -25,6 +25,7 @@ class SavedWorkoutDraft {
     this.exportPrivacyMode,
     this.aiGenerationSnapshotId,
     this.aiOutputSchemaVersion,
+    this.trainingStyle,
   });
 
   final String id;
@@ -45,4 +46,5 @@ class SavedWorkoutDraft {
   /// The run that made this workout. Null on edits, which keep the stored one.
   final String? aiGenerationSnapshotId;
   final int? aiOutputSchemaVersion;
+  final String? trainingStyle;
 }

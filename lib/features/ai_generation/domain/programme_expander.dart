@@ -32,6 +32,14 @@ class ExpandedWeek {
   final List<ExpandedDay> days;
   final String? phaseName;
   final String? goal;
+
+  ExpandedWeek withDays(List<ExpandedDay> days) => ExpandedWeek(
+    number: number,
+    type: type,
+    days: days,
+    phaseName: phaseName,
+    goal: goal,
+  );
 }
 
 /// Works out every week of a template-based plan on the device.
@@ -60,33 +68,33 @@ class ProgrammeExpander {
       (week) =>
           !week.isDeload && week.days.any((day) => (day.loadPercent ?? 0) != 0),
     );
+    final limiter = draft.isBeginner ? _BeginnerLimiter() : null;
     var buildingWeeks = 0;
     for (final week in draft.weeks) {
       final steps = hasOwnLoads ? 0 : buildingWeeks;
-      weeks.add(
-        ExpandedWeek(
-          number: week.number,
-          type: week.type,
-          phaseName: week.phaseName,
-          goal: week.goal,
-          days: [
-            for (var i = 0; i < week.days.length && i < days.length; i++)
-              ExpandedDay(
-                day: days[i],
-                workout:
-                    _override(draft, week, week.days[i]) ??
-                    _cached(
-                      cache,
-                      draft,
-                      week,
-                      week.days[i],
-                      templates[week.days[i].workoutKey]!,
-                      steps,
-                    ),
-              ),
-          ],
-        ),
+      final expanded = ExpandedWeek(
+        number: week.number,
+        type: week.type,
+        phaseName: week.phaseName,
+        goal: week.goal,
+        days: [
+          for (var i = 0; i < week.days.length && i < days.length; i++)
+            ExpandedDay(
+              day: days[i],
+              workout:
+                  _override(draft, week, week.days[i]) ??
+                  _cached(
+                    cache,
+                    draft,
+                    week,
+                    week.days[i],
+                    templates[week.days[i].workoutKey]!,
+                    steps,
+                  ),
+            ),
+        ],
       );
+      weeks.add(limiter?.limit(expanded, buildingWeeks) ?? expanded);
       if (!week.isDeload) buildingWeeks++;
     }
     return weeks;
@@ -285,4 +293,114 @@ class _WeekChange {
 
   @override
   String toString() => '$loadPercent/$volumePercent/$rpeCap/$steps';
+}
+
+/// Holds a beginner's weights to the weekly limit, however the plan raised
+/// them: a weekly change, another workout or a day written out in full.
+class _BeginnerLimiter {
+  /// Weekly rise for a percentage whose max is unknown.
+  static const _fractionStep = 0.025;
+
+  /// Heaviest working weight of each exercise so far, and the last building
+  /// week it was trained in. A lighter week does not lower it.
+  final _last = <int, _LastLoad>{};
+
+  ExpandedWeek limit(ExpandedWeek week, int buildingWeek) {
+    // Days that share a workout keep sharing it.
+    final limited = Map<GeneratedWorkout, GeneratedWorkout>.identity();
+    final days = [
+      for (final day in week.days)
+        ExpandedDay(
+          day: day.day,
+          workout: limited.putIfAbsent(
+            day.workout,
+            () => _workout(day.workout, buildingWeek),
+          ),
+        ),
+    ];
+    if (week.type != WeekType.deload) _remember(limited.values, buildingWeek);
+    return week.withDays(days);
+  }
+
+  void _remember(Iterable<GeneratedWorkout> workouts, int buildingWeek) {
+    final tops = <int, _LastLoad>{};
+    for (final exercise in workouts.expand((item) => item.exercises)) {
+      final before = tops[exercise.exerciseId] ?? _last[exercise.exerciseId];
+      final kilograms = ProgrammeExpander._heaviest(exercise.workingSets);
+      final fraction = _heaviestFraction(exercise);
+      if (kilograms == null && fraction == null) continue;
+      tops[exercise.exerciseId] = _LastLoad(
+        week: buildingWeek,
+        kilograms: _higher(before?.kilograms, kilograms),
+        fraction: _higher(before?.fraction, fraction),
+      );
+    }
+    _last.addAll(tops);
+  }
+
+  GeneratedWorkout _workout(GeneratedWorkout workout, int buildingWeek) {
+    var isChanged = false;
+    final exercises = [
+      for (final exercise in workout.exercises)
+        () {
+          final scale = _scale(exercise, buildingWeek);
+          if (scale >= 1) return exercise;
+          isChanged = true;
+          return _scaled(exercise, scale);
+        }(),
+    ];
+    return isChanged ? workout.copyWith(exercises: exercises) : workout;
+  }
+
+  double _scale(GeneratedExercise exercise, int buildingWeek) {
+    final last = _last[exercise.exerciseId];
+    if (last == null) return 1;
+    final weeks = buildingWeek - last.week;
+    final step = exercise.isLowerBody
+        ? ProgrammeExpander.beginnerLowerKg
+        : ProgrammeExpander.beginnerUpperKg;
+    final kilograms = ProgrammeExpander._heaviest(exercise.workingSets);
+    if (kilograms != null && last.kilograms != null) {
+      return (last.kilograms! + step * weeks) / kilograms;
+    }
+    final fraction = _heaviestFraction(exercise);
+    return fraction == null || last.fraction == null
+        ? 1
+        : (last.fraction! + _fractionStep * weeks) / fraction;
+  }
+
+  /// Rounds down, so rounding never passes the limit.
+  static GeneratedExercise _scaled(GeneratedExercise exercise, double scale) =>
+      exercise.copyWith(
+        sets: [
+          for (final set in exercise.sets)
+            set.copyWith(
+              prescribedWeightKg: set.prescribedWeightKg == null
+                  ? null
+                  : LoadRounding.down(set.prescribedWeightKg! * scale),
+              prescribedWeightPct1rm: set.prescribedWeightPct1rm == null
+                  ? null
+                  : set.prescribedWeightPct1rm! * scale,
+              loadSelectionNote: set.prescribedWeightPct1rm == null
+                  ? set.loadSelectionNote
+                  : null,
+            ),
+        ],
+      );
+
+  static double? _heaviestFraction(GeneratedExercise exercise) => exercise
+      .workingSets
+      .map((set) => set.prescribedWeightPct1rm)
+      .fold(null, _higher);
+
+  static double? _higher(double? a, double? b) =>
+      a == null || (b != null && b > a) ? b : a;
+}
+
+class _LastLoad {
+  const _LastLoad({required this.week, this.kilograms, this.fraction});
+
+  final int week;
+  final double? kilograms;
+  final double? fraction;
 }

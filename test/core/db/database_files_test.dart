@@ -143,7 +143,7 @@ void main() {
       expect(log, hasLength(1), reason: 'Drift must not start from scratch.');
       return row.data.values.single;
     });
-    expect(version, 26);
+    expect(version, 27);
     expect(DatabaseCipher.isPlain(live()), isFalse);
     expect(holdsMarker(live()), isFalse);
     expect(await converting().exists(), isFalse);
