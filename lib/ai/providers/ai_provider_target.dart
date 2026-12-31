@@ -47,7 +47,7 @@ class AiProviderTarget {
   /// counts against the output limit and is billed as output.
   int get reasoningAllowance => switch (provider) {
     AiProviderName.google => 8192,
-    AiProviderName.openai when model.startsWith('o1') => 16000,
+    AiProviderName.openai => 16000,
     _ => 0,
   };
 

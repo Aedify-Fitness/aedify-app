@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aedify/ai/operations/ai_consent_type.dart';
 import 'package:aedify/ai/operations/ai_error.dart';
 import 'package:aedify/ai/operations/ai_operation_id.dart';
@@ -217,6 +218,7 @@ void main() {
   }
 
   test('the app wiring builds and fails closed without a provider', () async {
+    SharedPreferences.setMockInitialValues({});
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final app = ProviderContainer(

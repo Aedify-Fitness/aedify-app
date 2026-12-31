@@ -201,6 +201,16 @@ class _AddExerciseBottomSheetState
     context.pop();
   }
 
+  /// False until the exercise library is on the device (first download still
+  /// running, failed or offline).
+  bool get _hasLibrary =>
+      ref
+          .watch(AppProviders.exerciseDatasetSyncControllerProvider)
+          .asData
+          ?.value
+          .hasLibrary ??
+      true;
+
   @override
   Widget build(BuildContext context) {
     final cs = context.colorScheme;
@@ -243,6 +253,8 @@ class _AddExerciseBottomSheetState
           ],
         ),
       );
+    } else if (items.isEmpty && !_hasLibrary) {
+      body = const _LibraryLoading();
     } else if (items.isEmpty) {
       final noRecent = _recent && filters.searchQuery.trim().isEmpty;
       body = SingleChildScrollView(
@@ -643,4 +655,26 @@ class _PickerRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _LibraryLoading extends StatelessWidget {
+  const _LibraryLoading();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    key: const ValueKey('exercise_picker_library_loading'),
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Semantics(
+        liveRegion: true,
+        child: Text(
+          AppStrings.exerciseLibraryLoading,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.bodyMd.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    ),
+  );
 }

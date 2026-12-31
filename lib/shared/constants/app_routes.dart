@@ -82,6 +82,10 @@ class AppRoutes {
     path: '/settings/byok/capabilities/:provider/:model',
     name: 'providerCapabilities',
   );
+  factory AppRoutes.trainingReminders() =>
+      AppRoutes._(path: '/settings/reminders', name: 'trainingReminders');
+  factory AppRoutes.referenceFiles() =>
+      AppRoutes._(path: '/settings/reference-files', name: 'referenceFiles');
   factory AppRoutes.byokSettings() =>
       AppRoutes._(path: '/settings/byok', name: 'byokSettings');
   factory AppRoutes.workoutBuilderCreate() =>

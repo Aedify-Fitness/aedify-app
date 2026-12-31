@@ -70,6 +70,7 @@ class PromptBuilder {
       goals: inputs.goals,
       requestText: inputs.requestText,
       isPrimaryLiftPlateau: inputs.isPrimaryLiftPlateau,
+      excluded: inputs.excludedReferences,
     );
     final candidates = AiCandidate.formatList(inputs.candidates);
     return _assemble(

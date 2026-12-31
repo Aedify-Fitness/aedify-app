@@ -275,11 +275,13 @@ void main() {
       bool isBeginner = false,
       Set<GoalTag> goals = hybrid,
       String text = '',
+      Set<ReferenceFile> excluded = const {},
     }) => policy.select(
       spec: AiOperationRegistry.of(id),
       isBeginner: isBeginner,
       goals: goals,
       requestText: text,
+      excluded: excluded,
     );
 
     test('file 09 is for eligible non-beginners only', () {
@@ -303,6 +305,24 @@ void main() {
         isEmpty,
       );
       expect(select(AiOperationId.dailyWorkout, text: 'knee pain'), isEmpty);
+    });
+
+    test('files switched off in Settings are never sent', () {
+      final all = ReferenceFile.values.toSet();
+      for (final id in AiOperationId.values) {
+        expect(
+          select(id, text: 'powerbuilding protein', excluded: all),
+          isEmpty,
+          reason: id.name,
+        );
+      }
+      expect(
+        select(
+          AiOperationId.programmeGeneral,
+          excluded: const {ReferenceFile.programming},
+        ),
+        isNot(contains(ReferenceFile.programming)),
+      );
     });
 
     test('programmes always carry the programming file, imports none', () {

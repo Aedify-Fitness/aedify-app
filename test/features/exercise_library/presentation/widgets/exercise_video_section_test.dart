@@ -1,3 +1,5 @@
+import 'package:aedify/features/exercise_library/domain/exercise_view_choice.dart';
+import 'package:aedify/shared/components/app_segmented_tabs.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_video_view_data.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_video_playback_state.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/exercise_video_card.dart';
@@ -25,6 +27,21 @@ class _VideoSectionHarness {
     ogImageUrl: null,
   );
 
+  static const sideVideo = ExerciseDetailVideoViewData(
+    url: 'https://example.com/v3.mp4',
+    angle: ExerciseVideoAngle.side,
+    gender: ExerciseVideoGender.male,
+    ogImageUrl: null,
+  );
+
+  /// Text outside the Male/Female and Front/Side switches.
+  static Finder caption(String text) => find.byElementPredicate(
+    (element) =>
+        element.widget is Text &&
+        (element.widget as Text).data == text &&
+        element.findAncestorWidgetOfExactType<AppSegmentedTabs>() == null,
+  );
+
   static Widget build({
     List<ExerciseDetailVideoViewData> videos = const [],
     VoidCallback? onRetry,
@@ -33,6 +50,8 @@ class _VideoSectionHarness {
     Brightness brightness = Brightness.light,
     bool disableAnimations = false,
     bool highContrast = false,
+    ExerciseViewChoice? choice,
+    ValueChanged<ExerciseViewChoice>? onChoice,
   }) {
     return MaterialApp(
       theme: ThemeData(brightness: brightness),
@@ -51,6 +70,8 @@ class _VideoSectionHarness {
                   videos: videos,
                   onRetry: onRetry ?? () {},
                   failureStates: failureStates,
+                  choice: choice,
+                  onChoice: onChoice,
                 ),
               ),
             ),
@@ -80,8 +101,8 @@ void main() {
 
       expect(find.byType(ExerciseVideoCard), findsOneWidget);
       expect(find.byKey(const Key('exercise_video_carousel')), findsOneWidget);
-      expect(find.text('Front'), findsOneWidget);
-      expect(find.text('Male'), findsOneWidget);
+      expect(_VideoSectionHarness.caption('Front'), findsOneWidget);
+      expect(_VideoSectionHarness.caption('Male'), findsOneWidget);
       expect(find.byType(IconButton), findsNothing);
       expect(
         tester.getSize(find.byType(ExerciseVideoCard)).width,
@@ -102,16 +123,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Front'), findsOneWidget);
-      expect(find.text('Side'), findsNothing);
+      expect(_VideoSectionHarness.caption('Front'), findsOneWidget);
+      expect(_VideoSectionHarness.caption('Side'), findsNothing);
       expect(find.text(AppStrings.exerciseVideoPosition(1, 2)), findsOneWidget);
 
       await tester.drag(find.byType(PageView), const Offset(-300, 0));
       await tester.pumpAndSettle();
 
-      expect(find.text('Side'), findsOneWidget);
-      expect(find.text('Female'), findsOneWidget);
-      expect(find.text('Front'), findsNothing);
+      expect(_VideoSectionHarness.caption('Side'), findsOneWidget);
+      expect(_VideoSectionHarness.caption('Female'), findsOneWidget);
+      expect(_VideoSectionHarness.caption('Front'), findsNothing);
       expect(find.text(AppStrings.exerciseVideoPosition(2, 2)), findsOneWidget);
     });
 
@@ -146,13 +167,13 @@ void main() {
 
         await tester.tap(next);
         await tester.pump();
-        expect(find.text('Side'), findsOneWidget);
+        expect(_VideoSectionHarness.caption('Side'), findsOneWidget);
         expect(tester.widget<IconButton>(next).onPressed, isNull);
         expect(tester.widget<IconButton>(previous).onPressed, isNotNull);
 
         await tester.tap(previous);
         await tester.pump();
-        expect(find.text('Front'), findsOneWidget);
+        expect(_VideoSectionHarness.caption('Front'), findsOneWidget);
       },
     );
 
@@ -205,7 +226,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Side'), findsOneWidget);
+      expect(_VideoSectionHarness.caption('Side'), findsOneWidget);
       expect(find.text(AppStrings.exerciseVideoPosition(1, 2)), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -230,8 +251,72 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Front'), findsOneWidget);
+      expect(_VideoSectionHarness.caption('Front'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('opens on the remembered choice, even when it loads late', (
+      tester,
+    ) async {
+      const videos = [
+        _VideoSectionHarness.firstVideo,
+        _VideoSectionHarness.secondVideo,
+        _VideoSectionHarness.sideVideo,
+      ];
+      const male = ExerciseViewChoice(gender: ExerciseVideoGender.male);
+      await tester.pumpWidget(
+        _VideoSectionHarness.build(videos: videos, choice: male),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.exerciseVideoPosition(1, 3)), findsOneWidget);
+
+      await tester.pumpWidget(
+        _VideoSectionHarness.build(
+          videos: videos,
+          choice: const ExerciseViewChoice(
+            gender: ExerciseVideoGender.male,
+            angle: ExerciseVideoAngle.side,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.exerciseVideoPosition(3, 3)), findsOneWidget);
+    });
+
+    testWidgets('the switches change the video and report the choice', (
+      tester,
+    ) async {
+      final choices = <ExerciseViewChoice>[];
+      await tester.pumpWidget(
+        _VideoSectionHarness.build(
+          videos: const [
+            _VideoSectionHarness.firstVideo,
+            _VideoSectionHarness.secondVideo,
+            _VideoSectionHarness.sideVideo,
+          ],
+          onChoice: choices.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Side').first);
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.exerciseVideoPosition(3, 3)), findsOneWidget);
+
+      // No female front video, so the angle follows the closest match.
+      await tester.tap(find.text('Female').first);
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.exerciseVideoPosition(2, 3)), findsOneWidget);
+      expect(choices.last.gender, ExerciseVideoGender.female);
+      expect(choices.first.angle, ExerciseVideoAngle.side);
+    });
+
+    testWidgets('one demonstrator and angle shows no switches', (tester) async {
+      await tester.pumpWidget(
+        _VideoSectionHarness.build(videos: [_VideoSectionHarness.firstVideo]),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AppSegmentedTabs), findsNothing);
     });
 
     for (final brightness in Brightness.values) {

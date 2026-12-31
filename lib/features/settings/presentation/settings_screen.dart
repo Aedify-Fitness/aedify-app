@@ -1,8 +1,10 @@
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/exercise_library/application/exercise_dataset_sync_state.dart';
 import 'package:aedify/features/progress_media/presentation/progress_reminder_screen.dart';
 import 'package:aedify/features/settings/application/settings_controller.dart';
 import 'package:aedify/features/settings/application/settings_summary_providers.dart';
 import 'package:aedify/features/settings/domain/settings_edit_draft.dart';
+import 'package:aedify/features/settings/presentation/widgets/data_rows.dart';
 import 'package:aedify/shared/components/app_page_parts.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
@@ -181,6 +183,7 @@ class _SettingsContent extends ConsumerWidget {
               onChanged: (on) =>
                   apply(draft.copyWith(notificationsEnabled: on)),
             ),
+            const TrainingRemindersRow(),
             if (progressOn) const _RemindersRow(),
             _ToggleRow(
               rowKey: const ValueKey('settings-exercise-audio-toggle'),
@@ -199,13 +202,15 @@ class _SettingsContent extends ConsumerWidget {
           ],
         ),
         AppWhiteSpace.hMd,
-        const AppGroupCard(title: AppStrings.aiTabTitle, children: [_KeyRow()]),
+        const AppGroupCard(
+          title: AppStrings.aiTabTitle,
+          children: [_KeyRow(), ReferenceFilesRow()],
+        ),
         AppWhiteSpace.hMd,
         AppGroupCard(
           title: AppStrings.privacyAndStorage,
           children: [
             if (progressOn) const _ProgressStorageRow(),
-            const _LibraryRow(),
             _ToggleRow(
               rowKey: const ValueKey('settings-diagnostics-toggle'),
               label: AppStrings.crashDiagnostics,
@@ -225,6 +230,16 @@ class _SettingsContent extends ConsumerWidget {
                 label: AppStrings.diagnostics,
                 onTap: () => context.pushNamed(AppRoutes.diagnostics().name),
               ),
+          ],
+        ),
+        AppWhiteSpace.hMd,
+        const AppGroupCard(
+          title: AppStrings.settingsData,
+          children: [
+            _LibraryRow(),
+            _RefreshLibraryRow(),
+            ExportDataRow(),
+            DeleteDataRow(),
           ],
         ),
         AppWhiteSpace.hMd,
@@ -375,6 +390,51 @@ class _LibraryRow extends ConsumerWidget {
       value: status,
       badge: true,
       tone: synced ? AppRowValueTone.on : AppRowValueTone.plain,
+    );
+  }
+}
+
+/// "Refresh exercise library": downloads the dataset again, with its progress.
+class _RefreshLibraryRow extends ConsumerWidget {
+  const _RefreshLibraryRow();
+
+  Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await ref
+        .read(AppProviders.exerciseDatasetSyncControllerProvider.notifier)
+        .refresh();
+    if (!messenger.mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(switch (result) {
+          ExerciseDatasetUpdateResult.updated ||
+          ExerciseDatasetUpdateResult.upToDate =>
+            AppStrings.exerciseLibraryRefreshed,
+          ExerciseDatasetUpdateResult.offline =>
+            AppStrings.exerciseLibraryRefreshOffline,
+          ExerciseDatasetUpdateResult.appUpdateRequired =>
+            AppStrings.exerciseLibraryAppUpdate,
+          ExerciseDatasetUpdateResult.failed =>
+            AppStrings.exerciseLibraryRefreshFailed,
+        }),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sync = ref.watch(AppProviders.exerciseDatasetSyncControllerProvider);
+    final state = sync.asData?.value;
+    final busy = sync.isLoading || (state?.isLoading ?? false);
+    final percent = state?.downloadPercent;
+    return AppGroupRow(
+      key: const ValueKey('settings-refresh-library'),
+      label: AppStrings.refreshExerciseLibrary,
+      subtitle: percent == null
+          ? AppStrings.refreshExerciseLibraryHint
+          : AppStrings.loadingExerciseLibrary(percent),
+      chevron: false,
+      onTap: busy ? null : () => _refresh(context, ref),
     );
   }
 }

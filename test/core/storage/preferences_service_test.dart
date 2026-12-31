@@ -63,6 +63,10 @@ void main() {
           'vibrate_on_rest_end',
           'sound_on_rest_end',
           'rest_alarm_permission_asked',
+          'exercise_view_choices',
+          'excluded_reference_files',
+          'training_reminders',
+          'notified_plateaus',
         }),
       );
     });

@@ -7,6 +7,7 @@ import 'package:aedify/features/lift_log/domain/workout_history_list_item.dart';
 import 'package:aedify/features/lift_log/domain/workout_history_set_correction.dart';
 import 'package:aedify/features/lift_log/workout_history_strings.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/session_feel_card.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/session_note_card.dart';
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,17 @@ class _Repository implements WorkoutHistoryRepository {
   }) async {
     if (fail) throw WorkoutHistoryCorrectionFailure.missing;
     saved.add(perceivedDifficulty);
+  }
+
+  final notes = <String>[];
+
+  @override
+  Future<void> setSessionNotes({
+    required String sessionId,
+    required String notes,
+  }) async {
+    if (fail) throw WorkoutHistoryCorrectionFailure.missing;
+    this.notes.add(notes);
   }
 
   @override
@@ -50,6 +62,7 @@ void main() {
     int? value,
     double scale = 1,
     double width = 390,
+    Widget? card,
   }) async {
     tester.view.physicalSize = Size(width, 600);
     tester.view.devicePixelRatio = 1;
@@ -72,7 +85,7 @@ void main() {
           home: Scaffold(
             body: Padding(
               padding: const EdgeInsets.all(20),
-              child: SessionFeelCard(sessionId: 's1', value: value),
+              child: card ?? SessionFeelCard(sessionId: 's1', value: value),
             ),
           ),
         ),
@@ -124,5 +137,53 @@ void main() {
     await pump(tester, _Repository(), scale: 2, width: 320);
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('session_feel_brutal')), findsOneWidget);
+  });
+
+  group('the workout note', () {
+    const card = SessionNoteCard(sessionId: 's1', value: 'Slept badly');
+    final field = find.byKey(const ValueKey('session_note_field'));
+
+    testWidgets('saves after a pause, once', (tester) async {
+      final repository = _Repository();
+      await pump(tester, repository, card: card, scale: 2, width: 320);
+      expect(find.text('Slept badly'), findsOneWidget);
+      await tester.enterText(field, 'Felt');
+      await tester.enterText(field, 'Felt strong');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(repository.notes, ['Felt strong']);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('leaving straight away still saves', (tester) async {
+      final repository = _Repository();
+      var open = true;
+      late StateSetter rebuild;
+      await pump(
+        tester,
+        repository,
+        card: StatefulBuilder(
+          builder: (context, setState) {
+            rebuild = setState;
+            return open ? card : const SizedBox();
+          },
+        ),
+      );
+      await tester.enterText(field, 'Good');
+      rebuild(() => open = false);
+      await tester.pump();
+      await tester.pump();
+      expect(repository.notes, ['Good']);
+    });
+
+    testWidgets('a failed save says so and keeps the text', (tester) async {
+      await pump(tester, _Repository(fail: true), card: card);
+      await tester.enterText(field, 'Good');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.text(AppErrorStrings.sessionNoteSaveFailed), findsOneWidget);
+      expect(find.text('Good'), findsOneWidget);
+    });
   });
 }

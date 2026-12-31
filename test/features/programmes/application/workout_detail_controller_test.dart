@@ -41,6 +41,22 @@ class _SavedRepository implements SavedWorkoutRepository {
 }
 
 class _ProgrammeRepository implements ProgrammeRepository {
+  final completed = <(String, bool)>[];
+  final repeated = <(String, DateTime)>[];
+
+  @override
+  Future<void> completeProgramme(String id, {bool keepOnHome = false}) async =>
+      completed.add((id, keepOnHome));
+
+  @override
+  Future<String> repeatProgramme(
+    String id, {
+    required DateTime startDate,
+  }) async {
+    repeated.add((id, startDate));
+    return 'repeat-of-$id';
+  }
+
   ProgrammeAggregate? aggregate = _Fixtures.programme();
   bool shouldThrow = false;
 

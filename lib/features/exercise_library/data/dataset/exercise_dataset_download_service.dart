@@ -71,7 +71,9 @@ class ExerciseDatasetDownloadService {
     }
   }
 
-  Future<ExerciseDatasetDownloadResult> downloadActiveDataset() async {
+  Future<ExerciseDatasetDownloadResult> downloadActiveDataset({
+    void Function(double progress)? onProgress,
+  }) async {
     _logger.info('Download active dataset — start');
     final manifest = await fetchManifest();
 
@@ -97,6 +99,7 @@ class ExerciseDatasetDownloadService {
       await _storageClient.downloadToFile(
         remotePath: manifest.active.path,
         localPath: tempFile.path,
+        onProgress: onProgress,
       );
     } on FirebaseStorageFailure catch (e) {
       _logger.error('Dataset download failed', error: e);

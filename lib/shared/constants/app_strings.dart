@@ -689,6 +689,21 @@ class AppStrings {
 
   // Exercise dataset sync
   static const checkingForUpdates = 'Checking for updates...';
+  static String loadingExerciseLibrary(int percent) =>
+      'Loading exercise library… $percent%';
+  static const exerciseLibraryLoading =
+      'Library is loading — try again in a moment.';
+  static const settingsData = 'Data';
+  static const refreshExerciseLibrary = 'Refresh exercise library';
+  static const refreshExerciseLibraryHint =
+      'Download it again. Your own exercises stay as they are.';
+  static const exerciseLibraryRefreshed = 'Exercise library refreshed.';
+  static const exerciseLibraryRefreshOffline =
+      'You are offline. Your saved library still works.';
+  static const exerciseLibraryRefreshFailed =
+      'Could not refresh. Your saved library still works.';
+  static const exerciseLibraryAppUpdate =
+      'Update Aedify to get the newest exercise library.';
   static const downloadingUpdate = 'Downloading...';
   static const importingExercises = 'Importing exercises...';
 
@@ -1088,18 +1103,19 @@ class AppStrings {
 
   // BYOK provider and model display names
   static const byokProviderNameOpenAi = 'OpenAI';
-  static const byokModelGpt4o = 'GPT-4o';
-  static const byokModelGpt4oMini = 'GPT-4o mini';
-  static const byokModelO1 = 'o1';
-  static const byokModelO1Mini = 'o1-mini';
+  static const byokModelRetired =
+      'This model is no longer available. Edit this provider and choose another.';
+  static const byokModelGpt6Luna = 'GPT-6 Luna';
+  static const byokModelGpt62Sol = 'GPT-6.2 Sol';
+  static const byokModelGpt63Astra = 'GPT-6.3 Astra';
   static const byokProviderNameAnthropic = 'Anthropic';
   static const byokModelClaudeSonnet46 = 'Claude Sonnet 4.6';
   static const byokModelClaudeHaiku45 = 'Claude Haiku 4.5';
   static const byokModelClaudeOpus47 = 'Claude Opus 4.7';
   static const byokProviderNameGoogle = 'Google';
   static const byokProviderNameOther = 'Other supported';
-  static const byokModelGemini25Pro = 'Gemini 2.5 Pro';
-  static const byokModelGemini25Flash = 'Gemini 2.5 Flash';
+  static const byokModelGemini38Flash = 'Gemini 3.8 Flash';
+  static const byokModelGemini35FlashLite = 'Gemini 3.5 Flash-Lite';
 
   // Custom exercise validation
   static const customExerciseNameRequired = 'Name is required.';

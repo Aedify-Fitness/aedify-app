@@ -99,11 +99,11 @@ void main() {
         validator.inspectModel(
           providerName: AiProviderName.openai,
           apiKey: 'test-key',
-          modelName: 'gpt-4o',
+          modelName: 'gpt-6.2-sol',
         ),
         throwsA(isA<ProviderValidationFailure>()),
       );
-      expect(adapter.requests.single.uri.path, '/v1/models/gpt-4o');
+      expect(adapter.requests.single.uri.path, '/v1/models/gpt-6.2-sol');
     },
   );
 
@@ -124,7 +124,7 @@ void main() {
       validator.inspectModel(
         providerName: AiProviderName.openai,
         apiKey: 'test-key',
-        modelName: 'gpt-4o',
+        modelName: 'gpt-6.2-sol',
       ),
       throwsA(isA<ProviderValidationFailure>()),
     );
@@ -152,13 +152,13 @@ void main() {
 
   test('Google model without generateContent remains disabled', () async {
     adapter.responseOverride = {
-      'name': 'models/gemini-2.5-pro',
+      'name': 'models/gemini-3.8-flash',
       'supportedGenerationMethods': ['embedContent'],
     };
     final result = await validator.inspectModel(
       providerName: AiProviderName.google,
       apiKey: 'test-key',
-      modelName: 'gemini-2.5-pro',
+      modelName: 'gemini-3.8-flash',
     );
     expect(result.supportsTextInput, isFalse);
     expect(result.supportsImageInput, isFalse);

@@ -867,4 +867,34 @@ void main() {
       );
     });
   });
+
+  testWidgets('a finished programme offers its next steps', (tester) async {
+    _HomeTestFixtures.useFixedMobileSurface(tester);
+    final active = _HomeTestFixtures.activeProgramme();
+    await tester.pumpWidget(
+      _HomeTestFixtures.app(
+        programmeState: ProgrammeLibraryState(
+          items: [
+            ProgrammeListItem(
+              id: active.id,
+              name: active.name,
+              status: ProgramStatus.completed,
+              active: true,
+              weeksTotal: active.weeksTotal,
+              daysPerWeek: active.daysPerWeek,
+              updatedAt: active.updatedAt,
+            ),
+          ],
+          isLoading: false,
+        ),
+        sync: _HomeTestFixtures.scheduledWorkoutSync(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(HomeStrings.finishedTitle('Strength Base')), findsOne);
+    expect(find.byKey(const Key('home_repeat_programme_button')), findsOne);
+    expect(find.byKey(const Key('home_choose_programme_button')), findsOne);
+    expect(find.byKey(const Key('home_dismiss_completion_button')), findsOne);
+    expect(tester.takeException(), isNull);
+  });
 }

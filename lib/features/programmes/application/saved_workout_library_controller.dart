@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/programmes/application/saved_workout_library_state.dart';
+import 'package:aedify/features/workout_builder/data/saved_workout_copier.dart';
 import 'package:aedify/shared/constants/app_error_codes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/core/logging/app_logger.dart';
@@ -69,6 +70,25 @@ class SavedWorkoutLibraryController
       state = AsyncData(await _load());
     } catch (e) {
       _logger.error('restoreWorkout — failure', error: e);
+    }
+  }
+
+  static final copierProvider = Provider(
+    (ref) => SavedWorkoutCopier(ref.watch(AppProviders.appDatabaseProvider)),
+  );
+
+  /// Saves a copy called [name]. False when it couldn't be saved.
+  Future<bool> duplicateWorkout(String id, {required String name}) async {
+    _logger.info('duplicateWorkout — id: $id');
+    try {
+      await ref
+          .read(copierProvider)
+          .duplicate(id, name: name, now: DateTime.now());
+      state = AsyncData(await _load());
+      return true;
+    } catch (e) {
+      _logger.error('duplicateWorkout — failure', error: e);
+      return false;
     }
   }
 

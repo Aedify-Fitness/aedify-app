@@ -11,9 +11,6 @@ class OpenAiProvider extends HttpAiProvider {
 
   static final _endpoint = Uri.https('api.openai.com', '/v1/chat/completions');
 
-  /// This model rejects system messages.
-  static const _noSystemRole = 'o1-mini';
-
   @override
   Uri endpoint(AiProviderRequest request, {required bool isStream}) =>
       _endpoint;
@@ -30,12 +27,11 @@ class OpenAiProvider extends HttpAiProvider {
   }) {
     final prompt = request.prompt;
     final target = request.target;
-    final foldsSystem = target.model.startsWith(_noSystemRole);
     return {
       'model': target.model,
       'max_completion_tokens': target.outputLimit(prompt.maxOutputTokens),
       'messages': [
-        {'role': foldsSystem ? 'user' : 'system', 'content': prompt.system},
+        {'role': 'system', 'content': prompt.system},
         for (final (index, message) in prompt.messages.indexed)
           {
             'role': message.role.name,

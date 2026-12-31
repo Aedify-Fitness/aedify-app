@@ -1,4 +1,9 @@
 import 'package:aedify/app/bootstrap/app_bootstrap.dart';
+import 'package:aedify/app/app_restart.dart';
+import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/settings/application/app_data_controller.dart';
+import 'package:aedify/features/settings/data_settings_strings.dart';
+import 'package:aedify/shared/components/app_dialog.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/constants/svg_assets_solid.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
@@ -40,6 +45,31 @@ class _BootstrapScreenState extends ConsumerState<BootstrapScreen> {
     );
   }
 
+  Future<void> _startOver() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final controller = ref.read(AppDataController.provider.notifier);
+    final confirmed = await AppDialog.confirm(
+      context,
+      icon: OutlinedSvgAssets.trash,
+      tone: AppDialogTone.ember,
+      title: DataSettingsStrings.startOverTitle,
+      message: DataSettingsStrings.startOverMessage,
+      confirmLabel: DataSettingsStrings.startOver,
+      confirmKey: const ValueKey('bootstrap-start-over-confirm'),
+      destructive: true,
+    );
+    if (!confirmed) return;
+    final deleted = await controller.deleteUnreadable();
+    if (!mounted) return;
+    if (deleted) {
+      AppRestart.restart(context);
+    } else {
+      messenger.showSnackBar(
+        const SnackBar(content: Text(DataSettingsStrings.deleteFailed)),
+      );
+    }
+  }
+
   Widget _centred(BootstrapState state) {
     return Center(
       child: Padding(
@@ -53,8 +83,14 @@ class _BootstrapScreenState extends ConsumerState<BootstrapScreen> {
             if (state.phase == StartupPhase.failure)
               _FailureContent(
                 failure: state.failure!,
-                onRetry: () =>
-                    ref.read(AppBootstrap.controllerProvider.notifier).retry(),
+                onRetry: () => state.failure!.retryNeedsRestart
+                    ? AppRestart.restart(context)
+                    : ref
+                          .read(AppBootstrap.controllerProvider.notifier)
+                          .retry(),
+                onStartOver: state.failure!.databaseUnreadable
+                    ? _startOver
+                    : null,
               ),
             if (state.phase == StartupPhase.success)
               const Text(AppStrings.startupComplete),
@@ -121,13 +157,7 @@ class _LoadingContent extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppOnboardingTokens.splashGap),
-                    Text(
-                      AppStrings.startingApp,
-                      style: AppTextStyles.bodySm.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
+                    const _StartupStatus(),
                     if (isOffline) ...[
                       AppWhiteSpace.hMd,
                       Text(
@@ -149,11 +179,39 @@ class _LoadingContent extends StatelessWidget {
   }
 }
 
+/// "Starting…", or the exercise library's share on the first launch.
+class _StartupStatus extends ConsumerWidget {
+  const _StartupStatus();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final percent = ref.watch(
+      AppProviders.exerciseDatasetSyncControllerProvider.select(
+        (sync) => sync.asData?.value.downloadPercent,
+      ),
+    );
+    return Text(
+      percent == null
+          ? AppStrings.startingApp
+          : AppStrings.loadingExerciseLibrary(percent),
+      style: AppTextStyles.bodySm.copyWith(
+        color: context.colorScheme.onSurfaceVariant,
+      ),
+      textAlign: TextAlign.center,
+    );
+  }
+}
+
 class _FailureContent extends StatelessWidget {
   final BootstrapFailure failure;
   final VoidCallback onRetry;
+  final VoidCallback? onStartOver;
 
-  const _FailureContent({required this.failure, required this.onRetry});
+  const _FailureContent({
+    required this.failure,
+    required this.onRetry,
+    this.onStartOver,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -188,6 +246,14 @@ class _FailureContent extends StatelessWidget {
         if (failure.retryable) ...[
           AppWhiteSpace.hLg,
           FilledButton(onPressed: onRetry, child: const Text(AppStrings.retry)),
+        ],
+        if (onStartOver != null) ...[
+          AppWhiteSpace.hSm,
+          TextButton(
+            key: const ValueKey('bootstrap-start-over'),
+            onPressed: onStartOver,
+            child: const Text(DataSettingsStrings.startOver),
+          ),
         ],
       ],
     );

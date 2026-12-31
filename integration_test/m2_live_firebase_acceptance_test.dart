@@ -73,7 +73,10 @@ void main() {
       final before = await db
           .customSelect('SELECT id, updated_at FROM exercises ORDER BY id')
           .get();
-      await sync.refresh().timeout(const Duration(minutes: 1));
+      expect(
+        await sync.checkForUpdates().timeout(const Duration(minutes: 1)),
+        ExerciseDatasetUpdateResult.upToDate,
+      );
       final after = await db
           .customSelect('SELECT id, updated_at FROM exercises ORDER BY id')
           .get();
@@ -89,7 +92,7 @@ void main() {
       sync = container.read(
         AppProviders.exerciseDatasetSyncControllerProvider.notifier,
       );
-      await sync.refresh();
+      expect(await sync.checkForUpdates(), ExerciseDatasetUpdateResult.offline);
       state = container
           .read(AppProviders.exerciseDatasetSyncControllerProvider)
           .requireValue;

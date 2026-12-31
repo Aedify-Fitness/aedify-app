@@ -26,10 +26,30 @@ class ProgramDao extends DatabaseAccessor<AppDatabase> with _$ProgramDaoMixin {
       into(programs).insertOnConflictUpdate(entry);
 
   Future<void> clearActiveProgram({required DateTime updatedAt}) async {
+    // A completed programme keeps that status when it stops being active.
+    await (update(programs)..where(
+          (t) => t.active.equals(true) & t.status.equals('completed').not(),
+        ))
+        .write(const ProgramsCompanion(status: Value('inactive')));
     await (update(programs)..where((t) => t.active.equals(true))).write(
       ProgramsCompanion(
         active: const Value(false),
-        status: const Value('inactive'),
+        updatedAt: Value(updatedAt),
+      ),
+    );
+  }
+
+  /// Marks a programme completed. [keepActive] leaves an active programme
+  /// active until its completion options are answered; it never activates one.
+  Future<void> completeProgram({
+    required String id,
+    required bool keepActive,
+    required DateTime updatedAt,
+  }) async {
+    await (update(programs)..where((t) => t.id.equals(id))).write(
+      ProgramsCompanion(
+        status: const Value('completed'),
+        active: keepActive ? const Value.absent() : const Value(false),
         updatedAt: Value(updatedAt),
       ),
     );

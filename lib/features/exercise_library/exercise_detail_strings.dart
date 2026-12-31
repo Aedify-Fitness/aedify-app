@@ -1,6 +1,15 @@
 /// Copy for the exercise detail page (ExerciseDetail design).
 abstract final class ExerciseDetailStrings {
   static const guide = 'Guide';
+  static const demonstrator = 'Demonstrator';
+  static const cameraAngle = 'Camera angle';
+  static const male = 'Male';
+  static const female = 'Female';
+  static const front = 'Front';
+  static const side = 'Side';
+  static const back = 'Back';
+  static String diagram(String side, List<String> muscles) =>
+      '$side view. Works ${muscles.join(', ')}';
   static const playAudio = 'Play audio';
   static const stopAudio = 'Stop audio';
   static const audioUnavailable = 'Audio isn’t available on this device';

@@ -1,3 +1,7 @@
+import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
+import 'package:aedify/features/bodymap/domain/bodymap_body.dart';
+import 'package:aedify/features/bodymap/application/bodymap_body_provider.dart';
+import 'package:aedify/features/bodymap/presentation/widgets/bodymap_figure.dart';
 import 'package:aedify/features/analytics/domain/strength_baseline.dart';
 import 'package:aedify/features/analytics/application/strength_baseline_providers.dart';
 import 'dart:async';
@@ -90,6 +94,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     List<AnalyticsSetLog>? evidence,
+    List<AnalyticsSetLog> warmups = const [],
     List<StrengthBaseline> baselines = const [],
     Object? baselineFailure,
     bool dark = false,
@@ -115,6 +120,7 @@ void main() {
               : Stream.error(baselineFailure),
         ),
         AnalyticsViewProviders.unitsProvider.overrideWithValue(AsyncData(unit)),
+        BodymapBodyProvider.body.overrideWithValue(BodymapBody.female),
         AnalyticsInsightsProviders.data.overrideWith(
           (_, _) async => AnalyticsInsights(measurements: [], adherence: []),
         ),
@@ -125,7 +131,10 @@ void main() {
               : failure != null
               ? Stream.error(failure)
               : Stream.value(
-                  (evidence ?? logs())
+                  [
+                        ...(evidence ?? logs()),
+                        if (query.includeWarmups) ...warmups,
+                      ]
                       .where(
                         (log) =>
                             query.exerciseId == null ||
@@ -214,6 +223,39 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('shows muscles trained and can add warm-ups to volume', (
+    tester,
+  ) async {
+    AnalyticsSetLog set(String id, double weight) => AnalyticsSetLog(
+      id: id,
+      sessionId: 's',
+      sessionExerciseId: 'm',
+      exerciseId: 1,
+      exerciseName: 'Fixture bench press',
+      source: SessionSource.standalone,
+      performedAt: now,
+      completedAt: now,
+      updatedAt: now,
+      setIndex: 0,
+      modality: ExerciseModality.strength,
+      loggingType: ExerciseLoggingType.repsWeight,
+      actualWeightKg: weight,
+      actualReps: 5,
+      muscleGroups: const {BodymapBucket.chest},
+    );
+    await pump(tester, evidence: [set('w', 100)], warmups: [set('u', 40)]);
+    await reveal(tester, find.byKey(const ValueKey('stats_include_warmups')));
+    expect(find.text('500'), findsWidgets);
+    expect(find.text('700'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('stats_include_warmups')));
+    await tester.pumpAndSettle();
+    expect(find.text('700'), findsWidgets);
+    await reveal(tester, find.byKey(const ValueKey('stats_muscles')));
+    expect(find.text(StatsStrings.muscleSets('Chest', 1)), findsOneWidget);
+    expect(find.byType(BodymapFigure), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
 
   for (final dark in [false, true]) {
     for (final unit in PreferredUnit.values) {

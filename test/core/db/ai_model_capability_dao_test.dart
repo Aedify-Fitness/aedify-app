@@ -20,7 +20,7 @@ void main() {
   test('getCapability returns null initially', () async {
     final result = await dao.getCapability(
       providerName: 'openai',
-      modelName: 'gpt-4o',
+      modelName: 'gpt-6.2-sol',
     );
     expect(result, isNull);
   });
@@ -29,9 +29,9 @@ void main() {
     final now = DateTime.now();
     await dao.upsertCapability(
       AiModelCapabilitiesCompanion(
-        id: const Value('openai_gpt-4o'),
+        id: const Value('openai_gpt-6.2-sol'),
         providerName: const Value('openai'),
-        modelName: const Value('gpt-4o'),
+        modelName: const Value('gpt-6.2-sol'),
         supportsTextInput: const Value(true),
         supportsImageInput: const Value(true),
         supportsJsonSchemaMode: const Value(true),
@@ -45,11 +45,11 @@ void main() {
 
     final saved = await dao.getCapability(
       providerName: 'openai',
-      modelName: 'gpt-4o',
+      modelName: 'gpt-6.2-sol',
     );
     expect(saved, isNotNull);
     expect(saved!.providerName, equals('openai'));
-    expect(saved.modelName, equals('gpt-4o'));
+    expect(saved.modelName, equals('gpt-6.2-sol'));
     expect(saved.supportsTextInput, isTrue);
     expect(saved.supportsImageInput, isTrue);
     expect(saved.supportsJsonSchemaMode, isTrue);
@@ -88,9 +88,9 @@ void main() {
     final now = DateTime.now();
     await dao.upsertCapability(
       AiModelCapabilitiesCompanion(
-        id: const Value('openai_gpt-4o'),
+        id: const Value('openai_gpt-6.2-sol'),
         providerName: const Value('openai'),
-        modelName: const Value('gpt-4o'),
+        modelName: const Value('gpt-6.2-sol'),
         supportsTextInput: const Value(true),
         supportsImageInput: const Value(false),
         supportsJsonSchemaMode: const Value(false),
@@ -99,11 +99,14 @@ void main() {
       ),
     );
 
-    await dao.deleteCapability(providerName: 'openai', modelName: 'gpt-4o');
+    await dao.deleteCapability(
+      providerName: 'openai',
+      modelName: 'gpt-6.2-sol',
+    );
 
     final result = await dao.getCapability(
       providerName: 'openai',
-      modelName: 'gpt-4o',
+      modelName: 'gpt-6.2-sol',
     );
     expect(result, isNull);
   });

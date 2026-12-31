@@ -7,13 +7,13 @@ class ProviderModelCapabilities {
   ProviderModelCapabilities._();
 
   static const _models = {
-    AiProviderName.openai: {'gpt-4o', 'gpt-4o-mini', 'o1', 'o1-mini'},
+    AiProviderName.openai: {'gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.3-astra'},
     AiProviderName.anthropic: {
       'claude-sonnet-4-6',
       'claude-haiku-4-5-20251001',
       'claude-opus-4-7',
     },
-    AiProviderName.google: {'gemini-2.5-pro', 'gemini-2.5-flash'},
+    AiProviderName.google: {'gemini-3.8-flash', 'gemini-3.5-flash-lite'},
   };
 
   static bool isKnown(AiProviderName provider, String model) =>
@@ -28,7 +28,6 @@ class ProviderModelCapabilities {
     Map<String, dynamic> metadata,
   ) {
     final known = isKnown(provider, model);
-    final legacyReasoning = model == 'o1-mini';
     final google = provider == AiProviderName.google;
     final methods = metadata['supportedGenerationMethods'];
     final text =
@@ -47,12 +46,10 @@ class ProviderModelCapabilities {
       providerName: provider,
       modelName: model,
       supportsTextInput: text,
-      supportsImageInput:
-          text && !legacyReasoning && supported('image_input', true),
-      supportsJsonSchemaMode:
-          text && !legacyReasoning && supported('structured_outputs', true),
+      supportsImageInput: text && supported('image_input', true),
+      supportsJsonSchemaMode: text && supported('structured_outputs', true),
       supportsStreaming: text,
-      supportsToolCalling: text && !legacyReasoning,
+      supportsToolCalling: text,
       maxContextTokens: metadata['inputTokenLimit'] is int
           ? metadata['inputTokenLimit'] as int
           : null,

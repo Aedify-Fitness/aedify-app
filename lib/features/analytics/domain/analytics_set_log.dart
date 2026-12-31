@@ -1,3 +1,4 @@
+import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
 import 'package:aedify/shared/domain/exercise_modality.dart';
 import 'package:aedify/shared/domain/session_source.dart';
@@ -35,6 +36,7 @@ class AnalyticsSetLog {
     this.isPlateauEligible = true,
     this.exerciseName,
     this.sessionName,
+    this.muscleGroups = const {},
   });
 
   final String id;
@@ -71,4 +73,7 @@ class AnalyticsSetLog {
   /// Local display metadata; never diagnostic, export or AI payload content.
   final String? exerciseName;
   final String? sessionName;
+
+  /// Muscles the catalogue lists for the exercise; empty when unknown.
+  final Set<BodymapBucket> muscleGroups;
 }

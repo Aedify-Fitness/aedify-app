@@ -1,3 +1,5 @@
+import 'package:aedify/features/bodymap/application/bodymap_body_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/bodymap/presentation/widgets/bodymap_figure.dart';
 import 'package:aedify/features/exercise_library/custom_exercise_strings.dart';
@@ -364,15 +366,18 @@ class CustomExerciseMusclesCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  BodymapFigure(
-                    side: BodymapFigure.bestSide(primary, secondary),
-                    primary: primary,
-                    secondary: secondary,
-                    width: AppCustomExerciseEditorTokens.figureWidth,
-                    height: AppCustomExerciseEditorTokens.figureHeight,
-                    semanticLabel: CustomExerciseStrings.bodyFigure(
-                      primary: primaryLabels,
-                      secondary: secondaryLabels,
+                  Consumer(
+                    builder: (context, ref, _) => BodymapFigure(
+                      side: BodymapFigure.bestSide(primary, secondary),
+                      body: ref.watch(BodymapBodyProvider.body),
+                      primary: primary,
+                      secondary: secondary,
+                      width: AppCustomExerciseEditorTokens.figureWidth,
+                      height: AppCustomExerciseEditorTokens.figureHeight,
+                      semanticLabel: CustomExerciseStrings.bodyFigure(
+                        primary: primaryLabels,
+                        secondary: secondaryLabels,
+                      ),
                     ),
                   ),
                   AppWhiteSpace.wRoomy,

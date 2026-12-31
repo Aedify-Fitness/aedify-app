@@ -5,6 +5,7 @@ import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:uuid/uuid.dart';
 import 'package:aedify/features/workout_builder/domain/exercise_reference.dart';
 import 'package:aedify/shared/domain/set_type.dart';
+import 'package:aedify/features/workout_builder/domain/set_arrangement.dart';
 import 'package:aedify/features/workout_builder/domain/set_prescription_draft.dart';
 import 'package:aedify/features/workout_builder/domain/superset_settings.dart';
 import 'package:aedify/features/workout_builder/domain/workout_builder_draft.dart';
@@ -259,6 +260,40 @@ class WorkoutBuilderController extends AsyncNotifier<WorkoutBuilderState> {
       ];
 
       return e.copyWith(sets: _reindexSets(sets));
+    }).toList();
+    state = AsyncData(
+      current.copyWith(
+        draft: current.draft.copyWith(exercises: exercises),
+        validationErrors: [],
+      ),
+    );
+  }
+
+  /// Duplicates, inserts next to, or moves one set.
+  Future<void> arrangeSet({
+    required String exerciseDraftId,
+    required String setId,
+    required SetArrangement arrangement,
+  }) async {
+    final current = state.asData?.value;
+    if (current == null) return;
+    final exercises = current.draft.exercises.map((e) {
+      if (e.id != exerciseDraftId) return e;
+      return e.copyWith(
+        sets: _reindexSets(
+          SetArranger.apply(
+            e.sets,
+            e.sets.indexWhere((s) => s.id == setId),
+            arrangement,
+            copy: (source) => source.copyWith(id: _newId()),
+            blank: () => SetPrescriptionDraft(
+              id: _newId(),
+              setIndex: 0,
+              setType: SetType.working,
+            ),
+          ),
+        ),
+      );
     }).toList();
     state = AsyncData(
       current.copyWith(

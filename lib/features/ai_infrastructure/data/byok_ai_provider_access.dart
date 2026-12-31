@@ -50,6 +50,9 @@ class ByokAiProviderAccess implements AiProviderAccess {
     if (model == null || !_providers.containsKey(config.providerName)) {
       throw const AiFailure(AiErrorCode.capabilityBlocked);
     }
+    final price = await _price(config.providerName, model);
+    // A saved model the app no longer offers has been retired by its provider.
+    if (price == null) throw const AiFailure(AiErrorCode.capabilityBlocked);
     if (!await _network.check()) throw const AiFailure(AiErrorCode.offline);
     final capability = await _capabilities.getCapability(
       providerName: config.providerName,
@@ -60,7 +63,6 @@ class ByokAiProviderAccess implements AiProviderAccess {
         (spec.requiresImages && !capability.supportsImageInput)) {
       throw const AiFailure(AiErrorCode.capabilityBlocked);
     }
-    final price = await _price(config.providerName, model);
     return AiProviderTarget(
       provider: config.providerName,
       model: model,
@@ -74,8 +76,8 @@ class ByokAiProviderAccess implements AiProviderAccess {
         maxOutputTokens: capability.maxOutputTokens,
         maxImages: capability.maxImagesPerRequest,
       ),
-      inputCostPer1k: price?.inputCostPer1kTokens,
-      outputCostPer1k: price?.outputCostPer1kTokens,
+      inputCostPer1k: price.inputCostPer1kTokens,
+      outputCostPer1k: price.outputCostPer1kTokens,
     );
   }
 

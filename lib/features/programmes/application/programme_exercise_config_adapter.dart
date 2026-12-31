@@ -68,6 +68,7 @@ abstract final class ProgrammeExerciseConfigAdapter {
         prescribedRpeMax: set.prescribedRpeMax,
         prescribedRir: set.prescribedRir,
         restSeconds: set.restSeconds,
+        note: set.loadSelectionNote,
       );
 
   static SetPrescriptionDraft applyEdit(
@@ -85,5 +86,6 @@ abstract final class ProgrammeExerciseConfigAdapter {
     prescribedRpeMax: edited.prescribedRpeMax,
     prescribedRir: edited.prescribedRir,
     restSeconds: edited.restSeconds,
+    loadSelectionNote: edited.note,
   );
 }

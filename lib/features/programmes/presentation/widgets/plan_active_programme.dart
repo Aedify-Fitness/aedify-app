@@ -3,6 +3,7 @@ import 'package:aedify/features/programmes/domain/programme_list_item.dart';
 import 'package:aedify/features/programmes/presentation/plan_strings.dart';
 import 'package:aedify/features/programmes/presentation/widgets/plan_widgets.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
+import 'package:aedify/shared/domain/program_status.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
@@ -18,6 +19,7 @@ class PlanActiveProgrammeCard extends StatelessWidget {
     required this.overview,
     required this.onTap,
     required this.menu,
+    this.finished = false,
   });
 
   final ProgrammeListItem programme;
@@ -26,6 +28,9 @@ class PlanActiveProgrammeCard extends StatelessWidget {
   final PlanOverview? overview;
   final VoidCallback onTap;
   final Widget menu;
+
+  /// Its last workout is done, so it shows as completed.
+  final bool finished;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +56,17 @@ class PlanActiveProgrammeCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(children: [_ActiveBadge(), const Spacer(), menu]),
+                    Row(
+                      children: [
+                        _ActiveBadge(
+                          completed:
+                              finished ||
+                              programme.status == ProgramStatus.completed,
+                        ),
+                        const Spacer(),
+                        menu,
+                      ],
+                    ),
                     Text(
                       programme.name,
                       style: AppTextStyles.headlineMd.copyWith(
@@ -94,6 +109,10 @@ class PlanActiveProgrammeCard extends StatelessWidget {
 }
 
 class _ActiveBadge extends StatelessWidget {
+  const _ActiveBadge({required this.completed});
+
+  final bool completed;
+
   @override
   Widget build(BuildContext context) {
     final cs = context.colorScheme;
@@ -108,7 +127,7 @@ class _ActiveBadge extends StatelessWidget {
           vertical: AppPlanTokens.badgeVertical,
         ),
         child: Text(
-          AppStrings.programmeActive,
+          completed ? AppStrings.completed : AppStrings.programmeActive,
           style: AppTextStyles.labelXs.copyWith(
             color: cs.onPrimary,
             fontWeight: FontWeight.w600,

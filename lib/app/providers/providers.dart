@@ -10,6 +10,7 @@ import 'package:aedify/ai/providers/openai_provider.dart';
 import 'package:aedify/ai/reference/reference_file_loader.dart';
 import 'package:aedify/ai/runner/ai_operation_runner.dart';
 import 'package:aedify/core/db/daos/ai_run_dao.dart';
+import 'package:aedify/features/ai_infrastructure/application/reference_files_controller.dart';
 import 'package:aedify/features/ai_infrastructure/application/ai_operation_controller.dart';
 import 'package:aedify/features/ai_infrastructure/application/ai_operation_input_service.dart';
 import 'package:aedify/features/ai_infrastructure/application/ai_operation_state.dart';
@@ -24,6 +25,8 @@ import 'package:aedify/app/feature_flags/feature_flags.dart';
 import 'package:aedify/app/guard/guard_state.dart';
 import 'package:aedify/core/device/screen_awake.dart';
 import 'package:aedify/core/db/app_database.dart';
+import 'package:aedify/core/db/encryption/database_files.dart';
+import 'package:aedify/core/db/encryption/database_key_store.dart';
 import 'package:aedify/core/db/daos/ai_model_capability_dao.dart';
 import 'package:aedify/core/db/daos/ai_provider_config_dao.dart';
 import 'package:aedify/core/db/daos/app_settings_dao.dart';
@@ -126,6 +129,7 @@ import 'package:aedify/features/workout_builder/application/load_workout_draft_u
 import 'package:aedify/features/workout_builder/application/save_workout_draft_use_case.dart';
 import 'package:aedify/features/workout_builder/application/set_type_options_use_case.dart';
 import 'package:aedify/shared/domain/warmup_set_policy.dart';
+import 'package:aedify/features/workout_execution/data/overload_history_reader.dart';
 import 'package:aedify/features/workout_execution/data/workout_session_repository.dart';
 import 'package:aedify/features/programmes/application/programme_builder_controller.dart';
 import 'package:aedify/features/programmes/application/programme_builder_mode.dart';
@@ -197,8 +201,15 @@ class AppProviders {
   });
 
   static final appDatabaseProvider = Provider<AppDatabase>((ref) {
-    return AppDatabase();
+    final database = AppDatabase(ref.read(databaseFilesProvider).executor());
+    // Closing repeats the error of a database that never opened.
+    ref.onDispose(() => database.close().ignore());
+    return database;
   });
+
+  static final databaseFilesProvider = Provider<DatabaseFiles>(
+    (ref) => DatabaseFiles(keyStore: DatabaseKeyStore()),
+  );
 
   static final secureStorageProvider = Provider<SecureStorageService>((ref) {
     return SecureStorageService();
@@ -338,6 +349,8 @@ class AppProviders {
           ),
           candidates: CandidateExerciseSelector(source: source),
           source: source,
+          excludedReferences: () =>
+              ref.read(ReferenceFilesController.provider.future),
         );
       });
 
@@ -790,6 +803,7 @@ class AppProviders {
           programmeRepository: ref.read(programmeRepositoryProvider),
           exerciseRepository: ref.read(exerciseRepositoryProvider),
           mapper: ref.read(workoutRunnerMapperProvider),
+          overloadHistory: OverloadHistoryReader(ref.read(appDatabaseProvider)),
         );
       });
 

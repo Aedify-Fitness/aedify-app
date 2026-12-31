@@ -11,6 +11,7 @@ import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/constants/svg_assets_solid.dart';
+import 'package:aedify/shared/domain/program_status.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
@@ -150,8 +151,14 @@ class HomeScreen extends ConsumerWidget {
         ? HomeErrorSurface(message: loadErrorMessage, onRetry: retry)
         : activeProgramme == null
         ? HomeNoProgrammeHero(firstRun: isFirstRun)
+        : activeProgramme.status == ProgramStatus.completed ||
+              (sync?.resolution.isFinished ?? false)
+        ? HomeProgrammeFinishedHero(programme: activeProgramme)
         : todayWorkoutId == null
-        ? HomeRestDayHero(weekLabel: weekLabel)
+        ? HomeRestDayHero(
+            weekLabel: weekLabel,
+            startsOn: sync?.resolution.startsOn,
+          )
         : HomeScheduledWorkoutHero(
             programmeId: activeProgramme.id,
             programWorkoutId: todayWorkoutId,

@@ -52,6 +52,22 @@ abstract final class AnalyticsViewProviders {
           ),
         );
       });
+
+  /// Weekly volume with warm-ups counted. Only its volume figures are shown;
+  /// records and estimates always come from [dataProvider].
+  static final totalWorkProvider = Provider.autoDispose
+      .family<AsyncValue<AnalyticsViewData>, AnalyticsRange>((ref, range) {
+        final logs = ref.watch(
+          AnalyticsProviders.completedWorkingSetsProvider(
+            const AnalyticsLogQuery(includeWarmups: true),
+          ),
+        );
+        final now = ref.watch(PlateauProviders.clockProvider)();
+        return logs.whenData(
+          (logs) =>
+              const AnalyticsViewMapper().map(logs, range: range, now: now),
+        );
+      });
   static final recentWorkoutsProvider =
       FutureProvider.autoDispose<List<WorkoutHistoryListItem>>((ref) async {
         ref.watch(

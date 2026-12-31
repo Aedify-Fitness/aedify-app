@@ -1,6 +1,10 @@
+import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'dart:async';
 
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/bodymap/domain/bodymap_view_side.dart';
+import 'package:aedify/features/bodymap/presentation/widgets/bodymap_figure.dart';
+import 'package:aedify/features/exercise_library/application/exercise_view_choice_controller.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_view_data.dart';
 import 'package:aedify/features/exercise_library/custom_exercise_strings.dart';
 import 'package:aedify/features/exercise_library/exercise_detail_strings.dart';
@@ -270,6 +274,14 @@ class _DetailContent extends StatelessWidget {
               builder: (context, ref, _) => ExerciseVideoSection(
                 key: const Key('exercise_detail_video_section'),
                 videos: detail.videos,
+                choice: ref.watch(
+                  ExerciseViewChoiceController.provider(detail.id),
+                ),
+                onChoice: ref
+                    .read(
+                      ExerciseViewChoiceController.provider(detail.id).notifier,
+                    )
+                    .choose,
                 failureStates: ref.watch(
                   AppProviders.exerciseVideoStateControllerProvider,
                 ),
@@ -427,6 +439,10 @@ class _MusclesWorked extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppExerciseDetailTokens.innerGap),
+          if (detail.muscleGroups.isNotEmpty) ...[
+            _MuscleDiagram(detail: detail),
+            const SizedBox(height: AppExerciseDetailTokens.innerGap),
+          ],
           Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
@@ -455,6 +471,51 @@ class _MusclesWorked extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Front and back views with the exercise's muscles highlighted. The body
+/// follows the video's male/female choice.
+class _MuscleDiagram extends ConsumerWidget {
+  const _MuscleDiagram({required this.detail});
+
+  final ExerciseDetailViewData detail;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final body = ref
+        .watch(ExerciseViewChoiceController.provider(detail.id))
+        .body;
+    final secondary = {
+      for (final group in BodymapBucket.values)
+        if (detail.secondaryMuscles.contains(group.label) &&
+            !detail.primaryMuscles.contains(group.label))
+          group,
+    };
+    final primary = detail.muscleGroups.difference(secondary);
+    final names = [
+      for (final group in {...primary, ...secondary}) group.label,
+    ];
+    return Row(
+      key: const Key('exercise_detail_muscle_diagram'),
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        for (final (side, label) in const [
+          (BodymapViewSide.front, ExerciseDetailStrings.front),
+          (BodymapViewSide.back, ExerciseDetailStrings.back),
+        ])
+          Flexible(
+            child: BodymapFigure(
+              side: side,
+              body: body,
+              primary: primary,
+              secondary: secondary,
+              height: AppExerciseDetailTokens.bodymapStageHeight,
+              semanticLabel: ExerciseDetailStrings.diagram(label, names),
+            ),
+          ),
+      ],
     );
   }
 }

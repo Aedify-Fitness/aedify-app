@@ -1,3 +1,4 @@
+import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/analytics/domain/estimated_one_rep_max.dart';
 import 'package:aedify/features/analytics/domain/personal_record.dart';
 
@@ -126,7 +127,9 @@ class AnalyticsViewData {
     Map<int, double> bestEstimatedMaxKg = const {},
     Map<String, ({double weightKg, int reps})> recordSets = const {},
     Set<DateTime> deloadWeeks = const {},
-  }) : recordSets = Map.unmodifiable(recordSets),
+    Map<BodymapBucket, int> muscleSets = const {},
+  }) : muscleSets = Map.unmodifiable(muscleSets),
+       recordSets = Map.unmodifiable(recordSets),
        deloadWeeks = Set.unmodifiable(deloadWeeks),
        sessionSummaries = Map.unmodifiable(sessionSummaries),
        bestEstimatedMaxKg = Map.unmodifiable(bestEstimatedMaxKg),
@@ -156,6 +159,9 @@ class AnalyticsViewData {
   final Map<int, String> exerciseNames;
   final List<PersonalRecord> recentRecords;
   final double? weekChangePercent;
+
+  /// Working sets per muscle in the visible range.
+  final Map<BodymapBucket, int> muscleSets;
 
   /// Per-session totals for visible sessions, keyed by session id.
   final Map<String, AnalyticsSessionSummary> sessionSummaries;

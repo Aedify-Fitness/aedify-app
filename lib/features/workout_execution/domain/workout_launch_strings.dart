@@ -2,6 +2,7 @@
 class WorkoutLaunchStrings {
   const WorkoutLaunchStrings._();
 
+  static const overloadHeld = 'Weight held: you missed reps here last time.';
   static const standaloneName = 'Standalone workout';
   static const starting = 'Starting your workout…';
   static const activeConflict =

@@ -139,24 +139,33 @@ class PlanSegmentedTabs extends StatelessWidget {
 }
 
 /// Actions a programme's options menu can take.
-enum PlanProgramAction { edit, toggleActive, archive, delete }
+enum PlanProgramAction {
+  edit,
+  duplicate,
+  toggleActive,
+  complete,
+  repeat,
+  archive,
+  delete,
+}
 
 /// 44 px "…" button with a programme's edit / activate / archive / delete
-/// actions. Drafts cannot be activated ([canToggle] false). [filled] gives
+/// actions. Drafts cannot be activated; completed programmes can only be
+/// repeated. [filled] gives
 /// it the round surface used in page headers.
 class PlanProgramMenu extends StatelessWidget {
   const PlanProgramMenu({
     super.key,
     required this.id,
     required this.active,
-    required this.canToggle,
+    required this.status,
     required this.onSelected,
     this.filled = false,
   });
 
   final String id;
   final bool active;
-  final bool canToggle;
+  final ProgramStatus status;
   final ValueChanged<PlanProgramAction> onSelected;
   final bool filled;
 
@@ -189,7 +198,16 @@ class PlanProgramMenu extends StatelessWidget {
               value: PlanProgramAction.edit,
               child: Text(AppStrings.edit),
             ),
-            if (canToggle)
+            const PopupMenuItem(
+              value: PlanProgramAction.duplicate,
+              child: Text(PlanStrings.duplicateProgram),
+            ),
+            if (status == ProgramStatus.completed)
+              const PopupMenuItem(
+                value: PlanProgramAction.repeat,
+                child: Text(PlanStrings.repeatProgram),
+              )
+            else if (status != ProgramStatus.draft) ...[
               PopupMenuItem(
                 value: PlanProgramAction.toggleActive,
                 child: Text(
@@ -198,6 +216,11 @@ class PlanProgramMenu extends StatelessWidget {
                       : AppStrings.activateProgramme,
                 ),
               ),
+              const PopupMenuItem(
+                value: PlanProgramAction.complete,
+                child: Text(PlanStrings.markCompleted),
+              ),
+            ],
             const PopupMenuItem(
               value: PlanProgramAction.archive,
               child: Text(AppStrings.archiveProgramme),

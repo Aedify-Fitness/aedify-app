@@ -39,6 +39,14 @@ class PreferencesService {
     await p.setInt(key.key, value);
   }
 
+  /// Forgets every preference this app has set.
+  Future<void> clearAll() async {
+    final p = await prefs;
+    for (final key in PreferenceKey.values) {
+      await p.remove(key.key);
+    }
+  }
+
   Future<void> remove(PreferenceKey key) async {
     final p = await prefs;
     await p.remove(key.key);

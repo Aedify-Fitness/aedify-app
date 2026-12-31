@@ -108,7 +108,7 @@ void main() {
       final id = await repository.saveConfig(
         const ByokEditDraft(
           providerName: AiProviderName.openai,
-          selectedModel: 'gpt-4o',
+          selectedModel: 'gpt-6.2-sol',
           apiKey: 'synthetic-key',
         ),
       );
@@ -119,7 +119,7 @@ void main() {
       await tester.tap(edit);
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('byok-model-gpt-4o-selected')),
+        find.byKey(const ValueKey('byok-model-gpt-6.2-sol-selected')),
         findsOneWidget,
       );
       final keyField = find.byType(TextField);
@@ -252,7 +252,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey('byok-model-gemini-2.5-pro-selected')),
+      find.byKey(const ValueKey('byok-model-gemini-3.5-flash-lite-selected')),
       findsOneWidget,
     );
   });
@@ -345,7 +345,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('byok-provider-openai')));
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey('byok-model-gpt-4o-selected')),
+      find.byKey(const ValueKey('byok-model-gpt-6-luna-selected')),
       findsOneWidget,
     );
 
@@ -355,16 +355,31 @@ void main() {
     expect(find.text(AppStrings.chooseModel), findsOneWidget);
     expect(find.text(r'$$$'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('byok-model-gpt-4o-mini')));
+    await tester.tap(find.byKey(const ValueKey('byok-model-gpt-6.2-sol')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('byok-use-model')));
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.useThisModel), findsNothing);
     expect(
-      find.byKey(const ValueKey('byok-model-gpt-4o-mini-selected')),
+      find.byKey(const ValueKey('byok-model-gpt-6.2-sol-selected')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a saved model that was retired asks for a new one', (
+    tester,
+  ) async {
+    await repository.saveConfig(
+      const ByokEditDraft(
+        providerName: AiProviderName.openai,
+        selectedModel: 'gpt-4o',
+        apiKey: 'synthetic-key',
+      ),
+    );
+    await tester.pumpWidget(createTestApp(repository: repository));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.byokModelRetired), findsOneWidget);
   });
 
   testWidgets('capabilities link opens the chosen model', (tester) async {
@@ -379,14 +394,14 @@ void main() {
     await tester.tap(link);
     await tester.pumpAndSettle();
 
-    expect(find.text('caps:google/gemini-2.5-pro'), findsOneWidget);
+    expect(find.text('caps:google/gemini-3.5-flash-lite'), findsOneWidget);
   });
 
   testWidgets('cancel in the delete dialog keeps the key', (tester) async {
     final id = await repository.saveConfig(
       const ByokEditDraft(
         providerName: AiProviderName.openai,
-        selectedModel: 'gpt-4o',
+        selectedModel: 'gpt-6.2-sol',
         apiKey: 'synthetic-key',
       ),
     );

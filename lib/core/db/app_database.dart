@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:aedify/core/db/tables/ai_tables.dart';
 import 'package:aedify/core/db/tables/plateau_flags.dart';
 import 'package:aedify/core/db/tables/program_training_blocks.dart';
@@ -6,9 +5,6 @@ import 'package:aedify/core/db/tables/progress_media_tables.dart';
 import 'package:aedify/shared/constants/db_constants.dart';
 import 'package:aedify/shared/domain/profile_strength_lift.dart';
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'tables/ai_model_capabilities.dart';
 import 'tables/ai_provider_configs.dart';
 import 'tables/app_settings.dart';
@@ -84,8 +80,8 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor])
-    : super(executor ?? AppDatabase._openConnection());
+  /// The app itself passes `DatabaseFiles.executor()`, which encrypts.
+  AppDatabase(super.executor);
 
   @override
   int get schemaVersion => 26;
@@ -422,13 +418,5 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> readiness() async {
     await customSelect('SELECT 1').get();
-  }
-
-  static LazyDatabase _openConnection() {
-    return LazyDatabase(() async {
-      final dbFolder = await getApplicationDocumentsDirectory();
-      final file = File(p.join(dbFolder.path, DbConstants.databaseFileName));
-      return NativeDatabase(file);
-    });
   }
 }

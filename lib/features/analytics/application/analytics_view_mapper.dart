@@ -1,3 +1,4 @@
+import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/analytics/domain/analytics_set_log.dart';
 import 'package:aedify/features/analytics/domain/analytics_set_log_order.dart';
 import 'package:aedify/features/analytics/domain/analytics_view_data.dart';
@@ -192,7 +193,14 @@ class AnalyticsViewMapper {
     final change = previous != null && previous > 0 && current != null
         ? (current - previous) / previous * 100
         : null;
+    final muscleSets = <BodymapBucket, int>{};
+    for (final log in visible) {
+      for (final muscle in log.muscleGroups) {
+        muscleSets[muscle] = (muscleSets[muscle] ?? 0) + 1;
+      }
+    }
     return AnalyticsViewData(
+      muscleSets: muscleSets,
       sessions: bySession.length,
       workingSets: visible.length,
       volumeKgReps: hasVolume && total.isFinite ? total : null,

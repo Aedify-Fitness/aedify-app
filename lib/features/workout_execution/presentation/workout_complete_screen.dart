@@ -6,6 +6,7 @@ import 'package:aedify/features/workout_execution/domain/workout_runner_session_
 import 'package:aedify/features/workout_execution/presentation/session_complete_strings.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/session_complete_layout.dart';
 import 'package:aedify/features/workout_execution/presentation/widgets/session_feel_card.dart';
+import 'package:aedify/features/workout_execution/presentation/widgets/session_note_card.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:flutter/material.dart';
@@ -76,6 +77,7 @@ class WorkoutCompleteScreen extends ConsumerWidget {
           sessionId: session.sessionId,
           value: session.perceivedDifficulty,
         ),
+        SessionNoteCard(sessionId: session.sessionId, value: session.notes),
         SessionExerciseSummary(
           exercises: session.exercises,
           unit: unit,

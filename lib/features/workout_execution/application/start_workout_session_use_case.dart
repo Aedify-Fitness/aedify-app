@@ -1,3 +1,4 @@
+import 'package:aedify/core/db/app_database.dart';
 import 'package:aedify/core/logging/app_logger.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_detail_view_data.dart';
 import 'package:aedify/shared/domain/exercise_logging_type.dart';
@@ -6,7 +7,9 @@ import 'package:uuid/uuid.dart';
 import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
 import 'package:aedify/features/programmes/data/programme_repository.dart';
 import 'package:aedify/features/workout_builder/data/saved_workout_repository.dart';
+import 'package:aedify/features/workout_execution/data/overload_history_reader.dart';
 import 'package:aedify/features/workout_execution/data/workout_session_repository.dart';
+import 'package:aedify/features/workout_execution/domain/overload_hold.dart';
 import 'package:aedify/features/workout_execution/domain/set_log_draft.dart';
 import 'package:aedify/features/workout_execution/domain/workout_session_draft.dart';
 import 'package:aedify/features/workout_execution/domain/workout_session_exercise_draft.dart';
@@ -26,12 +29,14 @@ class StartWorkoutSessionUseCase {
     required ProgrammeRepository programmeRepository,
     required ExerciseRepository exerciseRepository,
     required WorkoutRunnerMapper mapper,
+    required OverloadHistoryReader overloadHistory,
     Uuid? uuid,
   }) : _workoutSessionRepository = workoutSessionRepository,
        _savedWorkoutRepository = savedWorkoutRepository,
        _programmeRepository = programmeRepository,
        _exerciseRepository = exerciseRepository,
        _mapper = mapper,
+       _overloadHistory = overloadHistory,
        _uuid = uuid ?? const Uuid();
 
   static final _logger = AppLogger(name: 'StartWorkoutSessionUseCase');
@@ -41,6 +46,7 @@ class StartWorkoutSessionUseCase {
   final ProgrammeRepository _programmeRepository;
   final ExerciseRepository _exerciseRepository;
   final WorkoutRunnerMapper _mapper;
+  final OverloadHistoryReader _overloadHistory;
   final Uuid _uuid;
 
   Future<WorkoutRunnerSessionViewData> startFromSavedWorkout(
@@ -106,6 +112,7 @@ class StartWorkoutSessionUseCase {
                 prescribedDurationSeconds: s.durationSeconds,
                 prescribedDistanceMeters: s.distanceMeters,
                 restSeconds: s.restSeconds,
+                notes: s.loadSelectionNote,
                 performedAt: now,
                 completed: false,
                 skipped: false,
@@ -180,7 +187,23 @@ class StartWorkoutSessionUseCase {
       programExercises.map((e) => e.exerciseId),
     );
 
+    final history = {
+      for (final id in programExercises.map((e) => e.exerciseId).toSet())
+        id: await _overloadHistory.read(programId: programId, exerciseId: id),
+    };
+
     final exercises = programExercises.map((e) {
+      double? weightFor(ProgramExerciseSet set) =>
+          set.setType != SetType.working.dbValue
+          ? set.prescribedWeightKg
+          : OverloadHold.weightFor(
+              plannedKg: set.prescribedWeightKg,
+              targetReps:
+                  set.prescribedRepsExact ??
+                  set.prescribedRepsMin ??
+                  set.prescribedRepsMax,
+              history: history[e.exerciseId]!,
+            );
       final exerciseSets = aggregate.sets
           .where((s) => s.programExerciseId == e.id)
           .toList();
@@ -202,7 +225,7 @@ class StartWorkoutSessionUseCase {
                 prescribedRepsMin: s.prescribedRepsMin,
                 prescribedRepsMax: s.prescribedRepsMax,
                 prescribedRepsExact: s.prescribedRepsExact,
-                prescribedWeightKg: s.prescribedWeightKg,
+                prescribedWeightKg: weightFor(s),
                 prescribedRpeMin: s.prescribedRpeMin,
                 prescribedRpeMax: s.prescribedRpeMax,
                 prescribedRir: s.prescribedRir,
@@ -221,6 +244,12 @@ class StartWorkoutSessionUseCase {
                 prescribedDurationSeconds: s.durationSeconds,
                 prescribedDistanceMeters: s.distanceMeters,
                 restSeconds: s.restSeconds,
+                notes: weightFor(s) == s.prescribedWeightKg
+                    ? s.loadSelectionNote
+                    : [
+                        WorkoutLaunchStrings.overloadHeld,
+                        ?s.loadSelectionNote,
+                      ].join('\n'),
                 performedAt: now,
                 completed: false,
                 skipped: false,

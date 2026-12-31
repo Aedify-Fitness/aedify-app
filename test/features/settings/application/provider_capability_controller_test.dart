@@ -44,7 +44,7 @@ void main() {
     test('initial build loads cached capability', () async {
       final capability = ProviderCapabilityViewData(
         providerName: AiProviderName.openai,
-        modelName: 'gpt-4o',
+        modelName: 'gpt-6.2-sol',
         supportsTextInput: true,
         supportsImageInput: false,
         supportsJsonSchemaMode: true,
@@ -66,7 +66,7 @@ void main() {
       final controller = container.read(
         AppProviders.providerCapabilityControllerProvider((
           providerName: AiProviderName.openai,
-          modelName: 'gpt-4o',
+          modelName: 'gpt-6.2-sol',
         )).notifier,
       );
 
@@ -75,7 +75,7 @@ void main() {
       expect(state.isLoading, isFalse);
       expect(state.capability, isNotNull);
       expect(state.capability!.providerName, equals(AiProviderName.openai));
-      expect(state.capability!.modelName, equals('gpt-4o'));
+      expect(state.capability!.modelName, equals('gpt-6.2-sol'));
       expect(state.capability!.supportsTextInput, isTrue);
       expect(state.capability!.supportsJsonSchemaMode, isTrue);
       expect(state.capability!.maxContextTokens, equals(128000));
@@ -94,7 +94,7 @@ void main() {
       final controller = container.read(
         AppProviders.providerCapabilityControllerProvider((
           providerName: AiProviderName.openai,
-          modelName: 'gpt-4o',
+          modelName: 'gpt-6.2-sol',
         )).notifier,
       );
 
@@ -118,7 +118,7 @@ void main() {
       final controller = container.read(
         AppProviders.providerCapabilityControllerProvider((
           providerName: AiProviderName.openai,
-          modelName: 'gpt-4o',
+          modelName: 'gpt-6.2-sol',
         )).notifier,
       );
 
@@ -136,7 +136,7 @@ void main() {
     test('capability state does not expose provider secrets', () async {
       final capability = ProviderCapabilityViewData(
         providerName: AiProviderName.openai,
-        modelName: 'gpt-4o',
+        modelName: 'gpt-6.2-sol',
         supportsTextInput: true,
         supportsImageInput: false,
         supportsJsonSchemaMode: false,
@@ -158,7 +158,7 @@ void main() {
       final controller = container.read(
         AppProviders.providerCapabilityControllerProvider((
           providerName: AiProviderName.openai,
-          modelName: 'gpt-4o',
+          modelName: 'gpt-6.2-sol',
         )).notifier,
       );
 
@@ -203,7 +203,7 @@ void main() {
             .saveConfig(
               const ByokEditDraft(
                 providerName: AiProviderName.openai,
-                selectedModel: 'gpt-4o',
+                selectedModel: 'gpt-6.2-sol',
                 apiKey: 'synthetic-key',
               ),
             );
@@ -211,12 +211,12 @@ void main() {
             .read(AppProviders.providerCapabilityRepositoryProvider)
             .clearCapability(
               providerName: AiProviderName.openai,
-              modelName: 'gpt-4o',
+              modelName: 'gpt-6.2-sol',
             );
         final controller = container.read(
           AppProviders.providerCapabilityControllerProvider((
             providerName: AiProviderName.openai,
-            modelName: 'gpt-4o',
+            modelName: 'gpt-6.2-sol',
           )).notifier,
         );
         expect((await controller.future).capability, isNull);
@@ -226,13 +226,13 @@ void main() {
           isTrue,
         );
         expect(transport.requests.length, 2);
-        expect(transport.requests.last.uri.path, '/v1/models/gpt-4o');
+        expect(transport.requests.last.uri.path, '/v1/models/gpt-6.2-sol');
         expect(
           await container
               .read(AppProviders.providerCapabilityRepositoryProvider)
               .getCapability(
                 providerName: AiProviderName.openai,
-                modelName: 'gpt-4o',
+                modelName: 'gpt-6.2-sol',
               ),
           isNotNull,
         );

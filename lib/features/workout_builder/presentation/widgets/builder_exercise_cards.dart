@@ -1,3 +1,4 @@
+import 'package:aedify/features/workout_builder/domain/set_arrangement.dart';
 import 'package:aedify/shared/domain/preferred_unit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aedify/features/analytics/application/analytics_view_providers.dart';
@@ -27,6 +28,7 @@ abstract interface class BuilderExerciseActions {
   void addSet(String exerciseId);
   void updateSet(String exerciseId, SetPrescriptionDraft set);
   void removeSet(String exerciseId, String setId);
+  void arrangeSet(String exerciseId, String setId, SetArrangement arrangement);
   void pickRest(WorkoutBuilderExerciseDraft exercise);
   void updateNotes(String exerciseId, String? notes);
 }
@@ -313,6 +315,8 @@ class _OpenCard extends StatelessWidget {
                   PreferredUnit.metric,
               onUpdate: (set) => actions.updateSet(e.id, set),
               onRemove: (set) => actions.removeSet(e.id, set.id),
+              onArrange: (set, arrangement) =>
+                  actions.arrangeSet(e.id, set.id, arrangement),
               onAdd: () => actions.addSet(e.id),
               onRest: () => actions.pickRest(e),
             ),

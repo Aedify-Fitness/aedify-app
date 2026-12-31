@@ -92,14 +92,14 @@ class _FakeByokRepository implements ByokRepository {
       description: AppStrings.byokProviderOpenAiDescription,
       models: [
         ByokModelOption(
-          id: 'gpt-4o',
-          displayName: AppStrings.byokModelGpt4o,
+          id: 'gpt-6.2-sol',
+          displayName: AppStrings.byokModelGpt62Sol,
           inputCostPer1kTokens: 0.0025,
           outputCostPer1kTokens: 0.01,
         ),
         ByokModelOption(
-          id: 'gpt-4o-mini',
-          displayName: AppStrings.byokModelGpt4oMini,
+          id: 'gpt-6-luna',
+          displayName: AppStrings.byokModelGpt6Luna,
           inputCostPer1kTokens: 0.00015,
           outputCostPer1kTokens: 0.0006,
         ),

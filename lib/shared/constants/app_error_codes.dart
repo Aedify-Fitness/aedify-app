@@ -30,6 +30,8 @@ class AppErrorCodes {
 
   // General
   static const String startupError = 'startup_error';
+  static const String databaseOpenFailed = 'database_open_failed';
+  static const String databaseUnreadable = 'database_unreadable';
   static const String unknown = 'unknown';
 
   // Workout Builder

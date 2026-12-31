@@ -1,6 +1,11 @@
 import 'package:aedify/features/exercise_library/domain/exercise_detail_video_view_data.dart';
 import 'package:aedify/features/exercise_library/domain/exercise_video_playback_state.dart';
+import 'package:aedify/features/exercise_library/domain/exercise_view_choice.dart';
+import 'package:aedify/features/exercise_library/exercise_detail_strings.dart';
 import 'package:aedify/features/exercise_library/presentation/widgets/exercise_video_card.dart';
+import 'package:aedify/shared/components/app_segmented_tabs.dart';
+import 'package:aedify/shared/domain/exercise_video_angle.dart';
+import 'package:aedify/shared/domain/exercise_video_gender.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/theme/app_durations.dart';
@@ -16,19 +21,45 @@ class ExerciseVideoSection extends StatefulWidget {
     required this.videos,
     required this.onRetry,
     required this.failureStates,
+    this.choice,
+    this.onChoice,
   });
 
   final List<ExerciseDetailVideoViewData> videos;
   final VoidCallback onRetry;
   final Map<String, ExerciseVideoPlaybackState> failureStates;
 
+  /// The preferred demonstrator and angle; the closest video shows first.
+  final ExerciseViewChoice? choice;
+
+  /// Called when the user picks another demonstrator or angle.
+  final ValueChanged<ExerciseViewChoice>? onChoice;
+
   @override
   State<ExerciseVideoSection> createState() => _ExerciseVideoSectionState();
 }
 
 class _ExerciseVideoSectionState extends State<ExerciseVideoSection> {
-  final PageController _controller = PageController();
-  int _page = 0;
+  late int _page = _closest(widget.choice);
+  late final PageController _controller = PageController(initialPage: _page);
+
+  /// The best match for [choice]: both, else the gender (or, with
+  /// [angleFirst], the angle), else the first video.
+  int _closest(ExerciseViewChoice? choice, {bool angleFirst = false}) {
+    if (choice == null) return 0;
+    var best = 0;
+    var bestScore = -1;
+    for (final (index, video) in widget.videos.indexed) {
+      final score =
+          (video.gender == choice.gender ? (angleFirst ? 1 : 2) : 0) +
+          (video.angle == choice.angle ? (angleFirst ? 2 : 1) : 0);
+      if (score > bestScore) {
+        best = index;
+        bestScore = score;
+      }
+    }
+    return best;
+  }
 
   @override
   void didUpdateWidget(ExerciseVideoSection oldWidget) {
@@ -39,13 +70,54 @@ class _ExerciseVideoSectionState extends State<ExerciseVideoSection> {
     final matchingPage = widget.videos.indexWhere(
       (video) => video.url == previousUrl,
     );
-    final nextPage = matchingPage >= 0 ? matchingPage : 0;
-    if (nextPage == _page) return;
+    final current = matchingPage < 0 ? null : widget.videos[matchingPage];
+    final choice = widget.choice;
+    final chosenElsewhere =
+        choice != oldWidget.choice &&
+        choice != null &&
+        (current?.gender != choice.gender || current?.angle != choice.angle);
+    final nextPage = current == null || chosenElsewhere
+        ? _closest(choice)
+        : matchingPage;
+    if (nextPage != _page) _jumpTo(nextPage);
+  }
 
-    _page = nextPage;
+  void _jumpTo(int page) {
+    _page = page;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _controller.hasClients) _controller.jumpToPage(_page);
     });
+  }
+
+  void _choose({ExerciseVideoGender? gender, ExerciseVideoAngle? angle}) {
+    final video = widget.videos[_page];
+    final page = _closest(
+      ExerciseViewChoice(
+        gender: gender ?? video.gender ?? ExerciseVideoGender.unknown,
+        angle: angle ?? video.angle ?? ExerciseVideoAngle.other,
+      ),
+      angleFirst: angle != null,
+    );
+    if (page != _page) setState(() => _jumpTo(page));
+    _report(page);
+  }
+
+  void _report(int page) {
+    final video = widget.videos[page];
+    final gender = video.gender;
+    if (gender == null || gender == ExerciseVideoGender.unknown) return;
+    widget.onChoice?.call(
+      ExerciseViewChoice(
+        gender: gender,
+        angle: video.angle ?? ExerciseVideoAngle.front,
+      ),
+    );
+  }
+
+  void _onPageChanged(int page) {
+    if (page == _page) return;
+    setState(() => _page = page);
+    _report(page);
   }
 
   @override
@@ -85,6 +157,7 @@ class _ExerciseVideoSectionState extends State<ExerciseVideoSection> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          _VideoToggles(videos: widget.videos, current: video, onPick: _choose),
           AspectRatio(
             key: const Key('exercise_video_carousel'),
             aspectRatio: AppExerciseDetailTokens.mediaAspectRatio,
@@ -92,7 +165,7 @@ class _ExerciseVideoSectionState extends State<ExerciseVideoSection> {
               controller: _controller,
               allowImplicitScrolling: true,
               itemCount: widget.videos.length,
-              onPageChanged: (page) => setState(() => _page = page),
+              onPageChanged: _onPageChanged,
               itemBuilder: (context, index) {
                 final item = widget.videos[index];
                 return ExerciseVideoCard(
@@ -126,6 +199,86 @@ class _ExerciseVideoSectionState extends State<ExerciseVideoSection> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Male/female and front/side switches; each shows only when the exercise
+/// has both.
+class _VideoToggles extends StatelessWidget {
+  const _VideoToggles({
+    required this.videos,
+    required this.current,
+    required this.onPick,
+  });
+
+  final List<ExerciseDetailVideoViewData> videos;
+  final ExerciseDetailVideoViewData current;
+  final void Function({ExerciseVideoGender? gender, ExerciseVideoAngle? angle})
+  onPick;
+
+  static const _genders = [
+    ExerciseVideoGender.male,
+    ExerciseVideoGender.female,
+  ];
+  static const _angles = [ExerciseVideoAngle.front, ExerciseVideoAngle.side];
+
+  @override
+  Widget build(BuildContext context) {
+    final toggles = [
+      if (_genders.every((g) => videos.any((v) => v.gender == g)))
+        Semantics(
+          container: true,
+          label: ExerciseDetailStrings.demonstrator,
+          child: AppSegmentedTabs(
+            keyPrefix: 'exercise_video_gender',
+            labels: const [
+              ExerciseDetailStrings.male,
+              ExerciseDetailStrings.female,
+            ],
+            selectedIndex: _genders.indexWhere((g) => g == current.gender),
+            onSelected: (index) => onPick(gender: _genders[index]),
+          ),
+        ),
+      if (_angles.every((a) => videos.any((v) => v.angle == a)))
+        Semantics(
+          container: true,
+          label: ExerciseDetailStrings.cameraAngle,
+          child: AppSegmentedTabs(
+            keyPrefix: 'exercise_video_angle',
+            labels: const [
+              ExerciseDetailStrings.front,
+              ExerciseDetailStrings.side,
+            ],
+            selectedIndex: _angles.indexWhere((a) => a == current.angle),
+            onSelected: (index) => onPick(angle: _angles[index]),
+          ),
+        ),
+    ];
+    if (toggles.isEmpty) return const SizedBox.shrink();
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(AppFontSizes.sm) >
+        AppFontSizes.sm * AppExerciseDetailTokens.largeTextBreakpoint;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.controlGap),
+      child: stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, toggle) in toggles.indexed) ...[
+                  if (index > 0) AppWhiteSpace.hSm,
+                  toggle,
+                ],
+              ],
+            )
+          : Row(
+              children: [
+                for (final (index, toggle) in toggles.indexed) ...[
+                  if (index > 0) AppWhiteSpace.wSm,
+                  Expanded(child: toggle),
+                ],
+              ],
+            ),
     );
   }
 }

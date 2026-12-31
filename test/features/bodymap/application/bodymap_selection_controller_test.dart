@@ -1,4 +1,6 @@
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/core/db/app_database.dart';
+import 'package:drift/native.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_view_side.dart';
 import 'package:aedify/features/exercise_library/data/exercise_repository.dart';
@@ -18,6 +20,11 @@ void main() {
   ProviderContainer containerWith(Set<BodymapBucket> muscles) {
     final container = ProviderContainer(
       overrides: [
+        AppProviders.appDatabaseProvider.overrideWith((ref) {
+          final db = AppDatabase(NativeDatabase.memory());
+          ref.onDispose(db.close);
+          return db;
+        }),
         AppProviders.exerciseRepositoryProvider.overrideWithValue(_Repo()),
       ],
     );

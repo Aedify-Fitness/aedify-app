@@ -20,5 +20,13 @@ abstract class ProgrammeRepository {
 
   Future<void> deactivateProgramme(String id);
 
+  /// Marks the programme completed. With [keepOnHome] it stays the active
+  /// programme until its completion options are answered on Home.
+  Future<void> completeProgramme(String id, {bool keepOnHome = false});
+
+  /// Copies the programme as a fresh one starting on [startDate] and makes
+  /// the copy active. The original is marked completed. Returns the new id.
+  Future<String> repeatProgramme(String id, {required DateTime startDate});
+
   Future<List<ProgrammeExerciseDraft>> getTemplateExercises(String templateId);
 }

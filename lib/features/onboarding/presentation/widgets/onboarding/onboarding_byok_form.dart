@@ -67,7 +67,7 @@ class OnboardingByokFormNotifier extends Notifier<OnboardingByokFormState> {
     final option = options.firstWhere((o) => o.providerName == providerName);
     state = state.copyWith(
       selectedProvider: providerName,
-      selectedModel: _cheapestModelId(option),
+      selectedModel: option.cheapestModel?.id,
       clearModel: option.models.isEmpty,
       clearValidationMessage: true,
     );
@@ -99,17 +99,6 @@ class OnboardingByokFormNotifier extends Notifier<OnboardingByokFormState> {
       isSaving: false,
       clearValidationMessage: true,
     );
-  }
-
-  String? _cheapestModelId(ByokProviderOption option) {
-    if (option.models.isEmpty) return null;
-    var cheapest = option.models.first;
-    for (final model in option.models.skip(1)) {
-      if (model.totalCostPer1kTokens < cheapest.totalCostPer1kTokens) {
-        cheapest = model;
-      }
-    }
-    return cheapest.id;
   }
 }
 
@@ -316,6 +305,24 @@ class _ByokFormWidgetState extends ConsumerState<OnboardingByokForm> {
                           .selectModel(value);
                     },
                   ),
+                  if (widget.options.any(
+                    (option) =>
+                        option.providerName == formState.selectedProvider &&
+                        option.hasMoreCapableThan(formState.selectedModel),
+                  )) ...[
+                    AppWhiteSpace.hXs,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xs,
+                      ),
+                      child: Text(
+                        AppStrings.byokMoreCapableModelsHint,
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
                 AppWhiteSpace.hLg,
                 Padding(

@@ -1,5 +1,6 @@
 import 'package:aedify/ai/candidate_selection/ai_candidate.dart';
 import 'package:aedify/ai/prompt_builder/ai_prompt.dart';
+import 'package:aedify/ai/reference/reference_file.dart';
 import 'package:aedify/ai/schemas/ai_response_type.dart';
 import 'package:aedify/shared/domain/goal_tag.dart';
 
@@ -14,6 +15,7 @@ class PromptInputs {
     this.goals = const {},
     this.isBeginner = false,
     this.isPrimaryLiftPlateau = false,
+    this.excludedReferences = const {},
   });
 
   /// Placeholder values by name, such as `request.focus`.
@@ -29,6 +31,9 @@ class PromptInputs {
   final Set<GoalTag> goals;
   final bool isBeginner;
   final bool isPrimaryLiftPlateau;
+
+  /// Reference files the user switched off in Settings.
+  final Set<ReferenceFile> excludedReferences;
 
   /// The user's own words, used to pick reference files.
   String get requestText => [

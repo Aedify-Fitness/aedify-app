@@ -336,6 +336,8 @@ void main() {
           ),
           AiErrorCode.timeout,
         );
+        // On a busy machine the timed-out request can reach the fake late.
+        await pumpEventQueue();
         final before = http.requests.length;
         expect(
           await failure(
@@ -356,20 +358,16 @@ void main() {
       return sent();
     }
 
-    test('OpenAI: JSON mode, reasoning room, o1-mini and images', () async {
+    test('OpenAI: JSON mode, reasoning room and images', () async {
       final body = await send(request(AiProviderName.openai));
       expect(body['response_format'], {'type': 'json_object'});
-      expect(body['max_completion_tokens'], 1000);
+      expect(body['max_completion_tokens'], 17000);
+      expect(body, isNot(contains('temperature')));
       expect((body['messages']! as List).first, containsPair('role', 'system'));
       expect(
         await send(request(AiProviderName.openai, jsonMode: false)),
         isNot(contains('response_format')),
       );
-      final mini = await send(
-        request(AiProviderName.openai, model: 'o1-mini', jsonMode: false),
-      );
-      expect((mini['messages']! as List).first, containsPair('role', 'user'));
-      expect(mini['max_completion_tokens'], 17000);
       expect(
         jsonEncode(await send(request(AiProviderName.openai, withImage: true))),
         contains('data:image/jpeg;base64,AQID'),

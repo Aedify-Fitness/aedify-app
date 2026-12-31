@@ -65,6 +65,76 @@ abstract final class PlanProgramActions {
     return true;
   }
 
+  /// Asks, then marks the programme completed. Returns true when it did.
+  static Future<bool> complete(
+    BuildContext context,
+    WidgetRef ref, {
+    required String id,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final controller = ref.read(
+      AppProviders.programmeLibraryControllerProvider.notifier,
+    );
+    final confirmed = await AppDialog.confirm(
+      context,
+      icon: OutlinedSvgAssets.checkCircle,
+      title: PlanStrings.markCompletedTitle,
+      message: PlanStrings.markCompletedMessage,
+      confirmLabel: PlanStrings.markCompleted,
+    );
+    if (!confirmed) return false;
+    final done = await controller.markCompleted(id);
+    _show(
+      messenger,
+      done ? PlanStrings.programCompleted : PlanStrings.changeFailed,
+    );
+    return done;
+  }
+
+  /// Schedules a completed programme again from next week. Asks first when
+  /// another programme would stop being active. Returns true when it did.
+  static Future<bool> repeat(
+    BuildContext context,
+    WidgetRef ref, {
+    required String id,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final controller = ref.read(
+      AppProviders.programmeLibraryControllerProvider.notifier,
+    );
+    final items =
+        ref
+            .read(AppProviders.programmeLibraryControllerProvider)
+            .asData
+            ?.value
+            .items ??
+        const <ProgrammeListItem>[];
+    final other = items
+        .where((entry) => entry.active && entry.id != id)
+        .firstOrNull;
+    if (other != null) {
+      final confirmed = await AppDialog.confirm(
+        context,
+        icon: OutlinedSvgAssets.checkCircle,
+        title: PlanStrings.repeatProgram,
+        message: PlanStrings.deactivationWarning(other.name),
+        confirmLabel: PlanStrings.repeatProgram,
+      );
+      if (!confirmed) return false;
+    }
+    final done = await controller.repeatProgramme(id);
+    _show(
+      messenger,
+      done ? PlanStrings.programRepeated : PlanStrings.changeFailed,
+    );
+    return done;
+  }
+
+  static void _show(ScaffoldMessengerState messenger, String message) {
+    if (!messenger.mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   /// Asks, then archives. [onDone] runs after the programme is archived.
   static void archive(
     BuildContext context,

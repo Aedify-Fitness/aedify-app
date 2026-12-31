@@ -204,6 +204,15 @@ class _ProgramsPaneState extends ConsumerState<_ProgramsPane> {
           AppRoutes.programmeBuilderEdit().name,
           pathParameters: {'id': item.id},
         );
+      case PlanProgramAction.duplicate:
+        context.pushNamed(
+          AppRoutes.programmeBuilderDuplicate().name,
+          pathParameters: {'id': item.id},
+        );
+      case PlanProgramAction.complete:
+        PlanProgramActions.complete(context, ref, id: item.id);
+      case PlanProgramAction.repeat:
+        PlanProgramActions.repeat(context, ref, id: item.id);
       case PlanProgramAction.toggleActive:
         PlanProgramActions.toggleActive(
           context,
@@ -294,7 +303,9 @@ class _ProgramsList extends ConsumerWidget {
     Widget menuFor(ProgrammeListItem item) => PlanProgramMenu(
       id: item.id,
       active: item.active,
-      canToggle: item.status != ProgramStatus.draft,
+      status: item.active && (sync?.resolution.isFinished ?? false)
+          ? ProgramStatus.completed
+          : item.status,
       onSelected: (action) => onAction(item, action),
     );
 
@@ -314,6 +325,7 @@ class _ProgramsList extends ConsumerWidget {
           PlanActiveProgrammeCard(
             programme: active,
             overview: overview,
+            finished: sync?.resolution.isFinished ?? false,
             onTap: () => onOpen(active),
             menu: menuFor(active),
           ),

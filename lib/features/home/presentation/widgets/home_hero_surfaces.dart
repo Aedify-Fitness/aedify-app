@@ -1,6 +1,9 @@
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/home/home_strings.dart';
 import 'package:aedify/features/home/presentation/widgets/home_card.dart';
+import 'package:aedify/features/programmes/application/programme_library_controller.dart';
+import 'package:aedify/features/programmes/domain/programme_list_item.dart';
+import 'package:aedify/features/programmes/presentation/plan_strings.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_session_view_data.dart';
 import 'package:aedify/shared/components/app_empty_state.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
@@ -13,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 /// Ink hero card: the one high-contrast surface on Home.
 class HomeHeroCard extends StatelessWidget {
@@ -263,9 +267,12 @@ class HomeScheduledWorkoutHero extends StatelessWidget {
 }
 
 class HomeRestDayHero extends StatelessWidget {
-  const HomeRestDayHero({super.key, this.weekLabel});
+  const HomeRestDayHero({super.key, this.weekLabel, this.startsOn});
 
   final String? weekLabel;
+
+  /// Set while the active programme has not begun.
+  final DateTime? startsOn;
 
   @override
   Widget build(BuildContext context) {
@@ -273,10 +280,98 @@ class HomeRestDayHero extends StatelessWidget {
       key: const Key('home_no_workout_panel'),
       eyebrow: AppStrings.rest,
       pill: weekLabel,
-      children: const [
+      children: [
         _HeroTitle(
           title: AppStrings.noWorkoutToday,
-          subtitle: AppStrings.noWorkoutTodayMessage,
+          subtitle: startsOn == null
+              ? AppStrings.noWorkoutTodayMessage
+              : HomeStrings.startsOn(DateFormat.MMMMEEEEd().format(startsOn!)),
+        ),
+      ],
+    );
+  }
+}
+
+/// The active programme is finished: repeat it, pick another, or close the
+/// options, which leaves no active programme.
+class HomeProgrammeFinishedHero extends ConsumerStatefulWidget {
+  const HomeProgrammeFinishedHero({super.key, required this.programme});
+
+  final ProgrammeListItem programme;
+
+  @override
+  ConsumerState<HomeProgrammeFinishedHero> createState() =>
+      _HomeProgrammeFinishedHeroState();
+}
+
+class _HomeProgrammeFinishedHeroState
+    extends ConsumerState<HomeProgrammeFinishedHero> {
+  bool _busy = false;
+
+  Future<bool> _run(
+    Future<bool> Function(ProgrammeLibraryController controller) action, {
+    String? done,
+  }) async {
+    if (_busy) return false;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await action(
+      ref.read(AppProviders.programmeLibraryControllerProvider.notifier),
+    );
+    if (mounted) setState(() => _busy = false);
+    final message = ok ? done : PlanStrings.changeFailed;
+    if (message != null && messenger.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+    return ok;
+  }
+
+  Future<void> _chooseAnother() async {
+    final shell = StatefulNavigationShell.of(context);
+    if (await _run((c) => c.dismissCompletion(widget.programme.id))) {
+      shell.goBranch(2);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return HomeHeroCard(
+      key: const Key('home_programme_finished_panel'),
+      eyebrow: HomeStrings.programFinished,
+      children: [
+        _HeroTitle(
+          title: HomeStrings.finishedTitle(widget.programme.name),
+          subtitle: HomeStrings.finishedMessage,
+          style: AppTextStyles.headlineXs,
+        ),
+        AppWhiteSpace.hMd,
+        _HeroPrimaryButton(
+          key: const Key('home_repeat_programme_button'),
+          label: HomeStrings.repeatProgram,
+          onPressed: () => _run(
+            (c) => c.repeatProgramme(widget.programme.id),
+            done: PlanStrings.programRepeated,
+          ),
+        ),
+        AppWhiteSpace.hControlGap,
+        Wrap(
+          spacing: AppSpacing.controlGap,
+          runSpacing: AppSpacing.sm,
+          children: [
+            _HeroOutlineButton(
+              key: const Key('home_choose_programme_button'),
+              label: HomeStrings.chooseAnother,
+              height: AppSizing.homeHeroSecondaryHeight,
+              onPressed: _chooseAnother,
+            ),
+            _HeroOutlineButton(
+              key: const Key('home_dismiss_completion_button'),
+              label: HomeStrings.notNow,
+              height: AppSizing.homeHeroSecondaryHeight,
+              onPressed: () =>
+                  _run((c) => c.dismissCompletion(widget.programme.id)),
+            ),
+          ],
         ),
       ],
     );

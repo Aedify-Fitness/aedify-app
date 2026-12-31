@@ -114,6 +114,22 @@ class FakeSavedWorkoutRepository implements SavedWorkoutRepository {
 }
 
 class FakeProgrammeRepository implements ProgrammeRepository {
+  final completed = <(String, bool)>[];
+  final repeated = <(String, DateTime)>[];
+
+  @override
+  Future<void> completeProgramme(String id, {bool keepOnHome = false}) async =>
+      completed.add((id, keepOnHome));
+
+  @override
+  Future<String> repeatProgramme(
+    String id, {
+    required DateTime startDate,
+  }) async {
+    repeated.add((id, startDate));
+    return 'repeat-of-$id';
+  }
+
   final Map<String, ProgrammeAggregate> _items = {};
 
   void seed(ProgrammeAggregate aggregate) {
@@ -337,6 +353,12 @@ class FakeWorkoutHistoryRepository implements WorkoutHistoryRepository {
   Future<void> setSessionFeel({
     required String sessionId,
     required int? perceivedDifficulty,
+  }) async {}
+
+  @override
+  Future<void> setSessionNotes({
+    required String sessionId,
+    required String notes,
   }) async {}
 
   @override

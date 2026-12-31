@@ -293,7 +293,7 @@ void main() {
       inputCostPer1k: output == null ? null : 0,
       outputCostPer1k: output,
     );
-    for (final (output, asks) in [(0.01, false), (0.06, true), (null, true)]) {
+    for (final (output, asks) in [(0.001, false), (0.06, true), (null, true)]) {
       final prepared = await prepare(runner([good], target: priced(output)));
       expect(prepared.needsCostConfirmation, asks, reason: '$output');
     }

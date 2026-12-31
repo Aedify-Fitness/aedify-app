@@ -1,5 +1,50 @@
 # Aedify — Implementation Status
 
+## 2026-12-31 — Database encryption
+
+**Completed**
+- `lib/core/db/encryption/`: `DatabaseKeyStore` (key), `DatabaseCipher` (SQLCipher steps), `DatabaseFiles` (opening, converting, recovery). `AppDatabase` now always needs an executor; the app passes `DatabaseFiles.executor()`.
+- The key has its own secure-storage namespace, so deleting AI keys or all data can't remove it. Android's delete-on-read-error default is off for it.
+- Conversion runs in an isolate: export, integrity checks, then schema, version, row counts and row contents compared. If it fails, the app keeps using the unencrypted original and tries again at the next launch; the user is not told.
+- Files during conversion: `aedify.converting.sqlite`, `aedify.before_encryption.sqlite` (the original) and, only after falling back to the original, `aedify.unreadable.sqlite`. Delete all data removes them too.
+- SQL errors can quote the key, so they are replaced before leaving the encryption code.
+- Android backup and device transfer are off (`allowBackup`, `data_extraction_rules.xml`). No schema change (still v26).
+
+**Verification**
+- `dart format .` and `flutter analyze` clean. All 2,602 host tests passed in four parts; two parts first failed to start because parallel runs collided over a native library, and passed when rerun.
+- `integration_test/database_encryption_test.dart` passed on the iPhone 18 Pro/iOS 27 simulator and the Pixel 10 Pro/API 36 emulator, with the real Keychain/Keystore. Converting 4.4 MB took 0.9 s and 1.4 s.
+- Real app: an existing v25 database on the iOS simulator was converted and upgraded, and the original was gone after the second launch. A fresh Android install was encrypted and reopened.
+
+**Not verified**
+- Physical devices, release builds, converting an existing database in the full Android app, and restoring an iPhone backup to a new phone.
+- CI on Linux with the SQLCipher library.
+- `flutter build ios --simulator` fails in Flutter's own framework check when building for both simulator architectures. `flutter run` and `flutter test` on a simulator work.
+
+**Note**
+- SQLCipher Community Edition asks for its copyright notice to be shown with the app. The app has no licences page yet.
+
+## 2026-12-31 — M0–M7 gap closure
+
+**Completed**
+- Reminders: `lib/features/notifications/` (planner, context reader, scheduler, controller, screen) and `TrainingReminderJob`. Settings are in shared preferences. Reminders are planned 14 days ahead with ids 63000–63040, and planned again on resume and when training data changes. Plateau alerts are shown while the app is running, because plateaus are worked out from new logs.
+- Overload pause (FR-3.5.4): `OverloadHold` and `OverloadHistoryReader`, applied when a programme session starts. The saved programme is not changed.
+- Workout note (FR-5.6): `SessionNoteCard`, stored in the existing `workout_sessions.notes`.
+- Data export and delete: `lib/features/settings/data/`. Export uses an allow-list; a new table must be added to `exported` or `withheld`.
+- Also: dataset update check, programme completion and repeat, duplicate programme/workout, set tools, exercise video choices, female body-map drawings, muscle sets in Stats, warm-up switch, reference-file switches, replaced AI models, model hint.
+- `TodayWorkoutResolver` counts days in UTC dates, so a clock change can't shift the schedule by a day.
+- No schema change (still v26).
+
+**Verification**
+- `dart format .` and `flutter analyze` clean. All 2,584 host tests passed, run in four parts. Three parts (1,911 tests) passed first time; the fourth (673) had two failures and passed in full on rerun: parallel runs clashed over the sqlite library, and an AI deadline test was timing-sensitive (since fixed).
+- iOS 27 simulator (iPhone 18 Pro): `m2_live_firebase_acceptance`, `m1_m3_acceptance`, `m3_byok_ui_acceptance` and the new `m7_gap_closure` passed. The last covers every AI fixture state, the new settings pages and the female drawing.
+- Android emulator (Pixel 10 Pro/API 36): `m2_live_firebase_acceptance` (first live Firebase pass on Android) and `m7_gap_closure` passed. The latter includes the native reminder queue. One earlier live Firebase run hung and was stopped; the cause was not found.
+- The M1/M2 device tests used `refresh()` for "unchanged library"; they now use `checkForUpdates()`, because refresh always downloads.
+
+**Not verified**
+- Reminder scheduling on iOS (it needs the permission prompt answered) and delivery of a reminder on either platform.
+- Saving the JSON export through the system file dialog. The native code compiles on both platforms.
+- Real-key AI requests and physical-device checks remain on hold by user instruction.
+
 ## 2026-12-30 — Firebase exercise loading restored
 
 **Completed**
@@ -40,8 +85,8 @@
 
 **Not done / on hold**
 - No live-provider request with a real key. M2/M3 live checks and M6 physical-device checks remain on hold.
-- M7 was not run on a simulator, emulator or device.
-- Some selectable models are retired or have announced shutdown dates; the model list was not changed.
+- M7 was not run on a simulator, emulator or device at the time; its fixtures page was run on both on 2026-12-31.
+- Some selectable models were retired or had announced shutdown dates (replaced 2026-12-31).
 
 ## 2026-12-30 — M6 Android emulator verification
 
@@ -841,11 +886,11 @@
 
 | Field             | Value                                                                                                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Current milestone | **M7 AI infrastructure implemented (2026-12-30)**, verified with host tests only. M6 remains approved. |
+| Current milestone | **M7 AI infrastructure implemented (2026-12-30); M0–M7 gaps closed and database encrypted (2026-12-31)**. M6 remains approved. |
 | Implemented | Canonical bench/squat/deadlift links, schema-v22 data correction, reactive Starting strength cards, dated exercise-chart baselines and reliable clear/date-preserving profile saves. Temporary source selection loads the supplied 1,902-record catalogue through existing schema/checksum validation and Drift import; the normal iOS app confirms 1,902 saved source exercises. Home now shows live plateau/weekly-volume summaries and opens bodyweight entry plus progress capture. Measurement history/charts and ten-field entry, transactional profile/onboarding weight history, programme adherence, reviewed/sanitized native analytics CSV export, Android activity compatibility and M0 governance/traceability. Existing M0–M6 feature behavior remains accepted. |
-| Verification | Format checked 930 files; analysis clean; **2,048/2,048 host tests passed**, zero failures/skips (1m27s). Offline profile save→v21 migration/reopen→all three exercise analytics links passed on iOS/Android (13s/15s), zero Dart HTTP attempts; synthetic captures reviewed. Both normal app entrypoints restored/rebuilt; actual iOS metadata confirms schema v22 and 1,902 catalogue rows. |
-| Storage/platforms | Temporary bundled catalogue schema v1/version 2026.05.10+1; Firebase source retained behind a build flag. Database schema v22 corrects the three legacy profile strength-anchor exercise links and preserves values/dates; v21 manual measurement fields remain intact. Package versions are unchanged. Android uses FlutterFragmentActivity for installed-plugin compatibility. |
-| Next ticket | Review M7, then M8. M2/M3 live Firebase/real-key BYOK verification and M6 physical-device verification remain on hold by user instruction. |
+| Verification | See the 2026-12-31 entry at the top. |
+| Storage/platforms | Drift schema v26, encrypted with SQLCipher. The exercise library comes from Firebase Storage. Android uses FlutterFragmentActivity for installed-plugin compatibility. |
+| Next ticket | M8. M3 real-key BYOK and M6 physical-device verification remain on hold by user instruction. |
 | Governance | Private linked [implementation board](https://github.com/orgs/Aedify-Fitness/projects/1): 129 canonical tickets + 6 closure cards + 2 holds; 67 Done, 70 Todo, 0 In Progress. M0–M14 labels and 231 requirement occurrences are tracked. |
 | Evidence | [Profile max-lift analytics](profile-strength-baselines.md), [Bundled catalogue and restoration flag](bundled-exercise-library.md), [Home follow-up](home-feature-wiring.md), [M0–M6 gap closure](m0-m6-gap-closure.md), [governance and verification snapshot](governance/index.md), [M6 connected acceptance](m6-acceptance.md), [privacy exclusions](m6-privacy-exclusions.md), [deletion/recovery](m6-deletion.md). |
 

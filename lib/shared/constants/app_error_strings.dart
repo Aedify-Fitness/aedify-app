@@ -82,6 +82,10 @@ class AppErrorStrings {
   static const String notFoundMessage = 'The requested resource was not found.';
   static const String secureStorageUnavailableMessage =
       'Secure storage is unavailable.';
+  static const String databaseUnreadableMessage =
+      'Your data on this phone is encrypted, and Aedify can’t find the key '
+      'that unlocks it. Restart your phone and try again first. If that '
+      'doesn’t help, the data can’t be recovered and you can start over.';
   static const String rateLimitedMessage =
       'Please wait a moment and try again.';
   static const String unexpectedStatusMessage =
@@ -155,6 +159,7 @@ class AppErrorStrings {
       'Check the logged results: reps, duration and distance must be positive, weight cannot be negative, and RPE must be 1–10.';
   static const sessionFeelSaveFailed =
       "Couldn't save how the workout felt. Try again.";
+  static const sessionNoteSaveFailed = "Couldn't save your note. Try again.";
   static const workoutHistoryCorrectionFailed =
       'Could not save the correction. Try again.';
   static const workoutHistoryCorrectionConflict =

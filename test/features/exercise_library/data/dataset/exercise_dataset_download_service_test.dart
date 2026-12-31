@@ -327,6 +327,7 @@ class FakeStorageClient implements FirebaseStorageClient {
   Future<void> downloadToFile({
     required String remotePath,
     required String localPath,
+    void Function(double progress)? onProgress,
   }) async {
     if (downloadToFileCallback != null) {
       await downloadToFileCallback!(remotePath, localPath);

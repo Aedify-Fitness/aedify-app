@@ -1,5 +1,6 @@
 package com.example.aedify
 
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,9 +16,14 @@ class AnalyticsCsvExport(private val activity: FlutterFragmentActivity) {
     private var selecting = false
     private var channel: MethodChannel? = null
     private val main = Handler(Looper.getMainLooper())
-    private val launcher = activity.registerForActivityResult(
-        ActivityResultContracts.CreateDocument("text/csv")
-    ) { uri ->
+    private val csvLauncher = activity.registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv"), ::write
+    )
+    private val jsonLauncher = activity.registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"), ::write
+    )
+
+    private fun write(uri: Uri?) {
         selecting = false
         val payload = bytes
         if (uri == null || payload == null) {
@@ -44,15 +50,20 @@ class AnalyticsCsvExport(private val activity: FlutterFragmentActivity) {
         channel = MethodChannel(messenger, "aedify/analytics_export")
         channel!!.setMethodCallHandler { call, result ->
             when (call.method) {
-                "save" -> {
+                "save", "saveJson" -> {
+                    val json = call.method == "saveJson"
+                    val limit = if (json) 33554432 else 8388608
                     val payload = call.argument<ByteArray>("bytes")
-                    if (pending != null || selecting || writing || payload == null || payload.isEmpty() || payload.size > 8388608) {
+                    if (pending != null || selecting || writing || payload == null || payload.isEmpty() || payload.size > limit) {
                         result.error("unavailable", null, null)
                     } else {
                         pending = result
                         bytes = payload
                         selecting = true
-                        try { launcher.launch("aedify_analytics.csv") } catch (_: Exception) { selecting = false; fail() }
+                        try {
+                            if (json) jsonLauncher.launch("aedify_data.json")
+                            else csvLauncher.launch("aedify_analytics.csv")
+                        } catch (_: Exception) { selecting = false; fail() }
                     }
                 }
                 "cancel" -> {

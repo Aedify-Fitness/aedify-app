@@ -47,6 +47,7 @@ class ReferenceSelectionPolicy {
     required Set<GoalTag> goals,
     String requestText = '',
     bool isPrimaryLiftPlateau = false,
+    Set<ReferenceFile> excluded = const {},
   }) {
     if (spec.referencePolicy == AiReferencePolicy.none) return const [];
     final text = requestText.toLowerCase();
@@ -58,7 +59,9 @@ class ReferenceSelectionPolicy {
       isPrimaryLiftPlateau: isPrimaryLiftPlateau,
     );
     if (spec.referencePolicy == AiReferencePolicy.powerbuildingOnly) {
-      return powerbuilding ? const [ReferenceFile.powerbuilding] : const [];
+      return powerbuilding && !excluded.contains(ReferenceFile.powerbuilding)
+          ? const [ReferenceFile.powerbuilding]
+          : const [];
     }
 
     final mandatory = _mandatory(spec.id);
@@ -84,7 +87,13 @@ class ReferenceSelectionPolicy {
         ReferenceFile.powerbuilding,
       );
     }
-    if (ranked.isEmpty) return const [ReferenceFile.overview];
+    // The user's choice in Settings wins, even over a mandatory file.
+    ranked.removeWhere(excluded.contains);
+    if (ranked.isEmpty) {
+      return excluded.contains(ReferenceFile.overview)
+          ? const []
+          : const [ReferenceFile.overview];
+    }
     return ranked.take(maxFiles).toList(growable: false);
   }
 

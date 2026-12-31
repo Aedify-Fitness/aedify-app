@@ -1,3 +1,5 @@
+import 'package:aedify/features/bodymap/application/bodymap_body_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_bucket.dart';
 import 'package:aedify/features/bodymap/domain/bodymap_view_side.dart';
 import 'package:aedify/features/bodymap/presentation/widgets/bodymap_figure.dart';
@@ -77,11 +79,14 @@ class _CustomExerciseMusclesSheetState
               children: [
                 for (final side in BodymapViewSide.values)
                   Expanded(
-                    child: BodymapFigure(
-                      side: side,
-                      primary: _primary,
-                      secondary: _secondary,
-                      height: AppCustomExerciseEditorTokens.sheetFigureHeight,
+                    child: Consumer(
+                      builder: (context, ref, _) => BodymapFigure(
+                        side: side,
+                        body: ref.watch(BodymapBodyProvider.body),
+                        primary: _primary,
+                        secondary: _secondary,
+                        height: AppCustomExerciseEditorTokens.sheetFigureHeight,
+                      ),
                     ),
                   ),
               ],

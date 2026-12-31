@@ -256,6 +256,27 @@ class DriftWorkoutHistoryRepository implements WorkoutHistoryRepository {
     if (updated == 0) throw WorkoutHistoryCorrectionFailure.missing;
   }
 
+  @override
+  Future<void> setSessionNotes({
+    required String sessionId,
+    required String notes,
+  }) async {
+    final trimmed = notes.trim();
+    final db = _workoutSessionDao.attachedDatabase;
+    final updated =
+        await (db.update(db.workoutSessions)..where(
+              (table) =>
+                  table.id.equals(sessionId) & table.status.equals('completed'),
+            ))
+            .write(
+              WorkoutSessionsCompanion(
+                notes: Value(trimmed.isEmpty ? null : trimmed),
+                updatedAt: Value(DateTime.now()),
+              ),
+            );
+    if (updated == 0) throw WorkoutHistoryCorrectionFailure.missing;
+  }
+
   static WorkoutHistorySetItem _toSetItem(
     SetLog log,
     WorkoutSessionExercise exercise,

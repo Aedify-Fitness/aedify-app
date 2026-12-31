@@ -106,12 +106,12 @@ void main() {
       await tester.pumpAndSettle();
       await tap(find.byKey(ValueKey('byok-edit-$id')));
       await tap(find.byKey(const ValueKey('byok-model-picker')));
-      await tap(find.byKey(const ValueKey('byok-model-gpt-4o-mini')));
+      await tap(find.byKey(const ValueKey('byok-model-gpt-6-luna')));
       await tap(find.byKey(const ValueKey('byok-use-model')));
       await tap(find.text(AppStrings.saveKey));
       final configs = await repository.getConfigs();
       expect(configs, hasLength(1));
-      expect(configs.single.selectedModel, 'gpt-4o-mini');
+      expect(configs.single.selectedModel, 'gpt-6-luna');
       expect(await secure.readProviderApiKey(id), 'synthetic-ui-key');
 
       await tap(find.byKey(ValueKey('byok-capabilities-$id')));
@@ -125,7 +125,7 @@ void main() {
         find.byType(ProviderCapabilityScreen),
       );
       expect(screen.providerName, 'openai');
-      expect(screen.modelName, 'gpt-4o-mini');
+      expect(screen.modelName, 'gpt-6-luna');
       expect(find.text(AppStrings.providerCapabilityTitle), findsWidgets);
       expect(
         find.byKey(

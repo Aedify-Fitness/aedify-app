@@ -137,6 +137,7 @@ class LoadWorkoutDraftUseCase {
               prescribedRpeMax: s.prescribedRpeMax,
               prescribedRir: s.prescribedRir,
               restSeconds: s.restSeconds,
+              note: s.loadSelectionNote,
             );
           }).toList(),
         );

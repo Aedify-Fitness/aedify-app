@@ -100,7 +100,7 @@ void main() {
       controller.updateDraft(
         const ByokEditDraft(
           providerName: AiProviderName.openai,
-          selectedModel: 'gpt-4o',
+          selectedModel: 'gpt-6.2-sol',
           apiKey: 'sk-test',
         ),
       );
@@ -123,7 +123,7 @@ void main() {
       controller.updateDraft(
         const ByokEditDraft(
           providerName: AiProviderName.openai,
-          selectedModel: 'gpt-4o',
+          selectedModel: 'gpt-6.2-sol',
           apiKey: 'sk-valid',
         ),
       );
@@ -282,7 +282,7 @@ void main() {
       controller.updateDraft(
         ByokEditDraft(
           providerName: AiProviderName.openai,
-          selectedModel: 'gpt-4o',
+          selectedModel: 'gpt-6.2-sol',
           apiKey: PrivacySentinelValues.fakeApiKey,
         ),
       );

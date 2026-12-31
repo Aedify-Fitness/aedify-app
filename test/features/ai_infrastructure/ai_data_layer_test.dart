@@ -1,3 +1,4 @@
+import 'package:aedify/ai/reference/reference_file.dart';
 import 'dart:convert';
 
 import 'package:aedify/ai/candidate_selection/candidate_exercise_selector.dart';
@@ -122,12 +123,13 @@ void main() {
     Future<void> saveConfig({
       String provider = 'openai',
       String status = 'valid',
+      String model = 'gpt-6.2-sol',
     }) => configs.upsertConfig(
       AiProviderConfigsCompanion(
         id: const Value('config'),
         providerName: Value(provider),
         secureKeyAlias: const Value('alias'),
-        selectedModel: const Value('gpt-4o'),
+        selectedModel: Value(model),
         isActive: const Value(true),
         createdAt: Value(now),
         updatedAt: Value(now),
@@ -139,7 +141,7 @@ void main() {
         capabilities.saveCapability(
           ProviderCapabilityViewData(
             providerName: AiProviderName.openai,
-            modelName: 'gpt-4o',
+            modelName: 'gpt-6.2-sol',
             supportsTextInput: text,
             supportsImageInput: images,
             supportsJsonSchemaMode: false,
@@ -177,14 +179,27 @@ void main() {
       );
       await saveCapability();
       final target = await access.open(daily);
-      expect(target.model, 'gpt-4o');
+      expect(target.model, 'gpt-6.2-sol');
       expect(target.capabilities.jsonMode, isFalse);
-      expect(target.inputCostPer1k, 0.0025);
+      expect(target.inputCostPer1k, 0.002);
       await expectLater(
         access.open(image),
         failsWith(AiErrorCode.capabilityBlocked),
       );
     });
+
+    test(
+      'a model the app no longer offers is blocked before any call',
+      () async {
+        await storage.saveProviderApiKey('alias', 'key');
+        await saveConfig(model: 'gpt-4o');
+        network.online = false;
+        await expectLater(
+          access.open(daily),
+          failsWith(AiErrorCode.capabilityBlocked),
+        );
+      },
+    );
 
     test('reads the key only for the provider that owns it', () async {
       await saveConfig();
@@ -422,7 +437,17 @@ void main() {
         ),
         candidates: CandidateExerciseSelector(source: source),
         source: source,
+        excludedReferences: () async => {ReferenceFile.glossary},
       );
+    });
+
+    test('passes on the reference files switched off in Settings', () async {
+      await addExercise(1, 'Bench');
+      final inputs = await service.load(
+        AiOperationId.dailyWorkout,
+        const AiOperationDraft(),
+      );
+      expect(inputs.prompt.excludedReferences, {ReferenceFile.glossary});
     });
 
     test('formats the recent log without free-form notes', () async {

@@ -152,9 +152,9 @@ void main() {
       AppProviders.providerCapabilityRepositoryProvider,
     );
     for (final pair in [
-      (AiProviderName.openai, 'gpt-4o'),
+      (AiProviderName.openai, 'gpt-6.2-sol'),
       (AiProviderName.anthropic, 'claude-sonnet-4-6'),
-      (AiProviderName.google, 'gemini-2.5-pro'),
+      (AiProviderName.google, 'gemini-3.8-flash'),
     ]) {
       final id = await repository.saveConfig(
         ByokEditDraft(
@@ -261,7 +261,7 @@ void main() {
       final before = await db
           .customSelect('SELECT id, updated_at FROM exercises ORDER BY id')
           .get();
-      await sync.refresh();
+      await sync.checkForUpdates();
       final after = await db
           .customSelect('SELECT id, updated_at FROM exercises ORDER BY id')
           .get();
@@ -278,7 +278,7 @@ void main() {
       sync = container.read(
         AppProviders.exerciseDatasetSyncControllerProvider.notifier,
       );
-      await sync.refresh();
+      await sync.checkForUpdates();
       state = container
           .read(AppProviders.exerciseDatasetSyncControllerProvider)
           .requireValue;

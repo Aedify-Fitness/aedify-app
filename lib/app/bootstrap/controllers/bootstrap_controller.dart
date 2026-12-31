@@ -1,7 +1,9 @@
 import 'package:aedify/shared/constants/app_error_strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/core/db/encryption/database_unreadable.dart';
 import 'package:aedify/core/logging/app_logger.dart';
+import 'package:aedify/core/storage/secure_storage_service.dart';
 import 'package:aedify/shared/constants/app_error_codes.dart';
 
 enum StartupPhase { initializing, success, failure }
@@ -10,6 +12,13 @@ class BootstrapFailure {
   final String code;
   final String message;
   final bool retryable;
+
+  /// The database can't be unlocked, so the user may have to start over.
+  bool get databaseUnreadable => code == AppErrorCodes.databaseUnreadable;
+
+  /// A database that failed to open keeps failing until it is created anew.
+  bool get retryNeedsRestart =>
+      databaseUnreadable || code == AppErrorCodes.databaseOpenFailed;
 
   const BootstrapFailure({
     required this.code,
@@ -54,7 +63,7 @@ class BootstrapController extends Notifier<BootstrapState> {
     state = const BootstrapState.initializing();
     try {
       await ref.read(AppProviders.firebaseBootstrapProvider).initialize();
-      await ref.read(AppProviders.appDatabaseProvider).readiness();
+      await _openDatabase();
       await ref
           .read(AppProviders.localFileStoreProvider)
           .ensureCoreDirectories();
@@ -89,4 +98,23 @@ class BootstrapController extends Notifier<BootstrapState> {
   }
 
   Future<void> retry() => start();
+
+  Future<void> _openDatabase() async {
+    try {
+      await ref.read(AppProviders.appDatabaseProvider).readiness();
+    } catch (error) {
+      _logger.error('database did not open', error: error);
+      // Secure storage can refuse for good too, so it gets the same way out.
+      if (error is DatabaseUnreadable || error is SecureStorageFailure) {
+        throw const BootstrapFailure(
+          code: AppErrorCodes.databaseUnreadable,
+          message: AppErrorStrings.databaseUnreadableMessage,
+        );
+      }
+      throw const BootstrapFailure(
+        code: AppErrorCodes.databaseOpenFailed,
+        message: AppErrorStrings.unexpectedStatusMessage,
+      );
+    }
+  }
 }

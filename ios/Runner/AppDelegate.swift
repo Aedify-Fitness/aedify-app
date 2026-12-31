@@ -23,11 +23,11 @@ import AVFoundation
       let channel = FlutterMethodChannel(name: "aedify/analytics_export", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler { call, result in
         if call.method == "cancel" { exporter.cancel(); result(nil); return }
-        guard call.method == "save", let args = call.arguments as? [String: Any],
+        guard call.method == "save" || call.method == "saveJson", let args = call.arguments as? [String: Any],
               let data = args["bytes"] as? FlutterStandardTypedData else {
           result(FlutterError(code: "unavailable", message: nil, details: nil)); return
         }
-        exporter.save(data.data, result: result)
+        exporter.save(data.data, json: call.method == "saveJson", result: result)
       }
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AedifyAudioSession") {
@@ -73,7 +73,7 @@ import AVFoundation
   }
 }
 
-/// Owns only an explicitly requested CSV and removes its temporary copy on exit.
+/// Owns only an explicitly requested export (CSV or JSON) and removes its temporary copy on exit.
 private final class AnalyticsCsvExport: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
   private var pending: FlutterResult?
   private var folder: URL?
@@ -87,8 +87,8 @@ private final class AnalyticsCsvExport: NSObject, UIDocumentPickerDelegate, UIAd
       try? FileManager.default.removeItem(at: directory)
     }
   }
-  func save(_ data: Data, result: @escaping FlutterResult) {
-    guard pending == nil, !data.isEmpty, data.count <= 8388608 else {
+  func save(_ data: Data, json: Bool, result: @escaping FlutterResult) {
+    guard pending == nil, !data.isEmpty, data.count <= (json ? 33554432 : 8388608) else {
       result(FlutterError(code: "unavailable", message: nil, details: nil)); return
     }
     let root = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -100,7 +100,7 @@ private final class AnalyticsCsvExport: NSObject, UIDocumentPickerDelegate, UIAd
       let directory = FileManager.default.temporaryDirectory.appendingPathComponent("aedify_export_\(UUID().uuidString)", isDirectory: true)
       folder = directory
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
-      let file = directory.appendingPathComponent("aedify_analytics.csv")
+      let file = directory.appendingPathComponent(json ? "aedify_data.json" : "aedify_analytics.csv")
       try data.write(to: file, options: [.atomic, .completeFileProtection])
       let controller = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
       picker = controller

@@ -12,7 +12,6 @@ import 'package:aedify/shared/components/app_sheet_panel.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
-import 'package:aedify/shared/domain/program_status.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
@@ -84,6 +83,25 @@ class _ProgrammeCalendarScreenState
     switch (action) {
       case PlanProgramAction.edit:
         await _openEditor();
+      case PlanProgramAction.duplicate:
+        await context.pushNamed(
+          AppRoutes.programmeBuilderDuplicate().name,
+          pathParameters: {'id': widget.programmeId},
+        );
+      case PlanProgramAction.complete:
+        final changed = await PlanProgramActions.complete(
+          context,
+          ref,
+          id: widget.programmeId,
+        );
+        if (changed && mounted) await _reload();
+      case PlanProgramAction.repeat:
+        final changed = await PlanProgramActions.repeat(
+          context,
+          ref,
+          id: widget.programmeId,
+        );
+        if (changed) _leave();
       case PlanProgramAction.toggleActive:
         final changed = await PlanProgramActions.toggleActive(
           context,
@@ -156,7 +174,7 @@ class _ProgrammeCalendarScreenState
           trailing: PlanProgramMenu(
             id: widget.programmeId,
             active: data.isActive,
-            canToggle: data.status != ProgramStatus.draft,
+            status: data.status,
             filled: true,
             onSelected: (action) => _onAction(data, action),
           ),

@@ -61,10 +61,12 @@ class AiOperationInputService {
     required CandidateExerciseSelector candidates,
     required AiCandidateSource source,
     ReferenceSelectionPolicy references = const ReferenceSelectionPolicy(),
+    Future<Set<ReferenceFile>> Function()? excludedReferences,
   }) : _athlete = athlete,
        _candidates = candidates,
        _source = source,
-       _references = references;
+       _references = references,
+       _excludedReferences = excludedReferences;
 
   static const missingProfile = 'profile';
   static const missingStrengthBasis = 'strength_basis';
@@ -74,6 +76,7 @@ class AiOperationInputService {
   final CandidateExerciseSelector _candidates;
   final AiCandidateSource _source;
   final ReferenceSelectionPolicy _references;
+  final Future<Set<ReferenceFile>> Function()? _excludedReferences;
 
   Future<AiOperationInputs> load(
     AiOperationId id,
@@ -171,7 +174,7 @@ class AiOperationInputService {
     );
   }
 
-  AiOperationInputs _inputs(
+  Future<AiOperationInputs> _inputs(
     AiOperationSpec spec,
     AiOperationDraft draft, {
     required Map<String, String?> values,
@@ -179,7 +182,8 @@ class AiOperationInputService {
     Set<GoalTag> goals = const {},
     bool isBeginner = false,
     List<String> missing = const [],
-  }) {
+  }) async {
+    final excluded = await _excludedReferences?.call() ?? const {};
     final prompt = PromptInputs(
       values: {
         for (final entry in values.entries)
@@ -194,6 +198,7 @@ class AiOperationInputService {
       goals: goals,
       isBeginner: isBeginner,
       isPrimaryLiftPlateau: draft.isPrimaryLiftPlateau,
+      excludedReferences: excluded,
     );
     return AiOperationInputs(
       prompt: prompt,
@@ -214,6 +219,7 @@ class AiOperationInputService {
               goals: goals,
               requestText: prompt.requestText,
               isPrimaryLiftPlateau: draft.isPrimaryLiftPlateau,
+              excluded: excluded,
             )
             .contains(ReferenceFile.powerbuilding),
         weeksTotal: draft.weeksTotal,
