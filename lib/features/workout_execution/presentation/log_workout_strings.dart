@@ -11,7 +11,8 @@ abstract final class LogWorkoutStrings {
   static const savedTitle = 'From a saved workout';
   static const savedFallback = 'Pick one of your templates';
   static const aiTitle = 'Generate with AI';
-  static const aiSubtitle = 'Coming soon · needs your own API key';
+  static const aiSubtitle = 'Uses your own API key';
+  static const aiOff = 'AI is switched off in this version';
   static const recentTitle = 'Repeat a recent session';
   static const repeat = 'Repeat';
 

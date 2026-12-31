@@ -203,6 +203,7 @@ class ProgrammeCalendarController
       todayDayIndex: progressionTodayDayIndex,
       todayWorkoutId: resolution.todayWorkoutId,
       status: ProgramStatus.fromDb(program.status),
+      source: program.source,
       startDate: program.startDateLocal == null
           ? null
           : DateTime.tryParse(program.startDateLocal!),

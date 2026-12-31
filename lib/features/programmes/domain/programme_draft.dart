@@ -1,3 +1,4 @@
+import 'package:aedify/features/programmes/domain/ai_programme_metadata.dart';
 import 'package:aedify/features/programmes/domain/programme_training_block_draft.dart';
 import 'package:aedify/shared/domain/workout_source.dart';
 import 'package:aedify/shared/domain/creation_method.dart';
@@ -37,6 +38,7 @@ class ProgrammeDraft {
     this.slotTemplateIds,
     this.weekSlotDayIndices,
     this.weekSlotTemplateIds,
+    this.ai,
   });
 
   final List<ProgrammeTrainingBlockDraft> trainingBlocks;
@@ -64,4 +66,7 @@ class ProgrammeDraft {
   final List<List<String>>? weekSlotTemplateIds;
   final ExperienceLevel? experienceLevelAtCreation;
   final PreferredUnit? preferredUnitsAtCreation;
+
+  /// Null for manual programs, and for edits, which leave it unchanged.
+  final AiProgrammeMetadata? ai;
 }

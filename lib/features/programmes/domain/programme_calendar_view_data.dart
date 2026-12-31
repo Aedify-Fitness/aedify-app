@@ -16,6 +16,7 @@ class ProgrammeCalendarViewData {
     this.todayWorkoutId,
     this.status = ProgramStatus.inactive,
     this.startDate,
+    this.source,
   });
 
   final String name;
@@ -31,6 +32,9 @@ class ProgrammeCalendarViewData {
 
   /// Drafts cannot be activated from the options menu.
   final ProgramStatus status;
+
+  /// Stored origin, such as AI-generated.
+  final String? source;
 
   /// Local start date; null until the programme has been started.
   final DateTime? startDate;

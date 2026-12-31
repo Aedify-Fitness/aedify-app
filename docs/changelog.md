@@ -1,5 +1,18 @@
 # Aedify — Changelog
 
+## 2026-12-31 — M8 AI workout and program generation
+
+- **Generate a workout for today or a full program** with the user's own AI key, from Home, the Plan tab, Log workout and the AI tab. The entry points are hidden or disabled when AI is switched off.
+- **Nothing is saved without a review.** The review shows the exercises, warm-up and working sets, every week of the schedule, progression, lighter weeks, provider and model, and the result of the app's checks. The user can rename it, change sets, reps, rest and weight, swap or remove exercises, ask for changes, discard or save.
+- **Beginners choose between two paths** before a program is built. Both are explained in the app; asking the AI for advice is optional, because it uses the user's key.
+- **Strength needs something to base weights on.** Without a working weight, a max or a bodyweight, the goal is locked and links to the profile.
+- **Weekly weights are worked out on the device** from the plan's own steps, with limits for beginners. Lighter weeks never add weight.
+- **Finished programs** can be regenerated with the latest maxes (AI-generated ones) or replaced by a fresh one, next to Repeat.
+- **Saved workouts and programs show where they came from** and can be filtered by AI-generated and custom.
+- **Stricter checks on AI programs:** 8–16 weeks, a lighter week unless it is the beginner linear plan, and limits on weekly increases. Very short rests are raised to 30 seconds.
+- Fixed: empty states no longer overflow at large text sizes.
+- No database change. Not tested against live providers with real keys; that check stays on hold.
+
 ## 2026-12-31 — Database encrypted
 
 - The app's database is now encrypted with SQLCipher, using a random key kept in the iOS Keychain or behind the Android Keystore. Approved by the user.

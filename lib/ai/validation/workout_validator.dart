@@ -22,6 +22,10 @@ class WorkoutValidator {
 
   static const _trainingBlocks = {'main', 'accessory'};
 
+  /// Shortest rest between working sets outside a superset. Shorter rests are
+  /// raised to this when the draft is built.
+  static const minimumRestSeconds = 30;
+
   List<AiValidationIssue> validate(
     List<Map<String, Object?>> exercises,
     String path,
@@ -62,6 +66,27 @@ class WorkoutValidator {
         );
       }
 
+      final isSingle =
+          JsonRead.map(exercise['execution_group'])['mode'] !=
+          SupersetValidator.superset;
+      if (isTraining &&
+          isSingle &&
+          !isImport &&
+          sets.any(
+            (set) =>
+                set['set_type'] == 'working' &&
+                (JsonRead.integer(set['rest_seconds']) ?? minimumRestSeconds) <
+                    minimumRestSeconds,
+          )) {
+        issues.add(
+          AiValidationIssue(
+            AiIssueCode.restBelowMinimum,
+            path: '$itemPath.sets',
+            expected: 'at least $minimumRestSeconds seconds',
+          ),
+        );
+      }
+
       final candidate = candidates[exercise['exercise_id']];
       final isLoadedMain =
           exercise['block'] == 'main' &&
@@ -84,7 +109,7 @@ class WorkoutValidator {
               !context.isBeginner &&
               context.goals.contains(GoalTag.increaseStrength) &&
               isPrimary &&
-              sets.any(_hasAbsoluteWeight),
+              sets.any(_hasLoad),
         ),
       );
     }
@@ -99,11 +124,14 @@ class WorkoutValidator {
     return issues;
   }
 
-  static bool _hasAbsoluteWeight(Map<String, Object?> set) {
+  static bool _hasLoad(Map<String, Object?> set) {
     final weight = JsonRead.map(set['weight']);
     return set['set_type'] == 'working' &&
-        weight['type'] == 'absolute' &&
-        weight['value_kg'] != null;
+        switch (weight['type']) {
+          'absolute' => weight['value_kg'] != null,
+          'percent_1rm' => weight['percent_1rm'] != null,
+          _ => false,
+        };
   }
 
   List<AiValidationIssue> _sets(

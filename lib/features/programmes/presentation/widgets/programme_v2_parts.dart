@@ -5,6 +5,7 @@ import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:aedify/shared/widgets/dashed_border_painter.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 /// Whether the user's text size is large enough that side-by-side controls
@@ -183,6 +184,8 @@ class ProgrammeTextField extends StatelessWidget {
     this.small = false,
     this.bold = true,
     this.capitalization = TextCapitalization.sentences,
+    this.maxLength,
+    this.keyboardType,
   });
 
   final TextEditingController controller;
@@ -193,6 +196,10 @@ class ProgrammeTextField extends StatelessWidget {
   final bool small;
   final bool bold;
   final TextCapitalization capitalization;
+
+  /// Longer input is cut off. No counter is shown.
+  final int? maxLength;
+  final TextInputType? keyboardType;
 
   @override
   Widget build(BuildContext context) {
@@ -221,7 +228,11 @@ class ProgrammeTextField extends StatelessWidget {
         onChanged: onChanged,
         maxLines: maxLines,
         minLines: maxLines > 1 ? 2 : 1,
+        keyboardType: keyboardType,
         textCapitalization: capitalization,
+        inputFormatters: [
+          if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),
+        ],
         style: style,
         decoration: InputDecoration(
           filled: true,

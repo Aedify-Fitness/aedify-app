@@ -1,6 +1,7 @@
 import 'package:aedify/features/programmes/domain/saved_workout_list_item.dart';
 import 'package:aedify/features/programmes/presentation/plan_strings.dart';
 import 'package:aedify/features/programmes/presentation/widgets/plan_widgets.dart';
+import 'package:aedify/features/programmes/presentation/widgets/workout_source_label.dart';
 import 'package:aedify/shared/components/app_page_parts.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
@@ -126,12 +127,19 @@ class SavedWorkoutListTile extends StatelessWidget {
                 color: cs.onSurfaceVariant,
               ),
             ),
-            if (item.muscleGroups.isNotEmpty) ...[
+            if (item.muscleGroups.isNotEmpty || item.source != null) ...[
               const SizedBox(height: AppPlanTokens.savedCardGap),
               Wrap(
                 spacing: AppSpacing.snug,
                 runSpacing: AppSpacing.snug,
                 children: [
+                  if (item.source case final source?)
+                    AppValueBadge(
+                      label: WorkoutSourceLabel.of(source),
+                      tone: WorkoutSourceLabel.isCustom(source)
+                          ? AppRowValueTone.plain
+                          : AppRowValueTone.on,
+                    ),
                   for (final muscle in item.muscleGroups)
                     AppQuietChip(label: muscle),
                 ],

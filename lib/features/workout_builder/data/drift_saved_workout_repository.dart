@@ -183,7 +183,7 @@ class DriftSavedWorkoutRepository implements SavedWorkoutRepository {
         savedWorkoutId: savedWorkoutId,
         now: now,
         createdAt: createdAt,
-        isFavorite: existing?.isFavorite ?? false,
+        existing: existing,
       ),
     );
   }
@@ -239,7 +239,7 @@ class DriftSavedWorkoutRepository implements SavedWorkoutRepository {
     required String savedWorkoutId,
     required DateTime now,
     required DateTime createdAt,
-    required bool isFavorite,
+    required SavedWorkout? existing,
   }) {
     return SavedWorkoutsCompanion(
       id: Value(savedWorkoutId),
@@ -256,7 +256,13 @@ class DriftSavedWorkoutRepository implements SavedWorkoutRepository {
       ),
       createdAt: Value(createdAt),
       updatedAt: Value(now),
-      isFavorite: Value(isFavorite),
+      isFavorite: Value(existing?.isFavorite ?? false),
+      aiGenerationSnapshotId: Value(
+        draft.aiGenerationSnapshotId ?? existing?.aiGenerationSnapshotId,
+      ),
+      aiOutputSchemaVersion: Value(
+        draft.aiOutputSchemaVersion ?? existing?.aiOutputSchemaVersion,
+      ),
     );
   }
 

@@ -12,6 +12,7 @@ import 'package:aedify/ai/reference/reference_selection_policy.dart';
 import 'package:aedify/ai/runner/ai_operation_request.dart';
 import 'package:aedify/ai/validation/ai_validation_context.dart';
 import 'package:aedify/features/ai_infrastructure/data/drift_ai_athlete_context_reader.dart';
+import 'package:aedify/shared/domain/equipment_tag.dart';
 import 'package:aedify/shared/domain/experience_level.dart';
 import 'package:aedify/shared/domain/goal_tag.dart';
 
@@ -23,6 +24,9 @@ class AiOperationDraft {
     this.userMessage,
     this.history = const [],
     this.images = const [],
+    this.goals,
+    this.equipment,
+    this.requestNotes,
     this.focusGroups = const {},
     this.requiredExerciseIds = const {},
     this.onlyExerciseIds,
@@ -40,6 +44,16 @@ class AiOperationDraft {
   final String? userMessage;
   final List<AiPromptMessage> history;
   final List<AiPromptImage> images;
+
+  /// Goals chosen for this request. Null uses the profile's goals.
+  final Set<GoalTag>? goals;
+
+  /// Equipment available for this request. Null uses the profile's equipment.
+  final Set<EquipmentTag>? equipment;
+
+  /// Wishes for this request only, added below the profile's own notes for
+  /// templates that have no field for them.
+  final String? requestNotes;
   final Set<String> focusGroups;
   final Set<int> requiredExerciseIds;
   final Set<int>? onlyExerciseIds;
@@ -71,6 +85,7 @@ class AiOperationInputService {
   static const missingProfile = 'profile';
   static const missingStrengthBasis = 'strength_basis';
   static const missingCandidates = 'candidate_exercises';
+  static const _otherNotes = 'profile.other_notes';
 
   final AiAthleteContextReader _athlete;
   final CandidateExerciseSelector _candidates;
@@ -103,6 +118,7 @@ class AiOperationInputService {
         missing: const [missingProfile],
       );
     }
+    final goals = draft.goals ?? athlete.goals;
     var selection = AiCandidateSelection.empty;
     if (spec.requiresCandidates) {
       final originalId = draft.originalExerciseId;
@@ -112,8 +128,8 @@ class AiOperationInputService {
       selection = await _candidates.select(
         AiCandidateRequest(
           experience: athlete.experience,
-          equipment: athlete.equipment,
-          goals: athlete.goals,
+          equipment: draft.equipment ?? athlete.equipment,
+          goals: goals,
           excludedIds: athlete.substitutedIds,
           injuries: athlete.injuries,
           focusGroups: draft.focusGroups,
@@ -128,14 +144,22 @@ class AiOperationInputService {
     }
     final needsStrengthBasis =
         spec.seedsStrengthProgramme &&
-        athlete.goals.contains(GoalTag.increaseStrength) &&
+        goals.contains(GoalTag.increaseStrength) &&
         !athlete.hasStrengthBasis;
     return _inputs(
       spec,
       draft,
-      values: {...athlete.values, ...draft.values},
+      values: {
+        ...athlete.values,
+        ...draft.values,
+        if (draft.requestNotes != null)
+          _otherNotes: [
+            athlete.values[_otherNotes],
+            draft.requestNotes,
+          ].nonNulls.join('\n'),
+      },
       candidates: selection,
-      goals: athlete.goals,
+      goals: goals,
       isBeginner: athlete.isBeginner,
       missing: [
         if (needsStrengthBasis) missingStrengthBasis,

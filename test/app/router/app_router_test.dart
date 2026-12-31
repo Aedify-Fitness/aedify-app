@@ -705,6 +705,30 @@ void main() {
       );
     });
 
+    for (final route in [
+      AppRoutes.generate(),
+      AppRoutes.generateBeginnerPath(),
+      AppRoutes.generateReview(),
+    ]) {
+      testWidgets('AI disabled redirects ${route.path}', (tester) async {
+        final router = await pumpApp(
+          tester: tester,
+          onboarding: OnboardingStatus.complete,
+          ai: AiAvailability.available,
+          draft: DraftGuard.clear,
+          flags: const FeatureFlags(aiEnabled: false),
+        );
+        router.go(AppRoutes.home().path);
+        await tester.pump();
+        router.go(route.path);
+        await tester.pump();
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          equals(AppRoutes.aiDisabled().path),
+        );
+      });
+    }
+
     testWidgets('imports disabled redirects import routes', (tester) async {
       final router = await pumpApp(
         tester: tester,

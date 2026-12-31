@@ -2,6 +2,7 @@ import 'package:aedify/features/programmes/application/plan_overview.dart';
 import 'package:aedify/features/programmes/domain/programme_list_item.dart';
 import 'package:aedify/features/programmes/presentation/plan_strings.dart';
 import 'package:aedify/features/programmes/presentation/widgets/plan_widgets.dart';
+import 'package:aedify/features/programmes/presentation/widgets/workout_source_label.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/domain/program_status.dart';
 import 'package:aedify/shared/theme/app_spacing.dart';
@@ -36,6 +37,7 @@ class PlanActiveProgrammeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = context.colorScheme;
     final meta = PlanStrings.joined([
+      WorkoutSourceLabel.of(programme.source),
       if (programme.daysPerWeek case final days?) PlanStrings.daysAWeek(days),
       if (programme.weeksTotal case final weeks?) PlanStrings.weeksLong(weeks),
     ]);

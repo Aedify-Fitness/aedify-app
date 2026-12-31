@@ -63,7 +63,9 @@ void main() {
       }
       expect(find.text(AppStrings.aiAddKey), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey<String>('ai_tab_key')));
+      final key = find.byKey(const ValueKey<String>('ai_tab_key'));
+      await tester.ensureVisible(key);
+      await tester.tap(key);
       await tester.pumpAndSettle();
       expect(find.text(_AiTabHarness.keyPage), findsOneWidget);
     });

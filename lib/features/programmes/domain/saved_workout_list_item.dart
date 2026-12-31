@@ -15,6 +15,7 @@ class SavedWorkoutListItem {
     this.supersetCount = 0,
     this.muscleGroups = const [],
     this.lastRunAt,
+    this.source,
   });
 
   final String id;
@@ -38,6 +39,9 @@ class SavedWorkoutListItem {
 
   /// When a session started from this workout last completed.
   final DateTime? lastRunAt;
+
+  /// Stored origin, such as AI-generated.
+  final String? source;
 
   bool get isArchived => status == SavedWorkoutStatus.archived;
 }

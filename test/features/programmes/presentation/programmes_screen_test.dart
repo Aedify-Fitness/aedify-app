@@ -1,3 +1,5 @@
+import 'package:aedify/features/ai_generation/ai_generation_strings.dart';
+import 'package:aedify/app/feature_flags/feature_flags.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/programmes/application/list_programmes_use_case.dart';
@@ -68,6 +70,7 @@ abstract final class _Harness {
   static Future<GoRouter> load(
     WidgetTester tester, {
     List<ProgrammeListItem>? items,
+    bool aiEnabled = true,
   }) async {
     final router = GoRouter(
       routes: [
@@ -77,6 +80,12 @@ abstract final class _Harness {
           name: AppRoutes.programmeBuilderEdit().name,
           builder: (_, state) =>
               Scaffold(body: Text('Editing ${state.pathParameters['id']}')),
+        ),
+        GoRoute(
+          path: AppRoutes.generate().path,
+          name: AppRoutes.generate().name,
+          builder: (_, state) =>
+              Scaffold(body: Text('Generate ${state.uri.query}')),
         ),
         GoRoute(
           path: AppRoutes.programmeCalendar().path,
@@ -97,6 +106,9 @@ abstract final class _Harness {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          AppProviders.featureFlagsProvider.overrideWithValue(
+            FeatureFlags(aiEnabled: aiEnabled),
+          ),
           AppProviders.listProgrammesUseCaseProvider.overrideWithValue(
             _ListProgrammes(items ?? inactive()),
           ),
@@ -245,6 +257,68 @@ void main() {
     await tester.tap(find.text(PlanStrings.markCompleted));
     await tester.pumpAndSettle();
     expect(find.text(PlanStrings.markCompletedTitle), findsOneWidget);
+  });
+
+  group('AI-generated programs', () {
+    ProgrammeListItem finished(String id, String source) => ProgrammeListItem(
+      id: id,
+      name: 'Plan $id',
+      status: ProgramStatus.completed,
+      active: false,
+      weeksTotal: 8,
+      daysPerWeek: 3,
+      updatedAt: DateTime(2026),
+      source: source,
+    );
+    final items = [finished('ai', 'ai_generated'), finished('own', 'manual')];
+
+    testWidgets('are labelled and can be filtered', (tester) async {
+      await _Harness.load(tester, items: items);
+      expect(find.textContaining('${AppStrings.aiGenerated} · '), findsOne);
+      expect(find.textContaining('${AppStrings.custom} · '), findsOne);
+      await tester.tap(find.byKey(const ValueKey('plan_filter_aiGenerated')));
+      await tester.pumpAndSettle();
+      expect(find.text('Plan ai'), findsOne);
+      expect(find.text('Plan own'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('plan_filter_custom')));
+      await tester.pumpAndSettle();
+      expect(find.text('Plan ai'), findsNothing);
+      expect(find.text('Plan own'), findsOne);
+    });
+
+    testWidgets('can be regenerated once finished; others start fresh', (
+      tester,
+    ) async {
+      await _Harness.load(tester, items: items);
+      await tester.tap(find.byKey(const ValueKey('plan_program_menu_own')));
+      await tester.pumpAndSettle();
+      expect(find.text(AiGenerationStrings.regenerateWithMaxes), findsNothing);
+      expect(find.text(AiGenerationStrings.generateFresh), findsOne);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('plan_program_menu_ai')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AiGenerationStrings.regenerateWithMaxes));
+      await tester.pumpAndSettle();
+      expect(find.text('Generate scope=program&from=ai'), findsOne);
+    });
+
+    testWidgets('offer nothing while AI is switched off', (tester) async {
+      await _Harness.load(tester, items: items, aiEnabled: false);
+      expect(find.byKey(const ValueKey('plan_generate_action')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('plan_program_menu_ai')));
+      await tester.pumpAndSettle();
+      expect(find.text(AiGenerationStrings.regenerateWithMaxes), findsNothing);
+      expect(find.text(AiGenerationStrings.generateFresh), findsNothing);
+      expect(find.text(PlanStrings.repeatProgram), findsOne);
+    });
+  });
+
+  testWidgets('an empty plan offers to generate a program', (tester) async {
+    await _Harness.load(tester, items: const []);
+    await tester.tap(find.text(AiGenerationStrings.generateProgramme));
+    await tester.pumpAndSettle();
+    expect(find.text('Generate scope=program'), findsOne);
   });
 
   testWidgets('Saved workouts tab shows the saved workout library', (

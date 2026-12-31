@@ -1,5 +1,30 @@
 # Aedify — Implementation Status
 
+## 2026-12-31 — M8 AI workout and program generation
+
+**Completed (V1-M8-001 to 009)**
+- `lib/features/ai_generation/`: `domain/` (request, draft, `ProgrammeExpander`, edits, last check before saving), `application/` (form and draft controllers, answer-to-draft mapper), `data/` (`GeneratedDraftSaver`, exercise and max lookups), `presentation/` (form, beginner path, review).
+- Routes `/generate`, `/generate/path` and `/generate/review`. They redirect to the AI-off page when the flag is off.
+- `GeneratedDraftController` is the only way to save. It accepts only answers that passed validation, checks the edited draft again, and writes it in one database transaction. A failed save keeps the draft open and leaves no rows.
+- The app makes all ids, rounds weights to 0.5 kg and turns percentages of a max into kilograms when a max is known.
+- `ProgrammeExpander` applies the plan's weekly step to building weeks only. If the answer already changes weekly loads itself, only those changes are used.
+- New program checks are in `ProgrammeValidator`; the 30-second rest warning is in `WorkoutValidator`.
+- AI details are stored in existing columns; editing a program or workout later keeps them. No schema change (still v26).
+
+**Decisions**
+- AI advice on the beginner path runs only when asked for, so opening the page never spends money.
+- "Regenerate with my latest 1RMs" opens the form filled in from the program. Beginners choose their path again.
+- The AI-chat filter waits for M9, when something can first be saved from chat.
+
+**Verification**
+- `dart format .` and `flutter analyze` clean. All 2,658 host tests passed in four parts; one more test (later builder edits keep the AI details) was added afterwards and passes with the rest of its folder. Some parts first failed to start because parallel runs collided over a native library, and passed when rerun.
+- `test/features/ai_generation/` (49 tests) runs the fixture plans through the real prompt, check, mapping and database code: both beginner paths, strength, hypertrophy, strength + hypertrophy, fat loss, limited equipment and substitutions. It also covers missing strength data, invented exercises, failed saves, discards and private text in stored records.
+- Screens tested at 390 px, and at 320 px with double-size text in dark mode.
+- `integration_test/m8_generation_smoke_test.dart` passed on the iPhone 18 Pro simulator and the Pixel 10 Pro emulator, with canned answers. A spacing change to the edit sheet came after those runs.
+
+**Not verified**
+- Real provider answers and costs (real-key checks are on hold), physical devices and release builds.
+
 ## 2026-12-31 — Database encryption
 
 **Completed**
@@ -886,11 +911,11 @@
 
 | Field             | Value                                                                                                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Current milestone | **M7 AI infrastructure implemented (2026-12-30); M0–M7 gaps closed and database encrypted (2026-12-31)**. M6 remains approved. |
+| Current milestone | **M8 AI workout and program generation implemented (2026-12-31)**. M0–M7 gaps closed and database encrypted (2026-12-31). |
 | Implemented | Canonical bench/squat/deadlift links, schema-v22 data correction, reactive Starting strength cards, dated exercise-chart baselines and reliable clear/date-preserving profile saves. Temporary source selection loads the supplied 1,902-record catalogue through existing schema/checksum validation and Drift import; the normal iOS app confirms 1,902 saved source exercises. Home now shows live plateau/weekly-volume summaries and opens bodyweight entry plus progress capture. Measurement history/charts and ten-field entry, transactional profile/onboarding weight history, programme adherence, reviewed/sanitized native analytics CSV export, Android activity compatibility and M0 governance/traceability. Existing M0–M6 feature behavior remains accepted. |
 | Verification | See the 2026-12-31 entry at the top. |
 | Storage/platforms | Drift schema v26, encrypted with SQLCipher. The exercise library comes from Firebase Storage. Android uses FlutterFragmentActivity for installed-plugin compatibility. |
-| Next ticket | M8. M3 real-key BYOK and M6 physical-device verification remain on hold by user instruction. |
+| Next ticket | M9. M3 real-key BYOK and M6 physical-device verification remain on hold by user instruction. |
 | Governance | Private linked [implementation board](https://github.com/orgs/Aedify-Fitness/projects/1): 129 canonical tickets + 6 closure cards + 2 holds; 67 Done, 70 Todo, 0 In Progress. M0–M14 labels and 231 requirement occurrences are tracked. |
 | Evidence | [Profile max-lift analytics](profile-strength-baselines.md), [Bundled catalogue and restoration flag](bundled-exercise-library.md), [Home follow-up](home-feature-wiring.md), [M0–M6 gap closure](m0-m6-gap-closure.md), [governance and verification snapshot](governance/index.md), [M6 connected acceptance](m6-acceptance.md), [privacy exclusions](m6-privacy-exclusions.md), [deletion/recovery](m6-deletion.md). |
 

@@ -916,6 +916,9 @@ class DriftProgrammeRepository implements ProgrammeRepository {
     required DateTime now,
     required DateTime createdAt,
   }) {
+    final ai = draft.ai;
+    Value<T> kept<T>(T value) =>
+        ai == null ? const Value.absent() : Value(value);
     return ProgramsCompanion(
       id: Value(programId),
       name: Value(draft.name),
@@ -940,6 +943,15 @@ class DriftProgrammeRepository implements ProgrammeRepository {
         draft.experienceLevelAtCreation?.dbValue,
       ),
       preferredUnitsAtCreation: Value(draft.preferredUnitsAtCreation?.dbValue),
+      periodisationModel: kept(ai?.periodisationModel),
+      trainingStyle: kept(ai?.trainingStyle),
+      referenceStrategy: kept(ai?.referenceStrategy),
+      progressionRulesJson: kept(ai?.progressionRulesJson),
+      deloadRulesJson: kept(ai?.deloadRulesJson),
+      warmupPolicyJson: kept(ai?.warmupPolicyJson),
+      fatigueManagementJson: kept(ai?.fatigueManagementJson),
+      aiGenerationSnapshotId: kept(ai?.snapshotId),
+      aiOutputSchemaVersion: kept(ai?.outputSchemaVersion),
       createdAt: Value(createdAt),
       updatedAt: Value(now),
     );

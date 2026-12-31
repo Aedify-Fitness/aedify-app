@@ -1,3 +1,5 @@
+import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/ai_generation/presentation/generation_flow.dart';
 import 'package:aedify/features/home/application/home_overview.dart';
 import 'package:aedify/features/home/home_strings.dart';
 import 'package:aedify/features/home/presentation/home_bodyweight_dialog.dart';
@@ -11,6 +13,7 @@ import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:aedify/shared/widgets/dashed_border_painter.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -178,14 +181,15 @@ class _WeekDayCell extends StatelessWidget {
 }
 
 /// Four-up quick actions; drops to two columns when text is scaled up.
-class HomeQuickActions extends StatelessWidget {
+class HomeQuickActions extends ConsumerWidget {
   const HomeQuickActions({super.key});
 
   static const int _columns = 4;
   static const int _scaledColumns = 2;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final aiEnabled = ref.watch(AppProviders.featureFlagsProvider).aiEnabled;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -207,11 +211,14 @@ class HomeQuickActions extends StatelessWidget {
                 MediaQuery.textScalerOf(context).scale(fontSize) > fontSize;
             final columns = scaled ? _scaledColumns : _columns;
             final actions = <Widget>[
-              const _QuickAction(
-                key: Key('home_generate_workout_action'),
+              _QuickAction(
+                key: const Key('home_generate_workout_action'),
                 icon: OutlinedSvgAssets.sparkles,
                 label: AppStrings.generateWorkout,
-                soon: true,
+                soon: !aiEnabled,
+                onTap: aiEnabled
+                    ? () => GenerationFlow.openForm(context)
+                    : null,
               ),
               _QuickAction(
                 key: const Key('home_manual_log_action'),
