@@ -33,6 +33,7 @@ class SwapExerciseSheet extends ConsumerWidget {
     super.key,
     required this.exerciseId,
     required this.excludedExerciseIds,
+    this.choices,
   });
 
   /// How many similar exercises the sheet lists.
@@ -41,21 +42,26 @@ class SwapExerciseSheet extends ConsumerWidget {
   final int exerciseId;
   final Set<int> excludedExerciseIds;
 
+  /// Where suggestions come from. Defaults to all similar exercises.
+  final FutureProvider<List<ExerciseListItem>>? choices;
+
   static Future<SwapChoice?> show(
     BuildContext context, {
     required int exerciseId,
     required Set<int> excludedExerciseIds,
+    FutureProvider<List<ExerciseListItem>>? choices,
   }) => AppSheetPanel.show<SwapChoice>(
     context,
     SwapExerciseSheet(
       exerciseId: exerciseId,
       excludedExerciseIds: excludedExerciseIds,
+      choices: choices,
     ),
   );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final similar = ref.watch(SimilarExercises.provider(exerciseId));
+    final similar = ref.watch(choices ?? SimilarExercises.provider(exerciseId));
     final items = (similar.asData?.value ?? const <ExerciseListItem>[])
         .where((item) => !excludedExerciseIds.contains(item.id))
         .take(shown)

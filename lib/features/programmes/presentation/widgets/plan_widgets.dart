@@ -1,5 +1,8 @@
+import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/ai_generation/ai_generation_strings.dart';
 import 'package:aedify/features/programmes/domain/programme_list_item.dart';
 import 'package:aedify/features/programmes/presentation/plan_strings.dart';
+import 'package:aedify/features/programmes/presentation/widgets/workout_source_label.dart';
 import 'package:aedify/shared/constants/app_strings.dart';
 import 'package:aedify/shared/constants/svg_assets_outlined.dart';
 import 'package:aedify/shared/domain/program_status.dart';
@@ -7,6 +10,7 @@ import 'package:aedify/shared/theme/app_spacing.dart';
 import 'package:aedify/shared/theme/app_text_styles.dart';
 import 'package:aedify/shared/theme/context_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 /// True when the user's text size needs the Plan tab's stacked layouts.
@@ -145,6 +149,8 @@ enum PlanProgramAction {
   toggleActive,
   complete,
   repeat,
+  regenerate,
+  generateFresh,
   archive,
   delete,
 }
@@ -153,13 +159,14 @@ enum PlanProgramAction {
 /// actions. Drafts cannot be activated; completed programmes can only be
 /// repeated. [filled] gives
 /// it the round surface used in page headers.
-class PlanProgramMenu extends StatelessWidget {
+class PlanProgramMenu extends ConsumerWidget {
   const PlanProgramMenu({
     super.key,
     required this.id,
     required this.active,
     required this.status,
     required this.onSelected,
+    this.source,
     this.filled = false,
   });
 
@@ -167,10 +174,14 @@ class PlanProgramMenu extends StatelessWidget {
   final bool active;
   final ProgramStatus status;
   final ValueChanged<PlanProgramAction> onSelected;
+
+  /// Stored origin; only AI-generated programmes can be regenerated.
+  final String? source;
   final bool filled;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final aiEnabled = ref.watch(AppProviders.featureFlagsProvider).aiEnabled;
     final cs = context.colorScheme;
     return SizedBox.square(
       dimension: AppSizing.minTouchTarget,
@@ -202,12 +213,22 @@ class PlanProgramMenu extends StatelessWidget {
               value: PlanProgramAction.duplicate,
               child: Text(PlanStrings.duplicateProgram),
             ),
-            if (status == ProgramStatus.completed)
+            if (status == ProgramStatus.completed) ...[
               const PopupMenuItem(
                 value: PlanProgramAction.repeat,
                 child: Text(PlanStrings.repeatProgram),
-              )
-            else if (status != ProgramStatus.draft) ...[
+              ),
+              if (aiEnabled && WorkoutSourceLabel.isAiGenerated(source))
+                const PopupMenuItem(
+                  value: PlanProgramAction.regenerate,
+                  child: Text(AiGenerationStrings.regenerateWithMaxes),
+                ),
+              if (aiEnabled)
+                const PopupMenuItem(
+                  value: PlanProgramAction.generateFresh,
+                  child: Text(AiGenerationStrings.generateFresh),
+                ),
+            ] else if (status != ProgramStatus.draft) ...[
               PopupMenuItem(
                 value: PlanProgramAction.toggleActive,
                 child: Text(
@@ -259,6 +280,7 @@ class PlanProgramRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = context.colorScheme;
     final meta = PlanStrings.joined([
+      WorkoutSourceLabel.of(item.source),
       _status,
       if (item.weeksTotal case final weeks?) PlanStrings.weeksLong(weeks),
       if (item.daysPerWeek case final days?) PlanStrings.daysAWeek(days),

@@ -1,3 +1,4 @@
+import 'package:aedify/app/feature_flags/feature_flags.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/app/theme/app_theme.dart';
 import 'package:aedify/features/workout_execution/application/log_workout_providers.dart';
@@ -60,6 +61,7 @@ class _Fixtures {
         stub(AppRoutes.workoutRunnerProgramWorkout()),
         stub(AppRoutes.workoutRunnerRepeat()),
         stub(AppRoutes.savedWorkoutLibrary()),
+        stub(AppRoutes.generate()),
       ],
     );
   }
@@ -71,6 +73,7 @@ class _Fixtures {
     double width = 390,
     double scale = 1,
     bool dark = false,
+    bool aiEnabled = true,
   }) async {
     tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1;
@@ -81,6 +84,9 @@ class _Fixtures {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          AppProviders.featureFlagsProvider.overrideWithValue(
+            FeatureFlags(aiEnabled: aiEnabled),
+          ),
           LogWorkoutProviders.overview.overrideWith((ref) async => overview),
           AppProviders.activeWorkoutSessionProvider.overrideWith(
             (ref) async => null,
@@ -143,9 +149,23 @@ void main() {
     expect(find.text(LogWorkoutStrings.recentTitle), findsNothing);
   });
 
-  testWidgets('AI is shown but cannot be tapped', (tester) async {
+  testWidgets('AI opens the generator', (tester) async {
     final visited = <String>[];
     await _Fixtures.pump(tester, const LogWorkoutOverview(), visited: visited);
+    await tester.tap(find.byKey(const ValueKey('log_workout_ai')));
+    await tester.pumpAndSettle();
+    expect(visited, [AppRoutes.generate().path]);
+  });
+
+  testWidgets('AI cannot be tapped while it is switched off', (tester) async {
+    final visited = <String>[];
+    await _Fixtures.pump(
+      tester,
+      const LogWorkoutOverview(),
+      visited: visited,
+      aiEnabled: false,
+    );
+    expect(find.text(LogWorkoutStrings.aiOff), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('log_workout_ai')));
     await tester.pumpAndSettle();
     expect(visited, isEmpty);

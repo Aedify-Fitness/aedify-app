@@ -339,14 +339,19 @@ class AppProviders {
     );
   });
 
+  static final aiAthleteContextReaderProvider =
+      Provider<AiAthleteContextReader>((ref) {
+        return DriftAiAthleteContextReader(
+          profiles: ref.read(profileRepositoryProvider),
+          database: ref.read(appDatabaseProvider),
+        );
+      });
+
   static final aiOperationInputServiceProvider =
       Provider<AiOperationInputService>((ref) {
         final source = ref.read(aiCandidateSourceProvider);
         return AiOperationInputService(
-          athlete: DriftAiAthleteContextReader(
-            profiles: ref.read(profileRepositoryProvider),
-            database: ref.read(appDatabaseProvider),
-          ),
+          athlete: ref.read(aiAthleteContextReaderProvider),
           candidates: CandidateExerciseSelector(source: source),
           source: source,
           excludedReferences: () =>

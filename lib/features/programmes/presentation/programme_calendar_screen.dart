@@ -1,3 +1,5 @@
+import 'package:aedify/features/ai_generation/domain/generation_request.dart';
+import 'package:aedify/features/ai_generation/presentation/generation_flow.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/programmes/domain/programme_calendar_view_data.dart';
 import 'package:aedify/features/programmes/presentation/programme_calendar_strings.dart';
@@ -102,6 +104,17 @@ class _ProgrammeCalendarScreenState
           id: widget.programmeId,
         );
         if (changed) _leave();
+      case PlanProgramAction.regenerate:
+        await GenerationFlow.openForm(
+          context,
+          scope: GenerationScope.programme,
+          fromProgrammeId: widget.programmeId,
+        );
+      case PlanProgramAction.generateFresh:
+        await GenerationFlow.openForm(
+          context,
+          scope: GenerationScope.programme,
+        );
       case PlanProgramAction.toggleActive:
         final changed = await PlanProgramActions.toggleActive(
           context,
@@ -175,6 +188,7 @@ class _ProgrammeCalendarScreenState
             id: widget.programmeId,
             active: data.isActive,
             status: data.status,
+            source: data.source,
             filled: true,
             onSelected: (action) => _onAction(data, action),
           ),

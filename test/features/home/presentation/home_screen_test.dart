@@ -883,6 +883,7 @@ void main() {
               weeksTotal: active.weeksTotal,
               daysPerWeek: active.daysPerWeek,
               updatedAt: active.updatedAt,
+              source: 'ai_generated',
             ),
           ],
           isLoading: false,
@@ -892,6 +893,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(HomeStrings.finishedTitle('Strength Base')), findsOne);
+    expect(find.byKey(const Key('home_regenerate_programme_button')), findsOne);
+    expect(find.byKey(const Key('home_generate_programme_button')), findsOne);
     expect(find.byKey(const Key('home_repeat_programme_button')), findsOne);
     expect(find.byKey(const Key('home_choose_programme_button')), findsOne);
     expect(find.byKey(const Key('home_dismiss_completion_button')), findsOne);

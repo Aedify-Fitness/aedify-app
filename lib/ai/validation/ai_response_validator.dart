@@ -10,6 +10,7 @@ import 'package:aedify/ai/validation/content_leak_validator.dart';
 import 'package:aedify/ai/validation/import_validator.dart';
 import 'package:aedify/ai/validation/json_read.dart';
 import 'package:aedify/ai/validation/physique_validator.dart';
+import 'package:aedify/ai/validation/plan_content_validator.dart';
 import 'package:aedify/ai/validation/programme_change_validator.dart';
 import 'package:aedify/ai/validation/programme_validator.dart';
 import 'package:aedify/ai/validation/schema_version_validator.dart';
@@ -30,6 +31,7 @@ class AiResponseValidator {
     ProgrammeChangeValidator changes = const ProgrammeChangeValidator(),
     ImportValidator imports = const ImportValidator(),
     PhysiqueValidator physique = const PhysiqueValidator(),
+    PlanContentValidator content = const PlanContentValidator(),
   }) : _schema = schema,
        _version = version,
        _leaks = leaks,
@@ -38,7 +40,8 @@ class AiResponseValidator {
        _programmes = programmes,
        _changes = changes,
        _imports = imports,
-       _physique = physique;
+       _physique = physique,
+       _content = content;
 
   final JsonSchemaValidator _schema;
   final SchemaVersionValidator _version;
@@ -49,6 +52,7 @@ class AiResponseValidator {
   final ProgrammeChangeValidator _changes;
   final ImportValidator _imports;
   final PhysiqueValidator _physique;
+  final PlanContentValidator _content;
 
   static const _envelopeKeys = {
     'schema_version',
@@ -223,10 +227,12 @@ class AiResponseValidator {
           r'$.data.workout.exercises',
           context,
         ),
+        ..._content.workout(JsonRead.map(data['workout']), context),
       ],
       AiResponseType.multiWeekProgram || AiResponseType.chatSavedProgramme => [
         ...beginner,
         ..._programmes.validate(JsonRead.map(data['program']), context),
+        ..._content.programme(JsonRead.map(data['program']), context),
       ],
       AiResponseType.programUpdate => [
         ...beginner,

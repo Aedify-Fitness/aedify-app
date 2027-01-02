@@ -850,7 +850,7 @@ class AppStrings {
   static const programmeDeactivated = 'Programme deactivated.';
   static const programmeArchived = 'Archived';
   static const newProgramme = 'New';
-  static const aiGenerated = 'AI-Generated';
+  static const aiGenerated = 'AI-generated';
   static const custom = 'Custom';
   static const imported = 'Imported';
   static const completed = 'Completed';

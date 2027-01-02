@@ -39,6 +39,7 @@ class LogWorkoutScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final overview = ref.watch(LogWorkoutProviders.overview);
     final data = overview.asData?.value;
+    final aiEnabled = ref.watch(AppProviders.featureFlagsProvider).aiEnabled;
     return Scaffold(
       backgroundColor: context.colorScheme.surface,
       body: SafeArea(
@@ -102,11 +103,16 @@ class LogWorkoutScreen extends ConsumerWidget {
                   _browse(context, ref, AppRoutes.savedWorkoutLibrary().name),
             ),
             const SizedBox(height: AppLogWorkoutTokens.gap),
-            const _OptionRow(
-              key: ValueKey('log_workout_ai'),
+            _OptionRow(
+              key: const ValueKey('log_workout_ai'),
               icon: OutlinedSvgAssets.sparkles,
               title: LogWorkoutStrings.aiTitle,
-              subtitle: LogWorkoutStrings.aiSubtitle,
+              subtitle: aiEnabled
+                  ? LogWorkoutStrings.aiSubtitle
+                  : LogWorkoutStrings.aiOff,
+              onTap: aiEnabled
+                  ? () => _browse(context, ref, AppRoutes.generate().name)
+                  : null,
             ),
             if (data != null && data.recent.isNotEmpty) ...[
               const SizedBox(

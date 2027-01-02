@@ -73,6 +73,10 @@ abstract final class PlanStrings {
       'Open a workout\'s options and choose Add to favourites.';
   static const noArchivedWorkouts = 'No archived workouts';
   static const noArchivedHint = 'Workouts you archive are kept here.';
+  static const noAiWorkouts = 'No AI-generated workouts yet';
+  static const noAiWorkoutsHint = 'Workouts you generate and save show here.';
+  static const noCustomWorkouts = 'No custom workouts yet';
+  static const noCustomWorkoutsHint = 'Workouts you build yourself show here.';
   static const filterWorkouts = 'Filter saved workouts';
 
   static String lastRunDay(DateTime at, DateTime now) {

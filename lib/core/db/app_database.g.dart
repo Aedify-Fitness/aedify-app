@@ -20595,6 +20595,17 @@ class $SavedWorkoutsTable extends SavedWorkouts
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _trainingStyleMeta = const VerificationMeta(
+    'trainingStyle',
+  );
+  @override
+  late final GeneratedColumn<String> trainingStyle = GeneratedColumn<String>(
+    'training_style',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _importedMeta = const VerificationMeta(
     'imported',
   );
@@ -20760,6 +20771,7 @@ class $SavedWorkoutsTable extends SavedWorkouts
     equipmentJson,
     aiGenerationSnapshotId,
     aiOutputSchemaVersion,
+    trainingStyle,
     imported,
     importedAt,
     importOrigin,
@@ -20884,6 +20896,15 @@ class $SavedWorkoutsTable extends SavedWorkouts
         aiOutputSchemaVersion.isAcceptableOrUnknown(
           data['ai_output_schema_version']!,
           _aiOutputSchemaVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('training_style')) {
+      context.handle(
+        _trainingStyleMeta,
+        trainingStyle.isAcceptableOrUnknown(
+          data['training_style']!,
+          _trainingStyleMeta,
         ),
       );
     }
@@ -21044,6 +21065,10 @@ class $SavedWorkoutsTable extends SavedWorkouts
         DriftSqlType.int,
         data['${effectivePrefix}ai_output_schema_version'],
       ),
+      trainingStyle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}training_style'],
+      ),
       imported: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}imported'],
@@ -21118,6 +21143,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
   final String equipmentJson;
   final String? aiGenerationSnapshotId;
   final int? aiOutputSchemaVersion;
+  final String? trainingStyle;
   final bool imported;
   final DateTime? importedAt;
   final String? importOrigin;
@@ -21144,6 +21170,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     required this.equipmentJson,
     this.aiGenerationSnapshotId,
     this.aiOutputSchemaVersion,
+    this.trainingStyle,
     required this.imported,
     this.importedAt,
     this.importOrigin,
@@ -21188,6 +21215,9 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     }
     if (!nullToAbsent || aiOutputSchemaVersion != null) {
       map['ai_output_schema_version'] = Variable<int>(aiOutputSchemaVersion);
+    }
+    if (!nullToAbsent || trainingStyle != null) {
+      map['training_style'] = Variable<String>(trainingStyle);
     }
     map['imported'] = Variable<bool>(imported);
     if (!nullToAbsent || importedAt != null) {
@@ -21248,6 +21278,9 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
       aiOutputSchemaVersion: aiOutputSchemaVersion == null && nullToAbsent
           ? const Value.absent()
           : Value(aiOutputSchemaVersion),
+      trainingStyle: trainingStyle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trainingStyle),
       imported: Value(imported),
       importedAt: importedAt == null && nullToAbsent
           ? const Value.absent()
@@ -21308,6 +21341,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
       aiOutputSchemaVersion: serializer.fromJson<int?>(
         json['aiOutputSchemaVersion'],
       ),
+      trainingStyle: serializer.fromJson<String?>(json['trainingStyle']),
       imported: serializer.fromJson<bool>(json['imported']),
       importedAt: serializer.fromJson<DateTime?>(json['importedAt']),
       importOrigin: serializer.fromJson<String?>(json['importOrigin']),
@@ -21351,6 +21385,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
         aiGenerationSnapshotId,
       ),
       'aiOutputSchemaVersion': serializer.toJson<int?>(aiOutputSchemaVersion),
+      'trainingStyle': serializer.toJson<String?>(trainingStyle),
       'imported': serializer.toJson<bool>(imported),
       'importedAt': serializer.toJson<DateTime?>(importedAt),
       'importOrigin': serializer.toJson<String?>(importOrigin),
@@ -21380,6 +21415,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     String? equipmentJson,
     Value<String?> aiGenerationSnapshotId = const Value.absent(),
     Value<int?> aiOutputSchemaVersion = const Value.absent(),
+    Value<String?> trainingStyle = const Value.absent(),
     bool? imported,
     Value<DateTime?> importedAt = const Value.absent(),
     Value<String?> importOrigin = const Value.absent(),
@@ -21414,6 +21450,9 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     aiOutputSchemaVersion: aiOutputSchemaVersion.present
         ? aiOutputSchemaVersion.value
         : this.aiOutputSchemaVersion,
+    trainingStyle: trainingStyle.present
+        ? trainingStyle.value
+        : this.trainingStyle,
     imported: imported ?? this.imported,
     importedAt: importedAt.present ? importedAt.value : this.importedAt,
     importOrigin: importOrigin.present ? importOrigin.value : this.importOrigin,
@@ -21468,6 +21507,9 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
       aiOutputSchemaVersion: data.aiOutputSchemaVersion.present
           ? data.aiOutputSchemaVersion.value
           : this.aiOutputSchemaVersion,
+      trainingStyle: data.trainingStyle.present
+          ? data.trainingStyle.value
+          : this.trainingStyle,
       imported: data.imported.present ? data.imported.value : this.imported,
       importedAt: data.importedAt.present
           ? data.importedAt.value
@@ -21517,6 +21559,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
           ..write('equipmentJson: $equipmentJson, ')
           ..write('aiGenerationSnapshotId: $aiGenerationSnapshotId, ')
           ..write('aiOutputSchemaVersion: $aiOutputSchemaVersion, ')
+          ..write('trainingStyle: $trainingStyle, ')
           ..write('imported: $imported, ')
           ..write('importedAt: $importedAt, ')
           ..write('importOrigin: $importOrigin, ')
@@ -21548,6 +21591,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
     equipmentJson,
     aiGenerationSnapshotId,
     aiOutputSchemaVersion,
+    trainingStyle,
     imported,
     importedAt,
     importOrigin,
@@ -21579,6 +21623,7 @@ class SavedWorkout extends DataClass implements Insertable<SavedWorkout> {
           other.equipmentJson == this.equipmentJson &&
           other.aiGenerationSnapshotId == this.aiGenerationSnapshotId &&
           other.aiOutputSchemaVersion == this.aiOutputSchemaVersion &&
+          other.trainingStyle == this.trainingStyle &&
           other.imported == this.imported &&
           other.importedAt == this.importedAt &&
           other.importOrigin == this.importOrigin &&
@@ -21607,6 +21652,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
   final Value<String> equipmentJson;
   final Value<String?> aiGenerationSnapshotId;
   final Value<int?> aiOutputSchemaVersion;
+  final Value<String?> trainingStyle;
   final Value<bool> imported;
   final Value<DateTime?> importedAt;
   final Value<String?> importOrigin;
@@ -21634,6 +21680,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     this.equipmentJson = const Value.absent(),
     this.aiGenerationSnapshotId = const Value.absent(),
     this.aiOutputSchemaVersion = const Value.absent(),
+    this.trainingStyle = const Value.absent(),
     this.imported = const Value.absent(),
     this.importedAt = const Value.absent(),
     this.importOrigin = const Value.absent(),
@@ -21662,6 +21709,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     this.equipmentJson = const Value.absent(),
     this.aiGenerationSnapshotId = const Value.absent(),
     this.aiOutputSchemaVersion = const Value.absent(),
+    this.trainingStyle = const Value.absent(),
     this.imported = const Value.absent(),
     this.importedAt = const Value.absent(),
     this.importOrigin = const Value.absent(),
@@ -21695,6 +21743,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     Expression<String>? equipmentJson,
     Expression<String>? aiGenerationSnapshotId,
     Expression<int>? aiOutputSchemaVersion,
+    Expression<String>? trainingStyle,
     Expression<bool>? imported,
     Expression<DateTime>? importedAt,
     Expression<String>? importOrigin,
@@ -21727,6 +21776,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
         'ai_generation_snapshot_id': aiGenerationSnapshotId,
       if (aiOutputSchemaVersion != null)
         'ai_output_schema_version': aiOutputSchemaVersion,
+      if (trainingStyle != null) 'training_style': trainingStyle,
       if (imported != null) 'imported': imported,
       if (importedAt != null) 'imported_at': importedAt,
       if (importOrigin != null) 'import_origin': importOrigin,
@@ -21760,6 +21810,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
     Value<String>? equipmentJson,
     Value<String?>? aiGenerationSnapshotId,
     Value<int?>? aiOutputSchemaVersion,
+    Value<String?>? trainingStyle,
     Value<bool>? imported,
     Value<DateTime?>? importedAt,
     Value<String?>? importOrigin,
@@ -21792,6 +21843,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
           aiGenerationSnapshotId ?? this.aiGenerationSnapshotId,
       aiOutputSchemaVersion:
           aiOutputSchemaVersion ?? this.aiOutputSchemaVersion,
+      trainingStyle: trainingStyle ?? this.trainingStyle,
       imported: imported ?? this.imported,
       importedAt: importedAt ?? this.importedAt,
       importOrigin: importOrigin ?? this.importOrigin,
@@ -21856,6 +21908,9 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
         aiOutputSchemaVersion.value,
       );
     }
+    if (trainingStyle.present) {
+      map['training_style'] = Variable<String>(trainingStyle.value);
+    }
     if (imported.present) {
       map['imported'] = Variable<bool>(imported.value);
     }
@@ -21918,6 +21973,7 @@ class SavedWorkoutsCompanion extends UpdateCompanion<SavedWorkout> {
           ..write('equipmentJson: $equipmentJson, ')
           ..write('aiGenerationSnapshotId: $aiGenerationSnapshotId, ')
           ..write('aiOutputSchemaVersion: $aiOutputSchemaVersion, ')
+          ..write('trainingStyle: $trainingStyle, ')
           ..write('imported: $imported, ')
           ..write('importedAt: $importedAt, ')
           ..write('importOrigin: $importOrigin, ')
@@ -46148,6 +46204,7 @@ typedef $$SavedWorkoutsTableCreateCompanionBuilder =
       Value<String> equipmentJson,
       Value<String?> aiGenerationSnapshotId,
       Value<int?> aiOutputSchemaVersion,
+      Value<String?> trainingStyle,
       Value<bool> imported,
       Value<DateTime?> importedAt,
       Value<String?> importOrigin,
@@ -46177,6 +46234,7 @@ typedef $$SavedWorkoutsTableUpdateCompanionBuilder =
       Value<String> equipmentJson,
       Value<String?> aiGenerationSnapshotId,
       Value<int?> aiOutputSchemaVersion,
+      Value<String?> trainingStyle,
       Value<bool> imported,
       Value<DateTime?> importedAt,
       Value<String?> importOrigin,
@@ -46259,6 +46317,11 @@ class $$SavedWorkoutsTableFilterComposer
 
   ColumnFilters<int> get aiOutputSchemaVersion => $composableBuilder(
     column: $table.aiOutputSchemaVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trainingStyle => $composableBuilder(
+    column: $table.trainingStyle,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -46397,6 +46460,11 @@ class $$SavedWorkoutsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get trainingStyle => $composableBuilder(
+    column: $table.trainingStyle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get imported => $composableBuilder(
     column: $table.imported,
     builder: (column) => ColumnOrderings(column),
@@ -46524,6 +46592,11 @@ class $$SavedWorkoutsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get trainingStyle => $composableBuilder(
+    column: $table.trainingStyle,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get imported =>
       $composableBuilder(column: $table.imported, builder: (column) => column);
 
@@ -46625,6 +46698,7 @@ class $$SavedWorkoutsTableTableManager
                 Value<String> equipmentJson = const Value.absent(),
                 Value<String?> aiGenerationSnapshotId = const Value.absent(),
                 Value<int?> aiOutputSchemaVersion = const Value.absent(),
+                Value<String?> trainingStyle = const Value.absent(),
                 Value<bool> imported = const Value.absent(),
                 Value<DateTime?> importedAt = const Value.absent(),
                 Value<String?> importOrigin = const Value.absent(),
@@ -46652,6 +46726,7 @@ class $$SavedWorkoutsTableTableManager
                 equipmentJson: equipmentJson,
                 aiGenerationSnapshotId: aiGenerationSnapshotId,
                 aiOutputSchemaVersion: aiOutputSchemaVersion,
+                trainingStyle: trainingStyle,
                 imported: imported,
                 importedAt: importedAt,
                 importOrigin: importOrigin,
@@ -46681,6 +46756,7 @@ class $$SavedWorkoutsTableTableManager
                 Value<String> equipmentJson = const Value.absent(),
                 Value<String?> aiGenerationSnapshotId = const Value.absent(),
                 Value<int?> aiOutputSchemaVersion = const Value.absent(),
+                Value<String?> trainingStyle = const Value.absent(),
                 Value<bool> imported = const Value.absent(),
                 Value<DateTime?> importedAt = const Value.absent(),
                 Value<String?> importOrigin = const Value.absent(),
@@ -46708,6 +46784,7 @@ class $$SavedWorkoutsTableTableManager
                 equipmentJson: equipmentJson,
                 aiGenerationSnapshotId: aiGenerationSnapshotId,
                 aiOutputSchemaVersion: aiOutputSchemaVersion,
+                trainingStyle: trainingStyle,
                 imported: imported,
                 importedAt: importedAt,
                 importOrigin: importOrigin,

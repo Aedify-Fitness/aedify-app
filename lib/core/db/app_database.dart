@@ -84,7 +84,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 27;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -303,6 +303,14 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(structuredOutputValidationEvents);
         await m.createTable(aiConsentRecords);
         await _createAiIndexes();
+      }
+      if (from < 27) {
+        final columns = (await customSelect(
+          'PRAGMA table_info(saved_workouts)',
+        ).get()).map((row) => row.read<String>('name')).toSet();
+        if (!columns.contains('training_style')) {
+          await m.addColumn(savedWorkouts, savedWorkouts.trainingStyle);
+        }
       }
       if (from < to) {
         await _logMigration(m, fromVersion: from, toVersion: to);

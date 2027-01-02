@@ -12,6 +12,7 @@ class AiValidationContext {
     this.isBeginner = false,
     this.goals = const {},
     this.usesPowerbuildingReference = false,
+    this.allowsMaxTesting = false,
     this.weeksTotal,
     this.daysPerWeek,
     this.update,
@@ -27,6 +28,9 @@ class AiValidationContext {
   final bool isBeginner;
   final Set<GoalTag> goals;
   final bool usesPowerbuildingReference;
+
+  /// The athlete is advanced, or asked for a test or a peak.
+  final bool allowsMaxTesting;
   final int? weeksTotal;
   final int? daysPerWeek;
   final AiUpdateExpectation? update;

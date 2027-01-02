@@ -1,9 +1,13 @@
 import 'package:aedify/app/providers/providers.dart';
+import 'package:aedify/features/ai_generation/ai_generation_strings.dart';
+import 'package:aedify/features/ai_generation/domain/generation_request.dart';
+import 'package:aedify/features/ai_generation/presentation/generation_flow.dart';
 import 'package:aedify/features/home/home_strings.dart';
 import 'package:aedify/features/home/presentation/widgets/home_card.dart';
 import 'package:aedify/features/programmes/application/programme_library_controller.dart';
 import 'package:aedify/features/programmes/domain/programme_list_item.dart';
 import 'package:aedify/features/programmes/presentation/plan_strings.dart';
+import 'package:aedify/features/programmes/presentation/widgets/workout_source_label.dart';
 import 'package:aedify/features/workout_execution/domain/workout_runner_session_view_data.dart';
 import 'package:aedify/shared/components/app_empty_state.dart';
 import 'package:aedify/shared/constants/app_routes.dart';
@@ -335,6 +339,7 @@ class _HomeProgrammeFinishedHeroState
 
   @override
   Widget build(BuildContext context) {
+    final aiEnabled = ref.watch(AppProviders.featureFlagsProvider).aiEnabled;
     return HomeHeroCard(
       key: const Key('home_programme_finished_panel'),
       eyebrow: HomeStrings.programFinished,
@@ -364,6 +369,28 @@ class _HomeProgrammeFinishedHeroState
               height: AppSizing.homeHeroSecondaryHeight,
               onPressed: _chooseAnother,
             ),
+            if (aiEnabled) ...[
+              if (WorkoutSourceLabel.isAiGenerated(widget.programme.source))
+                _HeroOutlineButton(
+                  key: const Key('home_regenerate_programme_button'),
+                  label: AiGenerationStrings.regenerateWithMaxes,
+                  height: AppSizing.homeHeroSecondaryHeight,
+                  onPressed: () => GenerationFlow.openForm(
+                    context,
+                    scope: GenerationScope.programme,
+                    fromProgrammeId: widget.programme.id,
+                  ),
+                ),
+              _HeroOutlineButton(
+                key: const Key('home_generate_programme_button'),
+                label: AiGenerationStrings.generateFresh,
+                height: AppSizing.homeHeroSecondaryHeight,
+                onPressed: () => GenerationFlow.openForm(
+                  context,
+                  scope: GenerationScope.programme,
+                ),
+              ),
+            ],
             _HeroOutlineButton(
               key: const Key('home_dismiss_completion_button'),
               label: HomeStrings.notNow,

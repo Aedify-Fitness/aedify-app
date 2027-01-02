@@ -23,6 +23,9 @@ class SavedWorkoutDraft {
     this.importOrigin,
     this.importReviewStatus,
     this.exportPrivacyMode,
+    this.aiGenerationSnapshotId,
+    this.aiOutputSchemaVersion,
+    this.trainingStyle,
   });
 
   final String id;
@@ -39,4 +42,9 @@ class SavedWorkoutDraft {
   final ImportOrigin? importOrigin;
   final ImportReviewStatus? importReviewStatus;
   final ExportPrivacyMode? exportPrivacyMode;
+
+  /// The run that made this workout. Null on edits, which keep the stored one.
+  final String? aiGenerationSnapshotId;
+  final int? aiOutputSchemaVersion;
+  final String? trainingStyle;
 }

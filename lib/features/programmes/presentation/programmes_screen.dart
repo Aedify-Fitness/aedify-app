@@ -1,3 +1,9 @@
+import 'package:aedify/features/ai_generation/ai_generation_strings.dart';
+import 'package:aedify/features/ai_generation/domain/generation_request.dart';
+import 'package:aedify/features/ai_generation/presentation/generation_flow.dart';
+import 'package:aedify/features/ai_generation/presentation/widgets/generate_entry.dart';
+import 'package:aedify/features/programmes/presentation/widgets/workout_source_label.dart';
+import 'package:aedify/features/programmes/presentation/widgets/programme_v2_parts.dart';
 import 'package:aedify/app/providers/providers.dart';
 import 'package:aedify/features/programmes/application/plan_overview.dart';
 import 'package:aedify/features/programmes/domain/programme_list_item.dart';
@@ -56,6 +62,7 @@ class _ProgrammesScreenState extends ConsumerState<ProgrammesScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = context.colorScheme;
+    final aiEnabled = ref.watch(AppProviders.featureFlagsProvider).aiEnabled;
     final topInset =
         (AppSizing.homeContentTopOffset - MediaQuery.paddingOf(context).top)
             .clamp(0.0, AppSizing.homeContentTopOffset)
@@ -82,6 +89,14 @@ class _ProgrammesScreenState extends ConsumerState<ProgrammesScreen> {
                         ? AppStrings.createWorkout
                         : PlanStrings.newProgram,
                     onCreate: _create,
+                    onGenerate: aiEnabled
+                        ? () => GenerationFlow.openForm(
+                            context,
+                            scope: _onSavedWorkouts
+                                ? GenerationScope.today
+                                : GenerationScope.programme,
+                          )
+                        : null,
                   ),
                   const SizedBox(height: AppPlanTokens.sectionGap),
                   PlanSegmentedTabs(
@@ -119,11 +134,15 @@ class _PlanHeader extends StatelessWidget {
     required this.creating,
     required this.createLabel,
     required this.onCreate,
+    required this.onGenerate,
   });
 
   final bool creating;
   final String createLabel;
   final VoidCallback onCreate;
+
+  /// Null while AI is switched off.
+  final VoidCallback? onGenerate;
 
   @override
   Widget build(BuildContext context) {
@@ -140,6 +159,26 @@ class _PlanHeader extends StatelessWidget {
           ),
         ),
         AppWhiteSpace.wControlGap,
+        if (onGenerate != null) ...[
+          IconButton.filled(
+            key: const ValueKey('plan_generate_action'),
+            tooltip: AiGenerationStrings.generateWithAi,
+            onPressed: onGenerate,
+            style: IconButton.styleFrom(
+              backgroundColor: context.semanticColors.surface2,
+              foregroundColor: cs.onSurface,
+              fixedSize: const Size.square(AppPlanTokens.headerControlSize),
+              shape: const CircleBorder(),
+            ),
+            icon: SvgPicture.asset(
+              OutlinedSvgAssets.sparkles,
+              width: AppSizing.iconSm,
+              height: AppSizing.iconSm,
+              colorFilter: ColorFilter.mode(cs.onSurface, BlendMode.srcIn),
+            ),
+          ),
+          AppWhiteSpace.wSm,
+        ],
         IconButton.filled(
           key: const ValueKey('plan_create_action'),
           tooltip: createLabel,
@@ -213,6 +252,14 @@ class _ProgramsPaneState extends ConsumerState<_ProgramsPane> {
         PlanProgramActions.complete(context, ref, id: item.id);
       case PlanProgramAction.repeat:
         PlanProgramActions.repeat(context, ref, id: item.id);
+      case PlanProgramAction.regenerate:
+        GenerationFlow.openForm(
+          context,
+          scope: GenerationScope.programme,
+          fromProgrammeId: item.id,
+        );
+      case PlanProgramAction.generateFresh:
+        GenerationFlow.openForm(context, scope: GenerationScope.programme);
       case PlanProgramAction.toggleActive:
         PlanProgramActions.toggleActive(
           context,
@@ -270,7 +317,7 @@ class _ProgramsPaneState extends ConsumerState<_ProgramsPane> {
   }
 }
 
-class _ProgramsList extends ConsumerWidget {
+class _ProgramsList extends ConsumerStatefulWidget {
   const _ProgramsList({
     required this.items,
     required this.onOpen,
@@ -284,9 +331,50 @@ class _ProgramsList extends ConsumerWidget {
   final void Function(ProgrammeListItem, PlanProgramAction) onAction;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ProgramsList> createState() => _ProgramsListState();
+}
+
+/// Which of the programs that aren't active are listed.
+enum _SourceFilter {
+  all(AppStrings.filterAll),
+  aiGenerated(AppStrings.aiGenerated),
+  custom(AppStrings.custom);
+
+  const _SourceFilter(this.label);
+
+  final String label;
+
+  bool matches(ProgrammeListItem item) => switch (this) {
+    _SourceFilter.all => true,
+    _SourceFilter.aiGenerated => WorkoutSourceLabel.isAiGenerated(item.source),
+    _SourceFilter.custom => WorkoutSourceLabel.isCustom(item.source),
+  };
+}
+
+class _ProgramsListState extends ConsumerState<_ProgramsList> {
+  _SourceFilter _filter = _SourceFilter.all;
+
+  List<ProgrammeListItem> get items => widget.items;
+  ValueChanged<ProgrammeListItem> get onOpen => widget.onOpen;
+  void Function(ProgrammeListItem, String) get onOpenWorkout =>
+      widget.onOpenWorkout;
+  void Function(ProgrammeListItem, PlanProgramAction) get onAction =>
+      widget.onAction;
+
+  @override
+  Widget build(BuildContext context) {
     final active = items.where((item) => item.active).firstOrNull;
-    final others = items.where((item) => !item.active).toList();
+    final inactive = items.where((item) => !item.active).toList();
+    // Filters only help once there is more than one kind to tell apart.
+    final canFilter =
+        inactive
+            .map((item) => WorkoutSourceLabel.of(item.source))
+            .toSet()
+            .length >
+        1;
+    final others = canFilter
+        ? inactive.where(_filter.matches).toList()
+        : inactive;
     final sync = active == null
         ? null
         : ref
@@ -303,6 +391,7 @@ class _ProgramsList extends ConsumerWidget {
     Widget menuFor(ProgrammeListItem item) => PlanProgramMenu(
       id: item.id,
       active: item.active,
+      source: item.source,
       status: item.active && (sync?.resolution.isFinished ?? false)
           ? ProgramStatus.completed
           : item.status,
@@ -350,6 +439,21 @@ class _ProgramsList extends ConsumerWidget {
               ),
             ),
           ),
+          if (canFilter) ...[
+            const SizedBox(height: AppPlanTokens.listGap),
+            Wrap(
+              spacing: AppSpacing.sm,
+              children: [
+                for (final filter in _SourceFilter.values)
+                  ProgrammeChoiceChip(
+                    key: ValueKey('plan_filter_${filter.name}'),
+                    label: filter.label,
+                    selected: filter == _filter,
+                    onTap: () => setState(() => _filter = filter),
+                  ),
+              ],
+            ),
+          ],
           for (final item in others) ...[
             const SizedBox(height: AppPlanTokens.listGap),
             PlanProgramRow(
@@ -437,6 +541,12 @@ class _EmptyView extends StatelessWidget {
               AppStrings.noProgrammesYetHint,
               style: AppTextStyles.bodyMd.copyWith(color: cs.onSurfaceVariant),
               textAlign: TextAlign.center,
+            ),
+            const GenerateEntryButton(
+              key: ValueKey('plan_empty_generate'),
+              label: AiGenerationStrings.generateProgramme,
+              scope: GenerationScope.programme,
+              padding: EdgeInsets.only(top: AppSpacing.lg),
             ),
           ],
         ),

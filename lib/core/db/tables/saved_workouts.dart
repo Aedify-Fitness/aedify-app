@@ -13,6 +13,7 @@ class SavedWorkouts extends Table {
   TextColumn get equipmentJson => text().withDefault(const Constant('[]'))();
   TextColumn get aiGenerationSnapshotId => text().nullable()();
   IntColumn get aiOutputSchemaVersion => integer().nullable()();
+  TextColumn get trainingStyle => text().nullable()();
   BoolColumn get imported => boolean().withDefault(const Constant(false))();
   DateTimeColumn get importedAt => dateTime().nullable()();
   TextColumn get importOrigin => text().nullable()();

@@ -27,8 +27,9 @@ class AppEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
 
-    return SizedBox(
-      height: AppSizing.emptyStateHeight,
+    // A minimum, so large text grows the box instead of overflowing it.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizing.emptyStateHeight),
       child: CustomPaint(
         painter: DashedBorderPainter(
           color: colorScheme.outlineVariant,
@@ -37,9 +38,13 @@ class AppEmptyState extends StatelessWidget {
           gapWidth: AppSpacing.sm,
           borderRadius: AppRadius.md,
         ),
-        child: Center(
+        child: Align(
+          heightFactor: 1,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

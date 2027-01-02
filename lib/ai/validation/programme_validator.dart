@@ -14,6 +14,13 @@ class ProgrammeValidator {
        _exerciseIds = exerciseIds;
 
   static const minimumWeeks = 8;
+  static const maximumWeeks = 16;
+
+  /// Weeks of building before a lighter one is due.
+  static const _maxWeeksWithoutDeload = 5;
+  static const _maxUpperIncrementKg = 5;
+  static const _maxLowerIncrementKg = 10;
+  static const _hybridStyles = {'strength_hypertrophy', 'powerbuilding'};
 
   final WorkoutValidator _workouts;
   final ExerciseIdValidator _exerciseIds;
@@ -36,6 +43,13 @@ class ProgrammeValidator {
           AiIssueCode.programmeTooShort,
           '$root.duration_weeks',
           'at least $minimumWeeks',
+        );
+      }
+      if (weeks > maximumWeeks) {
+        add(
+          AiIssueCode.programmeTooLong,
+          '$root.duration_weeks',
+          'at most $maximumWeeks',
         );
       }
       final wantedWeeks = context.weeksTotal;
@@ -134,9 +148,25 @@ class ProgrammeValidator {
       }
     }
 
+    if (_generationPath(context.operation) != null) {
+      issues.addAll(_recovery(program, schedule, context, root));
+    }
+
     final candidates = context.candidatesById;
     final rules = JsonRead.maps(program['progression_rules']);
     for (var i = 0; i < rules.length; i++) {
+      final action = JsonRead.map(rules[i]['progression_action']);
+      final upper = JsonRead.number(action['upper_body_increment_kg']) ?? 0;
+      final lower = JsonRead.number(action['lower_body_increment_kg']) ?? 0;
+      if (!isImport &&
+          (upper > _maxUpperIncrementKg || lower > _maxLowerIncrementKg)) {
+        add(
+          AiIssueCode.progressionTooSteep,
+          '$root.progression_rules[$i].progression_action',
+          'at most $_maxUpperIncrementKg kg upper and '
+              '$_maxLowerIncrementKg kg lower body per week',
+        );
+      }
       final target = JsonRead.map(rules[i]['applies_to']);
       final path = '$root.progression_rules[$i].applies_to';
       if (!JsonRead.strings(target['template_keys']).every(keys.contains)) {
@@ -191,6 +221,76 @@ class ProgrammeValidator {
       );
     }
     return issues;
+  }
+
+  /// Deloads and, for strength + hypertrophy plans, fatigue management. The
+  /// beginner linear plan (Path A) has no planned deloads.
+  List<AiValidationIssue> _recovery(
+    Map<String, Object?> program,
+    List<Map<String, Object?>> schedule,
+    AiValidationContext context,
+    String root,
+  ) {
+    final issues = <AiValidationIssue>[];
+    final deloads = [for (final week in schedule) week['is_deload'] == true];
+    final hasDeload = deloads.contains(true);
+    if (context.operation != AiOperationId.programmeBeginnerPathA) {
+      if (!hasDeload) {
+        issues.add(
+          AiValidationIssue(
+            AiIssueCode.programmeMissingDeload,
+            path: '$root.weekly_schedule',
+            expected: 'a week with is_deload true every 4-5 weeks',
+          ),
+        );
+      } else if (program['periodisation_model'] != 'block' &&
+          _longestBuild(deloads) > _maxWeeksWithoutDeload) {
+        issues.add(
+          AiValidationIssue(
+            AiIssueCode.programmeDeloadSpacing,
+            path: '$root.weekly_schedule',
+          ),
+        );
+      }
+    }
+    if (_hybridStyles.contains(program['training_style']) &&
+        !hasDeload &&
+        !_limitsFatigue(program, schedule)) {
+      issues.add(
+        AiValidationIssue(
+          AiIssueCode.programmeFatigueUnmanaged,
+          path: '$root.deload_rules',
+          expected:
+              'a deload week, volume reduction, RPE cap, taper or '
+              'conservative progression',
+        ),
+      );
+    }
+    return issues;
+  }
+
+  static int _longestBuild(List<bool> deloads) {
+    var longest = 0;
+    var current = 0;
+    for (final isDeload in deloads) {
+      current = isDeload ? 0 : current + 1;
+      if (current > longest) longest = current;
+    }
+    return longest;
+  }
+
+  static bool _limitsFatigue(
+    Map<String, Object?> program,
+    List<Map<String, Object?>> schedule,
+  ) {
+    final rules = JsonRead.map(program['deload_rules']);
+    if (rules['volume_reduction_percent'] != null || rules['rpe_cap'] != null) {
+      return true;
+    }
+    if (schedule.any((week) => week['week_emphasis'] == 'taper')) return true;
+    return JsonRead.maps(
+      program['progression_rules'],
+    ).any((rule) => JsonRead.map(rule['trigger'])['target_rpe_max'] != null);
   }
 
   String? _generationPath(AiOperationId id) => switch (id) {

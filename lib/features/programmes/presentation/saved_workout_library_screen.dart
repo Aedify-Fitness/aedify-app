@@ -1,3 +1,4 @@
+import 'package:aedify/features/programmes/presentation/widgets/workout_source_label.dart';
 import 'package:aedify/shared/constants/dialog_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,8 @@ import 'package:aedify/shared/widgets/app_bottom_navigation_scope.dart';
 enum SavedWorkoutFilter {
   all(AppStrings.filterAll),
   favourites(PlanStrings.favourites),
+  aiGenerated(AppStrings.aiGenerated),
+  custom(AppStrings.custom),
   archived(PlanStrings.archived);
 
   const SavedWorkoutFilter(this.label);
@@ -34,6 +37,10 @@ enum SavedWorkoutFilter {
   bool matches(SavedWorkoutListItem item) => switch (this) {
     SavedWorkoutFilter.all => !item.isArchived,
     SavedWorkoutFilter.favourites => !item.isArchived && item.isFavorite,
+    SavedWorkoutFilter.aiGenerated =>
+      !item.isArchived && WorkoutSourceLabel.isAiGenerated(item.source),
+    SavedWorkoutFilter.custom =>
+      !item.isArchived && WorkoutSourceLabel.isCustom(item.source),
     SavedWorkoutFilter.archived => item.isArchived,
   };
 }
@@ -365,6 +372,14 @@ class _ListView extends StatelessWidget {
       SavedWorkoutFilter.archived => (
         PlanStrings.noArchivedWorkouts,
         PlanStrings.noArchivedHint,
+      ),
+      SavedWorkoutFilter.aiGenerated => (
+        PlanStrings.noAiWorkouts,
+        PlanStrings.noAiWorkoutsHint,
+      ),
+      SavedWorkoutFilter.custom => (
+        PlanStrings.noCustomWorkouts,
+        PlanStrings.noCustomWorkoutsHint,
       ),
       SavedWorkoutFilter.all => (
         AppStrings.noSavedWorkoutsYet,

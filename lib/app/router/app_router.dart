@@ -1,3 +1,7 @@
+import 'package:aedify/features/ai_generation/domain/generation_request.dart';
+import 'package:aedify/features/ai_generation/presentation/beginner_path_screen.dart';
+import 'package:aedify/features/ai_generation/presentation/generated_review_screen.dart';
+import 'package:aedify/features/ai_generation/presentation/generation_form_screen.dart';
 import 'package:aedify/features/ai_infrastructure/presentation/ai_fixtures_screen.dart';
 import 'package:aedify/features/settings/presentation/provider_capability_screen.dart';
 import 'package:aedify/app/bootstrap/app_bootstrap.dart';
@@ -71,7 +75,9 @@ class AppRouter {
   };
 
   static bool _isFlagDisabledRoute(String location, FeatureFlags flags) {
-    if (!flags.aiEnabled && location == AppRoutes.chat().path) {
+    if (!flags.aiEnabled &&
+        (location == AppRoutes.chat().path ||
+            AppRoutes.isGenerateLocation(location))) {
       return true;
     }
     if (!flags.importsEnabled &&
@@ -128,7 +134,9 @@ class AppRouter {
         }
 
         if (AppRouter._isFlagDisabledRoute(location, featureFlags)) {
-          if (!featureFlags.aiEnabled && location == AppRoutes.chat().path) {
+          if (!featureFlags.aiEnabled &&
+              (location == AppRoutes.chat().path ||
+                  AppRoutes.isGenerateLocation(location))) {
             return AppRoutes.aiDisabled().path;
           }
           if (!featureFlags.importsEnabled &&
@@ -598,6 +606,36 @@ class AppRouter {
             providerName: state.pathParameters['provider']!,
             modelName: state.pathParameters['model']!,
           ),
+        ),
+        GoRoute(
+          path: AppRoutes.generate().path,
+          name: AppRoutes.generate().name,
+          builder: (context, state) {
+            final query = state.uri.queryParameters;
+            return GenerationFormScreen(
+              scope:
+                  query[AppRoutes.generateScopeQuery] ==
+                      AppRoutes.generateProgrammeScope
+                  ? GenerationScope.programme
+                  : GenerationScope.today,
+              fromProgrammeId: query[AppRoutes.generateFromQuery],
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.generateBeginnerPath().path,
+          name: AppRoutes.generateBeginnerPath().name,
+          // The choice needs the form's answers, which are never in the URL.
+          redirect: (context, state) => state.extra is GenerationRequest
+              ? null
+              : AppRoutes.generate().path,
+          builder: (context, state) =>
+              BeginnerPathScreen(request: state.extra! as GenerationRequest),
+        ),
+        GoRoute(
+          path: AppRoutes.generateReview().path,
+          name: AppRoutes.generateReview().name,
+          builder: (context, state) => const GeneratedReviewScreen(),
         ),
         GoRoute(
           path: AppRoutes.share().path,

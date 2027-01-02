@@ -11,6 +11,21 @@ class AppRoutes {
   static const String statsHistoryTab = 'history';
 
   factory AppRoutes.home() => AppRoutes._(path: '/', name: 'home');
+
+  /// Query parameters of [AppRoutes.generate].
+  static const String generateScopeQuery = 'scope';
+  static const String generateProgrammeScope = 'program';
+  static const String generateFromQuery = 'from';
+
+  factory AppRoutes.generate() =>
+      AppRoutes._(path: '/generate', name: 'generate');
+  factory AppRoutes.generateBeginnerPath() =>
+      AppRoutes._(path: '/generate/path', name: 'generateBeginnerPath');
+  factory AppRoutes.generateReview() =>
+      AppRoutes._(path: '/generate/review', name: 'generateReview');
+  static bool isGenerateLocation(String location) =>
+      location == AppRoutes.generate().path ||
+      location.startsWith('${AppRoutes.generate().path}/');
   factory AppRoutes.chat() => AppRoutes._(path: '/chat', name: 'chat');
   factory AppRoutes.share() => AppRoutes._(path: '/share', name: 'share');
   factory AppRoutes.import() => AppRoutes._(path: '/import', name: 'import');

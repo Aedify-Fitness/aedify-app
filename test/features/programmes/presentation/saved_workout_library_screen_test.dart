@@ -54,6 +54,8 @@ SavedWorkoutListItem _item(
   String id, {
   bool favourite = false,
   SavedWorkoutStatus status = SavedWorkoutStatus.active,
+  String? source,
+  String? style,
 }) => SavedWorkoutListItem(
   id: id,
   name: 'Workout $id',
@@ -63,6 +65,8 @@ SavedWorkoutListItem _item(
   modalities: const [],
   focus: '',
   isFavorite: favourite,
+  source: source,
+  trainingStyle: style,
 );
 
 Widget _wrap(Widget widget) {
@@ -96,7 +100,12 @@ void main() {
           ),
           AppProviders.listSavedWorkoutsUseCaseProvider.overrideWith(
             (ref) => _FakeListUseCase([
-              _item('a', favourite: true),
+              _item(
+                'a',
+                favourite: true,
+                source: 'ai_generated',
+                style: 'strength_hypertrophy',
+              ),
               _item('b'),
               _item('c', status: SavedWorkoutStatus.archived),
             ]),
@@ -110,6 +119,7 @@ void main() {
     expect(find.text('Workout a'), findsOneWidget);
     expect(find.text('Workout b'), findsOneWidget);
     expect(find.text('Workout c'), findsNothing);
+    expect(find.text('Strength + Hypertrophy'), findsOneWidget);
 
     await tester.tap(
       find.byKey(const ValueKey('saved_workout_filter_favourites')),
@@ -125,6 +135,17 @@ void main() {
     expect(find.text('Workout c'), findsOneWidget);
     expect(find.text('Workout a'), findsNothing);
     expect(find.text(PlanStrings.archived), findsWidgets);
+
+    for (final (filter, shown, hidden) in [
+      ('aiGenerated', 'Workout a', 'Workout b'),
+      ('custom', 'Workout b', 'Workout a'),
+    ]) {
+      await tester.tap(find.byKey(ValueKey('saved_workout_filter_$filter')));
+      await tester.pumpAndSettle();
+      expect(find.text(shown), findsOneWidget);
+      expect(find.text(hidden), findsNothing);
+      expect(find.text('Workout c'), findsNothing);
+    }
   });
 
   testWidgets('empty favourites filter explains how to add one', (
